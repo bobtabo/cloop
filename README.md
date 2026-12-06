@@ -64,7 +64,7 @@
 | ローカル開発 | Docker / LocalStack |
 | インフラ設計 | Terraform |
 | テスト | Vitest / Playwright |
-| プロジェクト管理 | GitHub Issues / GitHub Projects |
+| プロジェクト管理 | GitHub Projects |
 
 > [!IMPORTANT]
 > 上記は採用予定・検討中の技術を含む構成案です。<br/>
@@ -110,7 +110,6 @@ cloop/
 | リソース | 内容 |
 |:---|:---|
 | [GitHub Projects](https://github.com/users/bobtabo/projects/3/views/1) | 開発タスクと進捗の管理。 |
-| [GitHub Issues](https://github.com/bobtabo/cloop/issues) | 要件・検討事項・課題の管理。 |
 | [note（開発記録）](https://note.com/_bobtabo_/m/m701ac19e7dee) | 企画から開発までの試行錯誤を記事で公開。 |
 | [認可サーバー](https://github.com/bobtabo/authorization) | 本プロダクトが利用する独立した認証・認可基盤。 |
 
