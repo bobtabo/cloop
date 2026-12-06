@@ -1,0 +1,129 @@
+# 👕 cloop
+
+<p align="center">
+  <strong>smart digital closet</strong><br>
+  <sub>Closet × Loop — 季節とともに巡る、デジタルクローゼット。</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/bobtabo/cloop/issues"><img alt="GitHub Issues" src="https://img.shields.io/github/issues/bobtabo/cloop?style=flat-square"></a>
+  <a href="https://github.com/bobtabo/cloop/blob/master/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <img alt="Status: Planning" src="https://img.shields.io/badge/status-planning-blue?style=flat-square">
+</p>
+
+---
+
+## 📖 概要
+
+**cloop** は、手持ちの服をデジタルで管理し、季節や天候、着用履歴などを考慮したコーディネート提案を目指す個人開発プロダクトです。
+
+服の登録時には AI 画像解析を利用し、一着ずつ情報を入力する負担の軽減を目指します。
+コーディネート提案には生成 AI を活用し、日々の服選びを支援します。
+
+このリポジトリでは、**生成 AI をフル活用した企画・要件定義・設計・実装・検証の過程**も公開していきます。
+現在は要件定義・設計段階であり、記載の機能や技術構成には未実装・検討中のものが含まれます。
+
+## 📋 目次
+
+- [主な機能（構想）](#-主な機能構想)
+- [技術スタック（予定）](#-技術スタック予定)
+- [アーキテクチャと開発方針](#-アーキテクチャと開発方針)
+- [プロジェクト構成（予定）](#-プロジェクト構成予定)
+- [ドキュメント・開発状況](#-ドキュメント開発状況)
+- [開発環境](#-開発環境)
+- [ライセンス](#-ライセンス)
+
+---
+
+## ✨ 主な機能（構想）
+
+| 領域 | 概要 |
+|:---|:---|
+| **クローゼット管理** | 服の登録・分類・検索・画像解析。 |
+| **コーディネート提案** | 天候や手持ちの服を考慮した AI 提案と再提案。 |
+| **着用履歴管理** | 着用したアイテム、履歴、着用時の評価の管理。 |
+| **ユーザー管理** | SSO によるログインと利用設定の管理。 |
+| **ファッション情報連携** | 外部の商品情報を参照・連携する機能の検討。 |
+
+> [!NOTE]
+> 機能の詳細と初期リリース範囲は検討中です。
+> コーディネート提案結果の永続保存は予定しておらず、再提案時の比較に必要な直近の結果を一時保持する方針です。
+
+## 🛠️ 技術スタック（予定）
+
+| 領域 | 技術・サービス |
+|:---|:---|
+| Web フロントエンド | TypeScript / React / Next.js / Tailwind CSS |
+| モバイル | TypeScript / React Native / Expo |
+| バックエンド | TypeScript / Hono / Drizzle ORM |
+| データベース | MySQL |
+| キャッシュ | Redis |
+| AI | Google Gemini API |
+| API / 認証・認可 | OpenAPI / 自作の認可サーバーを利用 |
+| クラウド構成案 | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
+| ローカル開発 | Docker / LocalStack |
+| インフラ設計 | Terraform |
+| テスト | Vitest / Playwright |
+| プロジェクト管理 | GitHub Issues / GitHub Projects |
+
+> [!IMPORTANT]
+> 上記は採用予定・検討中の技術を含む構成案です。
+> AWS 上の Dev / Stg / Prd 環境は理想構成の**設計対象**ですが、実際の AWS デプロイ環境の構築やデプロイ機能の実装は予定していません。
+
+## 🏗️ アーキテクチャと開発方針
+
+### プロダクトと認証・認可
+
+cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorization)を利用するクライアントサービスとして開発します。
+認可サーバーと cloop は独立したサービスとして扱い、トークンを用いて認証・認可を行う構想です。
+
+将来的にはマルチテナント・マルチプロダクトに対応する共通プラットフォームも視野に入れています。
+ただし、**cloop 自体は個人向けのプロダクト**であり、共通プラットフォームの実装は現時点の対象外です。
+
+### 実装と公開の範囲
+
+- アプリケーションはローカル環境で実装・動作検証を行う方針です。
+- AWS の Dev / Stg / Prd を想定したインフラの理想構成を検討・設計します。
+- 本番デプロイ用の Terraform や CD の実装は対象外です。
+- 生成 AI を開発に活用し、採用技術や設計判断、試行錯誤も記録します。
+- ソースコードは MIT ライセンスで公開しますが、第三者向けの運用環境やサポートは提供しません。
+
+## 📁 プロジェクト構成（予定）
+
+以下はモノレポの構成案です。
+ディレクトリは今後の実装で追加・変更する予定です。
+
+```text
+cloop/
+├── apps/
+│   ├── frontend/          # Web アプリケーション
+│   ├── mobile/            # モバイルアプリケーション
+│   └── backend/           # API
+├── packages/              # 共通パッケージ
+├── infra/                 # ローカル環境・インフラ関連
+├── README.md
+└── LICENSE
+```
+
+## 📚 ドキュメント・開発状況
+
+| リソース | 内容 |
+|:---|:---|
+| [GitHub Projects](https://github.com/users/bobtabo/projects/3/views/1) | 開発タスクと進捗の管理。 |
+| [GitHub Issues](https://github.com/bobtabo/cloop/issues) | 要件・検討事項・課題の管理。 |
+| [Notion](https://app.notion.com/p/41d1b4315405802db3a6c6f9f4a43ef4) | 要件や設計方針などのドキュメント。 |
+| [note（開発記録）](https://note.com/_bobtabo_) | 企画から開発までの試行錯誤を記事で公開。 |
+| [認可サーバー](https://github.com/bobtabo/authorization) | 本プロダクトが利用する独立した認証・認可基盤。 |
+
+## 🚀 開発環境
+
+開発環境の構築手順は、実装が進んだ段階で追記します。
+
+現時点ではアプリケーションのセットアップ手順や動作保証は提供していません。
+
+## 📄 ライセンス
+
+本プロジェクトは [MIT License](./LICENSE) で公開しています。
+
+ソフトウェアは現状有姿で提供され、動作保証・保守・サポートは行いません。
+利用・改変・再配布・商用利用にあたっては、ライセンス本文を確認してください。
