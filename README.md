@@ -1,4 +1,4 @@
-# 👕 cloop
+# <img src="icon.webp" height="30" style="margin-top:-4px;vertical-align:middle;" alt="cloop（クロープ）" /> cloop（クロープ）
 
 <p align="center">
   <strong>smart digital closet</strong><br>
