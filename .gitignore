@@ -1,0 +1,120 @@
+# ============================================================
+# OS / エディタ
+# ============================================================
+.DS_Store
+Thumbs.db
+/.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*~
+
+# ============================================================
+# Node.js / パッケージマネージャー
+# ============================================================
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+.pnp.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================================
+# TypeScript / ビルド成果物
+# ============================================================
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Turborepo などのモノレポツール
+.turbo/
+
+# ============================================================
+# Next.js
+# ============================================================
+.next/
+next-env.d.ts
+.vercel/
+
+# ============================================================
+# React Native / Expo
+# ============================================================
+.expo/
+.expo-shared/
+web-build/
+expo-env.d.ts
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Expo prebuild で生成されるネイティブディレクトリ
+ios/
+android/
+
+# Metro
+.metro-health-check*
+
+# ============================================================
+# 環境変数・シークレット
+# ============================================================
+.env
+.env*.local
+.env.*
+!.env.example
+
+# ============================================================
+# テスト（Vitest / Playwright）
+# ============================================================
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# ============================================================
+# Docker / LocalStack
+# ============================================================
+docker-compose.override.yml
+.localstack/
+volume/
+
+# ============================================================
+# Terraform
+# ============================================================
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.tfplan
+
+# ============================================================
+# ログ・キャッシュ
+# ============================================================
+logs/
+*.log
+.cache/
+.eslintcache
+.stylelintcache
