@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bobtabo/cloop/blob/master/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://github.com/bobtabo/cloop/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
   <img alt="Status: Planning" src="https://img.shields.io/badge/status-planning-blue?style=flat-square">
 </p>
 
@@ -156,6 +156,7 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 ```text
 cloop/
 ├── .claude/                   # Claude Code のスキル・設定
+├── .devin/                    # Devin の設定
 ├── .github/                   # GitHub Actions、Issue テンプレート
 ├── apps/
 │   ├── frontend/              # Web アプリケーション
