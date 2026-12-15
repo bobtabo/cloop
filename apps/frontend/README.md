@@ -21,14 +21,92 @@
 <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-1.66-2EAD33" alt="Playwright 1.66"></a>
 </p>
 
----
-
 ## :book: 概要
 
-cloop の **Web アプリケーション** です。<br/>
-Next.js（App Router）と Tailwind CSS で構築し、Feature-Based ＋ Custom Hooks の構成とする予定です。<br/>
-テストは Vitest（単体）と Playwright（E2E）を利用します。
+cloop の **Web フロントエンド** 実装です。
+
+手持ちの服の管理（クローゼット管理）、AI によるコーディネート提案、着用履歴の管理、ユーザー管理などの画面を提供します。<br/>
+バックエンドとの通信方式、API 仕様の参照先は検討中です。
 
 > [!NOTE]
 > 現在は要件定義・設計段階のため、実装はまだありません。<br/>
 > 記載のバージョンは採用予定のもので、実装時に確定します。
+
+## :building_construction: アーキテクチャ
+
+**Feature-Based ＋ Custom Hooks** 構成とする予定です。<br/>
+詳細なレイヤー構成やバックエンドとの通信経路は検討中です。
+
+```text
+ブラウザ
+    │
+    ▼
+Next.js App Router（app/）
+    │  ページルーティング
+    ▼
+Component
+    │  UI レンダリング
+    ▼
+Custom Hook
+    │  状態管理・副作用
+    ▼
+API クライアント
+    │  HTTP リクエスト（検討中）
+    ▼
+バックエンド API
+```
+
+## :file_folder: ディレクトリ構成
+
+検討中です。
+
+## :package: 主要パッケージ
+
+| パッケージ | 用途 |
+|---|---|
+| `next` | フレームワーク（App Router） |
+| `react` | UI ライブラリ |
+| `tailwindcss` | ユーティリティファースト CSS |
+| `vitest` | 単体テスト |
+| `@playwright/test` | E2E テスト |
+
+HTTP クライアント、状態管理などのその他のパッケージは検討中です。
+
+## :rocket: セットアップ
+
+### 1. 依存パッケージのインストール
+
+検討中です。
+
+### 2. 環境変数の設定
+
+検討中です。
+
+### 3. 起動
+
+検討中です。
+
+## :test_tube: テスト
+
+単体テストに Vitest、E2E テストに Playwright を利用する予定です。<br/>
+実行方法は検討中です。
+
+## :movie_camera: デモ動画（GIF）の生成
+
+検討中です。
+
+### 前提
+
+検討中です。
+
+### 1. デモ動画の録画
+
+検討中です。
+
+### 2. GIF 変換
+
+検討中です。
+
+## :whale: Docker
+
+検討中です。

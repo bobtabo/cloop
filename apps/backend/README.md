@@ -18,14 +18,82 @@
 <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-5.1-6E9F18?logo=vitest&logoColor=white" alt="Vitest 5.1"></a>
 </p>
 
----
-
 ## :book: 概要
 
-cloop の **バックエンド API** です。<br/>
-Hono と Drizzle ORM で構築し、DDD ＋ クリーンアーキテクチャの構成とする予定です。<br/>
-AWS Lambda（`hono/aws-lambda`）とローカル環境の両方で動作させ、AI 画像解析・コーディネート提案に Google Gemini API を利用します。
+cloop の **バックエンド API** 実装です。
+
+アイテムの登録・AI 画像解析、AI によるコーディネート提案、着用履歴の管理、ユーザー管理などを担います。<br/>
+AWS Lambda（`hono/aws-lambda`）とローカル環境の両方で動作させ、AI 処理には Google Gemini API を利用します。<br/>
+API 仕様の参照先は検討中です。
 
 > [!NOTE]
 > 現在は要件定義・設計段階のため、実装はまだありません。<br/>
 > 記載のバージョンは採用予定のもので、実装時に確定します。
+
+## :building_construction: アーキテクチャ
+
+DDD + クリーンアーキテクチャを採用する予定です。<br/>
+各レイヤーの詳細な責務は検討中です。
+
+```text
+HTTP Request
+    │
+    ▼
+Route
+    │  リクエスト解析・レスポンス整形
+    ▼
+UseCase
+    │  アプリケーションロジック
+    ▼
+Domain
+    │  エンティティ・リポジトリインターフェース・値オブジェクト
+    ▼
+Infrastructure
+    │  Drizzle ORM 実装リポジトリ・Redis キャッシュ・外部 API 連携
+    ▼
+MySQL / Redis / Gemini API / 外部 API
+```
+
+### ドメイン一覧
+
+要件定義で整理した業務をもとにした候補です。ドメイン境界は検討中です。
+
+| ドメイン | 責務 |
+|---|---|
+| **クローゼット管理** | アイテムの登録・編集・論理削除・検索、AI 画像解析 |
+| **コーディネート提案** | AI によるコーディネート提案・再提案 |
+| **着用履歴管理** | 着用履歴・気象情報・着用時の評価の管理 |
+| **ユーザー管理** | ソーシャルログイン、認証プロバイダー連携、利用設定、退会 |
+| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照 |
+
+## :file_folder: ディレクトリ構成
+
+検討中です。
+
+## :package: 主要パッケージ
+
+| パッケージ | 用途 |
+|---|---|
+| `hono` | HTTP フレームワーク（`hono/aws-lambda` を含む） |
+| `drizzle-orm` | ORM |
+| `vitest` | テスト |
+
+MySQL ドライバー、Redis クライアント、Gemini API の SDK などのその他のパッケージは検討中です。
+
+## :rocket: セットアップ
+
+### 1. 依存パッケージのインストール
+
+検討中です。
+
+### 2. 環境変数の設定
+
+検討中です。
+
+### 3. 起動
+
+検討中です。
+
+## :whale: Docker
+
+検討中です。

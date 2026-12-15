@@ -9,13 +9,27 @@
 <a href="https://swagger.io/tools/swagger-ui/"><img src="https://img.shields.io/badge/Swagger_UI-5.36.0-85EA2D?logo=swagger&logoColor=black" alt="Swagger UI 5.36.0"></a>
 </p>
 
----
-
-## :book: 概要
-
-cloop の **API 仕様（OpenAPI）** です。<br/>
-Swagger UI で API 仕様を確認できるようにする予定です。
+cloop の **API 仕様（OpenAPI）** を **Swagger UI** で確認するための環境です。<br/>
+起動方法は検討中です。
 
 > [!NOTE]
 > 現在は要件定義・設計段階のため、実装はまだありません。<br/>
 > 記載のバージョンは採用予定のもので、実装時に確定します。
+
+## :file_folder: ディレクトリ構成
+
+検討中です。
+
+## :rocket: セットアップ・起動
+
+### 1. 環境変数の設定
+
+検討中です。
+
+### 2. 起動
+
+検討中です。
+
+## :stop_sign: 停止
+
+検討中です。
