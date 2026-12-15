@@ -10,29 +10,25 @@
   <img alt="Status: Planning" src="https://img.shields.io/badge/status-planning-blue?style=flat-square">
 </p>
 
----
-
-## 📖 概要
-
 **cloop** は、手持ちの服をデジタルで管理し、季節や天候、着用履歴などを考慮したコーディネート提案を目指す個人開発プロダクトです。
 
 服の登録時には AI 画像解析を利用し、一着ずつ情報を入力する負担の軽減を目指します。<br/>
 コーディネート提案には生成 AI を活用し、日々の服選びを支援します。
 
 このリポジトリでは、**生成 AI をフル活用した企画・要件定義・設計・実装・検証の過程**も公開していきます。<br/>
-現在は要件定義・設計段階であり、記載の機能や技術構成には未実装・検討中のものが含まれます。
+現在は要件定義・設計段階であり、記載の機能には未実装・検討中のものが含まれます。
+
+---
 
 ## 📋 目次
 
 - [主な機能（構想）](#-主な機能構想)
-- [技術スタック（予定）](#-技術スタック予定)
+- [技術スタック](#-技術スタック)
 - [アーキテクチャと開発方針](#-アーキテクチャと開発方針)
-- [プロジェクト構成（予定）](#-プロジェクト構成予定)
+- [プロジェクト構成](#-プロジェクト構成)
 - [ドキュメント・開発状況](#-ドキュメント開発状況)
 - [開発環境](#-開発環境)
 - [ライセンス](#-ライセンス)
-
----
 
 ## ✨ 主な機能（構想）
 
@@ -48,7 +44,7 @@
 > 機能の詳細と初期リリース範囲は検討中です。<br/>
 > コーディネート提案結果の永続保存は予定しておらず、再提案時の比較に必要な直近の結果を一時保持する方針です。
 
-## 🛠️ 技術スタック（予定）
+## 🛠️ 技術スタック
 
 | 領域 | 技術・サービス |
 |:---|:---|
@@ -59,15 +55,14 @@
 | キャッシュ | Redis |
 | AI | Google Gemini API |
 | API / 認証・認可 | OpenAPI / 自作の認可サーバーを利用 |
-| クラウド構成案 | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
+| クラウド構成（設計のみ） | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
 | ローカル開発 | Docker / LocalStack |
 | インフラ設計 | Terraform |
 | テスト | Vitest / Playwright |
 | プロジェクト管理 | GitHub Projects |
 
 > [!IMPORTANT]
-> 上記は採用予定・検討中の技術を含む構成案です。<br/>
-> AWS 上の Dev / Stg / Prd 環境は理想構成の**設計対象**ですが、実際の AWS デプロイ環境の構築やデプロイ機能の実装は予定していません。
+> AWS 上の Develop / Staging / Production 環境は理想構成の**設計対象**ですが、実際の AWS デプロイ環境の構築やデプロイ機能の実装は予定していません。
 
 ## 🏗️ アーキテクチャと開発方針
 
@@ -87,10 +82,9 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - 生成 AI を開発に活用し、採用技術や設計判断、試行錯誤も記録します。
 - ソースコードは MIT ライセンスで公開しますが、第三者向けの運用環境やサポートは提供しません。
 
-## 📁 プロジェクト構成（予定）
+## 📁 プロジェクト構成
 
-以下はモノレポの構成案です。<br/>
-ディレクトリは今後の実装で追加・変更する予定です。
+本プロジェクトはモノレポで構成します。
 
 ```text
 cloop/
@@ -121,6 +115,18 @@ cloop/
 ├── README.md
 └── LICENSE
 ```
+
+各ディレクトリの詳細は、それぞれの README を参照してください。
+
+| ディレクトリ | 内容 | ドキュメント |
+|:---|:---|:---|
+| **`apps/frontend/`** | Web アプリケーション（React / Next.js） | [README.md](./apps/frontend/README.md) |
+| **`apps/mobile/`** | モバイルアプリケーション（React Native / Expo） | [README.md](./apps/mobile/README.md) |
+| **`apps/backend/`** | API（Hono / Drizzle ORM） | [README.md](./apps/backend/README.md) |
+| **`packages/`** | 共通パッケージ | [README.md](./packages/README.md) |
+| **`infra/docker/`** | ローカル開発環境（Docker） | [README.md](./infra/docker/README.md) |
+| **`infra/terraform/`** | Terraform IaC 定義（環境別） | [README.md](./infra/terraform/README.md) |
+| **`docs/api/`** | API 仕様（OpenAPI）& Swagger UI | [README.md](./docs/api/README.md) |
 
 ## 📚 ドキュメント・開発状況
 
