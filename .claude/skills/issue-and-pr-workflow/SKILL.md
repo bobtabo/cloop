@@ -163,7 +163,8 @@ PR 作成後の CI 待ち・CodeRabbit 指摘対応は git-branch-strategy Skill
 
 1. Issue 本文の `- [ ]` を実態に合わせて `- [x]` に更新する。未対応の項目は `- [ ]` のまま残し、理由をコメントに書く。
 2. 対応内容のコメントを付ける。含める情報: 実施内容の要約 / マージされた PR のリンク / 特記事項（見つけたスコープ外の不具合等）。
-3. クローズする。
+3. 作業内容・完了条件をすべて満たしている場合だけクローズする。
+   未対応の項目が残っている場合はクローズせず、手順 2 のコメントで残りの扱いを報告して人の判断を待つ。
 
 ```bash
 set -euo pipefail
@@ -189,6 +190,15 @@ cat > "$COMMENT_FILE" <<'EOF'
 EOF
 printf '\nマージ済み PR: https://github.com/bobtabo/cloop/pull/%s\n' "$PR" >> "$COMMENT_FILE"
 gh issue comment "$NUM" --repo bobtabo/cloop --body-file "$COMMENT_FILE"
+```
+
+```bash
+set -euo pipefail
+NUM=59   # 必須: 対象 Issue 番号
+# 未完了のチェック項目が残っていればクローズしない
+if gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body | grep -q -- '- \[ \]'; then
+  echo "未完了の項目が残っているためクローズしません" >&2; exit 1
+fi
 gh issue close "$NUM" --repo bobtabo/cloop
 ```
 

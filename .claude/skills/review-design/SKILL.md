@@ -46,8 +46,9 @@ cloop の設計成果物は**基本設計のみ**とする。詳細設計は設�
 ```bash
 set -euo pipefail
 # In review の Issue 一覧（read:project スコープが必要。無ければ gh auth refresh -h github.com -s read:project）
-gh project item-list 3 --owner bobtabo --format json --limit 200 \
-  --jq '.items[] | select(.status=="In review") | "#\(.content.number)\t\(.content.title)"'
+# ステータスの絞り込みはサーバー側（--query）で行い、取得上限で対象が欠けないようにする
+gh project item-list 3 --owner bobtabo --query 'status:"In review"' --limit 500 --format json \
+  --jq '.items[] | "#\(.content.number)\t\(.content.title)"'
 ```
 
 ```bash
@@ -58,12 +59,19 @@ gh issue view "$NUM" --repo bobtabo/cloop --json title,body,comments \
 ```
 
 本文に画像（構成図等）がある場合は、取得して内容も確認する。
+GitHub の認証トークンは `https://github.com/user-attachments/assets/` の画像にだけ付ける。それ以外の URL にはトークンを付けずに取得する（Issue 本文の URL は誰でも書けるため、外部のサーバーにトークンを送らない）。
 
 ```bash
 set -euo pipefail
 URL="https://github.com/user-attachments/assets/xxxx"   # 必須: 本文の画像 URL
 OUT=$(mktemp -d)/image.png
-curl -sL -o "$OUT" -H "Authorization: token $(gh auth token)" "$URL"
+case "$URL" in
+  https://github.com/user-attachments/assets/*)
+    # リダイレクト先（ストレージの署名付き URL）にはトークンを引き継がない（curl の既定動作）
+    curl -sSfL --proto '=https' -o "$OUT" -H "Authorization: token $(gh auth token)" "$URL" ;;
+  *)
+    curl -sSfL --proto '=https' -o "$OUT" "$URL" ;;
+esac
 echo "$OUT"   # Read ツールで開く
 ```
 

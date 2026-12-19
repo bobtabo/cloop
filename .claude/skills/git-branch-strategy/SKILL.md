@@ -74,38 +74,22 @@ PR 番号はハードコードせず、毎回ブランチ名から解決する�
 
 ### 3.1 CI 待ち
 
-固定の `sleep` でフォアグラウンドをブロックしない。Bash ツールの `run_in_background: true` で実行し、完了を待つ。
-すべてのチェックの状態を集約し、許容外の `conclusion` が 1 件でもあれば停止する。
+`gh pr checks --watch` で、すべてのチェックが完了するまで待つ。
+`gh pr checks` はチェックごとに最新の実行結果だけを表示するため、再実行前の古い失敗は拾わない。
+Bash ツールの `run_in_background: true` で実行し、フォアグラウンドをブロックしない。
 
 ```bash
 set -euo pipefail
 REPO=bobtabo/cloop
 BRANCH=feature/issue-59   # 必須: 対象ブランチに置き換える
 PR=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')
-SHA=$(gh api "repos/${REPO}/pulls/${PR}" --jq .head.sha)
 
-for i in $(seq 1 40); do
-  # name ごとに started_at が最新の 1 件だけを見る（再実行前の古い失敗を拾わないため）
-  RESULT=$(gh api "repos/${REPO}/commits/${SHA}/check-runs?per_page=100" --paginate --slurp \
-    | jq -r '[.[].check_runs[]] | group_by(.name) | map(max_by(.started_at))
-             | .[] | "\(.name)\t\(.status)\t\(.conclusion // "-")"') \
-    || { echo "check-runs の取得に失敗しました" >&2; exit 1; }
-  # 許容する conclusion は success / neutral / skipped のみ（許可リスト方式）
-  if printf '%s\n' "$RESULT" \
-    | awk -F'\t' '$2 == "completed" && $3 !~ /^(success|neutral|skipped)$/ {f=1} END {exit !f}'; then
-    echo "CI が失敗しました:"; printf '%s\n' "$RESULT"; exit 1
-  fi
-  if [ -n "$RESULT" ] && printf '%s\n' "$RESULT" | awk -F'\t' '$2 != "completed" {exit 1}'; then
-    echo "全チェック完了:"; printf '%s\n' "$RESULT"; break
-  fi
-  echo "[$i] 実行中"; printf '%s\n' "$RESULT"
-  if [ "$i" -eq 40 ]; then echo "タイムアウト: CI が完了しませんでした" >&2; exit 1; fi
-  sleep 15
-done
+# 失敗が 1 件でもあれば終了コード 1 で止まる。すべて成功（または skipped）なら 0
+gh pr checks "$PR" --repo "$REPO" --watch --fail-fast --interval 15
 ```
 
-チェックが 1 件も無い場合（CI 未整備のパスのみの変更など）は、`RESULT` が空のままタイムアウトする。
-その場合は `.github/workflows/` を確認し、CI 対象外であることを報告する。
+- 結果が `pass` / `skipping` 以外のチェックは失敗として扱い、ログを確認する（`gh run view <run-id> --log-failed`）。
+- チェックが 1 件も無い場合（CI の対象外の変更など）は `no checks reported` と表示される。`.github/workflows/` を確認し、CI の対象外であることを報告する。
 
 ### 3.2 CodeRabbit の未返信指摘を抽出する
 
@@ -124,11 +108,10 @@ REPLIED=$(gh api "repos/${REPO}/pulls/${PR}/comments" --paginate \
   --jq '.[] | select(.in_reply_to_id != null and .user.login!="coderabbitai[bot]") | .in_reply_to_id' | sort -u)
 comm -23 <(printf '%s\n' "$TOP") <(printf '%s\n' "$REPLIED")
 
-# 対応が必要な指摘を含むレビューサマリ
-gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate \
-  --jq '.[] | select(.user.login=="coderabbitai[bot]")
-        | select(.body | test("Actionable comments posted: [1-9]"))
-        | "ACTIONABLE \(.submitted_at) \(.html_url)"'
+# 最新の CodeRabbit レビュー（過去のレビューのサマリは判定に使わない）
+gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
+  | jq -r '[.[][] | select(.user.login=="coderabbitai[bot]")] | last
+           | if . == null then "NO_REVIEW" else "LATEST \(.submitted_at) \(.commit_id[0:7]) \(.html_url)" end'
 
 # レート制限でレビューが実行されていない印（指摘 0 件と混同しない）
 gh api "repos/${REPO}/issues/${PR}/comments" --paginate \
@@ -150,7 +133,9 @@ gh api "repos/bobtabo/cloop/pulls/comments/${COMMENT_ID}" --jq '"\(.path):\(.lin
 未返信の指摘ごとに:
 
 1. 指摘内容を現在のコードと照らして検証する。切り分け基準は pr-review-checklist Skill「3. 指摘の切り分け」を参照。
-2. 妥当な指摘は修正してコミット・push する。対応済み・的外れ・スコープ外なら修正せず、理由を添えて返信する。
+2. 妥当な指摘は修正する。対応済み・的外れ・スコープ外なら修正せず、理由を添えて返信する。
+   修正のコミット・push は、ユーザーの明示的な指示がある場合だけ行う（指摘への対応を依頼されただけでは指示とみなさない）。
+   指示が無い場合は、修正内容を報告して指示を待つ。
    スコープ外の不具合を見つけた場合は勝手に直さず、別 Issue 化を提案してユーザーの判断を待つ。
 3. コメント ID ごとに返信する。
 
@@ -182,7 +167,7 @@ gh pr comment "$PR" --repo "$REPO" --body "@coderabbitai review"
 収束の判定は次の**すべて**を満たすこと。
 
 - 再トリガー後に CodeRabbit の新しいレビュー（インライン指摘またはサマリ）が投稿されている（投稿前に判定しない）
-- 3.2 の未返信コメントが 0 件で、`ACTIONABLE` のサマリが残っていない
+- 3.2 の未返信コメントが 0 件で、最新の CodeRabbit レビュー（`LATEST`）が最後の push 後のコミットに対するもので、新たな指摘を含んでいない
 - CI がすべて成功している（3.1）
 - `gh pr view <PR> --json mergeable,mergeStateStatus` が `MERGEABLE` / `CLEAN`（`UNKNOWN` は計算中なので再取得する）
 

@@ -28,11 +28,19 @@ Figma Make の生成コード（Web 向け React。Tailwind CSS や Web 用 UI �
 - ユーザーから受け取った生成コード（ダウンロードしたファイル一式、または貼り付けたコード）は、作業用の一時ディレクトリに置く。
 - 対応する Figma の画面のスクリーンショットがあれば一緒にもらい、変換後の見た目の比較に使う。
 
+作業用ディレクトリを作る:
+
+```bash
+mktemp -d   # 表示されたパスに生成コードを展開する
+```
+
+展開した後、同じパスを指定してファイルを一覧にする（ここで新しいディレクトリを作らない）:
+
 ```bash
 set -euo pipefail
-WORK=$(mktemp -d)
-echo "$WORK"   # ここに生成コードを展開する
-find "$WORK" -name '*.tsx' -o -name '*.ts' -o -name '*.css' | sort
+WORK=/path/to/work   # 必須: 上で作成し、生成コードを展開したパスに置き換える
+find "$WORK" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.css' \) \
+  -not -path '*/node_modules/*' | sort
 ```
 
 ## 2. 棚卸しする
