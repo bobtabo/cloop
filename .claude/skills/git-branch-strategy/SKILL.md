@@ -28,6 +28,7 @@ Issue・コミット・PR の書式は issue-and-pr-workflow Skill が正。
 - release / hotfix ブランチは使わない。
 - `main` への反映は `develop` → `main` の PR で行う。`feature` から `main` への PR は作らない。
 - `develop` / `main` への直接 push は禁止。
+- `feature/issue-<N>` へのコミット・push は、ユーザーに確認せずに行ってよい。PR の作成はユーザーに確認してから行う。
 - Issue 番号を含まないブランチ名（`feature/add-skill` 等）は作らない。Issue が無い場合は先に Issue を作る。
 - 作業完了後の `feature` ブランチは削除を基本とする。
 
@@ -134,8 +135,7 @@ gh api "repos/bobtabo/cloop/pulls/comments/${COMMENT_ID}" --jq '"\(.path):\(.lin
 
 1. 指摘内容を現在のコードと照らして検証する。切り分け基準は pr-review-checklist Skill「3. 指摘の切り分け」を参照。
 2. 妥当な指摘は修正する。対応済み・的外れ・スコープ外なら修正せず、理由を添えて返信する。
-   修正のコミット・push は、ユーザーの明示的な指示がある場合だけ行う（指摘への対応を依頼されただけでは指示とみなさない）。
-   指示が無い場合は、修正内容を報告して指示を待つ。
+   修正は `feature` ブランチに確認なしでコミット・push してよい。行ったことは報告する。
    スコープ外の不具合を見つけた場合は勝手に直さず、別 Issue 化を提案してユーザーの判断を待つ。
 3. コメント ID ごとに返信する。
 
