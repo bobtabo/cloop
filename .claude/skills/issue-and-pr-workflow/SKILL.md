@@ -198,7 +198,9 @@ gh issue comment "$NUM" --repo bobtabo/cloop --body-file "$COMMENT_FILE"
 set -euo pipefail
 NUM=59   # 必須: 対象 Issue 番号
 # 未完了のチェック項目が残っていればクローズしない
-if gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body | grep -q -- '- \[ \]'; then
+# （取得を if の外で行い、取得に失敗したら set -e でここで止める）
+BODY=$(gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body)
+if grep -q -- '- \[ \]' <<< "$BODY"; then
   echo "未完了の項目が残っているためクローズしません" >&2; exit 1
 fi
 gh issue close "$NUM" --repo bobtabo/cloop

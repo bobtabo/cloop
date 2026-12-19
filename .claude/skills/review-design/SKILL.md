@@ -59,19 +59,22 @@ gh issue view "$NUM" --repo bobtabo/cloop --json title,body,comments \
 ```
 
 本文に画像（構成図等）がある場合は、取得して内容も確認する。
-GitHub の認証トークンは `https://github.com/user-attachments/assets/` の画像にだけ付ける。それ以外の URL にはトークンを付けずに取得する（Issue 本文の URL は誰でも書けるため、外部のサーバーにトークンを送らない）。
+まず認証なしで取得し、失敗した場合だけ、`https://github.com/user-attachments/assets/` の画像に限って GitHub の認証トークンを付けて再試行する。
+それ以外の URL にはトークンを付けない（Issue 本文の URL は誰でも書けるため、外部のサーバーにトークンを送らない）。
 
 ```bash
 set -euo pipefail
 URL="https://github.com/user-attachments/assets/xxxx"   # 必須: 本文の画像 URL
 OUT=$(mktemp -d)/image.png
-case "$URL" in
-  https://github.com/user-attachments/assets/*)
-    # リダイレクト先（ストレージの署名付き URL）にはトークンを引き継がない（curl の既定動作）
-    curl -sSfL --proto '=https' -o "$OUT" -H "Authorization: token $(gh auth token)" "$URL" ;;
-  *)
-    curl -sSfL --proto '=https' -o "$OUT" "$URL" ;;
-esac
+if ! curl -sSfL --proto '=https' -o "$OUT" "$URL"; then
+  case "$URL" in
+    https://github.com/user-attachments/assets/*)
+      # リダイレクト先（ストレージの署名付き URL）にはトークンを引き継がない（curl の既定動作）
+      curl -sSfL --proto '=https' -o "$OUT" -H "Authorization: token $(gh auth token)" "$URL" ;;
+    *)
+      echo "取得に失敗しました（GitHub の添付画像以外にはトークンを付けません）" >&2; exit 1 ;;
+  esac
+fi
 echo "$OUT"   # Read ツールで開く
 ```
 
