@@ -1,0 +1,52 @@
+import { StyleSheet, View } from 'react-native';
+
+import { AppText, Dialog, DialogMessage, Icon, IconButton, Screen, Toolbar } from '@/shared/components';
+import { colors, spacing } from '@/shared/theme';
+
+import { useHome } from '../hooks/useHome';
+import { Recommendations } from './Recommendations';
+import { Shortcuts } from './Shortcuts';
+import { SuggestionHero } from './SuggestionHero';
+import { WeatherSummary } from './WeatherSummary';
+
+/** ホーム画面。 */
+export function HomeScreen() {
+  const home = useHome();
+
+  return (
+    <Screen>
+      <Toolbar
+        right={
+          <IconButton icon="bell" label="通知" badge={home.hasUnreadNotification} onPress={home.openNotifications} />
+        }
+      />
+      <View style={styles.greeting}>
+        <AppText size="title" weight="extrabold" accessibilityRole="header">
+          {home.greeting}
+        </AppText>
+        <Icon name="sun" size={27} color={colors.sunStroke} fill={colors.sun} />
+      </View>
+      <WeatherSummary weather={home.weather} />
+      <SuggestionHero image={home.heroImage} onPress={() => home.openOutfit(0)} />
+      <Shortcuts
+        shortcuts={[
+          { icon: 'closet', title: 'クローゼット', description: 'アイテムを管理', onPress: home.openCloset },
+          { icon: 'history', title: '着用履歴', description: 'コーデを振り返る', onPress: home.openHistory },
+        ]}
+      />
+      <Recommendations outfits={home.recommendations} onSelect={home.openOutfit} />
+      <Dialog visible={home.notificationsOpen} title="通知" onClose={home.closeNotifications}>
+        <DialogMessage>新しい通知はありません。</DialogMessage>
+      </Dialog>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  greeting: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: 14,
+  },
+});
