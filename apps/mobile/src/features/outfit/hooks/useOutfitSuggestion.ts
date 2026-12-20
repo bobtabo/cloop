@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import type { Item } from '@/features/closet/types';
+import { weatherConditions } from '@/features/history/types';
 import { today } from '@/features/history/types/date';
 import { mockOutfits, mockWeather } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
@@ -62,6 +63,7 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
     closeMenu: () => setMenuOpen(false),
     recordWorn: () => {
       // 表示中のコーデのアイテムを、今日の着用として記録する。評価は後から登録する（#3 §3）
+      const condition = weatherConditions.find((value) => value === mockWeather.condition);
       const worn = itemBased
         ? [itemBased.base, ...(itemBased.companion ? [itemBased.companion] : [])]
         : outfit.itemIds.flatMap((id) => items.filter((item) => item.id === id));
@@ -69,7 +71,8 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
         date: today(),
         items: worn.map(({ id, name, category, image }) => ({ id, name, category, image })),
         area: mockWeather.area,
-        weather: { condition: '晴れ', highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
+        // 本来は実際の観測値を使う（#3 §2.1）。モックでは今日の予報を記録する
+        weather: condition && { condition, highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
       });
       setMenuOpen(false);
       showToast('着用履歴に追加しました');
