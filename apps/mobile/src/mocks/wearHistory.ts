@@ -24,11 +24,10 @@ const lows = [2, 3, 6, 11, 16, 20, 24, 25, 22, 16, 10, 5];
 
 /** 気温ごとのアイテムの組み合わせ（アイテムの id） */
 const wardrobe = {
-  cold: { tops: ['knit', 'cardigan'], outers: ['coat'], bottoms: ['denim', 'pants'] },
-  mild: { tops: ['shirt', 'cardigan', 'knit'], outers: [], bottoms: ['denim', 'pants'] },
-  hot: { tops: ['shirt'], outers: [], bottoms: ['pants', 'denim'] },
+  cold: { tops: ['knit', 'cardigan'], outers: ['coat'], bottoms: ['denim', 'skirt'] },
+  mild: { tops: ['shirt', 'cardigan', 'knit'], outers: [], bottoms: ['denim', 'pants', 'skirt'] },
+  hot: { tops: ['shirt'], outers: [], bottoms: ['pants', 'skirt', 'denim'] },
 } as const;
-// スカートは一度も着ていない（分析の「着ていないアイテム」・クローゼット活用率の確認用）
 
 const memos = ['朝は寒かったが、日中は暑かった', '風が強く、羽織りがあって助かった', '雨で足元が濡れた', '室内が暑かった'];
 

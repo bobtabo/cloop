@@ -101,8 +101,6 @@ const glyphs = {
       <Rect x={7} y={13} width={3} height={3} rx={0.5} />
     </>
   ),
-  chart: () => <Path d="M4 20h16M6 16v-3m4.5 3V9m4.5 7v-5m4.5 5V5" />,
-  crown: (color: ColorValue) => <Path fill={color} d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
   cloud: () => <Path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z" />,
   rain: () => (
     <>

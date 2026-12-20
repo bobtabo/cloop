@@ -17,11 +17,7 @@ export function WearCalendarScreen() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ScreenHeader
-        title="着用履歴（カレンダー）"
-        onBack={calendar.back}
-        right={<IconButton icon="chart" label="着用実績の分析" onPress={calendar.openAnalysis} />}
-      />
+      <ScreenHeader title="着用履歴（カレンダー）" onBack={calendar.back} />
       <View style={styles.monthBar}>
         <IconButton icon="back" label="前の月" onPress={calendar.prevMonth} />
         <AppText size="xl" weight="extrabold" accessibilityRole="header" accessibilityLiveRegion="polite">

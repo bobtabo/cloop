@@ -77,7 +77,6 @@ export function useWearHistory() {
     closeFilter: () => setFilterOpen(false),
     openRecord: (id: string) => router.push({ pathname: '/wear/[id]', params: { id } }),
     openCalendar: () => router.push('/wear/calendar'),
-    openAnalysis: () => router.push('/wear/analysis'),
     suggestOutfit: () => router.push({ pathname: '/outfit', params: { index: '0' } }),
   };
 }

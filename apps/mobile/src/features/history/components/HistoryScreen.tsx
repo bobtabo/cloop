@@ -7,7 +7,7 @@ import { useWearHistory } from '../hooks/useWearHistory';
 import { WearFilterDialog } from './WearFilterDialog';
 import { WearRecordCard } from './WearRecordCard';
 
-/** 着用履歴画面（一覧）。1 件以上あれば検索・カレンダー・分析を使える。 */
+/** 着用履歴画面（一覧）。1 件以上あれば検索・絞り込み・カレンダーを使える。 */
 export function HistoryScreen() {
   const history = useWearHistory();
 
@@ -28,7 +28,6 @@ export function HistoryScreen() {
               {!history.isEmpty && (
                 <View style={styles.headerActions}>
                   <IconButton icon="calendar" label="カレンダーで見る" onPress={history.openCalendar} />
-                  <IconButton icon="chart" label="着用実績の分析" onPress={history.openAnalysis} />
                 </View>
               )}
             </View>

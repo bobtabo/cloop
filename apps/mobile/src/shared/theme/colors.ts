@@ -73,15 +73,6 @@ export const colors = {
   saturday: '#1f5fb8',
   calendarOutside: '#a2a5aa',
 
-  // 季節（着用実績の分析）
-  seasonSpring: '#f6b4c1',
-  seasonSummer: '#79c3ee',
-  seasonAutumn: '#f5c142',
-  seasonWinter: '#b3a3ea',
-
-  // グラフ
-  barTrack: '#e6ebf0',
-
   // カメラ（撮影画面）
   cameraBackground: '#1b1d21',
   cameraBar: '#2a2d33',

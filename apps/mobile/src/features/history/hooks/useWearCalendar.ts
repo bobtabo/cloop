@@ -60,7 +60,6 @@ export function useWearCalendar() {
       const record = day.records[day.records.length - 1];
       if (record) router.push({ pathname: '/wear/[id]', params: { id: record.id } });
     },
-    openAnalysis: () => router.push('/wear/analysis'),
     back: () => router.back(),
   };
 }

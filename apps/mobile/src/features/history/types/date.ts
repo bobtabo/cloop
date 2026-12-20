@@ -36,13 +36,6 @@ export const formatDate = (date: string) => {
 /** 例: 2026年4月 */
 export const formatMonth = ({ year, month }: YearMonth) => `${year}年${month}月`;
 
-/** 季節（3〜5月: 春、6〜8月: 夏、9〜11月: 秋、12〜2月: 冬） */
-export const seasons = ['春', '夏', '秋', '冬'] as const;
-export type Season = (typeof seasons)[number];
-export const seasonOf = (date: string): Season => {
-  const { month } = parseDate(date);
-  return month >= 3 && month <= 5 ? '春' : month >= 6 && month <= 8 ? '夏' : month >= 9 && month <= 11 ? '秋' : '冬';
-};
 
 /** 今日（YYYY-MM-DD。端末の日付） */
 export const today = () => {
