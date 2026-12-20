@@ -1,11 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon } from '@/shared/components';
+import { AppText, Icon, ItemCollage } from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import type { WearRecord } from '../types';
 import { formatDate } from '../types/date';
-import { OutfitCollage } from './OutfitCollage';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
 /** 着用履歴一覧の 1 件（日付・アイテム・天気・気温・体感評価）。 */
@@ -28,7 +27,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
       accessibilityHint="着用履歴の詳細を開きます"
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <OutfitCollage items={record.items} style={styles.collage} />
+      <ItemCollage items={record.items} style={styles.collage} />
       <View style={styles.text}>
         <AppText size="lg" weight="extrabold">
           {formatDate(record.date)}

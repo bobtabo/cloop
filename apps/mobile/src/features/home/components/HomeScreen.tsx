@@ -27,7 +27,7 @@ export function HomeScreen() {
         <Icon name="sun" size={27} color={colors.sunStroke} fill={colors.sun} />
       </View>
       <WeatherSummary weather={home.weather} />
-      <SuggestionHero image={home.heroImage} onPress={() => home.openOutfit(0)} />
+      <SuggestionHero image={home.heroImage} onPress={home.openSuggestion} />
       <Shortcuts
         shortcuts={[
           { icon: 'closet', title: 'クローゼット', description: 'アイテムを管理', onPress: home.openCloset },

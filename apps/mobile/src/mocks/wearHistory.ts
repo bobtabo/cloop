@@ -81,7 +81,7 @@ function buildMockWearHistory(): WearRecord[] {
           return item ? [toWornItem(item)] : [];
         }),
         area: '東京都',
-        scene: weekday === 0 || weekday === 6 ? pick(['休日', '外出'] as const) : '通勤',
+        scene: weekday === 0 || weekday === 6 ? pick(['休日', '外出'] as const) : '通勤・仕事',
         weather: { condition, highCelsius: high, lowCelsius: Math.min(low, high - 3) },
         feeling,
         satisfaction: pick([3, 4, 5] as const),

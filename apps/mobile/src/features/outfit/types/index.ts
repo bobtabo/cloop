@@ -1,6 +1,8 @@
 import type { ImageSourcePropType } from 'react-native';
 
-import type { WornItem } from '@/features/history/types';
+import type { Item, ItemCategory } from '@/features/closet/types';
+import type { WearScene, WearWeather, WornItem } from '@/features/history/types';
+import type { Region } from '@/features/mypage/types';
 
 /** AI が提案するコーディネート。 */
 export type Outfit = {
@@ -19,3 +21,42 @@ export type Outfit = {
 
 /** 提案への評価。 */
 export type OutfitFeedback = 'like' | 'dislike';
+
+/** 着用予定日（#2 §1。今日または明日） */
+export const suggestionDays = ['today', 'tomorrow'] as const;
+export type SuggestionDay = (typeof suggestionDays)[number];
+
+/** 提案方式（#2 §2.3） */
+export type SuggestionMethod = 'candidates' | 'outfit';
+
+/** 提案条件（#2 §2.2） */
+export type SuggestionConditions = {
+  day: SuggestionDay;
+  area: Region;
+  scene: WearScene;
+  /** 着用したいアイテム（任意） */
+  wantItemIds: string[];
+  /** 避けたいアイテム（任意） */
+  avoidItemIds: string[];
+  method: SuggestionMethod;
+};
+
+/** 対象日の天気予報 */
+export type Forecast = WearWeather;
+
+/** アイテム候補の提案（カテゴリごとの候補） */
+export type CandidateGroup = {
+  category: ItemCategory;
+  items: Item[];
+};
+
+/** 全身コーディネートの提案 */
+export type Proposal = {
+  id: string;
+  items: Item[];
+  /** 提案のポイント */
+  points: string[];
+};
+
+/** 再提案のパターン（#2 §3.1） */
+export type ReproposalPattern = 'all' | 'change' | 'keep';
