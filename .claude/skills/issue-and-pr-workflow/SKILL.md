@@ -17,7 +17,8 @@ bobtabo/cloop における Issue → コミット → PR → Issue クローズ�
 ## 大前提（勝手にやらないこと）
 
 - `feature/issue-<N>` ブランチへのコミット・push は、ユーザーに確認せずに行ってよい。行ったことは報告する。
-- PR の作成、Issue のクローズは、ユーザーに確認してから行う。
+- PR の作成は、ユーザーに確認してから行う。
+- PR がマージされたら、対応する Issue はユーザーに確認せずにクローズしてよい（手順 4）。
 - `develop` / `main` への操作（直接 push、`develop` → `main` の PR 作成）は行わない、またはユーザーの明示的な指示があるときだけ行う（git-branch-strategy Skill 参照）。
 - AI は PR の承認・マージを行わない。マージは人が行う。
 - Issue の要件・設計にない変更を独断で行わない。必要な場合は報告して判断を求める。
@@ -165,8 +166,8 @@ PR 作成後の CI 待ち・CodeRabbit 指摘対応は git-branch-strategy Skill
 
 1. Issue 本文の `- [ ]` を実態に合わせて `- [x]` に更新する。未対応の項目は `- [ ]` のまま残し、理由をコメントに書く。
 2. 対応内容のコメントを付ける。含める情報: 実施内容の要約 / マージされた PR のリンク / 特記事項（見つけたスコープ外の不具合等）。
-3. 作業内容・完了条件をすべて満たしている場合だけクローズする。
-   未対応の項目が残っている場合はクローズせず、手順 2 のコメントで残りの扱いを報告して人の判断を待つ。
+3. クローズする。未対応の項目が残っていてもクローズしてよい。
+   その場合は、手順 2 のコメントに未対応の項目と今後の扱い（別 Issue で対応する等）を必ず書く。
 
 ```bash
 set -euo pipefail
@@ -197,12 +198,7 @@ gh issue comment "$NUM" --repo bobtabo/cloop --body-file "$COMMENT_FILE"
 ```bash
 set -euo pipefail
 NUM=59   # 必須: 対象 Issue 番号
-# 未完了のチェック項目が残っていればクローズしない
-# （取得を if の外で行い、取得に失敗したら set -e でここで止める）
-BODY=$(gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body)
-if grep -q -- '- \[ \]' <<< "$BODY"; then
-  echo "未完了の項目が残っているためクローズしません" >&2; exit 1
-fi
+# PR がマージ済みであること、手順 2 のコメントを付けたことを確認してからクローズする
 gh issue close "$NUM" --repo bobtabo/cloop
 ```
 
