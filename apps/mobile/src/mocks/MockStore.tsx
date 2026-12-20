@@ -4,7 +4,7 @@ import type { AuthProvider } from '@/features/auth/types';
 import type { Item, ItemInput } from '@/features/closet/types';
 import type { WearRecord } from '@/features/history/types';
 import type { OutfitFeedback } from '@/features/outfit/types';
-import type { UserSettings } from '@/features/profile/types';
+import type { UserSettings } from '@/features/mypage/types';
 
 import { mockItems, mockLinkedProviders, mockSettings } from './data';
 

@@ -1,7 +1,7 @@
 import { authProviders, ProviderIcon, type AuthProvider } from '@/features/auth';
 import { Panel, Tag } from '@/shared/components';
 
-import { ProfileRow } from './ProfileRow';
+import { MyPageRow } from './MyPageRow';
 
 type ProviderPanelProps = {
   isLinked: (provider: AuthProvider) => boolean;
@@ -15,7 +15,7 @@ export function ProviderPanel({ isLinked, onSelect }: ProviderPanelProps) {
       {authProviders.map((provider, index) => {
         const linked = isLinked(provider);
         return (
-          <ProfileRow
+          <MyPageRow
             key={provider}
             first={index === 0}
             leading={<ProviderIcon provider={provider} size={24} />}

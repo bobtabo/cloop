@@ -12,7 +12,7 @@ import { lifestyles, regions, stylePreferences, type UserSettings } from '../typ
 /** 選択ダイアログで変更する設定。 */
 type SelectableSetting = 'region' | 'lifestyle' | 'stylePreference';
 
-type ProfileDialog =
+type MyPageDialog =
   | { type: 'none' }
   | { type: 'provider'; provider: AuthProvider }
   | { type: 'setting'; setting: SelectableSetting }
@@ -28,10 +28,10 @@ const settingOptions = {
 const wardrobeCategories = ['トップス', 'ボトムス', 'アウター'] as const;
 
 /** マイページのロジック（プロバイダー連携・利用設定・ログアウト・退会のデモ）。 */
-export function useProfile() {
+export function useMyPage() {
   const store = useMockStore();
   const { showToast } = useToast();
-  const [dialog, setDialog] = useState<ProfileDialog>({ type: 'none' });
+  const [dialog, setDialog] = useState<MyPageDialog>({ type: 'none' });
   const closeDialog = () => setDialog({ type: 'none' });
   const loggedIn = store.loggedInWith !== null;
 
@@ -87,4 +87,4 @@ export function useProfile() {
   };
 }
 
-export type ProfileState = ReturnType<typeof useProfile>;
+export type MyPageState = ReturnType<typeof useMyPage>;

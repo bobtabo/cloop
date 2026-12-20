@@ -2,7 +2,7 @@ import type { AuthProvider } from '@/features/auth/types';
 import type { Item } from '@/features/closet/types';
 import type { Weather } from '@/features/home/types';
 import type { Outfit } from '@/features/outfit/types';
-import type { UserSettings } from '@/features/profile/types';
+import type { UserSettings } from '@/features/mypage/types';
 
 import { mockImages } from './images';
 

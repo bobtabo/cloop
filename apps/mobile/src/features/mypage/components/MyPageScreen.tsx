@@ -4,77 +4,77 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Dialog, DialogMessage, Icon, OptionList, Panel, PillButton, Screen } from '@/shared/components';
 import { colors, spacing } from '@/shared/theme';
 
-import { useProfile, type ProfileState } from '../hooks/useProfile';
-import { ProfileHeader } from './ProfileHeader';
-import { ProfileRow } from './ProfileRow';
+import { useMyPage, type MyPageState } from '../hooks/useMyPage';
+import { MyPageHeader } from './MyPageHeader';
+import { MyPageRow } from './MyPageRow';
 import { ProviderPanel } from './ProviderPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WardrobePanel } from './WardrobePanel';
 
 /** マイページ。 */
-export function ProfileScreen() {
-  const profile = useProfile();
-  const loggedIn = profile.loggedInWith !== null;
+export function MyPageScreen() {
+  const myPage = useMyPage();
+  const loggedIn = myPage.loggedInWith !== null;
 
   return (
     <Screen background={<SkyBackground />}>
-      <ProfileHeader avatar={profile.avatar} loggedInWith={profile.loggedInWith} />
-      <ProviderPanel isLinked={profile.isLinked} onSelect={profile.openProvider} />
+      <MyPageHeader avatar={myPage.avatar} loggedInWith={myPage.loggedInWith} />
+      <ProviderPanel isLinked={myPage.isLinked} onSelect={myPage.openProvider} />
       <SettingsPanel
-        settings={profile.settings}
-        onSelectRegion={() => profile.openSetting('region')}
-        onSelectLifestyle={() => profile.openSetting('lifestyle')}
-        onChangeTemperature={profile.setTemperatureTendency}
+        settings={myPage.settings}
+        onSelectRegion={() => myPage.openSetting('region')}
+        onSelectLifestyle={() => myPage.openSetting('lifestyle')}
+        onChangeTemperature={myPage.setTemperatureTendency}
       />
-      <WardrobePanel wardrobe={profile.wardrobe} onSelect={profile.openWardrobe} />
+      <WardrobePanel wardrobe={myPage.wardrobe} onSelect={myPage.openWardrobe} />
       <PillButton
         label="コーディネートの好みを設定"
         icon="sparkle"
         variant="primary"
         chevron
-        onPress={() => profile.openSetting('stylePreference')}
+        onPress={() => myPage.openSetting('stylePreference')}
         style={styles.preference}
       />
       <Panel>
         {loggedIn ? (
           <>
-            <ProfileRow first leading={<Icon name="logout" />} label="ログアウト" onPress={profile.confirmLogout} />
-            <ProfileRow
+            <MyPageRow first leading={<Icon name="logout" />} label="ログアウト" onPress={myPage.confirmLogout} />
+            <MyPageRow
               leading={<Icon name="trash" color={colors.danger} />}
               label="退会（アカウントの削除）"
               danger
-              onPress={profile.confirmDeleteAccount}
+              onPress={myPage.confirmDeleteAccount}
             />
           </>
         ) : (
-          <ProfileRow first leading={<Icon name="profile" />} label="ログイン" onPress={profile.goToLogin} />
+          <MyPageRow first leading={<Icon name="profile" />} label="ログイン" onPress={myPage.goToLogin} />
         )}
       </Panel>
-      <ProfileDialogs profile={profile} />
+      <MyPageDialogs myPage={myPage} />
     </Screen>
   );
 }
 
 /** マイページのダイアログ（プロバイダー連携・設定の選択・ログアウト・退会）。 */
-function ProfileDialogs({ profile }: { profile: ProfileState }) {
-  const { dialog, closeDialog } = profile;
+function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
+  const { dialog, closeDialog } = myPage;
 
   if (dialog.type === 'provider') {
     const { provider } = dialog;
-    if (provider === profile.loggedInWith) {
+    if (provider === myPage.loggedInWith) {
       return (
         <Dialog visible title={provider} onClose={closeDialog}>
           <DialogMessage>デモでログイン中のプロバイダーです。</DialogMessage>
         </Dialog>
       );
     }
-    const linked = profile.isLinked(provider);
+    const linked = myPage.isLinked(provider);
     return (
       <Dialog
         visible
         title={provider}
         onClose={closeDialog}
-        submit={{ label: linked ? '連携を解除' : '連携する', onPress: () => profile.toggleProviderLink(provider) }}
+        submit={{ label: linked ? '連携を解除' : '連携する', onPress: () => myPage.toggleProviderLink(provider) }}
       >
         <DialogMessage>{`デモの連携を${linked ? '解除' : '有効化'}します。`}</DialogMessage>
       </Dialog>
@@ -83,13 +83,13 @@ function ProfileDialogs({ profile }: { profile: ProfileState }) {
 
   if (dialog.type === 'setting') {
     const { setting } = dialog;
-    const { title, options } = profile.settingOptions[setting];
+    const { title, options } = myPage.settingOptions[setting];
     return (
       <Dialog visible title={title} onClose={closeDialog}>
         <OptionList
           options={options}
-          selected={profile.settings[setting]}
-          onSelect={(value) => profile.selectSetting(setting, value)}
+          selected={myPage.settings[setting]}
+          onSelect={(value) => myPage.selectSetting(setting, value)}
         />
       </Dialog>
     );
@@ -97,7 +97,7 @@ function ProfileDialogs({ profile }: { profile: ProfileState }) {
 
   if (dialog.type === 'logout') {
     return (
-      <Dialog visible title="ログアウト" onClose={closeDialog} submit={{ label: 'ログアウト', onPress: profile.logout }}>
+      <Dialog visible title="ログアウト" onClose={closeDialog} submit={{ label: 'ログアウト', onPress: myPage.logout }}>
         <DialogMessage>デモからログアウトしますか？</DialogMessage>
       </Dialog>
     );
@@ -109,7 +109,7 @@ function ProfileDialogs({ profile }: { profile: ProfileState }) {
         visible
         title="退会"
         onClose={closeDialog}
-        submit={{ label: 'デモをリセット', onPress: profile.deleteAccount, variant: 'danger' }}
+        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger' }}
       >
         <DialogMessage>このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。</DialogMessage>
       </Dialog>

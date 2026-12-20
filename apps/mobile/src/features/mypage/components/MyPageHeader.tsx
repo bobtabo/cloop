@@ -4,13 +4,13 @@ import { ProviderIcon, type AuthProvider } from '@/features/auth';
 import { AppText, Photo } from '@/shared/components';
 import { colors, radius, shadow } from '@/shared/theme';
 
-type ProfileHeaderProps = {
+type MyPageHeaderProps = {
   avatar: ImageSourcePropType;
   loggedInWith: AuthProvider | null;
 };
 
 /** アバターとログイン状態。 */
-export function ProfileHeader({ avatar, loggedInWith }: ProfileHeaderProps) {
+export function MyPageHeader({ avatar, loggedInWith }: MyPageHeaderProps) {
   return (
     <View style={styles.header}>
       <View>

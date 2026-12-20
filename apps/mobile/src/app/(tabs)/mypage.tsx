@@ -1,3 +1,3 @@
-import { ProfileScreen } from '@/features/profile';
+import { MyPageScreen } from '@/features/mypage';
 
-export default ProfileScreen;
+export default MyPageScreen;

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Panel, ToggleChip } from '@/shared/components';
 
 import { temperatureTendencies, type UserSettings } from '../types';
-import { ProfileRow } from './ProfileRow';
+import { MyPageRow } from './MyPageRow';
 
 type SettingsPanelProps = {
   settings: UserSettings;
@@ -16,8 +16,8 @@ type SettingsPanelProps = {
 export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onChangeTemperature }: SettingsPanelProps) {
   return (
     <Panel title="利用設定" icon="settings">
-      <ProfileRow first leading={<Icon name="pin" />} label="活動地域" value={settings.region} onPress={onSelectRegion} />
-      <ProfileRow
+      <MyPageRow first leading={<Icon name="pin" />} label="活動地域" value={settings.region} onPress={onSelectRegion} />
+      <MyPageRow
         leading={<Icon name="temperature" />}
         label="体感の傾向"
         value={
@@ -35,7 +35,7 @@ export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onC
           </View>
         }
       />
-      <ProfileRow leading={<Icon name="bell" />} label="ライフスタイル" value={settings.lifestyle} onPress={onSelectLifestyle} />
+      <MyPageRow leading={<Icon name="bell" />} label="ライフスタイル" value={settings.lifestyle} onPress={onSelectLifestyle} />
     </Panel>
   );
 }

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Icon } from '@/shared/components';
 import { colors, spacing } from '@/shared/theme';
 
-type ProfileRowProps = {
+type MyPageRowProps = {
   /** 左端のアイコン（Icon 名、またはプロバイダーのアイコン等の要素） */
   leading: ReactNode;
   label: string;
@@ -16,7 +16,7 @@ type ProfileRowProps = {
 };
 
 /** マイページのパネル内の 1 行。onPress があれば右端に「>」を表示する。 */
-export function ProfileRow({ leading, label, value, onPress, danger, first }: ProfileRowProps) {
+export function MyPageRow({ leading, label, value, onPress, danger, first }: MyPageRowProps) {
   const color = danger ? colors.danger : colors.text;
   const content = (
     <>

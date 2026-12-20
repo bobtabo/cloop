@@ -49,7 +49,7 @@ apps/mobile/
     │   ├── outfit.tsx     # コーディネート提案
     │   ├── login.tsx
     │   └── index.tsx      # 起動画面
-    ├── features/          # 機能単位（auth・home・closet・outfit・history・profile）
+    ├── features/          # 機能単位（auth・home・closet・outfit・history・mypage）
     │   └── <feature>/
     │       ├── components/  # 画面・部品
     │       ├── hooks/       # 画面ロジック
