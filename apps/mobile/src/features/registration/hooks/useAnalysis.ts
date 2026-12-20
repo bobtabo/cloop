@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import { analysisSteps } from '../types';
 
@@ -14,6 +15,9 @@ export function useAnalysis() {
   const [completed, setCompleted] = useState(0);
 
   useEffect(() => {
+    // 進み具合は見た目だけで変わるため、スクリーンリーダーにも段階が変わったことを伝える
+    const running = analysisSteps[completed];
+    AccessibilityInfo.announceForAccessibility(running ? `${running}中` : '解析が完了しました');
     if (completed >= analysisSteps.length) {
       router.replace('/items/new/select');
       return;

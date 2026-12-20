@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { itemCategories } from '@/features/closet';
 import { useToast } from '@/shared/components';
@@ -16,6 +16,8 @@ export function useEditItems() {
   const items = registration.selectedItems;
   const [index, setIndex] = useState(0);
   const [dialog, setDialog] = useState<SelectDialog>(null);
+  // 画面が切り替わる前に続けてタップされても、二重に登録しない
+  const submitted = useRef(false);
 
   const current = items[Math.min(index, items.length - 1)];
   const draft = current ? registration.drafts[current.id] : undefined;
@@ -46,11 +48,13 @@ export function useEditItems() {
     next: () => setIndex((value) => Math.min(items.length - 1, value + 1)),
     back: () => router.back(),
     submit: () => {
+      if (submitted.current) return;
       if (invalidIndex >= 0) {
         setIndex(invalidIndex);
         showToast('アイテム名を入力してください');
         return;
       }
+      submitted.current = true;
       registration.register();
       router.replace('/items/new/complete');
     },
