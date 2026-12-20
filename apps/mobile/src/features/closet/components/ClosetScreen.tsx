@@ -5,7 +5,6 @@ import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/
 
 import { useCloset } from '../hooks/useCloset';
 import type { Item } from '../types';
-import { ItemFormDialog } from './ItemFormDialog';
 
 const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
@@ -31,7 +30,7 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
             <AppText style={styles.hidden} accessibilityRole="header">
               クローゼット
             </AppText>
-            <Toolbar right={<IconButton icon="plus" label="アイテムを追加" onPress={closet.openForm} />} />
+            <Toolbar right={<IconButton icon="plus" label="アイテムを追加" onPress={closet.openRegistration} />} />
             <View style={styles.search}>
               <Icon name="search" />
               <TextInput
@@ -64,7 +63,6 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
         }
         renderItem={({ item }) => <ItemTile item={item} onPress={() => closet.openItem(item.id)} />}
       />
-      <ItemFormDialog visible={closet.formOpen} onClose={closet.closeForm} onSubmit={closet.submitNewItem} />
     </Screen>
   );
 }

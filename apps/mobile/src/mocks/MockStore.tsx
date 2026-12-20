@@ -26,7 +26,8 @@ type MockState = {
 };
 
 type MockActions = {
-  addItem: (input: ItemInput) => Item;
+  /** アイテムを追加する。image は登録時の写真（未指定なら「画像なし」） */
+  addItem: (input: ItemInput & Pick<Item, 'image'>) => Item;
   updateItem: (id: string, input: ItemInput) => void;
   removeItem: (id: string) => void;
   toggleFavorite: (id: string) => void;

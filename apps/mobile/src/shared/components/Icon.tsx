@@ -92,6 +92,29 @@ const glyphs = {
   logout: () => <Path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6m-2-8h12m-5-5 5 5-5 5" />,
   trash: () => <Path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7" />,
   close: () => <Path d="m5 5 14 14M19 5 5 19" />,
+  down: () => <Path d="m5 9 7 7 7-7" />,
+  check: () => <Path d="m4 12.5 5 5L20 6.5" />,
+  camera: () => (
+    <>
+      <Path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <Circle cx={12} cy={13.5} r={3.5} />
+    </>
+  ),
+  image: () => (
+    <>
+      <Rect x={3} y={4} width={18} height={16} rx={2} />
+      <Circle cx={8.5} cy={9.5} r={1.5} />
+      <Path d="m3 17 5-5 4 4 3-3 6 6" />
+    </>
+  ),
+  flashOff: () => <Path d="M13 2 6 13h5l-1 9 3.5-5.5M15.5 13H18l-2.8 4.3M3 3l18 18" />,
+  flipCamera: () => (
+    <>
+      <Path d="M20 12a8 8 0 0 1-14 5.3M4 12A8 8 0 0 1 18 6.7" />
+      <Path d="M18 3v4h-4M6 21v-4h4" />
+      <Circle cx={12} cy={12} r={2.5} />
+    </>
+  ),
 } satisfies Record<string, (color: ColorValue) => ReactNode>;
 
 export type IconName = keyof typeof glyphs;
