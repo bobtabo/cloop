@@ -23,6 +23,23 @@ export function SuggestionProposalScreen() {
   const screen = useSuggestionProposal();
   const outfitLabel = screen.outfit.map((item) => item.name).join('、');
 
+  if (screen.unavailable) {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <ScreenHeader title="コーディネート提案" onBack={screen.back} />
+        <View style={styles.empty}>
+          <AppText size="md" weight="bold" align="center">
+            条件に合うアイテムが見つかりませんでした
+          </AppText>
+          <AppText size="sm" align="center" color={colors.textMuted}>
+            避けたいアイテムを減らすか、クローゼットにアイテムを登録してから、もう一度お試しください。
+          </AppText>
+          <PillButton label="条件を変更する" variant="primary" onPress={screen.back} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title="コーディネート提案" onBack={screen.back} />
@@ -132,6 +149,10 @@ export function SuggestionProposalScreen() {
 const COLUMNS = 3;
 
 const styles = StyleSheet.create({
+  empty: {
+    gap: spacing.md,
+    paddingVertical: 25,
+  },
   carousel: {
     flexDirection: 'row',
     alignItems: 'center',
