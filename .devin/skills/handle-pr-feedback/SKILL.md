@@ -1,7 +1,7 @@
 ---
 name: handle-pr-feedback
 description: >-
-  cloop の PR を作成した後、CI の結果を監視して失敗に対応し、CodeRabbit・Claude Code・人のレビュー指摘に対応する手順。
+  cloop の PR を作成した後、CI の結果を監視して失敗に対応し、cubic（AI レビュー）・Claude Code・人のレビュー指摘に対応する手順。
   「CI を確認して」「レビュー指摘に対応して」等の指示、および implement-issue で PR を作成した後に使う。
 ---
 
@@ -36,7 +36,7 @@ gh pr checks "$PR" --repo bobtabo/cloop --watch --interval 15
 
 ## 2. レビュー指摘に対応する
 
-レビューは CodeRabbit が主担当で、Claude Code も併用する（#11）。人のレビュー指摘も同じ手順で扱う。
+AI レビューは cubic（`cubic-dev-ai[bot]`）が主担当で、Claude Code も併用する（#11・#65）。cubic の指摘には `P0`〜`P3` の重要度が付く。人のレビュー指摘も同じ手順で扱う。
 
 指摘ごとに次のどれかを判断する。
 
@@ -54,7 +54,7 @@ gh pr checks "$PR" --repo bobtabo/cloop --watch --interval 15
 ## 3. 再確認する
 
 修正した後は、必要なテストと CI を再実行する（#10「PR 規約」7）。
-CodeRabbit の再レビューが走らない場合は、PR に `@coderabbitai review` とコメントして再トリガーする。
+cubic の再レビューが走らない場合は、PR に `@cubic-dev-ai review this PR` とコメントして再トリガーする。
 
 次のすべてを満たしたら収束とする。
 
