@@ -4,6 +4,7 @@ import type { Weather } from '@/features/home/types';
 import type { Outfit } from '@/features/outfit/types';
 import type { UserSettings } from '@/features/mypage/types';
 import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
+import type { WornItem } from '@/features/history/types';
 
 import { mockImages } from './images';
 
@@ -35,6 +36,13 @@ export const mockItems: Item[] = [
   { id: 'bag', name: 'トートバッグ', category: '小物', color: 'ブラック', material: '—', season: '—', brand: '—', image: mockImages.bag },
 ];
 
+/** コーデのアイテム（モックのアイテムの内容を写したもの） */
+const outfitItems = (...ids: string[]): WornItem[] =>
+  mockItems
+    .filter((item) => ids.includes(item.id))
+    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+    .map(({ id, name, category, image }) => ({ id, name, category, image }));
+
 /** モックのコーディネート提案。 */
 export const mockOutfits: Outfit[] = [
   {
@@ -43,7 +51,7 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recKnit,
     description: '今日の天気と気温に合わせた、シンプルで上品なカジュアルコーデです。',
     tags: ['シンプル', 'きれいめ', 'カジュアル'],
-    itemIds: ['knit', 'denim', 'coat', 'shoes', 'bag'],
+    items: outfitItems('knit', 'denim', 'coat', 'shoes', 'bag'),
   },
   {
     id: 'jacket',
@@ -51,7 +59,10 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recJacket,
     description: 'ネイビーのジャケットを主役に。きちんと感があり、通勤にもおすすめです。',
     tags: ['きれいめ', 'ジャケット'],
-    itemIds: ['shirt', 'denim', 'shoes'],
+    items: [
+      { id: 'outfit-navy-jacket', name: 'ネイビージャケット', category: 'アウター', image: mockImages.recJacket },
+      ...outfitItems('shirt', 'denim', 'shoes'),
+    ],
   },
   {
     id: 'stripe',
@@ -59,7 +70,10 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recStripe,
     description: 'ボーダーを取り入れた軽やかな組み合わせ。休日のお出かけにぴったりです。',
     tags: ['カジュアル', '休日'],
-    itemIds: ['pants', 'shoes', 'bag'],
+    items: [
+      { id: 'outfit-border-tee', name: 'ボーダーカットソー', category: 'トップス', image: mockImages.recStripe },
+      ...outfitItems('pants', 'shoes', 'bag'),
+    ],
   },
 ];
 

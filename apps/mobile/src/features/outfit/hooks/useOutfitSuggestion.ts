@@ -21,7 +21,7 @@ export type ItemBasedSuggestion = {
  * そのアイテムを主役にした組み合わせを 1 件目に表示する。
  */
 export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
-  const { items, outfitFeedback, toggleOutfitFeedback, addWearRecord } = useMockStore();
+  const { items, outfitFeedback, toggleOutfitFeedback, addWearRecord, settings } = useMockStore();
   const { showToast } = useToast();
   const [index, setIndex] = useState(initialIndex);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -65,12 +65,18 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
       // 表示中のコーデのアイテムを、今日の着用として記録する。評価は後から登録する（#3 §3）
       const condition = weatherConditions.find((value) => value === mockWeather.condition);
       const worn = itemBased
-        ? [itemBased.base, ...(itemBased.companion ? [itemBased.companion] : [])]
-        : outfit.itemIds.flatMap((id) => items.filter((item) => item.id === id));
+        ? [itemBased.base, ...(itemBased.companion ? [itemBased.companion] : [])].map(({ id, name, category, image }) => ({
+            id,
+            name,
+            category,
+            image,
+          }))
+        : outfit.items;
       addWearRecord({
         date: today(),
-        items: worn.map(({ id, name, category, image }) => ({ id, name, category, image })),
-        area: mockWeather.area,
+        items: worn,
+        // 活動地域は利用設定の地域を引き継ぐ（#3 §9 で、実際の活動地域への変更方法を検討する）
+        area: settings.region,
         // 本来は実際の観測値を使う（#3 §2.1）。モックでは今日の予報を記録する
         weather: condition && { condition, highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
       });

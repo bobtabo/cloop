@@ -36,6 +36,7 @@ const searchableText = (record: WearRecord) =>
     record.scene,
     record.weather?.condition,
     record.feeling,
+    record.satisfaction && `満足度${record.satisfaction}`,
     record.memo,
   ]
     .filter(Boolean)

@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useMockStore } from '@/mocks/MockStore';
 
@@ -24,14 +24,17 @@ export function useWearCalendar() {
     return { year, month: value };
   });
 
+  // 今日の枠は、画面が表示されるたびに日付を取り直す（日付をまたいで開いたままの場合に備える）
+  const [currentDate, setCurrentDate] = useState(today);
+  useFocusEffect(useCallback(() => setCurrentDate(today()), []));
+
   const weeks = useMemo(() => {
     const byDate = new Map<string, WearRecord[]>();
     wearHistory.forEach((record) => byDate.set(record.date, [...(byDate.get(record.date) ?? []), record]));
-    const current = today();
 
     const toDay = ({ year, month: value }: YearMonth, day: number, inMonth: boolean): CalendarDay => {
       const date = toDateString(year, value, day);
-      return { date, day, inMonth, weekday: weekdayOf(date), isToday: date === current, records: byDate.get(date) ?? [] };
+      return { date, day, inMonth, weekday: weekdayOf(date), isToday: date === currentDate, records: byDate.get(date) ?? [] };
     };
 
     // 日曜始まりで、前後の月の日付も含めて週ごとに並べる
@@ -48,7 +51,7 @@ export function useWearCalendar() {
     days.push(...Array.from({ length: trailing }, (_, index) => toDay(next, index + 1, false)));
 
     return Array.from({ length: days.length / 7 }, (_, index) => days.slice(index * 7, index * 7 + 7));
-  }, [wearHistory, month]);
+  }, [wearHistory, month, currentDate]);
 
   return {
     month,

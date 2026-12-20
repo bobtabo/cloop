@@ -43,7 +43,7 @@ export function WearRecordScreen({ id }: { id: string }) {
                 onPress={() => detail.openItem(item.id)}
                 disabled={!openable}
                 accessibilityRole={openable ? 'button' : undefined}
-                accessibilityLabel={`${item.name}、${item.category}${openable ? '' : '（クローゼットから削除済み）'}`}
+                accessibilityLabel={`${item.name}、${item.category}${openable ? '' : '（クローゼットに無いアイテム）'}`}
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}
               >
                 <Photo source={item.image} fit="contain" style={styles.itemPhoto} />
@@ -52,7 +52,7 @@ export function WearRecordScreen({ id }: { id: string }) {
                     {item.name}
                   </AppText>
                   <AppText size="sm" color={colors.textMuted}>
-                    {openable ? item.category : `${item.category}（削除済み）`}
+                    {openable ? item.category : `${item.category}（クローゼットに無い）`}
                   </AppText>
                 </View>
                 {openable && <Icon name="right" size={18} />}
@@ -94,7 +94,8 @@ export function WearRecordScreen({ id }: { id: string }) {
                   name="star"
                   size={20}
                   color={value <= satisfaction ? colors.star : colors.starEmpty}
-                  fill={value <= satisfaction ? colors.star : colors.starEmpty}
+                  // 満たない星は線だけにして、色以外でも区別できるようにする
+                  fill={value <= satisfaction ? colors.star : undefined}
                 />
               ))}
             </View>

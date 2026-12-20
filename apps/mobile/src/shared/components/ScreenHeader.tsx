@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   side: {
-    width: 88,
+    width: 44,
     flexDirection: 'row',
   },
   left: {

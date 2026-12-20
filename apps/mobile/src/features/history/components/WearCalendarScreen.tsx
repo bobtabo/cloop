@@ -48,7 +48,7 @@ export function WearCalendarScreen() {
 function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
   const worn = day.records.length > 0;
   const items = day.records[day.records.length - 1]?.items ?? [];
-  const label = `${formatDate(day.date)}${worn ? `、${items.map((item) => item.name).join('、')}` : '、記録なし'}`;
+  const label = `${day.isToday ? '今日、' : ''}${formatDate(day.date)}${worn ? `、${items.map((item) => item.name).join('、')}` : '、記録なし'}`;
 
   return (
     <Pressable
@@ -56,7 +56,6 @@ function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
       disabled={!worn}
       accessibilityRole={worn ? 'button' : undefined}
       accessibilityLabel={label}
-      accessibilityState={day.isToday ? { selected: true } : undefined}
       style={({ pressed }) => [styles.day, day.isToday && styles.today, pressed && styles.pressed]}
     >
       <AppText

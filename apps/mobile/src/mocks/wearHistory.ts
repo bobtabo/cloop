@@ -84,7 +84,7 @@ function buildMockWearHistory(): WearRecord[] {
         scene: weekday === 0 || weekday === 6 ? pick(['休日', '外出'] as const) : '通勤',
         weather: { condition, highCelsius: high, lowCelsius: Math.min(low, high - 3) },
         feeling,
-        satisfaction: 3 + Math.floor(random() * 3),
+        satisfaction: pick([3, 4, 5] as const),
         memo: random() < 0.1 ? pick(memos) : undefined,
       });
     }

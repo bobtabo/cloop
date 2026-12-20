@@ -14,6 +14,9 @@ export type WearFeeling = (typeof wearFeelings)[number];
 export const weatherConditions = ['晴れ', 'くもり', '雨', '雪'] as const;
 export type WeatherCondition = (typeof weatherConditions)[number];
 
+/** 服装に対する満足度（星 5 段階。#3 §4.2） */
+export type Satisfaction = 1 | 2 | 3 | 4 | 5;
+
 /** 着用時の気象情報（実際の観測値。#3 §2.1） */
 export type WearWeather = {
   condition: WeatherCondition;
@@ -42,7 +45,7 @@ export type WearRecord = {
   scene?: WearScene;
   weather?: WearWeather;
   feeling?: WearFeeling;
-  /** 服装に対する満足度（1〜5） */
-  satisfaction?: number;
+  /** 服装に対する満足度（星 5 段階） */
+  satisfaction?: Satisfaction;
   memo?: string;
 };

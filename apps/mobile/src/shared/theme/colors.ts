@@ -65,13 +65,13 @@ export const colors = {
   snow: '#5a9fd4',
   feelingGood: '#2e8540',
   feelingBad: '#a91526',
-  star: '#f2a91e',
-  starEmpty: '#d6d9de',
+  star: '#b07800',
+  starEmpty: '#868b93',
 
   // カレンダー
   sunday: '#c62f2f',
   saturday: '#1f5fb8',
-  calendarOutside: '#a2a5aa',
+  calendarOutside: '#6f747c',
 
   // カメラ（撮影画面）
   cameraBackground: '#1b1d21',
