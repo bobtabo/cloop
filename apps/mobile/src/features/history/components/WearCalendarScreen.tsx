@@ -1,11 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, IconButton, Screen, ScreenHeader } from '@/shared/components';
+import { AppText, IconButton, ItemCollage, Screen, ScreenHeader } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useWearCalendar, type CalendarDay } from '../hooks/useWearCalendar';
 import { formatDate, formatMonth, weekdayLabels } from '../types/date';
-import { OutfitCollage } from './OutfitCollage';
 
 /** 曜日の文字色（日曜は赤、土曜は青） */
 const weekdayColor = (weekday: number) =>
@@ -66,7 +65,7 @@ function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
       >
         {day.day}
       </AppText>
-      {worn && <OutfitCollage items={items} max={2} style={[styles.collage, !day.inMonth && styles.outside]} />}
+      {worn && <ItemCollage items={items} max={2} style={[styles.collage, !day.inMonth && styles.outside]} />}
     </Pressable>
   );
 }

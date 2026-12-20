@@ -93,6 +93,12 @@ const glyphs = {
   trash: () => <Path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7" />,
   close: () => <Path d="m5 5 14 14M19 5 5 19" />,
   down: () => <Path d="m5 9 7 7 7-7" />,
+  lock: () => (
+    <>
+      <Rect x={5} y={11} width={14} height={10} rx={2} />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3m-4 4v2" />
+    </>
+  ),
   filter: () => <Path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />,
   calendar: () => (
     <>

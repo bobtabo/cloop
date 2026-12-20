@@ -3,7 +3,7 @@ import type { ImageSourcePropType } from 'react-native';
 import type { ItemCategory } from '@/features/closet';
 
 /** 着用シーン（#3） */
-export const wearScenes = ['通勤', '休日', '外出'] as const;
+export const wearScenes = ['通勤・仕事', '休日', '外出'] as const;
 export type WearScene = (typeof wearScenes)[number];
 
 /** 暑さ／寒さに対する評価（体感評価。#3 §4.1） */

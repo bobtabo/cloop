@@ -1,19 +1,18 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Photo } from '@/shared/components';
 import { colors, radius } from '@/shared/theme';
 
-import type { WornItem } from '../types';
+import { Photo } from './Photo';
 
-type OutfitCollageProps = {
-  items: WornItem[];
+type ItemCollageProps = {
+  items: { id: string; image?: ImageSourcePropType }[];
   /** 表示するアイテムの数（多い場合は先頭から） */
   max?: number;
   style?: StyleProp<ViewStyle>;
 };
 
-/** 着用したアイテムを並べたサムネイル（2 列）。読み上げは親で行う。 */
-export function OutfitCollage({ items, max = 4, style }: OutfitCollageProps) {
+/** コーデのアイテムを並べた写真（2 列）。読み上げは親で行う。 */
+export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
   const shown = items.slice(0, max);
   // 1 点は全面、2 点は左右に並べ、3 点以上は 2×2 に並べる
   const cellStyle = shown.length <= 1 ? styles.full : shown.length === 2 ? styles.half : styles.cell;

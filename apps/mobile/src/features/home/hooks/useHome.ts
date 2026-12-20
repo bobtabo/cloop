@@ -29,6 +29,8 @@ export function useHome() {
       setNotificationsOpen(true);
     },
     closeNotifications: () => setNotificationsOpen(false),
+    /** コーディネート提案（提案条件の入力から始める） */
+    openSuggestion: () => router.push('/suggest'),
     openOutfit: (index: number) => router.push({ pathname: '/outfit', params: { index: String(index) } }),
     openCloset: () => router.navigate('/closet'),
     openHistory: () => router.navigate('/history'),

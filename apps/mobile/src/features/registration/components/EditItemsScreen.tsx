@@ -1,13 +1,12 @@
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Dialog, Icon, OptionList, Photo, PillButton, Screen } from '@/shared/components';
+import { AppText, Dialog, fieldStyles, Icon, OptionList, Photo, PillButton, Screen, SelectField } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useEditItems } from '../hooks/useEditItems';
 import { itemColorSwatches, type ItemColor } from '../types';
 import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
-import { fieldStyles, SelectField } from './SelectField';
 import { StepHeading } from './StepHeading';
 
 /** アイテム情報の確認・編集画面。選んだアイテムを 1 件ずつ確認・編集して登録する。 */

@@ -42,3 +42,16 @@ export const today = () => {
   const now = new Date();
   return toDateString(now.getFullYear(), now.getMonth() + 1, now.getDate());
 };
+
+/** date の days 日後（YYYY-MM-DD） */
+export const addDays = (date: string, days: number) => {
+  const { year, month, day } = parseDate(date);
+  const next = new Date(Date.UTC(year, month - 1, day + days));
+  return toDateString(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+};
+
+/** 例: 12/21（月） */
+export const formatShortDate = (date: string) => {
+  const { month, day } = parseDate(date);
+  return `${month}/${day}（${weekdays[weekdayOf(date)]}）`;
+};
