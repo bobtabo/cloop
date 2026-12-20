@@ -27,11 +27,17 @@ export function useAlbum(adding: boolean) {
   // 確認画面で画像を削除・追加してから戻ってきた場合も、現在の画像に合わせる
   useFocusEffect(
     useCallback(() => {
-      submitted.current = false;
       setSelectedIds(
         adding || source === 'album' ? photos.filter((photo) => isAlbumPhoto(photo.id)).map((photo) => photo.id) : [],
       );
     }, [adding, source, photos]),
+  );
+
+  // 選択を確定すると画像が変わり上の処理が再び動くため、確定済みの印は表示されたときだけ戻す
+  useFocusEffect(
+    useCallback(() => {
+      submitted.current = false;
+    }, []),
   );
 
   /** 撮影した画像の枚数（追加のときは残すため、選べる枚数から除く） */
