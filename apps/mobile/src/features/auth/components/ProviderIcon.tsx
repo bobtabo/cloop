@@ -32,6 +32,8 @@ export function ProviderIcon({ provider, size = 26 }: ProviderIconProps) {
     <View
       style={[styles.badge, { width: size, height: size }, brand.circle && { backgroundColor: brand.background }]}
       accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
       <AppText weight="extrabold" color={brand.color} style={{ fontSize: size * brand.scale, lineHeight: size }}>
         {brand.label}

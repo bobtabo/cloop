@@ -26,8 +26,8 @@ export function Gradient({ stops, from = { x: 0, y: 0 }, to = { x: 1, y: 1 }, st
     <Svg style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
       <Defs>
         <LinearGradient id={id} x1={from.x} y1={from.y} x2={to.x} y2={to.y}>
-          {stops.map((stop) => (
-            <Stop key={stop.offset} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity ?? 1} />
+          {stops.map((stop, index) => (
+            <Stop key={index} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity ?? 1} />
           ))}
         </LinearGradient>
       </Defs>

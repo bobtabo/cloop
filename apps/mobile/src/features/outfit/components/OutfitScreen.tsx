@@ -28,7 +28,7 @@ export function OutfitScreen({ initialIndex, baseItemId }: OutfitScreenProps) {
   const { itemBased } = suggestion;
 
   return (
-    <Screen>
+    <Screen edges={['top', 'bottom']}>
       <Toolbar
         onBack={suggestion.back}
         right={<IconButton icon="more" label="コーディネートのメニュー" onPress={suggestion.openMenu} />}
@@ -55,7 +55,7 @@ export function OutfitScreen({ initialIndex, baseItemId }: OutfitScreenProps) {
             {suggestion.description}
           </AppText>
           <View style={styles.tags}>
-            {suggestion.outfit.tags.map((tag) => (
+            {suggestion.tags.map((tag) => (
               <Tag key={tag} label={tag} />
             ))}
           </View>

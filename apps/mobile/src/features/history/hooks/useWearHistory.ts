@@ -1,19 +1,13 @@
 import { router } from 'expo-router';
 
-import { mockOutfits } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 
-/** 着用履歴画面のロジック。コーデの画像・タグはモックの提案から引く。 */
+/** 着用履歴画面のロジック。 */
 export function useWearHistory() {
   const { wearHistory } = useMockStore();
 
-  const records = wearHistory.map((record) => {
-    const outfit = mockOutfits.find((entry) => entry.id === record.outfitId);
-    return { ...record, image: outfit?.thumbnail, tags: outfit?.tags ?? [] };
-  });
-
   return {
-    records,
+    records: wearHistory,
     suggestOutfit: () => router.push({ pathname: '/outfit', params: { index: '0' } }),
   };
 }

@@ -8,16 +8,18 @@ type ToggleChipProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** 単一選択のグループ（radiogroup）の中で使う場合は radio */
+  role?: 'button' | 'radio';
   style?: StyleProp<ViewStyle>;
 };
 
 /** 選択式のチップ（カテゴリの絞り込み、体感の傾向の切り替え）。 */
-export function ToggleChip({ label, selected, onPress, style }: ToggleChipProps) {
+export function ToggleChip({ label, selected, onPress, role = 'button', style }: ToggleChipProps) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
       style={[styles.chip, selected && styles.selected, style]}
     >
       <AppText size="sm" weight="bold" color={selected ? colors.textOnPrimary : colors.text}>

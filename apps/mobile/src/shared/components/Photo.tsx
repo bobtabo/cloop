@@ -21,8 +21,9 @@ type PhotoProps = {
 
 /** 写真の枠。読み込めない場合は「画像なし」を表示する。 */
 export function Photo({ source, alt, fit = 'cover', zoom, style, transparent }: PhotoProps) {
-  const [failed, setFailed] = useState(false);
-  const showImage = source !== undefined && !failed;
+  // 読み込みに失敗した画像を覚えておき、別の画像に変わったら改めて表示を試みる
+  const [failedSource, setFailedSource] = useState<ImageSourcePropType>();
+  const showImage = source !== undefined && failedSource !== source;
 
   return (
     <View
@@ -35,7 +36,7 @@ export function Photo({ source, alt, fit = 'cover', zoom, style, transparent }: 
         <Image
           source={source}
           resizeMode={zoom ? 'cover' : fit}
-          onError={() => setFailed(true)}
+          onError={() => setFailedSource(source)}
           style={[
             StyleSheet.absoluteFill,
             styles.image,

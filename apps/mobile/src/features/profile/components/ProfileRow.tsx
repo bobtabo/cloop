@@ -24,7 +24,7 @@ export function ProfileRow({ leading, label, value, onPress, danger, first }: Pr
       <AppText size="sm" weight="bold" color={color} style={styles.label}>
         {label}
       </AppText>
-      {typeof value === 'string' ? <AppText size="sm">{value}</AppText> : value}
+      {typeof value === 'string' || typeof value === 'number' ? <AppText size="sm">{value}</AppText> : value}
       {onPress && <Icon name="right" size={15} color={color} />}
     </>
   );

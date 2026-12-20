@@ -8,7 +8,7 @@ type ScreenProps = {
   children: ReactNode;
   /** 画面全体をスクロールさせる。一覧（FlatList）を置く画面では false にする */
   scroll?: boolean;
-  /** Safe Area を考慮する辺。タブ内の画面は下端をタブバーが扱うため top のみ */
+  /** Safe Area を考慮する辺。タブ内の画面は下端をタブバーが扱うため top のみ。タブの無い画面は bottom も指定する */
   edges?: Edge[];
   /** 画面の背面に敷く装飾（グラデーション等） */
   background?: ReactNode;
@@ -29,7 +29,8 @@ export function Screen({ children, scroll = true, edges = ['top'], background, c
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.content, styles.fill, contentStyle]}>{children}</View>
+        // 一覧（FlatList）側で下端の余白を取るため、外側には付けない
+        <View style={[styles.content, styles.noBottomPadding, styles.fill, contentStyle]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -43,6 +44,9 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: screenPadding,
     paddingBottom: spacing.xl,
+  },
+  noBottomPadding: {
+    paddingBottom: 0,
   },
   fill: {
     flex: 1,

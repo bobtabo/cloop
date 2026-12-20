@@ -23,7 +23,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
 
   if (!item) {
     return (
-      <Screen>
+      <Screen edges={['top', 'bottom']}>
         <Toolbar onBack={detail.back} />
         <AppText size="sm" align="center" style={styles.empty}>
           アイテムが見つかりません。
@@ -41,7 +41,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
   ] as const;
 
   return (
-    <Screen>
+    <Screen edges={['top', 'bottom']}>
       <Toolbar
         onBack={detail.back}
         right={<IconButton icon="more" label="アイテムのメニュー" onPress={detail.openMenu} />}

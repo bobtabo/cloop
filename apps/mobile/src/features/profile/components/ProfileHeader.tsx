@@ -14,7 +14,9 @@ export function ProfileHeader({ avatar, loggedInWith }: ProfileHeaderProps) {
   return (
     <View style={styles.header}>
       <View>
-        <Photo source={avatar} alt="プロフィール画像" style={styles.avatar} />
+        <View style={styles.avatarShadow}>
+          <Photo source={avatar} alt="プロフィール画像" style={styles.avatar} />
+        </View>
         {loggedInWith && (
           <View style={styles.brand}>
             <ProviderIcon provider={loggedInWith} size={22} />
@@ -40,6 +42,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 2,
     borderColor: colors.inputBackground,
+  },
+  /** Photo は角丸で切り抜くため、影は外側に付ける */
+  avatarShadow: {
+    borderRadius: radius.full,
     ...shadow.card,
   },
   brand: {

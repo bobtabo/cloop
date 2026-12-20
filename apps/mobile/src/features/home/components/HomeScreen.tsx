@@ -36,7 +36,7 @@ export function HomeScreen() {
       />
       <Recommendations outfits={home.recommendations} onSelect={home.openOutfit} />
       <Dialog visible={home.notificationsOpen} title="通知" onClose={home.closeNotifications}>
-        <DialogMessage>新しい通知はありません。</DialogMessage>
+        <DialogMessage>{home.notification ?? '新しい通知はありません。'}</DialogMessage>
       </Dialog>
     </Screen>
   );

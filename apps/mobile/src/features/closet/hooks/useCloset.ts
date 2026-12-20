@@ -22,6 +22,8 @@ export function useCloset(initialCategory?: string) {
     if (category) {
       setFilter(category);
       setQuery('');
+      // 適用したら URL から外す。同じカテゴリで再び遷移したときも、改めて適用されるようにする
+      router.setParams({ category: undefined });
     }
   }, [initialCategory]);
 

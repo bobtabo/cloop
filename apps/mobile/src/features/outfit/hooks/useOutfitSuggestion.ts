@@ -37,6 +37,10 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
     itemBased = { base: baseItem, companion: items.find((item) => item.category === companionCategory && item.image) };
   }
 
+  // 評価はコーデごとに保持する。アイテムを主役にした組み合わせは、主役のアイテムごとに分ける
+  const feedbackKey = itemBased ? `item:${itemBased.base.id}` : outfit.id;
+  const tags = itemBased ? [itemBased.base.category, ...(itemBased.companion ? [itemBased.companion.category] : [])] : outfit.tags;
+
   const description = itemBased
     ? `${itemBased.base.name}を主役に${itemBased.companion ? `、${itemBased.companion.name}を合わせた` : 'した'}コーデです。`
     : outfit.description;
@@ -45,20 +49,23 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
     outfit,
     itemBased,
     description,
+    tags,
     index,
     total: mockOutfits.length,
     select: setIndex,
     suggestAnother: () => setIndex((current) => (current + 1) % mockOutfits.length),
-    feedback: outfitFeedback[outfit.id],
-    like: () => toggleOutfitFeedback(outfit.id, 'like'),
-    dislike: () => toggleOutfitFeedback(outfit.id, 'dislike'),
+    feedback: outfitFeedback[feedbackKey],
+    like: () => toggleOutfitFeedback(feedbackKey, 'like'),
+    dislike: () => toggleOutfitFeedback(feedbackKey, 'dislike'),
     menuOpen,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),
     recordWorn: () => {
+      // 表示中のコーデ（アイテムを主役にした組み合わせなら、その主役）を記録する
       addWearRecord({
-        outfitId: outfit.id,
-        name: baseItem?.name ?? 'おすすめのコーディネート',
+        name: itemBased?.base.name ?? 'おすすめのコーディネート',
+        image: itemBased ? itemBased.base.image : outfit.thumbnail,
+        tags,
         wornOn: wornOnFormat.format(new Date()),
       });
       setMenuOpen(false);

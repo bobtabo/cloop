@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hit: {
-    width: 28,
+    width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

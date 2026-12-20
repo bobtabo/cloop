@@ -28,6 +28,7 @@ export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onC
                 label={value}
                 selected={settings.temperatureTendency === value}
                 onPress={() => onChangeTemperature(value)}
+                role="radio"
                 style={styles.segment}
               />
             ))}
@@ -46,7 +47,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   segment: {
-    minHeight: 36,
     paddingHorizontal: 8,
   },
 });

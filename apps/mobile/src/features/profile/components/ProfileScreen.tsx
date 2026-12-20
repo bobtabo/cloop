@@ -111,7 +111,7 @@ function ProfileDialogs({ profile }: { profile: ProfileState }) {
         onClose={closeDialog}
         submit={{ label: 'デモをリセット', onPress: profile.deleteAccount, variant: 'danger' }}
       >
-        <DialogMessage>このデモのアカウント連携と着用履歴をリセットします。実際のアカウントは削除されません。</DialogMessage>
+        <DialogMessage>このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。</DialogMessage>
       </Dialog>
     );
   }

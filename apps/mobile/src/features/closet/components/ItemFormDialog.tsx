@@ -31,7 +31,7 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
       visible={visible}
       title={item ? 'アイテムを編集' : 'アイテムを追加'}
       onClose={onClose}
-      submit={{ label: '保存する', onPress: () => form.canSubmit && onSubmit(form.input) }}
+      submit={{ label: '保存する', onPress: () => onSubmit(form.input), disabled: !form.canSubmit }}
     >
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.fields}>
@@ -45,7 +45,7 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
                 onChangeText={(value) => form.setField(key, value)}
                 maxLength={60}
                 accessibilityLabel={label}
-                placeholder={key === 'name' ? '必須' : undefined}
+                placeholder={key === 'name' ? '必須（入力すると保存できます）' : undefined}
                 placeholderTextColor={colors.textMuted}
                 style={styles.input}
               />
@@ -55,13 +55,14 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
             <AppText size="sm" style={styles.label}>
               カテゴリー
             </AppText>
-            <View style={styles.categories}>
+            <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
               {form.categories.map((category) => (
                 <ToggleChip
                   key={category}
                   label={category}
                   selected={form.input.category === category}
                   onPress={() => form.setField('category', category)}
+                  role="radio"
                   style={styles.category}
                 />
               ))}

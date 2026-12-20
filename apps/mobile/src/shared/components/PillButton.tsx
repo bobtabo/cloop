@@ -15,6 +15,7 @@ type PillButtonProps = {
   chevron?: boolean;
   size?: 'md' | 'lg';
   accessibilityLabel?: string;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -27,6 +28,7 @@ export function PillButton({
   chevron,
   size = 'md',
   accessibilityLabel,
+  disabled,
   style,
 }: PillButtonProps) {
   const primary = variant === 'primary';
@@ -35,16 +37,13 @@ export function PillButton({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [
-        styles.button,
-        size === 'lg' && styles.large,
-        primary && styles.primary,
-        pressed && styles.pressed,
-        style,
-      ]}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={({ pressed }) => [styles.shadow, (pressed || disabled) && styles.pressed, style]}
     >
+      <View style={[styles.button, size === 'lg' && styles.large, primary && styles.primary]}>
       {primary && (
         <Gradient
           stops={[
@@ -60,12 +59,19 @@ export function PillButton({
         </AppText>
         {chevron && <Icon name="right" size={18} color={contentColor} />}
       </View>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  /** 影は外側に付ける（内側は角丸で切り抜くため、同じ要素に付けると iOS で影が消える） */
+  shadow: {
+    borderRadius: radius.full,
+    ...shadow.card,
+  },
   button: {
+    flexGrow: 1,
     minHeight: 46,
     borderRadius: radius.full,
     borderWidth: 1,
@@ -74,7 +80,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     overflow: 'hidden',
-    ...shadow.card,
   },
   large: {
     minHeight: 54,

@@ -9,6 +9,8 @@ import { useMockStore } from '@/mocks/MockStore';
 export function useHome() {
   const { hasUnreadNotification, markNotificationsRead, settings } = useMockStore();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  // ダイアログを開いた時点で未読だったか（開くと既読にするため、表示内容はこの値で決める）
+  const [unreadOnOpen, setUnreadOnOpen] = useState(false);
 
   const weather = { ...mockWeather, area: settings.region.replace(/都$/, '') };
 
@@ -19,7 +21,10 @@ export function useHome() {
     recommendations: mockOutfits,
     hasUnreadNotification,
     notificationsOpen,
+    /** モックの通知。未読があるときだけ表示する */
+    notification: unreadOnOpen ? '今日のおすすめコーデが届いています。' : null,
     openNotifications: () => {
+      setUnreadOnOpen(hasUnreadNotification);
       markNotificationsRead();
       setNotificationsOpen(true);
     },

@@ -18,9 +18,9 @@ export function Panel({ title, icon, children, style }: PanelProps) {
   return (
     <View style={[styles.panel, style]}>
       {title && (
-        <View style={styles.heading} accessibilityRole="header">
+        <View style={styles.heading}>
           {icon && <Icon name={icon} />}
-          <AppText size="xl" weight="extrabold">
+          <AppText size="xl" weight="extrabold" accessibilityRole="header">
             {title}
           </AppText>
         </View>
