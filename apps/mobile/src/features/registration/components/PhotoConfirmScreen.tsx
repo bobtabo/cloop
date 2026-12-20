@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon, Photo, PillButton, Screen } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
@@ -8,7 +8,7 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
-/** 撮影・選択した画像の確認画面。 */
+/** 撮影・選択した画像の確認画面。複数の画像はサムネイルで切り替える。 */
 export function PhotoConfirmScreen() {
   return (
     <RequirePhoto>
@@ -19,28 +19,54 @@ export function PhotoConfirmScreen() {
 
 function PhotoConfirmContent() {
   const confirm = usePhotoConfirm();
+  const total = confirm.photos.length;
 
   return (
     <Screen edges={['top', 'bottom']}>
       <RegistrationHeader onBack={confirm.back} />
       <StepHeading title={confirm.title} />
-      <Photo source={confirm.photo?.image} alt={confirm.photo?.alt} fit="contain" style={styles.photo} />
-      <View style={styles.thumbnails}>
-        <View style={styles.thumbnailSelected}>
-          <Photo source={confirm.photo?.image} style={styles.thumbnail} />
-        </View>
-        {/* 画像の追加。モックでは撮影・選択の画面に戻る */}
-        <Pressable
-          onPress={confirm.retake}
-          accessibilityRole="button"
-          accessibilityLabel="画像を追加"
-          style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-        >
-          <Icon name="plus" size={22} />
-        </Pressable>
-      </View>
+      <Photo source={confirm.active?.image} alt={confirm.active?.alt} fit="contain" style={styles.photo} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnails}>
+        {confirm.photos.map((photo, index) => {
+          const active = photo.id === confirm.active?.id;
+          return (
+            <View key={photo.id}>
+              <Pressable
+                onPress={() => confirm.select(photo.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${photo.alt}（${index + 1}/${total}）`}
+                accessibilityState={{ selected: active }}
+                style={[styles.thumbnailFrame, active && styles.thumbnailActive]}
+              >
+                <Photo source={photo.image} style={styles.thumbnail} />
+              </Pressable>
+              {confirm.canRemove && (
+                <Pressable
+                  onPress={() => confirm.remove(photo.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${photo.alt}（${index + 1}/${total}）を削除`}
+                  hitSlop={10}
+                  style={styles.remove}
+                >
+                  <Icon name="close" size={12} color={colors.textOnPrimary} strokeWidth={3} />
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+        {confirm.canAdd && (
+          <Pressable
+            onPress={confirm.add}
+            accessibilityRole="button"
+            accessibilityLabel="画像を追加"
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+          >
+            <Icon name="plus" size={22} />
+          </Pressable>
+        )}
+      </ScrollView>
       <View style={styles.actions}>
-        <PillButton label="この画像で解析する" variant="primary" size="lg" onPress={confirm.analyze} />
+        <PillButton label={confirm.analyzeLabel} variant="primary" size="lg" onPress={confirm.analyze} />
         <PillButton
           label={confirm.retakeLabel}
           icon={confirm.fromCamera ? 'refresh' : undefined}
@@ -53,6 +79,8 @@ function PhotoConfirmContent() {
 }
 
 const THUMBNAIL = 52;
+/** 削除ボタンをサムネイルの角に重ねるためのはみ出し */
+const REMOVE_OFFSET = 6;
 
 const styles = StyleSheet.create({
   photo: {
@@ -60,20 +88,34 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   thumbnails: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.md,
+    paddingTop: spacing.md + REMOVE_OFFSET,
+    paddingRight: REMOVE_OFFSET,
   },
-  thumbnailSelected: {
+  thumbnailFrame: {
     borderRadius: radius.sm + 2,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: 'transparent',
     overflow: 'hidden',
+  },
+  thumbnailActive: {
+    borderColor: colors.primary,
   },
   thumbnail: {
     width: THUMBNAIL,
     height: THUMBNAIL,
+  },
+  remove: {
+    position: 'absolute',
+    top: -REMOVE_OFFSET,
+    right: -REMOVE_OFFSET,
+    width: 20,
+    height: 20,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
   },
   add: {
     width: THUMBNAIL,

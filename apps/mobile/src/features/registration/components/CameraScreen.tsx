@@ -7,8 +7,8 @@ import { colors, radius, spacing } from '@/shared/theme';
 import { useCamera } from '../hooks/useCamera';
 
 /** 撮影画面。カメラはモックで、ファインダーにはサンプル画像を表示する。 */
-export function CameraScreen() {
-  const camera = useCamera();
+export function CameraScreen({ adding = false }: { adding?: boolean }) {
+  const camera = useCamera(adding);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>

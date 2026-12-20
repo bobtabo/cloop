@@ -13,9 +13,9 @@ const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
 const GAP = spacing.sm;
 
-/** 画像の選択画面（アルバムから 1 枚選ぶ）。アルバムはモックの画像を表示する。 */
-export function AlbumScreen() {
-  const album = useAlbum();
+/** 画像の選択画面（アルバムから複数枚選べる）。アルバムはモックの画像を表示する。 */
+export function AlbumScreen({ adding = false }: { adding?: boolean }) {
+  const album = useAlbum(adding);
 
   return (
     <Screen scroll={false} edges={['top', 'bottom']}>
@@ -27,9 +27,9 @@ export function AlbumScreen() {
         columnWrapperStyle={styles.row}
         showsVerticalScrollIndicator={false}
         style={styles.grid}
-        ListHeaderComponent={<StepHeading title="画像を選択" description={'登録したい画像を\n選びます。'} />}
+        ListHeaderComponent={<StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />}
         renderItem={({ item }) => (
-          <AlbumTile photo={item} selected={album.selectedId === item.id} onPress={() => album.toggle(item.id)} />
+          <AlbumTile photo={item} selected={album.isSelected(item.id)} onPress={() => album.toggle(item.id)} />
         )}
       />
       <PillButton

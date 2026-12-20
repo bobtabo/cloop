@@ -8,6 +8,6 @@ import { useRegistration } from '../hooks/useRegistration';
  * 途中の画面を URL で直接開いた場合や、状態が失われた場合に備える。
  */
 export function RequirePhoto({ children }: { children: ReactNode }) {
-  const { photo } = useRegistration();
-  return photo ? children : <Redirect href="/items/new" />;
+  const { photos } = useRegistration();
+  return photos.length > 0 ? children : <Redirect href="/items/new" />;
 }
