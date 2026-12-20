@@ -1,0 +1,8 @@
+{
+  "name": "cloop",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "mobile": "pnpm --filter @cloop/mobile start"
+  }
+}

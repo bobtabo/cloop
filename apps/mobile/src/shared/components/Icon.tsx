@@ -1,0 +1,127 @@
+import type { ReactNode } from 'react';
+import type { ColorValue } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+import { colors } from '@/shared/theme';
+
+/**
+ * Figma Make のアイコン（24×24 の線画）を react-native-svg で再現したもの。
+ * 線の色は color、塗りが必要なアイコン（選択中のタブ等）は fill で指定する。
+ */
+const glyphs = {
+  home: () => <Path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  closet: () => (
+    <Path d="M9 6a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7v1L2 17.6a1.4 1.4 0 0 0 .7 2.6h18.6a1.4 1.4 0 0 0 .7-2.6l-10-6.1" />
+  ),
+  history: () => (
+    <>
+      <Rect x={3} y={5} width={18} height={16} rx={2} />
+      <Path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01" />
+    </>
+  ),
+  profile: () => (
+    <>
+      <Circle cx={12} cy={7} r={4} />
+      <Path d="M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2z" />
+    </>
+  ),
+  bell: () => <Path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" />,
+  sun: (color: ColorValue) => (
+    <>
+      <Circle cx={12} cy={12} r={4.5} fill={color} />
+      <Path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
+    </>
+  ),
+  arrow: () => <Path d="M4 12h15m-6-6 6 6-6 6" />,
+  right: () => <Path d="m9 5 7 7-7 7" />,
+  back: () => <Path d="m15 4-8 8 8 8" />,
+  plus: () => <Path d="M12 4v16M4 12h16" />,
+  search: () => (
+    <>
+      <Circle cx={10.5} cy={10.5} r={6.5} />
+      <Path d="m16 16 5 5" />
+    </>
+  ),
+  more: (color: ColorValue) => (
+    <>
+      <Circle cx={4} cy={12} r={1.4} fill={color} />
+      <Circle cx={12} cy={12} r={1.4} fill={color} />
+      <Circle cx={20} cy={12} r={1.4} fill={color} />
+    </>
+  ),
+  heart: () => <Path d="M12 21 4 13a5.2 5.2 0 0 1 8-6.6 5.2 5.2 0 0 1 8 6.6z" />,
+  edit: () => <Path d="m4 16-1 5 5-1L20 8a2.8 2.8 0 0 0-4-4zm10-10 4 4" />,
+  bot: () => (
+    <>
+      <Rect x={4} y={7} width={16} height={13} rx={4} />
+      <Path d="M12 7V3m-7 9H2v4h2m16-4h2v4h-2m-10 0q2 2 4 0m-5-4h.01m6 0h.01" />
+      <Circle cx={12} cy={3} r={1} />
+    </>
+  ),
+  like: () => (
+    <Path d="M7 20H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3m0 10h11a2 2 0 0 0 2-1.6l1.3-6a2 2 0 0 0-2-2.4H15l.6-4a2 2 0 0 0-3.8-1.2L7 11z" />
+  ),
+  refresh: () => <Path d="M21 4v5h-5M3 20v-5h5M4 9a8.5 8.5 0 0 1 14-4l3 4M3 15l3 4a8.5 8.5 0 0 0 14-4" />,
+  link: () => <Path d="m9 15 6-6m-7 3-3 3a3 3 0 0 0 4 4l3-3m0-8 3-3a3 3 0 1 1 4 4l-3 3" />,
+  settings: () => (
+    <>
+      <Circle cx={12} cy={12} r={3} />
+      <Path d="M10 3h4l.6 2.6 2 .9 2.3-1.3 2 3.5-1.8 1.9v2.8l1.8 1.9-2 3.5-2.3-1.3-2 .9L14 21h-4l-.6-2.6-2-.9-2.3 1.3-2-3.5 1.8-1.9v-2.8L3.1 8.7l2-3.5 2.3 1.3 2-.9z" />
+    </>
+  ),
+  pin: () => (
+    <>
+      <Path d="M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 0 1 14 0Z" />
+      <Circle cx={12} cy={9} r={2.5} />
+    </>
+  ),
+  temperature: () => (
+    <>
+      <Path d="M9 14V5a3 3 0 1 1 6 0v9a5 5 0 1 1-6 0zm3 0V8" />
+      <Circle cx={12} cy={18} r={1.5} />
+    </>
+  ),
+  shirt: () => <Path d="m8 4-5 3-2 4 5 3 1-2v8h10v-8l1 2 5-3-2-4-5-3a4 4 0 0 1-8 0z" />,
+  sparkle: (color: ColorValue) => (
+    <Path
+      fill={color}
+      stroke="none"
+      d="M12 2c1.1 6.6 3.4 8.9 10 10-6.6 1.1-8.9 3.4-10 10-1.1-6.6-3.4-8.9-10-10 6.6-1.1 8.9-3.4 10-10ZM4 1l.7 2.3L7 4l-2.3.7L4 7l-.7-2.3L1 4l2.3-.7Z"
+    />
+  ),
+  logout: () => <Path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6m-2-8h12m-5-5 5 5-5 5" />,
+  trash: () => <Path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7" />,
+  close: () => <Path d="m5 5 14 14M19 5 5 19" />,
+} satisfies Record<string, (color: ColorValue) => ReactNode>;
+
+export type IconName = keyof typeof glyphs;
+
+type IconProps = {
+  name: IconName;
+  size?: number;
+  color?: ColorValue;
+  /** 図形の塗り。未指定なら塗りなし */
+  fill?: ColorValue;
+  strokeWidth?: number;
+  /** 180 度回転（評価の「好みではない」等） */
+  flipped?: boolean;
+};
+
+export function Icon({ name, size = 24, color = colors.text, fill = 'none', strokeWidth = 1.8, flipped }: IconProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={fill}
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={flipped ? { transform: [{ rotate: '180deg' }] } : undefined}
+      accessible={false}
+    >
+      {glyphs[name](color)}
+    </Svg>
+  );
+}

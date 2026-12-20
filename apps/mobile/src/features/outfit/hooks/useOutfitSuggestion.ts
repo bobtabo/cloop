@@ -1,0 +1,76 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import type { Item } from '@/features/closet/types';
+import { mockOutfits } from '@/mocks/data';
+import { useMockStore } from '@/mocks/MockStore';
+import { useToast } from '@/shared/components';
+
+/** アイテムを主役にした提案（モック）。主役と、組み合わせるアイテム。 */
+export type ItemBasedSuggestion = {
+  base: Item;
+  companion?: Item;
+};
+
+const wornOnFormat = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'long' });
+
+/**
+ * コーディネート提案画面のロジック。
+ * AI の提案はモック（固定の 3 件）。アイテム詳細の「コーデに使う」から来た場合は、
+ * そのアイテムを主役にした組み合わせを 1 件目に表示する。
+ */
+export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
+  const { items, outfitFeedback, toggleOutfitFeedback, addWearRecord } = useMockStore();
+  const { showToast } = useToast();
+  const [index, setIndex] = useState(initialIndex);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => setIndex(initialIndex), [initialIndex, baseItemId]);
+
+  const outfit = mockOutfits[index] ?? mockOutfits[0];
+  const baseItem = items.find((item) => item.id === baseItemId);
+
+  // ニット（サンプルのコーデの主役）以外を選んだときだけ、アイテムを主役にした組み合わせを作る
+  let itemBased: ItemBasedSuggestion | undefined;
+  if (baseItem && baseItem.id !== 'knit' && index === 0) {
+    const companionCategory = baseItem.category === 'ボトムス' ? 'トップス' : 'ボトムス';
+    itemBased = { base: baseItem, companion: items.find((item) => item.category === companionCategory && item.image) };
+  }
+
+  // 評価はコーデごとに保持する。アイテムを主役にした組み合わせは、主役のアイテムごとに分ける
+  const feedbackKey = itemBased ? `item:${itemBased.base.id}` : outfit.id;
+  const tags = itemBased ? [itemBased.base.category, ...(itemBased.companion ? [itemBased.companion.category] : [])] : outfit.tags;
+
+  const description = itemBased
+    ? `${itemBased.base.name}を主役に${itemBased.companion ? `、${itemBased.companion.name}を合わせた` : 'した'}コーデです。`
+    : outfit.description;
+
+  return {
+    outfit,
+    itemBased,
+    description,
+    tags,
+    index,
+    total: mockOutfits.length,
+    select: setIndex,
+    suggestAnother: () => setIndex((current) => (current + 1) % mockOutfits.length),
+    feedback: outfitFeedback[feedbackKey],
+    like: () => toggleOutfitFeedback(feedbackKey, 'like'),
+    dislike: () => toggleOutfitFeedback(feedbackKey, 'dislike'),
+    menuOpen,
+    openMenu: () => setMenuOpen(true),
+    closeMenu: () => setMenuOpen(false),
+    recordWorn: () => {
+      // 表示中のコーデ（アイテムを主役にした組み合わせなら、その主役）を記録する
+      addWearRecord({
+        name: itemBased?.base.name ?? 'おすすめのコーディネート',
+        image: itemBased ? itemBased.base.image : outfit.thumbnail,
+        tags,
+        wornOn: wornOnFormat.format(new Date()),
+      });
+      setMenuOpen(false);
+      showToast('着用履歴に追加しました');
+    },
+    back: () => router.back(),
+  };
+}

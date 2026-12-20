@@ -1,0 +1,52 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Icon, Panel, ToggleChip } from '@/shared/components';
+
+import { temperatureTendencies, type UserSettings } from '../types';
+import { MyPageRow } from './MyPageRow';
+
+type SettingsPanelProps = {
+  settings: UserSettings;
+  onSelectRegion: () => void;
+  onSelectLifestyle: () => void;
+  onChangeTemperature: (value: UserSettings['temperatureTendency']) => void;
+};
+
+/** 利用設定（活動地域・体感の傾向・ライフスタイル）。 */
+export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onChangeTemperature }: SettingsPanelProps) {
+  return (
+    <Panel title="利用設定" icon="settings">
+      <MyPageRow first leading={<Icon name="pin" />} label="活動地域" value={settings.region} onPress={onSelectRegion} />
+      <MyPageRow
+        leading={<Icon name="temperature" />}
+        label="体感の傾向"
+        value={
+          <View style={styles.segmented} accessibilityRole="radiogroup">
+            {temperatureTendencies.map((value) => (
+              <ToggleChip
+                key={value}
+                label={value}
+                selected={settings.temperatureTendency === value}
+                onPress={() => onChangeTemperature(value)}
+                role="radio"
+                style={styles.segment}
+              />
+            ))}
+          </View>
+        }
+      />
+      <MyPageRow leading={<Icon name="bell" />} label="ライフスタイル" value={settings.lifestyle} onPress={onSelectLifestyle} />
+    </Panel>
+  );
+}
+
+const styles = StyleSheet.create({
+  segmented: {
+    flexDirection: 'row',
+    gap: 3,
+    paddingVertical: 4,
+  },
+  segment: {
+    paddingHorizontal: 8,
+  },
+});

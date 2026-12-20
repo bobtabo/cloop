@@ -1,0 +1,136 @@
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar } from '@/shared/components';
+import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
+
+import { useCloset } from '../hooks/useCloset';
+import type { Item } from '../types';
+import { ItemFormDialog } from './ItemFormDialog';
+
+const COLUMNS = 3;
+/** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
+const GAP = 7;
+
+/** クローゼット画面（アイテム一覧）。 */
+export function ClosetScreen({ initialCategory }: { initialCategory?: string }) {
+  const closet = useCloset(initialCategory);
+
+  return (
+    <Screen scroll={false}>
+      <FlatList
+        data={closet.visibleItems}
+        keyExtractor={(item) => item.id}
+        numColumns={COLUMNS}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={styles.grid}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <AppText style={styles.hidden} accessibilityRole="header">
+              クローゼット
+            </AppText>
+            <Toolbar right={<IconButton icon="plus" label="アイテムを追加" onPress={closet.openForm} />} />
+            <View style={styles.search}>
+              <Icon name="search" />
+              <TextInput
+                value={closet.query}
+                onChangeText={closet.setQuery}
+                placeholder="アイテムを検索"
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel="アイテムを検索"
+                returnKeyType="search"
+                style={styles.searchInput}
+              />
+            </View>
+            <View style={styles.filters} accessibilityLabel="カテゴリー">
+              {closet.filters.map((filter) => (
+                <ToggleChip
+                  key={filter}
+                  label={filter}
+                  selected={closet.filter === filter}
+                  onPress={() => closet.setFilter(filter)}
+                  style={styles.filter}
+                />
+              ))}
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <AppText size="sm" align="center" style={styles.empty}>
+            該当するアイテムはありません。
+          </AppText>
+        }
+        renderItem={({ item }) => <ItemTile item={item} onPress={() => closet.openItem(item.id)} />}
+      />
+      <ItemFormDialog visible={closet.formOpen} onClose={closet.closeForm} onSubmit={closet.submitNewItem} />
+    </Screen>
+  );
+}
+
+function ItemTile({ item, onPress }: { item: Item; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={item.name} style={styles.tile}>
+      <Photo source={item.image} style={styles.photo} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: {
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    paddingHorizontal: GAP / 2,
+  },
+  hidden: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: 15,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    backgroundColor: colors.surfaceBright,
+    ...shadow.card,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.lg,
+    color: colors.text,
+  },
+  filters: {
+    flexDirection: 'row',
+    gap: 7,
+    marginVertical: spacing.lg,
+  },
+  filter: {
+    flex: 1,
+  },
+  grid: {
+    marginHorizontal: -GAP / 2,
+  },
+  row: {
+    marginBottom: GAP,
+  },
+  tile: {
+    width: `${100 / COLUMNS}%`,
+    paddingHorizontal: GAP / 2,
+  },
+  photo: {
+    aspectRatio: 0.9,
+    borderRadius: radius.lg,
+  },
+  empty: {
+    paddingVertical: 25,
+  },
+});
