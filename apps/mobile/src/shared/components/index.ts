@@ -9,6 +9,7 @@ export { Panel } from './Panel';
 export { Photo } from './Photo';
 export { PillButton } from './PillButton';
 export { Screen } from './Screen';
+export { ScreenHeader } from './ScreenHeader';
 export { SectionHeading } from './SectionHeading';
 export { Tag } from './Tag';
 export { ToastProvider, useToast } from './Toast';

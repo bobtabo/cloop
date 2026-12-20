@@ -59,6 +59,20 @@ export const colors = {
   waveBack: '#d6e9f8',
   waveFront: '#bfdcf4',
 
+  // 天気・評価（着用履歴）
+  cloud: '#7d8a99',
+  rain: '#1f6fb5',
+  snow: '#5a9fd4',
+  feelingGood: '#2e8540',
+  feelingBad: '#a91526',
+  star: '#b07800',
+  starEmpty: '#868b93',
+
+  // カレンダー
+  sunday: '#c62f2f',
+  saturday: '#1f5fb8',
+  calendarOutside: '#6f747c',
+
   // カメラ（撮影画面）
   cameraBackground: '#1b1d21',
   cameraBar: '#2a2d33',
