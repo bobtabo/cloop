@@ -2,7 +2,7 @@
 name: git-branch-strategy
 description: >-
   cloop のブランチ運用（main > develop > feature/issue-N。一段上のブランチへ PR でマージ）に沿って
-  ブランチを切る・PR を作る・PR 後の CI 待ちと CodeRabbit 指摘対応を行う際に使う。
+  ブランチを切る・PR を作る・PR 後の CI 待ちと cubic（AI レビュー）の指摘対応を行う際に使う。
   「ブランチを切って」「PR を出して」「レビュー指摘に対応して」等の指示で使う。
   Issue・コミット・PR の文面の書き方は issue-and-pr-workflow Skill を参照。
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(awk:*), Bash(sort:*), Bash(comm:*),
@@ -62,9 +62,9 @@ git checkout -b "feature/issue-${NUM}"
 
 タイトル・本文の書式と `gh pr create` の実行例は issue-and-pr-workflow Skill「3. PR」を参照。
 
-## 3. レビュー監視・対応（CI / CodeRabbit）
+## 3. レビュー監視・対応（CI / cubic）
 
-PR を作ったら、CI と CodeRabbit のレビューが収束するまで監視する（Issue #10「PR 規約」5〜7）。
+PR を作ったら、CI と cubic のレビューが収束するまで監視する（Issue #10「PR 規約」5〜7）。
 人のレビュアーの承認を待つ・催促するのは対象外。
 
 CI の構成は Issue #56 で設計中のため、ワークフロー名やトリガー条件はここで固定しない。
@@ -92,33 +92,32 @@ gh pr checks "$PR" --repo "$REPO" --watch --fail-fast --interval 15
 - 結果が `pass` / `skipping` 以外のチェックは失敗として扱い、ログを確認する（`gh run view <run-id> --log-failed`）。
 - チェックが 1 件も無い場合（CI の対象外の変更など）は `no checks reported` と表示される。`.github/workflows/` を確認し、CI の対象外であることを報告する。
 
-### 3.2 CodeRabbit の未返信指摘を抽出する
+### 3.2 cubic の未返信指摘を抽出する
 
-「未返信」とは `coderabbitai[bot]` のトップレベルのコメントのうち、bot 以外からの返信が付いていないもの。
+AI レビューは cubic（`cubic-dev-ai[bot]`）が行う（Issue #65）。
+cubic の指摘は、PR レビュー（サマリ）とインラインコメントとして投稿され、`P0`〜`P3` の重要度が付く。
+レビュー中は `cubic · AI code reviewer` のチェックが pending になるため、3.1 の CI 待ちでレビュー完了も待てる。
+
+「未返信」とは `cubic-dev-ai[bot]` のトップレベルのインラインコメントのうち、bot 以外からの返信が付いていないもの。
 
 ```bash
 set -euo pipefail
 REPO=bobtabo/cloop
 BRANCH=feature/issue-59   # 必須: 対象ブランチに置き換える
+BOT='cubic-dev-ai[bot]'
 PR=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')
 
 # インラインのレビューコメント（未返信の ID を出力）
 TOP=$(gh api "repos/${REPO}/pulls/${PR}/comments" --paginate \
-  --jq '.[] | select(.user.login=="coderabbitai[bot]" and .in_reply_to_id==null) | .id' | sort -u)
+  --jq ".[] | select(.user.login==\"${BOT}\" and .in_reply_to_id==null) | .id" | sort -u)
 REPLIED=$(gh api "repos/${REPO}/pulls/${PR}/comments" --paginate \
-  --jq '.[] | select(.in_reply_to_id != null and .user.login!="coderabbitai[bot]") | .in_reply_to_id' | sort -u)
+  --jq ".[] | select(.in_reply_to_id != null and .user.login!=\"${BOT}\") | .in_reply_to_id" | sort -u)
 comm -23 <(printf '%s\n' "$TOP") <(printf '%s\n' "$REPLIED")
 
-# 最新の CodeRabbit レビュー（過去のレビューのサマリは判定に使わない）
+# 最新の cubic レビュー（過去のレビューのサマリは判定に使わない）
 gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
-  | jq -r '[.[][] | select(.user.login=="coderabbitai[bot]")] | last
+  | jq -r --arg bot "$BOT" '[.[][] | select(.user.login==$bot)] | last
            | if . == null then "NO_REVIEW" else "LATEST \(.submitted_at) \(.commit_id[0:7]) \(.html_url)" end'
-
-# レート制限でレビューが実行されていない印（指摘 0 件と混同しない）
-gh api "repos/${REPO}/issues/${PR}/comments" --paginate \
-  --jq '.[] | select(.user.login=="coderabbitai[bot]")
-        | select(.body | test("rate limited|Review limit reached"))
-        | "NOT_REVIEWED \(.created_at) \(.html_url)"'
 ```
 
 個別コメントの本文確認:
@@ -154,20 +153,20 @@ gh api "repos/${REPO}/pulls/${PR}/comments/${COMMENT_ID}/replies" \
 
 ### 3.4 再レビューと収束の判定
 
-短時間に複数のコミットを積むと、push だけでは CodeRabbit の再レビューが走らないことがある。その場合は再トリガーする。
+push 後に cubic の再レビューが走らない（`cubic · AI code reviewer` のチェックが最後のコミットに付かない）場合は、再トリガーする。
 
 ```bash
 set -euo pipefail
 REPO=bobtabo/cloop
 BRANCH=feature/issue-59   # 必須: 置き換える
 PR=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')
-gh pr comment "$PR" --repo "$REPO" --body "@coderabbitai review"
+gh pr comment "$PR" --repo "$REPO" --body "@cubic-dev-ai review this PR"
 ```
 
 収束の判定は次の**すべて**を満たすこと。
 
-- 再トリガー後に CodeRabbit の新しいレビュー（インライン指摘またはサマリ）が投稿されている（投稿前に判定しない）
-- 3.2 の未返信コメントが 0 件で、最新の CodeRabbit レビュー（`LATEST`）が最後の push 後のコミットに対するもので、新たな指摘を含んでいない
+- 最新の cubic レビュー（3.2 の `LATEST`）が、最後に push したコミットに対するものである（レビューの投稿前に判定しない）
+- 3.2 の未返信コメントが 0 件で、以前の指摘も含めて未解決の重大な指摘が無い
 - CI がすべて成功している（3.1）
 - `gh pr view <PR> --json mergeable,mergeStateStatus` が `MERGEABLE` / `CLEAN`（`UNKNOWN` は計算中なので再取得する）
 

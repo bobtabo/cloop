@@ -109,7 +109,6 @@ cloop/
 │   └── architecture/          # アーキテクチャ・構成図
 ├── AGENTS.md                  # AI ツール共通の指示
 ├── CLAUDE.md                  # Claude Code 固有の指示
-├── .coderabbit.yaml           # CodeRabbit の設定
 ├── README.md
 └── LICENSE
 ```
