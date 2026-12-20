@@ -1,0 +1,45 @@
+import { router } from 'expo-router';
+
+import type { ItemCategory } from '@/features/closet/types';
+import { useToast } from '@/shared/components';
+
+import { useSuggestionFlow } from './useSuggestionFlow';
+
+/**
+ * コーディネート提案の画面のロジック。全身コーディネートの提案を切り替え、
+ * カテゴリごとの候補からアイテムを入れ替えて組み合わせを決める。
+ */
+export function useSuggestionProposal() {
+  const flow = useSuggestionFlow();
+  const { showToast } = useToast();
+  const total = flow.proposals.length;
+  const index = Math.min(flow.proposalIndex, total - 1);
+  const proposal = flow.proposals[index];
+  /** 提案から入れ替えたか（入れ替えた場合は、提案のポイントは参考として表示する） */
+  const customized = Object.keys(flow.overrides).length > 0;
+
+  return {
+    outfit: flow.outfit,
+    points: proposal?.points ?? [],
+    customized,
+    index,
+    total,
+    select: flow.selectProposal,
+    prev: () => flow.selectProposal((index - 1 + total) % total),
+    next: () => flow.selectProposal((index + 1) % total),
+    candidates: flow.candidates,
+    isInOutfit: (itemId: string) => flow.outfit.some((item) => item.id === itemId),
+    toggleCandidate: flow.toggleCandidate,
+    reshuffle: (category: ItemCategory) => {
+      flow.reshuffleCandidates(category);
+      showToast(`${category}の候補を出し直しました`);
+    },
+    resetCustomization: () => flow.selectProposal(index),
+    back: () => router.back(),
+    decide: () => {
+      if (flow.outfit.length === 0) return;
+      flow.decide();
+      router.push('/suggest/result');
+    },
+  };
+}

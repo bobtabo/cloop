@@ -5,7 +5,7 @@ import { addDays, today } from '@/features/history/types/date';
 import { useMockStore } from '@/mocks/MockStore';
 import { mockForecasts, proposeCandidates, proposeOutfits, replaceItems, suggestionReason } from '@/mocks/suggestion';
 
-import type { CandidateGroup, Proposal, ReproposalPattern, SuggestionConditions } from '../types';
+import type { CandidateGroup, Forecast, Proposal, ReproposalPattern, SuggestionConditions } from '../types';
 
 /** 提案結果（#2 §2.4）。永続管理せず、フロー内だけで保持する（#2 §3.2） */
 export type SuggestionResult = {
@@ -17,32 +17,63 @@ export type SuggestionResult = {
 
 type SuggestionFlowState = {
   conditions: SuggestionConditions;
-  /** アイテム候補の、カテゴリごとの出し直しの回数 */
-  candidateRounds: Partial<Record<ItemCategory, number>>;
-  /** アイテム候補から選んだアイテム（カテゴリごとに 1 つ） */
-  selectedCandidates: Partial<Record<ItemCategory, string>>;
   /** 全身コーディネートの、全体を再提案した回数 */
   proposalRound: number;
+  /** 表示中の全身コーディネートの提案 */
+  proposalIndex: number;
+  /**
+   * 候補からの入れ替え（カテゴリごと）。アイテムの id なら入れ替え、null なら外す。
+   * 提案を切り替えると初期化する
+   */
+  overrides: Partial<Record<ItemCategory, string | null>>;
+  /** 候補の、カテゴリごとの出し直しの回数 */
+  candidateRounds: Partial<Record<ItemCategory, number>>;
   result?: SuggestionResult;
 };
 
 type SuggestionFlow = SuggestionFlowState & {
   /** 着用予定日（YYYY-MM-DD） */
   date: string;
-  forecast: (typeof mockForecasts)[keyof typeof mockForecasts];
+  forecast: Forecast;
   closetItems: Item[];
-  candidates: CandidateGroup[];
   proposals: Proposal[];
+  /** 表示中の提案に、候補からの入れ替えを反映した組み合わせ */
+  outfit: Item[];
+  /** カテゴリごとの入れ替え候補（組み合わせのアイテムを先頭に含める） */
+  candidates: CandidateGroup[];
   setCondition: <K extends keyof SuggestionConditions>(key: K, value: SuggestionConditions[K]) => void;
-  /** 提案をやり直す（候補・組み合わせ・結果を初期化する） */
+  /** 提案をやり直す（提案・入れ替え・結果を初期化する） */
   startSuggestion: () => void;
+  selectProposal: (index: number) => void;
+  /** 候補を組み合わせに入れる。組み合わせにあるアイテムをもう一度選ぶと外す */
+  toggleCandidate: (item: Item) => void;
   reshuffleCandidates: (category: ItemCategory) => void;
-  toggleCandidate: (category: ItemCategory, itemId: string) => void;
-  decide: (items: Item[]) => void;
+  /** 表示中の組み合わせで決定する */
+  decide: () => void;
   repropose: (pattern: ReproposalPattern, itemIds?: string[]) => void;
 };
 
 const SuggestionFlowContext = createContext<SuggestionFlow | null>(null);
+
+/** 1 カテゴリに表示する入れ替え候補の数 */
+const CANDIDATES_PER_CATEGORY = 3;
+
+/** 提案に入れ替えを反映する（カテゴリの並びは提案どおり。提案に無いカテゴリは後ろに足す） */
+const applyOverrides = (proposal: Item[], overrides: SuggestionFlowState['overrides'], items: Item[]) => {
+  const byId = (id: string) => items.find((item) => item.id === id);
+  const replaced = proposal.flatMap((item) => {
+    const override = overrides[item.category];
+    if (override === undefined) return [item];
+    const next = override === null ? undefined : byId(override);
+    return next ? [next] : [];
+  });
+  const added = (Object.entries(overrides) as [ItemCategory, string | null][]).flatMap(([category, id]) => {
+    if (id === null || proposal.some((item) => item.category === category)) return [];
+    const item = byId(id);
+    return item ? [item] : [];
+  });
+  return [...replaced, ...added];
+};
 
 /** コーディネート提案フローの状態。フロー内の画面で共有し、フローを抜けると破棄される。 */
 export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
@@ -55,52 +86,56 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
       scene: '通勤・仕事',
       wantItemIds: [],
       avoidItemIds: [],
-      method: 'candidates',
     },
-    candidateRounds: {},
-    selectedCandidates: {},
     proposalRound: 0,
+    proposalIndex: 0,
+    overrides: {},
+    candidateRounds: {},
   }));
 
   const value = useMemo<SuggestionFlow>(() => {
     const { conditions } = state;
     const proposals = proposeOutfits(conditions, items, state.proposalRound);
+    const proposal = proposals[Math.min(state.proposalIndex, proposals.length - 1)];
+    const outfit = applyOverrides(proposal?.items ?? [], state.overrides, items);
+    const candidates = proposeCandidates(conditions, items, state.candidateRounds).map((group) => {
+      // 組み合わせに入っているアイテムは、候補の先頭に必ず表示する
+      const current = outfit.find((item) => item.category === group.category);
+      const others = group.items.filter((item) => item.id !== current?.id);
+      return { ...group, items: [...(current ? [current] : []), ...others].slice(0, CANDIDATES_PER_CATEGORY) };
+    });
 
     return {
       ...state,
       date: conditions.day === 'today' ? today() : addDays(today(), 1),
       forecast: mockForecasts[conditions.day],
       closetItems: items,
-      candidates: proposeCandidates(conditions, items, state.candidateRounds),
       proposals,
+      outfit,
+      candidates,
       setCondition: (key, next) =>
         setState((current) => ({ ...current, conditions: { ...current.conditions, [key]: next } })),
       startSuggestion: () =>
         setState((current) => ({
           ...current,
-          candidateRounds: {},
-          selectedCandidates: {},
           proposalRound: 0,
+          proposalIndex: 0,
+          overrides: {},
+          candidateRounds: {},
           result: undefined,
         })),
+      selectProposal: (index) => setState((current) => ({ ...current, proposalIndex: index, overrides: {} })),
+      toggleCandidate: (item) =>
+        setState((current) => {
+          const inOutfit = outfit.some((worn) => worn.id === item.id);
+          return { ...current, overrides: { ...current.overrides, [item.category]: inOutfit ? null : item.id } };
+        }),
       reshuffleCandidates: (category) =>
-        setState((current) => {
-          const selectedCandidates = { ...current.selectedCandidates };
-          delete selectedCandidates[category];
-          return {
-            ...current,
-            candidateRounds: { ...current.candidateRounds, [category]: (current.candidateRounds[category] ?? 0) + 1 },
-            selectedCandidates,
-          };
-        }),
-      toggleCandidate: (category, itemId) =>
-        setState((current) => {
-          const selectedCandidates = { ...current.selectedCandidates };
-          if (selectedCandidates[category] === itemId) delete selectedCandidates[category];
-          else selectedCandidates[category] = itemId;
-          return { ...current, selectedCandidates };
-        }),
-      decide: (outfit) =>
+        setState((current) => ({
+          ...current,
+          candidateRounds: { ...current.candidateRounds, [category]: (current.candidateRounds[category] ?? 0) + 1 },
+        })),
+      decide: () =>
         setState((current) => ({
           ...current,
           result: { items: outfit, reason: suggestionReason(current.conditions, outfit), reproposals: 0 },
@@ -109,24 +144,24 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
         setState((current) => {
           const previous = current.result;
           if (!previous) return current;
-          let outfit: Item[];
+          let next: Item[];
           let proposalRound = current.proposalRound;
           if (pattern === 'all') {
             // コーディネート全体の再提案：直前の結果と違う組み合わせにする
             proposalRound += 1;
-            outfit = proposeOutfits(current.conditions, items, proposalRound)[0].items;
+            next = proposeOutfits(current.conditions, items, proposalRound)[0].items;
           } else {
             // 特定のアイテムを変更：指定したアイテムを変える。維持：指定した以外のアイテムを変える
             const changeIds =
               pattern === 'change' ? itemIds : previous.items.map((item) => item.id).filter((id) => !itemIds.includes(id));
-            outfit = replaceItems(current.conditions, items, previous.items, changeIds);
+            next = replaceItems(current.conditions, items, previous.items, changeIds);
           }
           return {
             ...current,
             proposalRound,
             result: {
-              items: outfit,
-              reason: suggestionReason(current.conditions, outfit),
+              items: next,
+              reason: suggestionReason(current.conditions, next),
               reproposals: previous.reproposals + 1,
             },
           };

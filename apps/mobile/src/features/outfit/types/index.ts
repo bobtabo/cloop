@@ -26,10 +26,9 @@ export type OutfitFeedback = 'like' | 'dislike';
 export const suggestionDays = ['today', 'tomorrow'] as const;
 export type SuggestionDay = (typeof suggestionDays)[number];
 
-/** 提案方式（#2 §2.3） */
-export type SuggestionMethod = 'candidates' | 'outfit';
-
-/** 提案条件（#2 §2.2） */
+/**
+ * 提案条件（#2 §2.2）。提案方式は選ばず、全身コーディネートとカテゴリごとの候補を 1 画面で提案する
+ */
 export type SuggestionConditions = {
   day: SuggestionDay;
   area: Region;
@@ -38,13 +37,12 @@ export type SuggestionConditions = {
   wantItemIds: string[];
   /** 避けたいアイテム（任意） */
   avoidItemIds: string[];
-  method: SuggestionMethod;
 };
 
 /** 対象日の天気予報 */
 export type Forecast = WearWeather;
 
-/** アイテム候補の提案（カテゴリごとの候補） */
+/** カテゴリごとの入れ替え候補 */
 export type CandidateGroup = {
   category: ItemCategory;
   items: Item[];

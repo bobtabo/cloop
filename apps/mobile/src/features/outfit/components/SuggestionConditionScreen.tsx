@@ -16,10 +16,9 @@ import {
   ToggleChip,
   type IconName,
 } from '@/shared/components';
-import { colors, radius, shadow, spacing } from '@/shared/theme';
+import { colors, radius, spacing } from '@/shared/theme';
 
 import { useSuggestionConditions } from '../hooks/useSuggestionConditions';
-import type { SuggestionMethod } from '../types';
 import { ItemPickerDialog } from './ItemPickerDialog';
 
 /** 提案条件の入力画面（#2 §2.2）。 */
@@ -62,26 +61,6 @@ export function SuggestionConditionScreen() {
         <ItemList items={form.avoidItems} onRemove={form.toggleAvoid} onAdd={() => form.openDialog('avoid')} addLabel="避けたいアイテムを追加" />
       </Field>
 
-      <Field icon="sparkle" label="提案方式">
-        <View style={styles.methods} accessibilityRole="radiogroup" accessibilityLabel="提案方式">
-          <MethodCard
-            method="candidates"
-            icon="list"
-            title="アイテム候補"
-            description="カテゴリごとに提案"
-            selected={conditions.method === 'candidates'}
-            onSelect={(value) => form.setCondition('method', value)}
-          />
-          <MethodCard
-            method="outfit"
-            icon="closet"
-            title="全身コーディネート"
-            description="組み合わせを提案"
-            selected={conditions.method === 'outfit'}
-            onSelect={(value) => form.setCondition('method', value)}
-          />
-        </View>
-      </Field>
 
       <PillButton label="提案する" variant="primary" size="lg" onPress={form.submit} style={styles.submit} />
 
@@ -169,35 +148,6 @@ function ItemList({ items, onRemove, onAdd, addLabel }: ItemListProps) {
   );
 }
 
-type MethodCardProps = {
-  method: SuggestionMethod;
-  icon: IconName;
-  title: string;
-  description: string;
-  selected: boolean;
-  onSelect: (method: SuggestionMethod) => void;
-};
-
-function MethodCard({ method, icon, title, description, selected, onSelect }: MethodCardProps) {
-  return (
-    <Pressable
-      onPress={() => onSelect(method)}
-      accessibilityRole="radio"
-      accessibilityLabel={`${title}（${description}）`}
-      accessibilityState={{ checked: selected }}
-      style={[styles.method, selected && styles.methodSelected]}
-    >
-      <Icon name={icon} size={28} color={selected ? colors.primary : colors.text} />
-      <AppText size="sm" weight="extrabold" align="center">
-        {title}
-      </AppText>
-      <AppText size="xs" align="center" color={colors.textMuted}>
-        {description}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   field: {
     marginBottom: spacing.md,
@@ -252,27 +202,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  methods: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  method: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.xxs,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-    backgroundColor: colors.surfaceBright,
-    ...shadow.card,
-  },
-  methodSelected: {
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
   },
   submit: {
     marginTop: spacing.sm,

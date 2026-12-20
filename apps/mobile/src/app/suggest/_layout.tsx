@@ -9,8 +9,7 @@ export default function SuggestionLayout() {
     <SuggestionFlowProvider>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="analyzing" options={{ animation: 'fade' }} />
-        <Stack.Screen name="candidates" options={{ animation: 'fade' }} />
-        <Stack.Screen name="proposals" options={{ animation: 'fade' }} />
+        <Stack.Screen name="proposal" options={{ animation: 'fade' }} />
       </Stack>
     </SuggestionFlowProvider>
   );

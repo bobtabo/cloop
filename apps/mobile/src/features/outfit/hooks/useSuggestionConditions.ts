@@ -46,7 +46,7 @@ export function useSuggestionConditions() {
     back: () => router.back(),
     submit: () => {
       flow.startSuggestion();
-      // AI の提案中の画面を挟み、完了したら提案方式に応じた画面へ進む
+      // AI の提案中の画面を挟み、完了したら提案の画面へ進む
       router.push('/suggest/analyzing');
     },
   };

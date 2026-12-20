@@ -49,7 +49,7 @@ export function SuggestionResultScreen() {
 
       <Panel title="再提案" icon="refresh" style={styles.panel}>
         <View style={styles.options}>
-          <ReproposalOption icon="refresh" title={screen.reproposeAllLabel} onPress={screen.reproposeAll} />
+          <ReproposalOption icon="refresh" title="コーディネート全体を変更" onPress={screen.reproposeAll} />
           <ReproposalOption
             icon="shirt"
             title="特定のアイテムを変更"

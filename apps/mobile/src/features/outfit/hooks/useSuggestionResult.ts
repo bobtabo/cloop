@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { itemCategories } from '@/features/closet/types';
 import { useToast } from '@/shared/components';
 
 import { useSuggestionFlow } from './useSuggestionFlow';
@@ -14,20 +13,10 @@ export function useSuggestionResult() {
   const { showToast } = useToast();
   const [dialog, setDialog] = useState<ReproposalDialog>(null);
   const [targetIds, setTargetIds] = useState<string[]>([]);
-  const candidatesMode = flow.conditions.method === 'candidates';
 
   return {
     result: flow.result,
-    candidatesMode,
-    /** アイテム候補の提案では、全体の再提案は候補リストの出し直しにする（#2 §3.1） */
-    reproposeAllLabel: candidatesMode ? '候補を出し直す' : 'コーディネート全体を変更',
     reproposeAll: () => {
-      if (candidatesMode) {
-        itemCategories.forEach((category) => flow.reshuffleCandidates(category));
-        router.back();
-        showToast('候補を出し直しました');
-        return;
-      }
       flow.repropose('all');
       showToast('コーディネートを再提案しました');
     },
