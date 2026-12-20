@@ -46,10 +46,11 @@ apps/mobile/
     ├── app/               # ルーティングのみ（Expo Router）。画面コンポーネントを呼び出す
     │   ├── (tabs)/        # ボトムタブ（ホーム・クローゼット・着用履歴・マイページ）
     │   ├── items/[id].tsx # アイテム詳細
+    │   ├── items/new/     # アイテム登録（撮影・選択 → AI 解析 → 確認・編集 → 完了）
     │   ├── outfit.tsx     # コーディネート提案
     │   ├── login.tsx
     │   └── index.tsx      # 起動画面
-    ├── features/          # 機能単位（auth・home・closet・outfit・history・mypage）
+    ├── features/          # 機能単位（auth・home・closet・registration・outfit・history・mypage）
     │   └── <feature>/
     │       ├── components/  # 画面・部品
     │       ├── hooks/       # 画面ロジック

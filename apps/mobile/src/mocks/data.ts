@@ -3,6 +3,7 @@ import type { Item } from '@/features/closet/types';
 import type { Weather } from '@/features/home/types';
 import type { Outfit } from '@/features/outfit/types';
 import type { UserSettings } from '@/features/mypage/types';
+import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
 
 import { mockImages } from './images';
 
@@ -82,3 +83,36 @@ export const mockWardrobeThumbnails = {
   ボトムス: mockImages.denim,
   アウター: mockImages.coat,
 } as const;
+
+/** アイテム登録の AI 解析で検出されるアイテム（モック）。 */
+const detected = {
+  knit: { id: 'knit', label: 'ニット・セーター', name: 'クルーネックニット', category: 'トップス', color: 'アイボリー', image: mockImages.knit },
+  denim: { id: 'denim', label: 'パンツ', name: 'ストレートデニム', category: 'ボトムス', color: 'ブルー', image: mockImages.denim },
+  coat: { id: 'coat', label: 'コート', name: 'チェスターコート', category: 'アウター', color: 'ネイビー', image: mockImages.coat },
+  shoes: { id: 'shoes', label: 'スニーカー', name: 'レザースニーカー', category: 'シューズ', color: 'ホワイト', image: mockImages.shoes },
+  bag: { id: 'bag', label: 'バッグ', name: 'レザートートバッグ', category: '小物', color: 'ブラック', image: mockImages.bag },
+  shirt: { id: 'shirt', label: 'シャツ', name: 'オックスフォードシャツ', category: 'トップス', color: 'ブルー', image: mockImages.shirt },
+  cardigan: { id: 'cardigan', label: 'カーディガン', name: 'コットンカーディガン', category: 'トップス', color: 'ネイビー', image: mockImages.cardigan },
+  skirt: { id: 'skirt', label: 'スカート', name: 'フレアスカート', category: 'ボトムス', color: 'ブラック', image: mockImages.skirt },
+} satisfies Record<string, DetectedItem>;
+
+/** カメラで撮影した画像（モック。撮影すると常にこの画像になる）。 */
+export const mockCameraPhoto: RegistrationPhoto = {
+  id: 'camera',
+  image: mockImages.outfit,
+  alt: '撮影したコーディネート',
+  detections: [detected.knit, detected.denim, detected.coat, detected.shoes, detected.bag],
+};
+
+/** アルバムの画像（モック）。 */
+export const mockAlbumPhotos: RegistrationPhoto[] = [
+  { id: 'album-knit', image: mockImages.knit, alt: 'ニット', detections: [detected.knit] },
+  { id: 'album-shirt', image: mockImages.shirt, alt: 'シャツ', detections: [detected.shirt] },
+  { id: 'album-denim', image: mockImages.denim, alt: 'デニム', detections: [detected.denim] },
+  { id: 'album-shoes', image: mockImages.shoes, alt: 'スニーカー', detections: [detected.shoes] },
+  { id: 'album-coat', image: mockImages.coat, alt: 'コート', detections: [detected.coat] },
+  { id: 'album-bag', image: mockImages.bag, alt: 'バッグ', detections: [detected.bag] },
+  { id: 'album-outfit', image: mockImages.outfit, alt: 'コーディネート', detections: mockCameraPhoto.detections },
+  { id: 'album-cardigan', image: mockImages.cardigan, alt: 'カーディガン', detections: [detected.cardigan] },
+  { id: 'album-skirt', image: mockImages.skirt, alt: 'スカート', detections: [detected.skirt] },
+];

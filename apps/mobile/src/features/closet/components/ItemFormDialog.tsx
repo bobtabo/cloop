@@ -8,8 +8,8 @@ import type { Item, ItemInput } from '../types';
 
 type ItemFormDialogProps = {
   visible: boolean;
-  /** 編集するアイテム。未指定なら追加 */
-  item?: Item;
+  /** 編集するアイテム */
+  item: Item;
   onClose: () => void;
   onSubmit: (input: ItemInput) => void;
 };
@@ -22,14 +22,14 @@ const textFields = [
   ['brand', 'ブランド'],
 ] as const;
 
-/** アイテムの追加・編集ダイアログ。 */
+/** アイテムの編集ダイアログ（追加はアイテム登録フローで行う）。 */
 export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDialogProps) {
   const form = useItemForm(visible, item);
 
   return (
     <Dialog
       visible={visible}
-      title={item ? 'アイテムを編集' : 'アイテムを追加'}
+      title="アイテムを編集"
       onClose={onClose}
       submit={{ label: '保存する', onPress: () => onSubmit(form.input), disabled: !form.canSubmit }}
     >

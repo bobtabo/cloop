@@ -29,6 +29,12 @@ export const colors = {
   primaryGradientStart: '#0e416a',
   primaryGradientEnd: '#08254b',
   primarySoft: '#e0edf7',
+  primarySoftBorder: '#b9d3ea',
+
+  // 補助の面（アイテム登録の「画像を選択」）
+  greenSoft: '#e9f3e6',
+  greenSoftBorder: '#c6dfbd',
+  green: '#2f6b3a',
 
   // 暖色の面（天気の補足・ショートカット・空状態）
   warmStart: '#faf3e9',
@@ -52,6 +58,11 @@ export const colors = {
   sky: '#dfecf9',
   waveBack: '#d6e9f8',
   waveFront: '#bfdcf4',
+
+  // カメラ（撮影画面）
+  cameraBackground: '#1b1d21',
+  cameraBar: '#2a2d33',
+  cameraGuide: '#ffffff',
 
   // オーバーレイ
   toast: '#10294b',

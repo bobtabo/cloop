@@ -71,7 +71,6 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   button: {
-    flexGrow: 1,
     minHeight: 46,
     borderRadius: radius.full,
     borderWidth: 1,
