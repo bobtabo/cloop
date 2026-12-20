@@ -31,10 +31,14 @@ gh pr view "$PR" --repo bobtabo/cloop --json state,mergedAt,baseRefName,url
 - 未対応の項目は `- [ ]` のまま残す。一括置換はしない（未対応の項目まで `[x]` になるため）。
 
 ```bash
+set -euo pipefail
 NUM=59   # 対象 Issue 番号に置き換える（他の Issue を誤って編集しないよう先に確認する）
-gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body > /tmp/issue-body.md
-# /tmp/issue-body.md を項目ごとに確認して編集する
-gh issue edit "$NUM" --repo bobtabo/cloop --body-file /tmp/issue-body.md
+BODY_FILE=$(mktemp)   # 実行ごとに別ファイルにし、他の Issue の本文と混ざらないようにする
+gh issue view "$NUM" --repo bobtabo/cloop --json body --jq .body > "$BODY_FILE"
+# 取得に失敗した・空の本文で Issue を上書きしないよう、編集前に確認する
+test -s "$BODY_FILE" || { echo "Issue 本文の取得に失敗したか、本文が空です" >&2; exit 1; }
+# "$BODY_FILE" を項目ごとに確認して編集する
+gh issue edit "$NUM" --repo bobtabo/cloop --body-file "$BODY_FILE"
 ```
 
 ### 2. 対応内容をコメントする
@@ -64,6 +68,7 @@ gh issue edit "$NUM" --repo bobtabo/cloop --body-file /tmp/issue-body.md
 - 未対応の項目が残っていてもクローズしてよい。その場合は、手順 2 のコメントに未対応の項目と今後の扱い（別 Issue で対応する等）を必ず書く。
 
 ```bash
+NUM=59   # 対象 Issue 番号に置き換える（クローズ前に、マージ済み PR の Issue であることを確認する）
 gh issue close "$NUM" --repo bobtabo/cloop
 ```
 

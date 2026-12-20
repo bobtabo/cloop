@@ -41,6 +41,8 @@ gh issue view "$NUM" --repo bobtabo/cloop --comments
 `develop` から `feature/issue-<Issue番号>` を作る。Issue 番号を含まないブランチ名は使わない。
 
 ```bash
+set -euo pipefail
+NUM=59   # 対象 Issue 番号に置き換える
 git checkout develop
 git pull --ff-only origin develop
 git checkout -b "feature/issue-${NUM}"
