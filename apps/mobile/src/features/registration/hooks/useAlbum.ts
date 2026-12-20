@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { mockAlbumPhotos } from '@/mocks/data';
 import { useToast } from '@/shared/components';
@@ -18,15 +18,25 @@ const isAlbumPhoto = (id: string) => mockAlbumPhotos.some((photo) => photo.id ==
 export function useAlbum(adding: boolean) {
   const registration = useRegistration();
   const { showToast } = useToast();
-  // 選び直し・追加のときは、選択済みのアルバムの画像にチェックを付けておく
-  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    adding || registration.source === 'album'
-      ? registration.photos.filter((photo) => isAlbumPhoto(photo.id)).map((photo) => photo.id)
-      : [],
+  const { photos, source } = registration;
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // 画面が切り替わる前に続けてタップされても、一度だけ確定する
+  const submitted = useRef(false);
+
+  // 表示されるたびに、選択済みのアルバムの画像にチェックを付け直す（選び直し・追加のとき）。
+  // 確認画面で画像を削除・追加してから戻ってきた場合も、現在の画像に合わせる
+  useFocusEffect(
+    useCallback(() => {
+      submitted.current = false;
+      setSelectedIds(
+        adding || source === 'album' ? photos.filter((photo) => isAlbumPhoto(photo.id)).map((photo) => photo.id) : [],
+      );
+    }, [adding, source, photos]),
   );
-  /** 撮影した画像（追加のときは残す） */
-  const keptPhotos = adding ? registration.photos.filter((photo) => !isAlbumPhoto(photo.id)) : [];
-  const limit = MAX_PHOTOS - keptPhotos.length;
+
+  /** 撮影した画像の枚数（追加のときは残すため、選べる枚数から除く） */
+  const cameraCount = adding ? photos.filter((photo) => !isAlbumPhoto(photo.id)).length : 0;
+  const limit = MAX_PHOTOS - cameraCount;
 
   return {
     photos: mockAlbumPhotos,
@@ -45,9 +55,13 @@ export function useAlbum(adding: boolean) {
     back: () => router.back(),
     submit: () => {
       const selected = selectedIds.flatMap((id) => mockAlbumPhotos.filter((photo) => photo.id === id));
-      if (selected.length === 0) return;
+      if (selected.length === 0 || submitted.current) return;
+      submitted.current = true;
       if (adding) {
-        registration.updatePhotos([...keptPhotos, ...selected]);
+        // 今の画像は並び順を保ったまま、チェックを外したアルバムの画像だけ除き、新しく選んだ画像を後ろに足す
+        const kept = photos.filter((photo) => !isAlbumPhoto(photo.id) || selectedIds.includes(photo.id));
+        const added = selected.filter((photo) => !photos.some((current) => current.id === photo.id));
+        registration.updatePhotos([...kept, ...added]);
         router.back();
       } else {
         registration.setPhotos('album', selected);

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { mockCameraPhoto } from '@/mocks/data';
 import { useToast } from '@/shared/components';
@@ -16,11 +16,14 @@ let shotSequence = 0;
 export function useCamera(adding: boolean) {
   const { photos, setPhotos, updatePhotos } = useRegistration();
   const { showToast } = useToast();
+  // 画面が切り替わる前に続けてシャッターを押されても、1 枚だけ撮影する
+  const shot = useRef(false);
 
   // 暗い背景の画面のため、表示中だけステータスバーの文字を白にする
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle('light');
+      shot.current = false;
       return () => setStatusBarStyle('dark');
     }, []),
   );
@@ -30,12 +33,14 @@ export function useCamera(adding: boolean) {
     preview: mockCameraPhoto,
     back: () => router.back(),
     shoot: () => {
-      const shot = { ...mockCameraPhoto, id: `camera-${++shotSequence}` };
+      if (shot.current) return;
+      shot.current = true;
+      const photo = { ...mockCameraPhoto, id: `camera-${++shotSequence}` };
       if (adding) {
-        updatePhotos([...photos, shot]);
+        updatePhotos([...photos, photo]);
         router.back();
       } else {
-        setPhotos('camera', [shot]);
+        setPhotos('camera', [photo]);
         router.push('/items/new/confirm');
       }
     },
