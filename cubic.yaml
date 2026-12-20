@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://cubic.dev/schema/cubic-repository-config.schema.json
+# cubic（AI レビュー）の設定。cubic は既定ブランチ（develop）の本ファイルだけを読む。
+version: 1
+reviews:
+  enabled: true
+  ignore:
+    # main は develop からの反映のみ。コードレビューは develop への統合時に行う（#10・#11）
+    base_branches:
+      - "main"
