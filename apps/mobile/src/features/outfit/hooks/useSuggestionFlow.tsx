@@ -148,19 +148,21 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
           const previous = current.result;
           if (!previous) return current;
           let next: Item[];
-          let proposalRound = current.proposalRound;
+          // 全体の再提案では、提案の画面に戻ったときも結果と同じ組み合わせが表示されるよう、提案の位置も合わせる
+          let { proposalRound, proposalIndex, overrides } = current;
           if (pattern === 'all') {
             // コーディネート全体の再提案：直前の結果と違う組み合わせになるまで、次の提案を探す
             const key = (outfit: Item[]) => outfit.map((item) => item.id).join(',');
             const previousKey = key(previous.items);
             next = previous.items;
-            for (let attempt = 0; attempt < MAX_REPROPOSAL_ATTEMPTS; attempt += 1) {
-              proposalRound += 1;
-              const found = proposeOutfits(current.conditions, items, proposalRound).find(
-                (proposal) => key(proposal.items) !== previousKey,
-              );
-              if (found) {
-                next = found.items;
+            for (let round = current.proposalRound + 1; round <= current.proposalRound + MAX_REPROPOSAL_ATTEMPTS; round += 1) {
+              const proposals = proposeOutfits(current.conditions, items, round);
+              const index = proposals.findIndex((proposal) => key(proposal.items) !== previousKey);
+              if (index >= 0) {
+                next = proposals[index].items;
+                proposalRound = round;
+                proposalIndex = index;
+                overrides = {};
                 break;
               }
             }
@@ -173,6 +175,8 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
           return {
             ...current,
             proposalRound,
+            proposalIndex,
+            overrides,
             result: {
               items: next,
               reason: suggestionReason(current.conditions, next),
