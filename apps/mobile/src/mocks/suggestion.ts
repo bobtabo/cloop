@@ -80,7 +80,8 @@ const proposalPoints = (conditions: SuggestionConditions, outfit: Item[]) => {
 /** 全身コーディネートの提案。round は全体の再提案の回数 */
 export function proposeOutfits(conditions: SuggestionConditions, items: Item[], round = 0): Proposal[] {
   return Array.from({ length: PROPOSAL_COUNT }, (_, index) => {
-    const outfit = composeOutfit(conditions, items, round * PROPOSAL_COUNT + index);
+    // 3 件ずつ進めると候補が 3 件のカテゴリで同じ組み合わせに戻るため、回ごとに 1 つずらす
+    const outfit = composeOutfit(conditions, items, round * (PROPOSAL_COUNT + 1) + index);
     return { id: `proposal-${round}-${index}`, items: outfit, points: proposalPoints(conditions, outfit) };
   });
 }

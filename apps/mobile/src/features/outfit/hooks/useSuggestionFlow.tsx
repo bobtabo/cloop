@@ -55,6 +55,9 @@ type SuggestionFlow = SuggestionFlowState & {
 
 const SuggestionFlowContext = createContext<SuggestionFlow | null>(null);
 
+/** 全体の再提案で、直前と違う組み合わせを探す回数の上限 */
+const MAX_REPROPOSAL_ATTEMPTS = 10;
+
 /** 1 カテゴリに表示する入れ替え候補の数 */
 const CANDIDATES_PER_CATEGORY = 3;
 
@@ -147,9 +150,20 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
           let next: Item[];
           let proposalRound = current.proposalRound;
           if (pattern === 'all') {
-            // コーディネート全体の再提案：直前の結果と違う組み合わせにする
-            proposalRound += 1;
-            next = proposeOutfits(current.conditions, items, proposalRound)[0].items;
+            // コーディネート全体の再提案：直前の結果と違う組み合わせになるまで、次の提案を探す
+            const key = (outfit: Item[]) => outfit.map((item) => item.id).join(',');
+            const previousKey = key(previous.items);
+            next = previous.items;
+            for (let attempt = 0; attempt < MAX_REPROPOSAL_ATTEMPTS; attempt += 1) {
+              proposalRound += 1;
+              const found = proposeOutfits(current.conditions, items, proposalRound).find(
+                (proposal) => key(proposal.items) !== previousKey,
+              );
+              if (found) {
+                next = found.items;
+                break;
+              }
+            }
           } else {
             // 特定のアイテムを変更：指定したアイテムを変える。維持：指定した以外のアイテムを変える
             const changeIds =

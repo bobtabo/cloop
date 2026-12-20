@@ -19,6 +19,8 @@ export function useSuggestionProposal() {
   const customized = Object.keys(flow.overrides).length > 0;
 
   return {
+    /** 条件に合うアイテムが無く、組み合わせを作れない（避けたいアイテムを指定しすぎた等） */
+    unavailable: flow.proposals.every((item) => item.items.length === 0),
     outfit: flow.outfit,
     points: proposal?.points ?? [],
     customized,
