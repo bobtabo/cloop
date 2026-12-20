@@ -1,3 +1,4 @@
+export { AiProgress, type ProgressStep } from './AiProgress';
 export { AppText } from './AppText';
 export { Dialog, DialogMessage } from './Dialog';
 export { Dots } from './Dots';

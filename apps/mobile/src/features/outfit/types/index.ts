@@ -60,3 +60,6 @@ export type Proposal = {
 
 /** 再提案のパターン（#2 §3.1） */
 export type ReproposalPattern = 'all' | 'change' | 'keep';
+
+/** コーディネート提案中の段階（#2 §5 の流れ：情報の収集・整理 → AI の分析・判断 → 提案結果・理由の生成） */
+export const suggestionSteps = ['天気・条件の確認', 'クローゼット・着用履歴の分析', 'コーディネートの考案'] as const;
