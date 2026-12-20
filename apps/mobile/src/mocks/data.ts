@@ -43,6 +43,7 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recKnit,
     description: '今日の天気と気温に合わせた、シンプルで上品なカジュアルコーデです。',
     tags: ['シンプル', 'きれいめ', 'カジュアル'],
+    itemIds: ['knit', 'denim', 'coat', 'shoes', 'bag'],
   },
   {
     id: 'jacket',
@@ -50,6 +51,7 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recJacket,
     description: 'ネイビーのジャケットを主役に。きちんと感があり、通勤にもおすすめです。',
     tags: ['きれいめ', 'ジャケット'],
+    itemIds: ['shirt', 'denim', 'shoes'],
   },
   {
     id: 'stripe',
@@ -57,6 +59,7 @@ export const mockOutfits: Outfit[] = [
     thumbnail: mockImages.recStripe,
     description: 'ボーダーを取り入れた軽やかな組み合わせ。休日のお出かけにぴったりです。',
     tags: ['カジュアル', '休日'],
+    itemIds: ['pants', 'shoes', 'bag'],
   },
 ];
 

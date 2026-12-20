@@ -8,6 +8,8 @@ export type Outfit = {
   thumbnail: ImageSourcePropType;
   description: string;
   tags: string[];
+  /** コーデに使うクローゼットのアイテム（着用履歴に記録する） */
+  itemIds: string[];
 };
 
 /** 提案への評価。 */

@@ -7,6 +7,7 @@ import type { OutfitFeedback } from '@/features/outfit/types';
 import type { UserSettings } from '@/features/mypage/types';
 
 import { mockItems, mockLinkedProviders, mockSettings } from './data';
+import { mockWearHistory } from './wearHistory';
 
 /**
  * UI 確認用のモックの状態（アプリのメモリ上に保持し、再起動で初期化される）。
@@ -48,7 +49,7 @@ const initialState: MockState = {
   items: mockItems,
   favoriteItemIds: [],
   outfitFeedback: {},
-  wearHistory: [],
+  wearHistory: mockWearHistory,
   loggedInWith: 'Google',
   linkedProviders: mockLinkedProviders,
   settings: mockSettings,

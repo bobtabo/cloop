@@ -59,6 +59,29 @@ export const colors = {
   waveBack: '#d6e9f8',
   waveFront: '#bfdcf4',
 
+  // 天気・評価（着用履歴）
+  cloud: '#7d8a99',
+  rain: '#1f6fb5',
+  snow: '#5a9fd4',
+  feelingGood: '#2e8540',
+  feelingBad: '#a91526',
+  star: '#f2a91e',
+  starEmpty: '#d6d9de',
+
+  // カレンダー
+  sunday: '#c62f2f',
+  saturday: '#1f5fb8',
+  calendarOutside: '#a2a5aa',
+
+  // 季節（着用実績の分析）
+  seasonSpring: '#f6b4c1',
+  seasonSummer: '#79c3ee',
+  seasonAutumn: '#f5c142',
+  seasonWinter: '#b3a3ea',
+
+  // グラフ
+  barTrack: '#e6ebf0',
+
   // カメラ（撮影画面）
   cameraBackground: '#1b1d21',
   cameraBar: '#2a2d33',

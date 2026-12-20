@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import type { Item } from '@/features/closet/types';
-import { mockOutfits } from '@/mocks/data';
+import { today } from '@/features/history/types/date';
+import { mockOutfits, mockWeather } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 import { useToast } from '@/shared/components';
 
@@ -12,7 +13,6 @@ export type ItemBasedSuggestion = {
   companion?: Item;
 };
 
-const wornOnFormat = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'long' });
 
 /**
  * コーディネート提案画面のロジック。
@@ -61,12 +61,15 @@ export function useOutfitSuggestion(initialIndex = 0, baseItemId?: string) {
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),
     recordWorn: () => {
-      // 表示中のコーデ（アイテムを主役にした組み合わせなら、その主役）を記録する
+      // 表示中のコーデのアイテムを、今日の着用として記録する。評価は後から登録する（#3 §3）
+      const worn = itemBased
+        ? [itemBased.base, ...(itemBased.companion ? [itemBased.companion] : [])]
+        : outfit.itemIds.flatMap((id) => items.filter((item) => item.id === id));
       addWearRecord({
-        name: itemBased?.base.name ?? 'おすすめのコーディネート',
-        image: itemBased ? itemBased.base.image : outfit.thumbnail,
-        tags,
-        wornOn: wornOnFormat.format(new Date()),
+        date: today(),
+        items: worn.map(({ id, name, category, image }) => ({ id, name, category, image })),
+        area: mockWeather.area,
+        weather: { condition: '晴れ', highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
       });
       setMenuOpen(false);
       showToast('着用履歴に追加しました');
