@@ -24,7 +24,8 @@ PR 作成後、CI とレビューが収束するまで対応する手順（Issue
 
 ```bash
 PR=1   # 対象 PR 番号に置き換える
-gh pr checks "$PR" --repo bobtabo/cloop
+# すべてのチェックが完了するまで待つ（pending のまま判断しない）
+gh pr checks "$PR" --repo bobtabo/cloop --watch --interval 15
 ```
 
 失敗した場合:
@@ -59,7 +60,7 @@ CodeRabbit の再レビューが走らない場合は、PR に `@coderabbitai re
 
 - CI がすべて成功している（CI 対象外の場合は、その旨を報告している）。
 - 未返信のレビュー指摘が無い。
-- 修正後の再レビューで、新たな【必須】の指摘が出ていない。
+- 最後の push を対象にした再レビューが完了しており、未解決の【必須】の指摘が無い（以前の指摘も含む）。
 - PR がマージ可能な状態（コンフリクトが無い）である。
 
 `develop` とコンフリクトした場合は、`develop` を取り込んで解消する（force push はしない）。
