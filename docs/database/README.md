@@ -47,6 +47,15 @@ flowchart TD
 
 - 変更は DBML から行います。生成したスキーマ・マイグレーションは手で修正しません。
 - ER 図は dbdiagram.io、テーブル定義書は dbdocs.io で、どちらも DBML から作成します。
+
+### ER 図・テーブル定義書
+
+| 成果物 | 作成 | Notion への掲載 |
+|:---|:---|:---|
+| ER 図 | dbdiagram.io に DBML を取り込み、画像をエクスポート | 画像を貼る |
+| テーブル定義書 | dbdocs.io で DBML から生成（`dbdocs build`） | Public リンクを貼る |
+
+DBML を変更した PR のマージ後に、ER 図の画像の貼り替えと、dbdocs.io の再生成を行います。
 - DBML から Drizzle ORM のスキーマへの変換は、`@dbml/core` を利用した独自の変換スクリプトで行います（`dbml2drizzle` は MySQL に未対応のため不採用）。
 - 生成コマンドは `apps/backend/package.json` に置く予定です。
 
