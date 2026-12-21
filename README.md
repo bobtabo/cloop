@@ -107,6 +107,7 @@ cloop/
 ├── docs/
 │   ├── api/                   # API 仕様（OpenAPI）
 │   ├── architecture/          # アーキテクチャ・構成図
+│   ├── database/              # データベース設計（DBML）
 │   └── ui-flow/               # スマホアプリの画面フロー（UI フロー閲覧ツール）
 ├── AGENTS.md                  # AI ツール共通の指示
 ├── CLAUDE.md                  # Claude Code 固有の指示
@@ -126,6 +127,7 @@ cloop/
 | **`infra/docker/`** | ローカル開発環境（Docker） | [README.md](./infra/docker/README.md) |
 | **`infra/terraform/`** | Terraform IaC 定義（環境別） | [README.md](./infra/terraform/README.md) |
 | **`docs/api/`** | API 仕様（OpenAPI）& Swagger UI | [README.md](./docs/api/README.md) |
+| **`docs/database/`** | データベース設計（DBML）。ER 図・テーブル定義書・Drizzle ORM のスキーマの生成元 | [README.md](./docs/database/README.md) |
 | **`docs/ui-flow/`** | スマホアプリの画面フロー（UI フロー閲覧ツール） | [README.md](./docs/ui-flow/README.md) |
 
 ## 📚 ドキュメント・開発状況
