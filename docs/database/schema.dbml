@@ -60,7 +60,7 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
   id bigint [pk, increment, note: 'アイテムID']
   user_id bigint [not null, note: 'ユーザーID']
   name varchar(100) [not null, note: 'アイテム名']
-  is_favorite boolean [not null, default: false, note: 'お気に入り（画面にはあるが、#1 には記載がなく要確認）']
+  is_favorite boolean [not null, default: false, note: 'お気に入り（#1）']
   category varchar(20) [not null, note: 'カテゴリー。区分値（値はドメイン層の Enum で定義）']
   color varchar(20) [note: 'カラー。区分値（値はドメイン層の Enum で定義）']
   pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
