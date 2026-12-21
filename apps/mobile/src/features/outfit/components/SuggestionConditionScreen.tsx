@@ -14,6 +14,7 @@ import {
   ScreenHeader,
   SelectField,
   ToggleChip,
+  WarmSurface,
   type IconName,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
@@ -25,6 +26,24 @@ import { ItemPickerDialog } from './ItemPickerDialog';
 export function SuggestionConditionScreen() {
   const form = useSuggestionConditions();
   const { conditions } = form;
+
+  if (form.closetEmpty) {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <ScreenHeader title="コーディネート提案" onBack={form.back} />
+        <WarmSurface style={styles.empty}>
+          <Icon name="closet" size={36} />
+          <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
+            アイテムがありません
+          </AppText>
+          <AppText size="sm" align="center" style={styles.emptyMessage}>
+            {'コーディネートを提案するには、\nクローゼットにアイテムを登録してください。'}
+          </AppText>
+          <PillButton label="アイテムを登録" icon="plus" variant="primary" onPress={form.openRegistration} />
+        </WarmSurface>
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -149,6 +168,18 @@ function ItemList({ items, onRemove, onAdd, addLabel }: ItemListProps) {
 }
 
 const styles = StyleSheet.create({
+  empty: {
+    alignItems: 'center',
+    paddingVertical: 28,
+    paddingHorizontal: spacing.md,
+  },
+  emptyTitle: {
+    marginTop: spacing.sm,
+  },
+  emptyMessage: {
+    marginTop: 9,
+    marginBottom: spacing.lg,
+  },
   field: {
     marginBottom: spacing.md,
   },
