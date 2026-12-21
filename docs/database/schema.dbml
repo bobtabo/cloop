@@ -25,6 +25,57 @@ Enum auth_provider {
   x [note: 'X']
 }
 
+// 活動地域（都道府県）。気象 API に渡す緯度・経度はアプリ側で値ごとに持つ
+Enum region {
+  hokkaido [note: '北海道']
+  aomori [note: '青森県']
+  iwate [note: '岩手県']
+  miyagi [note: '宮城県']
+  akita [note: '秋田県']
+  yamagata [note: '山形県']
+  fukushima [note: '福島県']
+  ibaraki [note: '茨城県']
+  tochigi [note: '栃木県']
+  gunma [note: '群馬県']
+  saitama [note: '埼玉県']
+  chiba [note: '千葉県']
+  tokyo [note: '東京都']
+  kanagawa [note: '神奈川県']
+  niigata [note: '新潟県']
+  toyama [note: '富山県']
+  ishikawa [note: '石川県']
+  fukui [note: '福井県']
+  yamanashi [note: '山梨県']
+  nagano [note: '長野県']
+  gifu [note: '岐阜県']
+  shizuoka [note: '静岡県']
+  aichi [note: '愛知県']
+  mie [note: '三重県']
+  shiga [note: '滋賀県']
+  kyoto [note: '京都府']
+  osaka [note: '大阪府']
+  hyogo [note: '兵庫県']
+  nara [note: '奈良県']
+  wakayama [note: '和歌山県']
+  tottori [note: '鳥取県']
+  shimane [note: '島根県']
+  okayama [note: '岡山県']
+  hiroshima [note: '広島県']
+  yamaguchi [note: '山口県']
+  tokushima [note: '徳島県']
+  kagawa [note: '香川県']
+  ehime [note: '愛媛県']
+  kochi [note: '高知県']
+  fukuoka [note: '福岡県']
+  saga [note: '佐賀県']
+  nagasaki [note: '長崎県']
+  kumamoto [note: '熊本県']
+  oita [note: '大分県']
+  miyazaki [note: '宮崎県']
+  kagoshima [note: '鹿児島県']
+  okinawa [note: '沖縄県']
+}
+
 Enum temperature_tendency {
   hot_sensitive [note: '暑がり']
   normal [note: '普通']
@@ -92,18 +143,6 @@ Enum wear_feeling {
 }
 
 //
-// マスタ
-//
-
-Table regions [note: '地域（活動地域）。気象情報の取得に使う。初期データとして投入する'] {
-  id tinyint [pk, note: '地域ID（都道府県コード）']
-  name varchar(10) [not null, unique, note: '地域名（例: 東京都）']
-  latitude decimal(8,5) [not null, note: '緯度（気象 API の検索用）']
-  longitude decimal(8,5) [not null, note: '経度（気象 API の検索用）']
-  sort_order tinyint [not null, note: '表示順']
-}
-
-//
 // ユーザー管理（#4）
 //
 
@@ -133,7 +172,7 @@ Table user_providers [note: '認証プロバイダーの連携。1 ユーザー�
 
 Table user_settings [note: '利用設定（コーディネート提案に使う）。ユーザーと 1 対 1'] {
   user_id bigint [pk, note: 'ユーザーID']
-  region_id tinyint [note: '活動地域。未設定を許容する（初回登録直後）']
+  region region [note: '活動地域。未設定を許容する（初回登録直後）']
   temperature_tendency temperature_tendency [not null, default: 'normal', note: '体感の傾向']
   lifestyle lifestyle [note: 'ライフスタイル']
   style_preference style_preference [note: '好みのスタイル（画面にはあるが、#4 §5 では「好みの独立設定は設けない」としており要確認）']
@@ -200,7 +239,7 @@ Table wear_records [note: '着用履歴。評価は後から登録できるた�
   id bigint [pk, increment, note: '着用履歴ID']
   user_id bigint [not null, note: 'ユーザーID']
   worn_on date [not null, note: '着用日']
-  region_id tinyint [not null, note: '活動地域（着用時の気象情報に対応する地域）']
+  region region [not null, note: '活動地域（着用時の気象情報に対応する地域）']
   scene wear_scene [note: '着用シーン']
   weather_condition weather_condition [note: '天候（実際の観測。未取得なら NULL）']
   high_celsius decimal(4,1) [note: '最高気温（℃。観測値）']
@@ -238,11 +277,9 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
 
 Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
-Ref fk_user_settings_region: user_settings.region_id > regions.id [delete: restrict]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
 Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]
 Ref fk_wear_records_user: wear_records.user_id > users.id [delete: cascade]
-Ref fk_wear_records_region: wear_records.region_id > regions.id [delete: restrict]
 Ref fk_wear_record_items_record: wear_record_items.wear_record_id > wear_records.id [delete: cascade]
 Ref fk_wear_record_items_item: wear_record_items.item_id > items.id [delete: cascade]
