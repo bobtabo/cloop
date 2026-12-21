@@ -1,6 +1,7 @@
 // cloop データベース設計（#20）
 // 現在のスマホアプリの画面（モック）と要件（#1〜#5）から起こした初版。
 // 論理名・説明は Note に書く。記述規約は #20 で確定する。
+// 区分値（選択肢）は DB の ENUM 型を使わず varchar で持ち、値はドメイン層の Enum を正本とする。
 
 Project cloop {
   database_type: 'MySQL'
@@ -10,136 +11,8 @@ Project cloop {
   - コーディネートの提案結果は永続化しない（#2 §3.2。キャッシュで一時保持）。
   - 天気予報・時間帯ごとの予報は永続化しない（外部 API から取得して表示）。
   - 退会時はユーザーに関連するデータをすべて物理削除する（#4 §7）。
+  - 区分値（選択肢）は DB の ENUM 型を使わず varchar で持つ。値・表示名はドメイン層の Enum で定義する（活動地域の緯度・経度も同様）。
   '''
-}
-
-//
-// 列挙値
-//
-
-Enum auth_provider {
-  google [note: 'Google']
-  line [note: 'LINE']
-  amazon [note: 'Amazon']
-  facebook [note: 'Facebook']
-  x [note: 'X']
-}
-
-// 活動地域（都道府県）。気象 API に渡す緯度・経度はアプリ側で値ごとに持つ
-Enum region {
-  hokkaido [note: '北海道']
-  aomori [note: '青森県']
-  iwate [note: '岩手県']
-  miyagi [note: '宮城県']
-  akita [note: '秋田県']
-  yamagata [note: '山形県']
-  fukushima [note: '福島県']
-  ibaraki [note: '茨城県']
-  tochigi [note: '栃木県']
-  gunma [note: '群馬県']
-  saitama [note: '埼玉県']
-  chiba [note: '千葉県']
-  tokyo [note: '東京都']
-  kanagawa [note: '神奈川県']
-  niigata [note: '新潟県']
-  toyama [note: '富山県']
-  ishikawa [note: '石川県']
-  fukui [note: '福井県']
-  yamanashi [note: '山梨県']
-  nagano [note: '長野県']
-  gifu [note: '岐阜県']
-  shizuoka [note: '静岡県']
-  aichi [note: '愛知県']
-  mie [note: '三重県']
-  shiga [note: '滋賀県']
-  kyoto [note: '京都府']
-  osaka [note: '大阪府']
-  hyogo [note: '兵庫県']
-  nara [note: '奈良県']
-  wakayama [note: '和歌山県']
-  tottori [note: '鳥取県']
-  shimane [note: '島根県']
-  okayama [note: '岡山県']
-  hiroshima [note: '広島県']
-  yamaguchi [note: '山口県']
-  tokushima [note: '徳島県']
-  kagawa [note: '香川県']
-  ehime [note: '愛媛県']
-  kochi [note: '高知県']
-  fukuoka [note: '福岡県']
-  saga [note: '佐賀県']
-  nagasaki [note: '長崎県']
-  kumamoto [note: '熊本県']
-  oita [note: '大分県']
-  miyazaki [note: '宮崎県']
-  kagoshima [note: '鹿児島県']
-  okinawa [note: '沖縄県']
-}
-
-Enum temperature_tendency {
-  hot_sensitive [note: '暑がり']
-  normal [note: '普通']
-  cold_sensitive [note: '寒がり']
-}
-
-Enum lifestyle {
-  desk_work [note: 'デスクワーク中心']
-  outdoor [note: '外出が多い']
-  home [note: '在宅中心']
-}
-
-Enum style_preference {
-  simple [note: 'シンプル']
-  elegant [note: 'きれいめ']
-  casual [note: 'カジュアル']
-}
-
-Enum item_category {
-  tops [note: 'トップス']
-  bottoms [note: 'ボトムス']
-  outer [note: 'アウター']
-  shoes [note: 'シューズ']
-  accessory [note: '小物']
-}
-
-Enum item_color {
-  white [note: 'ホワイト']
-  ivory [note: 'アイボリー']
-  beige [note: 'ベージュ']
-  brown [note: 'ブラウン']
-  gray [note: 'グレー']
-  black [note: 'ブラック']
-  navy [note: 'ネイビー']
-  blue [note: 'ブルー']
-  green [note: 'グリーン']
-  red [note: 'レッド']
-  pink [note: 'ピンク']
-}
-
-Enum product_service {
-  rakuten [note: '楽天市場']
-  yahoo [note: 'Yahoo!ショッピング']
-}
-
-Enum wear_scene {
-  work [note: '通勤・仕事']
-  holiday [note: '休日']
-  outing [note: '外出']
-}
-
-Enum weather_condition {
-  sunny [note: '晴れ']
-  cloudy [note: 'くもり']
-  rainy [note: '雨']
-  snowy [note: '雪']
-}
-
-Enum wear_feeling {
-  hot [note: '暑かった']
-  slightly_hot [note: '少し暑かった']
-  comfortable [note: 'ちょうど良かった']
-  slightly_cold [note: '少し寒かった']
-  cold [note: '寒かった']
 }
 
 //
@@ -156,7 +29,7 @@ Table users [note: 'ユーザー（アカウント）'] {
 Table user_providers [note: '認証プロバイダーの連携。1 ユーザーに複数のプロバイダーを紐付ける'] {
   id bigint [pk, increment, note: '連携ID']
   user_id bigint [not null, note: 'ユーザーID']
-  provider auth_provider [not null, note: 'プロバイダー']
+  provider varchar(20) [not null, note: 'プロバイダー。区分値（値はドメイン層の Enum で定義）']
   provider_user_id varchar(255) [not null, note: 'プロバイダーのユーザー識別子（OpenID Connect の sub 等）']
   email varchar(255) [note: 'プロバイダーから取得したメールアドレス']
   avatar_url varchar(2048) [note: 'プロバイダーから取得したアバター画像の URL（Amazon は取得できない）']
@@ -172,10 +45,10 @@ Table user_providers [note: '認証プロバイダーの連携。1 ユーザー�
 
 Table user_settings [note: '利用設定（コーディネート提案に使う）。ユーザーと 1 対 1'] {
   user_id bigint [pk, note: 'ユーザーID']
-  region region [note: '活動地域。未設定を許容する（初回登録直後）']
-  temperature_tendency temperature_tendency [not null, default: 'normal', note: '体感の傾向']
-  lifestyle lifestyle [note: 'ライフスタイル']
-  style_preference style_preference [note: '好みのスタイル（画面にはあるが、#4 §5 では「好みの独立設定は設けない」としており要確認）']
+  region varchar(20) [note: '活動地域。未設定を許容する（初回登録直後）。区分値（値はドメイン層の Enum で定義）']
+  temperature_tendency varchar(20) [not null, note: '体感の傾向。区分値（値はドメイン層の Enum で定義）']
+  lifestyle varchar(20) [note: 'ライフスタイル。区分値（値はドメイン層の Enum で定義）']
+  style_preference varchar(20) [note: '好みのスタイル（画面にはあるが、#4 §5 では「好みの独立設定は設けない」としており要確認）。区分値（値はドメイン層の Enum で定義）']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 }
 
@@ -187,8 +60,8 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
   id bigint [pk, increment, note: 'アイテムID']
   user_id bigint [not null, note: 'ユーザーID']
   name varchar(100) [not null, note: 'アイテム名']
-  category item_category [not null, note: 'カテゴリー']
-  color item_color [note: 'カラー']
+  category varchar(20) [not null, note: 'カテゴリー。区分値（値はドメイン層の Enum で定義）']
+  color varchar(20) [note: 'カラー。区分値（値はドメイン層の Enum で定義）']
   pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
   material varchar(100) [note: '素材']
   season varchar(50) [note: 'シーズン（画面・#5 の上書き対象にあるが、#1 では「季節は属性として保持しない」としており要確認）']
@@ -222,7 +95,7 @@ Table item_images [note: 'アイテムの画像。一覧・詳細で表示する
 
 Table item_products [note: '外部サービスから取得した商品情報。アイテムと 1 対 1（取得し直すと上書き）'] {
   item_id bigint [pk, note: 'アイテムID']
-  service product_service [not null, note: '外部サービス']
+  service varchar(20) [not null, note: '外部サービス。区分値（値はドメイン層の Enum で定義）']
   external_id varchar(255) [not null, note: '外部サービスの商品識別子（楽天: itemCode、Yahoo!: code 等）']
   product_name varchar(255) [not null, note: '商品名']
   price int [note: '販売価格（円）。取得時点の価格で、購入価格とは限らない']
@@ -239,16 +112,16 @@ Table wear_records [note: '着用履歴。評価は後から登録できるた�
   id bigint [pk, increment, note: '着用履歴ID']
   user_id bigint [not null, note: 'ユーザーID']
   worn_on date [not null, note: '着用日']
-  region region [not null, note: '活動地域（着用時の気象情報に対応する地域）']
-  scene wear_scene [note: '着用シーン']
-  weather_condition weather_condition [note: '天候（実際の観測。未取得なら NULL）']
+  region varchar(20) [not null, note: '活動地域（着用時の気象情報に対応する地域）。区分値（値はドメイン層の Enum で定義）']
+  scene varchar(20) [note: '着用シーン。区分値（値はドメイン層の Enum で定義）']
+  weather_condition varchar(20) [note: '天候（実際の観測。未取得なら NULL）。区分値（値はドメイン層の Enum で定義）']
   high_celsius decimal(4,1) [note: '最高気温（℃。観測値）']
   low_celsius decimal(4,1) [note: '最低気温（℃。観測値）']
   precipitation_mm decimal(5,1) [note: '降水量（mm。観測値）']
   humidity_percent tinyint [note: '湿度（%。観測値）']
   wind_speed_mps decimal(4,1) [note: '風速（m/s。観測値）']
   weather_observed_at datetime [note: '気象情報の取得日時']
-  feeling wear_feeling [note: '暑さ／寒さに対する評価（体感評価）']
+  feeling varchar(20) [note: '暑さ／寒さに対する評価（体感評価）。区分値（値はドメイン層の Enum で定義）']
   satisfaction tinyint [note: '服装に対する満足度（1〜5。星 5 段階）']
   memo text [note: 'メモ']
   created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
@@ -263,7 +136,7 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
   wear_record_id bigint [not null, note: '着用履歴ID']
   item_id bigint [not null, note: 'アイテムID（論理削除済みのアイテムも参照する）']
   item_name varchar(100) [not null, note: '記録時点のアイテム名']
-  item_category item_category [not null, note: '記録時点のカテゴリー']
+  item_category varchar(20) [not null, note: '記録時点のカテゴリー。区分値（値はドメイン層の Enum で定義）']
 
   indexes {
     (wear_record_id, item_id) [pk]
