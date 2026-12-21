@@ -60,6 +60,7 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
   id bigint [pk, increment, note: 'アイテムID']
   user_id bigint [not null, note: 'ユーザーID']
   name varchar(100) [not null, note: 'アイテム名']
+  is_favorite boolean [not null, default: false, note: 'お気に入り（画面にはあるが、#1 には記載がなく要確認）']
   category varchar(20) [not null, note: 'カテゴリー。区分値（値はドメイン層の Enum で定義）']
   color varchar(20) [note: 'カラー。区分値（値はドメイン層の Enum で定義）']
   pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
@@ -78,6 +79,7 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
 
   indexes {
     (user_id, deleted_at, category) [name: 'idx_items_user_category']
+    (id, user_id) [unique, name: 'uq_items_id_user', note: 'id は主キーのため常に一意。着用したアイテムの複合外部キー（同じユーザーのアイテムに限る）の参照先']
   }
 }
 
@@ -129,14 +131,17 @@ Table wear_records [note: '着用履歴。評価は後から登録できるた�
 
   indexes {
     (user_id, worn_on) [name: 'idx_wear_records_user_worn_on']
+    (id, user_id) [unique, name: 'uq_wear_records_id_user', note: 'id は主キーのため常に一意。着用したアイテムの複合外部キー（同じユーザーの着用履歴に限る）の参照先']
   }
 }
 
-Table wear_record_items [note: '着用したアイテム。記録した時点のアイテム名・カテゴリーを保持する'] {
+Table wear_record_items [note: '着用したアイテム。記録した時点のアイテム名・カテゴリー・代表画像を保持する。着用履歴とアイテムは同じユーザーのものに限る（複合外部キー）'] {
   wear_record_id bigint [not null, note: '着用履歴ID']
   item_id bigint [not null, note: 'アイテムID（論理削除済みのアイテムも参照する）']
+  user_id bigint [not null, note: 'ユーザーID（着用履歴とアイテムの所有者を一致させるための複合外部キーに使う）']
   item_name varchar(100) [not null, note: '記録時点のアイテム名']
   item_category varchar(20) [not null, note: '記録時点のカテゴリー。区分値（値はドメイン層の Enum で定義）']
+  item_image_key varchar(255) [note: '記録時点の代表画像の保存先のキー（S3 のオブジェクトキー）。アイテムの写真を差し替えても、着用履歴から参照される画像は削除しない']
 
   indexes {
     (wear_record_id, item_id) [pk]
@@ -154,5 +159,5 @@ Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
 Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]
 Ref fk_wear_records_user: wear_records.user_id > users.id [delete: cascade]
-Ref fk_wear_record_items_record: wear_record_items.wear_record_id > wear_records.id [delete: cascade]
-Ref fk_wear_record_items_item: wear_record_items.item_id > items.id [delete: cascade]
+Ref fk_wear_record_items_record: wear_record_items.(wear_record_id, user_id) > wear_records.(id, user_id) [delete: cascade]
+Ref fk_wear_record_items_item: wear_record_items.(item_id, user_id) > items.(id, user_id) [delete: cascade]
