@@ -73,7 +73,8 @@ MySQL / Redis / Gemini API / 外部 API
 ```text
 apps/backend/
 ├── drizzle.config.ts            # Drizzle Kit の設定
-├── drizzle/                     # マイグレーション SQL（Drizzle Kit が生成）
+├── drizzle/                     # マイグレーション SQL（Drizzle Kit が生成。全環境の初期データを含む）
+├── seeds/                       # 開発・検証用データの SQL（手動で投入）
 ├── scripts/
 │   ├── dbml-to-drizzle.mjs      # DBML → Drizzle ORM のスキーマの変換スクリプト
 │   └── fixtures/sample.dbml     # 変換スクリプトの動作確認用サンプル
