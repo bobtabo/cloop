@@ -103,3 +103,8 @@ export function Section({ title, entry, accent, children }: SectionProps) {
     </section>
   );
 }
+
+/** 矢印と遷移先をひとまとまりにする（折り返しても、矢印が遷移先と離れないように） */
+export function Step({ children }: { children: ReactNode }) {
+  return <div className="flex items-start gap-2">{children}</div>;
+}
