@@ -38,7 +38,7 @@ DBML から生成するコードは、データベースを使用するバック
 ```mermaid
 flowchart TD
     A[docs/database/schema.dbml] --> B[dbdiagram.io / ER 図]
-    A --> C[dbdocs.io または HTML / テーブル定義書]
+    A --> C[dbdocs.io / テーブル定義書]
     A --> D["変換スクリプト（@dbml/core）"]
     D --> E[apps/backend の Drizzle ORM のスキーマ]
     E --> F[Drizzle Kit generate / マイグレーション SQL]
@@ -46,6 +46,7 @@ flowchart TD
 ```
 
 - 変更は DBML から行います。生成したスキーマ・マイグレーションは手で修正しません。
+- ER 図は dbdiagram.io、テーブル定義書は dbdocs.io で、どちらも DBML から作成します。
 - DBML から Drizzle ORM のスキーマへの変換は、`@dbml/core` を利用した独自の変換スクリプトで行います（`dbml2drizzle` は MySQL に未対応のため不採用）。
 - 生成コマンドは `apps/backend/package.json` に置く予定です。
 
