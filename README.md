@@ -106,7 +106,6 @@ cloop/
 │           └── production/
 ├── docs/
 │   ├── api/                   # API 仕様（OpenAPI）
-│   ├── architecture/          # アーキテクチャ・構成図
 │   ├── database/              # データベース設計（DBML）
 │   └── ui-flow/               # スマホアプリの画面フロー（UI フロー閲覧ツール）
 ├── AGENTS.md                  # AI ツール共通の指示
