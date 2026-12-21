@@ -6,6 +6,7 @@ import {
   DialogMessage,
   Dots,
   IconButton,
+  LoadingOverlay,
   Photo,
   PillButton,
   Screen,
@@ -76,7 +77,20 @@ export function ItemDetailScreen({ id }: { id: string }) {
           </View>
         ))}
       </View>
-      <PillButton label="編集" icon="edit" variant="primary" onPress={detail.openEdit} style={styles.edit} />
+      <View style={styles.actions}>
+        <PillButton
+          label="商品情報を取得"
+          icon="link"
+          onPress={detail.fetchProductInfo}
+          disabled={detail.searching}
+          style={styles.action}
+        />
+        <PillButton label="編集" icon="edit" variant="primary" onPress={detail.openEdit} style={styles.action} />
+      </View>
+      <AppText size="xs" color={colors.textMuted} align="center" style={styles.caption}>
+        {`${detail.productServices}で商品を検索し、\nアイテム情報を商品情報で上書きします。`}
+      </AppText>
+      <LoadingOverlay visible={detail.searching} message="商品情報を検索中…" description={detail.productServices} />
 
       <Dialog visible={detail.dialog === 'menu'} title="アイテムのメニュー" onClose={detail.closeDialog}>
         <PillButton label="アイテムを削除" icon="trash" variant="danger" onPress={detail.confirmRemove} />
@@ -135,8 +149,16 @@ const styles = StyleSheet.create({
   specValue: {
     flex: 1,
   },
-  edit: {
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     marginTop: spacing.xxl,
     marginHorizontal: 3,
+  },
+  action: {
+    flex: 1,
+  },
+  caption: {
+    marginTop: spacing.sm,
   },
 });

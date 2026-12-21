@@ -1,19 +1,30 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useMockStore } from '@/mocks/MockStore';
+import { productServices, searchProduct } from '@/mocks/productSearch';
 import { useToast } from '@/shared/components';
 
 import type { ItemInput } from '../types';
 
 type DialogState = 'none' | 'menu' | 'confirmRemove' | 'edit';
 
-/** アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除）。 */
+/** アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除・外部サービスの商品情報の取得）。 */
 export function useItemDetail(id: string) {
   const { items, favoriteItemIds, toggleFavorite, updateItem, removeItem } = useMockStore();
   const { showToast } = useToast();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [dialog, setDialog] = useState<DialogState>('none');
+
+  const [searching, setSearching] = useState(false);
+  // 検索中に画面を離れたら、結果を反映しない
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => setPhotoIndex(0), [id]);
 
@@ -42,6 +53,26 @@ export function useItemDetail(id: string) {
       removeItem(id);
       router.navigate('/closet');
       showToast('削除しました');
+    },
+    searching,
+    /** 検索先のサービス（検索中の表示に使う） */
+    productServices: productServices.join('・'),
+    /**
+     * 外部サービスで商品を検索し、見つかった商品情報でアイテム情報をすべて上書きする（ユーザー判断。写真は変えない）。
+     * 見つからない場合はアイテム情報を変えない
+     */
+    fetchProductInfo: async () => {
+      if (!item || searching) return;
+      setSearching(true);
+      const result = await searchProduct(item);
+      if (!mounted.current) return;
+      setSearching(false);
+      if (!result) {
+        showToast('該当する商品が見つかりませんでした');
+        return;
+      }
+      updateItem(id, result.input);
+      showToast(`${result.service}の商品情報で更新しました`);
     },
     back: () => router.back(),
   };
