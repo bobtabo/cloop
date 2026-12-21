@@ -6,7 +6,7 @@ import { today } from '@/features/history/types/date';
 import { productServices, searchProduct } from '@/mocks/productSearch';
 import { useToast } from '@/shared/components';
 
-import type { ItemInput } from '../types';
+import type { ItemEditInput } from '../types';
 
 type DialogState = 'none' | 'menu' | 'confirmRemove' | 'edit';
 
@@ -44,7 +44,7 @@ export function useItemDetail(id: string) {
     openEdit: () => setDialog('edit'),
     confirmRemove: () => setDialog('confirmRemove'),
     closeDialog: () => setDialog('none'),
-    submitEdit: (input: ItemInput) => {
+    submitEdit: (input: ItemEditInput) => {
       updateItem(id, input);
       setDialog('none');
       showToast('アイテムを更新しました');

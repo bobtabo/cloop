@@ -43,6 +43,8 @@ export function ItemDetailScreen({ id }: { id: string }) {
     ['素材', item.material],
     ['シーズン', item.season],
     ['ブランド', item.brand],
+    ['購入価格', item.purchasePrice === undefined ? '' : `¥${item.purchasePrice.toLocaleString('ja-JP')}`],
+    ['購入日', item.purchaseDate ? formatDate(item.purchaseDate) : ''],
   ] as const;
 
   return (

@@ -4,14 +4,14 @@ import { AppText, Dialog, ToggleChip } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useItemForm } from '../hooks/useItemForm';
-import type { Item, ItemInput } from '../types';
+import type { Item, ItemEditInput } from '../types';
 
 type ItemFormDialogProps = {
   visible: boolean;
   /** 編集するアイテム */
   item: Item;
   onClose: () => void;
-  onSubmit: (input: ItemInput) => void;
+  onSubmit: (input: ItemEditInput) => void;
 };
 
 const textFields = [
@@ -31,7 +31,7 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
       visible={visible}
       title="アイテムを編集"
       onClose={onClose}
-      submit={{ label: '保存する', onPress: () => onSubmit(form.input), disabled: !form.canSubmit }}
+      submit={{ label: '保存する', onPress: () => onSubmit(form.toEditInput()), disabled: !form.canSubmit }}
     >
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.fields}>
@@ -51,6 +51,42 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
               />
             </View>
           ))}
+          <View style={styles.field}>
+            <AppText size="sm" style={styles.label}>
+              購入価格
+            </AppText>
+            <TextInput
+              value={form.input.purchasePrice}
+              onChangeText={form.setPurchasePrice}
+              keyboardType="number-pad"
+              maxLength={8}
+              accessibilityLabel="購入価格（円）"
+              placeholder="例: 10000（円）"
+              placeholderTextColor={colors.textMuted}
+              style={styles.input}
+            />
+          </View>
+          <View style={styles.field}>
+            <AppText size="sm" style={styles.label}>
+              購入日
+            </AppText>
+            <TextInput
+              value={form.input.purchaseDate}
+              onChangeText={(value) => form.setField('purchaseDate', value)}
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+              accessibilityLabel="購入日（年/月/日）"
+              accessibilityHint={form.dateError ? '日付を正しく入力してください' : undefined}
+              placeholder="例: 2026/03/01"
+              placeholderTextColor={colors.textMuted}
+              style={[styles.input, form.dateError && styles.inputError]}
+            />
+          </View>
+          {form.dateError && (
+            <AppText size="xs" color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
+              購入日は「2026/03/01」の形で、今日までの日付を入力してください。
+            </AppText>
+          )}
           <View style={styles.field}>
             <AppText size="sm" style={styles.label}>
               カテゴリー
@@ -100,6 +136,12 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.lg,
     color: colors.text,
+  },
+  inputError: {
+    borderColor: colors.danger,
+  },
+  error: {
+    marginLeft: 91,
   },
   categories: {
     flex: 1,

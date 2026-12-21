@@ -16,6 +16,10 @@ export type Item = {
   material: string;
   season: string;
   brand: string;
+  /** 購入価格（円）。ユーザーが入力する（外部サービスの販売価格とは別） */
+  purchasePrice?: number;
+  /** 購入日（YYYY-MM-DD）。ユーザーが入力する */
+  purchaseDate?: string;
   /** 一覧・詳細の写真。未登録なら「画像なし」を表示する */
   image?: ImageSourcePropType;
   /** 詳細画面で切り替える写真。未指定なら image のみ */
@@ -44,3 +48,6 @@ export type ItemDetailImage = {
 
 /** アイテムの追加・編集で入力する項目。 */
 export type ItemInput = Pick<Item, 'name' | 'category' | 'color' | 'material' | 'season' | 'brand'>;
+
+/** アイテムの編集で入力する項目（購入価格・購入日を含む）。 */
+export type ItemEditInput = ItemInput & Pick<Item, 'purchasePrice' | 'purchaseDate'>;
