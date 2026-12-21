@@ -8,7 +8,7 @@ import type { ItemInput } from '../types';
 
 type DialogState = 'none' | 'menu' | 'confirmRemove' | 'edit';
 
-/** アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除・コーデに使う）。 */
+/** アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除）。 */
 export function useItemDetail(id: string) {
   const { items, favoriteItemIds, toggleFavorite, updateItem, removeItem } = useMockStore();
   const { showToast } = useToast();
@@ -43,7 +43,6 @@ export function useItemDetail(id: string) {
       router.navigate('/closet');
       showToast('削除しました');
     },
-    suggestOutfitWithItem: () => router.push({ pathname: '/outfit', params: { index: '0', itemId: id } }),
     back: () => router.back(),
   };
 }

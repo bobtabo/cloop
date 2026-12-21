@@ -1,6 +1,6 @@
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Icon, IconButton, PillButton, Screen, WarmSurface } from '@/shared/components';
+import { AppText, Icon, IconButton, Screen, WarmSurface } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useWearHistory } from '../hooks/useWearHistory';
@@ -65,9 +65,8 @@ export function HistoryScreen() {
                 着用履歴はまだありません
               </AppText>
               <AppText size="sm" align="center" style={styles.emptyMessage}>
-                {'コーディネートのメニューから\n着用したコーデを記録できます。'}
+                {'コーディネート提案の結果から\n着用したコーデを登録できます。'}
               </AppText>
-              <PillButton label="コーデを提案" variant="primary" onPress={history.suggestOutfit} />
             </WarmSurface>
           ) : (
             <AppText size="sm" align="center" style={styles.noResult}>
@@ -141,7 +140,6 @@ const styles = StyleSheet.create({
   },
   emptyMessage: {
     marginTop: 9,
-    marginBottom: spacing.lg,
   },
   noResult: {
     paddingVertical: 25,

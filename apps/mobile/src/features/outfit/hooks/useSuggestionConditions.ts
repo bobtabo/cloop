@@ -29,6 +29,9 @@ export function useSuggestionConditions() {
 
   return {
     conditions,
+    /** クローゼットにアイテムが無く、提案できない */
+    closetEmpty: closetItems.length === 0,
+    openRegistration: () => router.push('/items/new'),
     dayOptions,
     areas: regions,
     scenes: wearScenes,

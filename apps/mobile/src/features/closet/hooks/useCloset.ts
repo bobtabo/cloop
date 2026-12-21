@@ -40,6 +40,8 @@ export function useCloset(initialCategory?: string) {
     query,
     setQuery,
     visibleItems,
+    /** クローゼットにアイテムが 1 件も無い（検索・絞り込みの該当なしとは区別する） */
+    isEmpty: items.length === 0,
     openRegistration: () => router.push('/items/new'),
     openItem: (id: string) => router.push({ pathname: '/items/[id]', params: { id } }),
   };

@@ -1,10 +1,8 @@
 import type { AuthProvider } from '@/features/auth/types';
 import type { Item } from '@/features/closet/types';
-import type { Weather } from '@/features/home/types';
-import type { Outfit } from '@/features/outfit/types';
+import type { HourlyForecast, Weather } from '@/features/home/types';
 import type { UserSettings } from '@/features/mypage/types';
 import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
-import type { WornItem } from '@/features/history/types';
 
 import { mockImages } from './images';
 
@@ -36,47 +34,6 @@ export const mockItems: Item[] = [
   { id: 'bag', name: 'トートバッグ', category: '小物', color: 'ブラック', material: '—', season: '—', brand: '—', image: mockImages.bag },
 ];
 
-/** コーデのアイテム（モックのアイテムの内容を写したもの） */
-const outfitItems = (...ids: string[]): WornItem[] =>
-  mockItems
-    .filter((item) => ids.includes(item.id))
-    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
-    .map(({ id, name, category, image }) => ({ id, name, category, image }));
-
-/** モックのコーディネート提案。 */
-export const mockOutfits: Outfit[] = [
-  {
-    id: 'casual',
-    image: mockImages.outfit,
-    thumbnail: mockImages.recKnit,
-    description: '今日の天気と気温に合わせた、シンプルで上品なカジュアルコーデです。',
-    tags: ['シンプル', 'きれいめ', 'カジュアル'],
-    items: outfitItems('knit', 'denim', 'coat', 'shoes', 'bag'),
-  },
-  {
-    id: 'jacket',
-    image: mockImages.recJacket,
-    thumbnail: mockImages.recJacket,
-    description: 'ネイビーのジャケットを主役に。きちんと感があり、通勤にもおすすめです。',
-    tags: ['きれいめ', 'ジャケット'],
-    items: [
-      { id: 'outfit-navy-jacket', name: 'ネイビージャケット', category: 'アウター', image: mockImages.recJacket },
-      ...outfitItems('shirt', 'denim', 'shoes'),
-    ],
-  },
-  {
-    id: 'stripe',
-    image: mockImages.recStripe,
-    thumbnail: mockImages.recStripe,
-    description: 'ボーダーを取り入れた軽やかな組み合わせ。休日のお出かけにぴったりです。',
-    tags: ['カジュアル', '休日'],
-    items: [
-      { id: 'outfit-border-tee', name: 'ボーダーカットソー', category: 'トップス', image: mockImages.recStripe },
-      ...outfitItems('pants', 'shoes', 'bag'),
-    ],
-  },
-];
-
 export const mockWeather: Weather = {
   area: '東京',
   highCelsius: 18,
@@ -84,6 +41,14 @@ export const mockWeather: Weather = {
   condition: '晴れ',
   advice: '今日は\n軽めのアウターで\n快適に過ごせます',
 };
+
+/** 今日の時間帯ごとの天気（最高・最低気温は mockWeather に合わせる） */
+export const mockHourlyForecast: HourlyForecast[] = [
+  { label: '朝', hour: 7, celsius: 8, condition: '晴れ', precipitation: 0 },
+  { label: '昼', hour: 13, celsius: 18, condition: '晴れ', precipitation: 0 },
+  { label: '夕方', hour: 17, celsius: 14, condition: 'くもり', precipitation: 10 },
+  { label: '夜', hour: 21, celsius: 10, condition: 'くもり', precipitation: 20 },
+];
 
 export const mockSettings: UserSettings = {
   region: '東京都',

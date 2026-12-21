@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { mockImages } from '@/mocks/images';
-import { mockOutfits, mockWeather } from '@/mocks/data';
+import { mockHourlyForecast, mockWeather } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 
-/** ホーム画面のロジック。天気・おすすめはモックを返す。 */
+/** ホーム画面のロジック。天気はモックを返す。 */
 export function useHome() {
   const { hasUnreadNotification, markNotificationsRead, settings } = useMockStore();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -17,12 +17,12 @@ export function useHome() {
   return {
     greeting: 'おはようございます',
     weather,
+    hourly: mockHourlyForecast,
     heroImage: mockImages.hero,
-    recommendations: mockOutfits,
     hasUnreadNotification,
     notificationsOpen,
     /** モックの通知。未読があるときだけ表示する */
-    notification: unreadOnOpen ? '今日のおすすめコーデが届いています。' : null,
+    notification: unreadOnOpen ? '今日の天気に合わせたコーディネートを提案できます。' : null,
     openNotifications: () => {
       setUnreadOnOpen(hasUnreadNotification);
       markNotificationsRead();
@@ -31,7 +31,6 @@ export function useHome() {
     closeNotifications: () => setNotificationsOpen(false),
     /** コーディネート提案（提案条件の入力から始める） */
     openSuggestion: () => router.push('/suggest'),
-    openOutfit: (index: number) => router.push({ pathname: '/outfit', params: { index: String(index) } }),
     openCloset: () => router.navigate('/closet'),
     openHistory: () => router.navigate('/history'),
   };

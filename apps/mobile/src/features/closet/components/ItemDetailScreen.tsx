@@ -76,10 +76,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
           </View>
         ))}
       </View>
-      <View style={styles.actions}>
-        <PillButton label="編集" icon="edit" onPress={detail.openEdit} style={styles.edit} />
-        <PillButton label="コーデに使う" icon="closet" variant="primary" onPress={detail.suggestOutfitWithItem} style={styles.use} />
-      </View>
+      <PillButton label="編集" icon="edit" variant="primary" onPress={detail.openEdit} style={styles.edit} />
 
       <Dialog visible={detail.dialog === 'menu'} title="アイテムのメニュー" onClose={detail.closeDialog}>
         <PillButton label="アイテムを削除" icon="trash" variant="danger" onPress={detail.confirmRemove} />
@@ -138,16 +135,8 @@ const styles = StyleSheet.create({
   specValue: {
     flex: 1,
   },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
+  edit: {
     marginTop: spacing.xxl,
     marginHorizontal: 3,
-  },
-  edit: {
-    flex: 0.8,
-  },
-  use: {
-    flex: 1.2,
   },
 });

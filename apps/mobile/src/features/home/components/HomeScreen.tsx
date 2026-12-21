@@ -4,8 +4,8 @@ import { AppText, Dialog, DialogMessage, Icon, IconButton, Screen, Toolbar } fro
 import { colors, spacing } from '@/shared/theme';
 
 import { useHome } from '../hooks/useHome';
-import { Recommendations } from './Recommendations';
 import { Shortcuts } from './Shortcuts';
+import { HourlyTemperature } from './HourlyTemperature';
 import { SuggestionHero } from './SuggestionHero';
 import { WeatherSummary } from './WeatherSummary';
 
@@ -27,6 +27,7 @@ export function HomeScreen() {
         <Icon name="sun" size={27} color={colors.sunStroke} fill={colors.sun} />
       </View>
       <WeatherSummary weather={home.weather} />
+      <HourlyTemperature forecasts={home.hourly} />
       <SuggestionHero image={home.heroImage} onPress={home.openSuggestion} />
       <Shortcuts
         shortcuts={[
@@ -34,7 +35,6 @@ export function HomeScreen() {
           { icon: 'history', title: '着用履歴', description: 'コーデを振り返る', onPress: home.openHistory },
         ]}
       />
-      <Recommendations outfits={home.recommendations} onSelect={home.openOutfit} />
       <Dialog visible={home.notificationsOpen} title="通知" onClose={home.closeNotifications}>
         <DialogMessage>{home.notification ?? '新しい通知はありません。'}</DialogMessage>
       </Dialog>
