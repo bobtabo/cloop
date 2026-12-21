@@ -38,7 +38,7 @@ export function HourlyTemperature({ forecasts }: { forecasts: HourlyForecast[] }
         ))}
       </View>
       <AppText size="sm" weight="semibold" align="center" style={styles.note}>
-        {range >= 7 ? `気温差 ${range}°C。朝晩は羽織りものがあると安心` : `気温差 ${range}°C。1日を通して過ごしやすい気温`}
+        {range >= 7 ? `気温差 ${range}°C。朝晩は羽織りものがあると安心` : `気温差 ${range}°C。1日の気温の変化は小さめ`}
       </AppText>
     </Panel>
   );
