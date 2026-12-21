@@ -102,3 +102,17 @@ sips -Z 1100 capture.png --out public/flow/home.png
 ## :cloud: デプロイ（Vercel）
 
 Vercel に接続済みのリポジトリへプッシュすると自動デプロイされます（Vercel のプロジェクトのルートディレクトリは `docs/ui-flow`）。
+
+### Notion への埋め込み
+
+`vercel.json` の `Content-Security-Policy` の `frame-ancestors` で、埋め込みを許可する親ページのドメインを Notion に限定しています。
+
+| ドメイン | 用途 |
+| --- | --- |
+| `https://*.notion.com` | Notion のアプリ（ワークスペース内の非公開ページ。`app.notion.com`） |
+| `https://*.notion.so` | Notion のアプリ（旧ドメイン。`www.notion.so`） |
+| `https://*.notion.site` | Notion の Web 公開ページ |
+
+Notion の非公開ページでだけ表示されない場合は、ブラウザで開いている Notion のドメインが上の一覧に含まれているかを確認してください（Chrome の DevTools のコンソールに `frame-ancestors` 違反のエラーが出ます）。
+
+`frame-ancestors` は埋め込む側のページを制限するだけで、URL を知っていれば誰でも直接閲覧できます。公開したくない内容は置かないでください。
