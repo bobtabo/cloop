@@ -80,7 +80,15 @@ npm run build
 
 キャプチャは iOS シミュレーター（iPhone 17・Expo Go）で撮影し、縦 1100px に縮小しています。
 
+Expo Go の開発ツールのボタン（右下の歯車）が写らないよう、起動の URL に `__expo_disable_fab=1` を付けて起動します。その起動の間はボタンが表示されません（画面の遷移は `/--/` 付きの URL で行えば、ボタンは消えたまま）。
+
 ```bash
+# 開発ツールのボタンを出さずに起動する
+xcrun simctl openurl booted "exp://127.0.0.1:8081?__expo_disable_fab=1"
+
+# 撮影したい画面を開く（例: ホーム）
+xcrun simctl openurl booted "exp://127.0.0.1:8081/--/home"
+
 # 撮影（ステータスバーの表示を固定する）
 xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100
 xcrun simctl io booted screenshot capture.png
