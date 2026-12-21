@@ -5,13 +5,6 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto flex flex-col gap-12">
-        <header>
-          <h1 className="text-2xl font-bold text-slate-900">cloop UI Flow</h1>
-          <p className="text-sm text-gray-600 mt-1">
-            スマホアプリの画面フロー。キャプチャはモックデータの画面です。矢印の文字は、次の画面に進む操作です。
-          </p>
-        </header>
-
         {/* 起動 */}
         <Section title="起動・ログイン" entry="アプリの起動" accent="violet">
           <Screen title="スプラッシュ" path="/" image={flowImages.splash} accent="violet" note="ロゴをタップすると待たずに進む" />
