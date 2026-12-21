@@ -5,6 +5,7 @@ import { colors, spacing } from '@/shared/theme';
 
 import { useHome } from '../hooks/useHome';
 import { Shortcuts } from './Shortcuts';
+import { HourlyTemperature } from './HourlyTemperature';
 import { SuggestionHero } from './SuggestionHero';
 import { WeatherSummary } from './WeatherSummary';
 
@@ -26,6 +27,7 @@ export function HomeScreen() {
         <Icon name="sun" size={27} color={colors.sunStroke} fill={colors.sun} />
       </View>
       <WeatherSummary weather={home.weather} />
+      <HourlyTemperature forecasts={home.hourly} />
       <SuggestionHero image={home.heroImage} onPress={home.openSuggestion} />
       <Shortcuts
         shortcuts={[

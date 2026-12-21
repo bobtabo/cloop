@@ -1,6 +1,6 @@
 import type { AuthProvider } from '@/features/auth/types';
 import type { Item } from '@/features/closet/types';
-import type { Weather } from '@/features/home/types';
+import type { HourlyForecast, Weather } from '@/features/home/types';
 import type { UserSettings } from '@/features/mypage/types';
 import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
 
@@ -41,6 +41,14 @@ export const mockWeather: Weather = {
   condition: '晴れ',
   advice: '今日は\n軽めのアウターで\n快適に過ごせます',
 };
+
+/** 今日の時間帯ごとの天気（最高・最低気温は mockWeather に合わせる） */
+export const mockHourlyForecast: HourlyForecast[] = [
+  { label: '朝', hour: 7, celsius: 8, condition: '晴れ', precipitation: 0 },
+  { label: '昼', hour: 13, celsius: 18, condition: '晴れ', precipitation: 0 },
+  { label: '夕方', hour: 17, celsius: 14, condition: 'くもり', precipitation: 10 },
+  { label: '夜', hour: 21, celsius: 10, condition: 'くもり', precipitation: 20 },
+];
 
 export const mockSettings: UserSettings = {
   region: '東京都',
