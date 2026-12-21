@@ -75,7 +75,8 @@ apps/backend/
 ├── drizzle.config.ts            # Drizzle Kit の設定
 ├── drizzle/                     # マイグレーション SQL（Drizzle Kit が生成）
 ├── scripts/
-│   └── dbml-to-drizzle.ts       # DBML → Drizzle ORM のスキーマの変換スクリプト
+│   ├── dbml-to-drizzle.mjs      # DBML → Drizzle ORM のスキーマの変換スクリプト
+│   └── fixtures/sample.dbml     # 変換スクリプトの動作確認用サンプル
 └── src/infrastructure/model/
     └── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
 ```
