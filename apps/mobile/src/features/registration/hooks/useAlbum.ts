@@ -46,6 +46,10 @@ export function useAlbum(adding: boolean) {
 
   return {
     photos: mockAlbumPhotos,
+    /** アルバムに画像が 1 枚も無い */
+    isEmpty: mockAlbumPhotos.length === 0,
+    /** 画像が無いときは撮影に切り替える（画像の追加のときは、追加のまま切り替える） */
+    openCamera: () => router.replace({ pathname: '/items/new/camera', params: adding ? { mode: 'add' } : {} }),
     isSelected: (id: string) => selectedIds.includes(id),
     /** 選択した順に並べる。選択中の画像をもう一度タップすると解除する */
     toggle: (id: string) => {

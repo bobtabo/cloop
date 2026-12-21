@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar } from '@/shared/components';
+import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar, WarmSurface } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useCloset } from '../hooks/useCloset';
@@ -31,35 +31,51 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
               クローゼット
             </AppText>
             <Toolbar right={<IconButton icon="plus" label="アイテムを追加" onPress={closet.openRegistration} />} />
-            <View style={styles.search}>
-              <Icon name="search" />
-              <TextInput
-                value={closet.query}
-                onChangeText={closet.setQuery}
-                placeholder="アイテムを検索"
-                placeholderTextColor={colors.textMuted}
-                accessibilityLabel="アイテムを検索"
-                returnKeyType="search"
-                style={styles.searchInput}
-              />
-            </View>
-            <View style={styles.filters} accessibilityLabel="カテゴリー">
-              {closet.filters.map((filter) => (
-                <ToggleChip
-                  key={filter}
-                  label={filter}
-                  selected={closet.filter === filter}
-                  onPress={() => closet.setFilter(filter)}
-                  style={styles.filter}
-                />
-              ))}
-            </View>
+            {!closet.isEmpty && (
+              <>
+                <View style={styles.search}>
+                  <Icon name="search" />
+                  <TextInput
+                    value={closet.query}
+                    onChangeText={closet.setQuery}
+                    placeholder="アイテムを検索"
+                    placeholderTextColor={colors.textMuted}
+                    accessibilityLabel="アイテムを検索"
+                    returnKeyType="search"
+                    style={styles.searchInput}
+                  />
+                </View>
+                <View style={styles.filters} accessibilityLabel="カテゴリー">
+                  {closet.filters.map((filter) => (
+                    <ToggleChip
+                      key={filter}
+                      label={filter}
+                      selected={closet.filter === filter}
+                      onPress={() => closet.setFilter(filter)}
+                      style={styles.filter}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
           </View>
         }
         ListEmptyComponent={
-          <AppText size="sm" align="center" style={styles.empty}>
-            該当するアイテムはありません。
-          </AppText>
+          closet.isEmpty ? (
+            <WarmSurface style={styles.emptyCloset}>
+              <Icon name="closet" size={36} />
+              <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
+                アイテムはまだありません
+              </AppText>
+              <AppText size="sm" align="center" style={styles.emptyMessage}>
+                {'右上の＋から、服や小物を\n写真で登録できます。'}
+              </AppText>
+            </WarmSurface>
+          ) : (
+            <AppText size="sm" align="center" style={styles.empty}>
+              該当するアイテムはありません。
+            </AppText>
+          )
         }
         renderItem={({ item }) => <ItemTile item={item} onPress={() => closet.openItem(item.id)} />}
       />
@@ -130,5 +146,18 @@ const styles = StyleSheet.create({
   },
   empty: {
     paddingVertical: 25,
+  },
+  emptyCloset: {
+    alignItems: 'center',
+    marginHorizontal: GAP / 2,
+    marginTop: spacing.sm,
+    paddingVertical: 28,
+    paddingHorizontal: spacing.md,
+  },
+  emptyTitle: {
+    marginTop: spacing.sm,
+  },
+  emptyMessage: {
+    marginTop: 9,
   },
 });
