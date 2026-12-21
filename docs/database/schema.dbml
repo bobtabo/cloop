@@ -48,7 +48,6 @@ Table user_settings [note: '利用設定（コーディネート提案に使う�
   region varchar(20) [note: '活動地域。未設定を許容する（初回登録直後）。区分値（値はドメイン層の Enum で定義）']
   temperature_tendency varchar(20) [not null, note: '体感の傾向。区分値（値はドメイン層の Enum で定義）']
   lifestyle varchar(20) [note: 'ライフスタイル。区分値（値はドメイン層の Enum で定義）']
-  style_preference varchar(20) [note: '好みのスタイル（画面にはあるが、#4 §5 では「好みの独立設定は設けない」としており要確認）。区分値（値はドメイン層の Enum で定義）']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 }
 
@@ -65,7 +64,6 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
   color varchar(20) [note: 'カラー。区分値（値はドメイン層の Enum で定義）']
   pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
   material varchar(100) [note: '素材']
-  season varchar(50) [note: 'シーズン（画面・#5 の上書き対象にあるが、#1 では「季節は属性として保持しない」としており要確認）']
   thickness varchar(20) [note: '生地の厚さ（#1 の候補。画面は未実装）']
   size varchar(20) [note: 'サイズ（#1 の候補。画面は未実装）']
   brand varchar(100) [note: 'ブランド']
