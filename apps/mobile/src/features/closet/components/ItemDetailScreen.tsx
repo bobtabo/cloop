@@ -1,14 +1,19 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { formatDate } from '@/features/history/types/date';
 
 import {
   AppText,
   Dialog,
   DialogMessage,
   Dots,
+  Icon,
   IconButton,
+  LoadingOverlay,
   Photo,
   PillButton,
   Screen,
+  Tag,
   Toolbar,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
@@ -38,6 +43,8 @@ export function ItemDetailScreen({ id }: { id: string }) {
     ['素材', item.material],
     ['シーズン', item.season],
     ['ブランド', item.brand],
+    ['購入価格', item.purchasePrice === undefined ? '' : `¥${item.purchasePrice.toLocaleString('ja-JP')}`],
+    ['購入日', item.purchaseDate ? formatDate(item.purchaseDate) : ''],
   ] as const;
 
   return (
@@ -76,7 +83,63 @@ export function ItemDetailScreen({ id }: { id: string }) {
           </View>
         ))}
       </View>
-      <PillButton label="編集" icon="edit" variant="primary" onPress={detail.openEdit} style={styles.edit} />
+      {item.product && (
+        <View style={styles.product}>
+          <View style={styles.productHeading}>
+            <AppText size="lg" weight="extrabold" accessibilityRole="header">
+              商品情報
+            </AppText>
+            <Tag label={item.product.service} />
+          </View>
+          <View style={styles.specs}>
+            {(
+              [
+                ['販売価格', `¥${item.product.price.toLocaleString('ja-JP')}`],
+                ['ショップ', item.product.shopName],
+                ['取得日', formatDate(item.product.fetchedAt)],
+              ] as const
+            ).map(([label, value]) => (
+              <View key={label} style={styles.spec}>
+                <AppText size="md" weight="bold" color={colors.textMuted} style={styles.specLabel}>
+                  {label}
+                </AppText>
+                <AppText size="md" weight="semibold" style={styles.specValue}>
+                  {value}
+                </AppText>
+              </View>
+            ))}
+          </View>
+          <AppText size="xs" color={colors.textMuted} style={styles.productNote}>
+            販売価格は取得日時点のもので、購入価格とは異なる場合があります。
+          </AppText>
+          <Pressable
+            onPress={detail.openProductPage}
+            accessibilityRole="link"
+            accessibilityLabel={`${item.product.service}の商品ページを開く`}
+            style={({ pressed }) => [styles.productLink, pressed && styles.pressed]}
+          >
+            <Icon name="external" size={22} />
+            <AppText size="md" weight="extrabold" style={styles.productLinkText}>
+              商品ページを開く
+            </AppText>
+            <Icon name="right" size={18} />
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.actions}>
+        <PillButton
+          label="商品情報を取得"
+          icon="link"
+          onPress={detail.fetchProductInfo}
+          disabled={detail.searching}
+          style={styles.action}
+        />
+        <PillButton label="編集" icon="edit" variant="primary" onPress={detail.openEdit} style={styles.action} />
+      </View>
+      <AppText size="xs" color={colors.textMuted} align="center" style={styles.caption}>
+        {`${detail.productServices}で商品を検索し、\nアイテム情報を商品情報で上書きします。`}
+      </AppText>
+      <LoadingOverlay visible={detail.searching} message="商品情報を検索中…" description={detail.productServices} />
 
       <Dialog visible={detail.dialog === 'menu'} title="アイテムのメニュー" onClose={detail.closeDialog}>
         <PillButton label="アイテムを削除" icon="trash" variant="danger" onPress={detail.confirmRemove} />
@@ -135,8 +198,53 @@ const styles = StyleSheet.create({
   specValue: {
     flex: 1,
   },
-  edit: {
+  product: {
+    marginTop: spacing.xl,
+  },
+  productHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: 3,
+    marginBottom: spacing.xs,
+  },
+  productNote: {
+    marginTop: spacing.xs,
+    marginHorizontal: 3,
+  },
+  productLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 52,
+    marginTop: spacing.md,
+    marginHorizontal: 3,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    backgroundColor: colors.surfaceBright,
+  },
+  productLinkText: {
+    flex: 1,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  actions: {
+    flexDirection: 'row',
+    // 幅の狭い画面では、ボタンの文字が切れないよう 2 段に折り返す
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginTop: spacing.xxl,
     marginHorizontal: 3,
+  },
+  action: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 160,
+  },
+  caption: {
+    marginTop: spacing.sm,
   },
 });

@@ -27,7 +27,8 @@ type MockState = {
 type MockActions = {
   /** アイテムを追加する。image は登録時の写真（未指定なら「画像なし」） */
   addItem: (input: ItemInput & Pick<Item, 'image'>) => Item;
-  updateItem: (id: string, input: ItemInput) => void;
+  /** アイテムを更新する（編集の入力項目・外部サービスの商品情報） */
+  updateItem: (id: string, input: Partial<Omit<Item, 'id'>>) => void;
   removeItem: (id: string) => void;
   toggleFavorite: (id: string) => void;
   addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
