@@ -233,12 +233,16 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    // 幅の狭い画面では、ボタンの文字が切れないよう 2 段に折り返す
+    flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.xxl,
     marginHorizontal: 3,
   },
   action: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 160,
   },
   caption: {
     marginTop: spacing.sm,
