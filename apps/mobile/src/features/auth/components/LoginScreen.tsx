@@ -1,0 +1,149 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { mockImages } from '@/mocks/images';
+import { AppText, Photo, Screen } from '@/shared/components';
+import { colors, radius, shadow, spacing } from '@/shared/theme';
+
+import { useLogin } from '../hooks/useLogin';
+import type { AuthProvider } from '../types';
+import { ProviderIcon } from './ProviderIcon';
+
+/** ログイン画面。 */
+export function LoginScreen() {
+  const { providers, loginWith } = useLogin();
+
+  return (
+    <Screen edges={['top']} background={<Wave />} contentStyle={styles.content}>
+      <Pressable
+        onPress={() => router.replace('/')}
+        accessibilityRole="link"
+        accessibilityLabel="Cloopの起動画面"
+        style={styles.logo}
+      >
+        <Photo source={mockImages.logo} alt="Cloop" fit="contain" transparent style={styles.logoImage} />
+        <AppText size="xl" weight="semibold" color={colors.textMuted} align="center" style={styles.tagline}>
+          smart digital closet
+        </AppText>
+      </Pressable>
+      <Photo
+        source={mockImages.loginClothes}
+        alt="ニット、デニム、白いスニーカー"
+        fit="contain"
+        transparent
+        style={styles.hero}
+      />
+      <AppText weight="extrabold" align="center" accessibilityRole="header" style={styles.title}>
+        ログイン
+      </AppText>
+      <AppText size="md" weight="semibold" align="center">
+        {'ご利用のアカウントで\nログインしてください。'}
+      </AppText>
+      <View style={styles.providers}>
+        {providers.map((provider) => (
+          <ProviderButton key={provider} provider={provider} onPress={() => loginWith(provider)} />
+        ))}
+      </View>
+      <AppText size="sm" color={colors.textMuted} align="center">
+        デモ画面のため、外部認証は行いません。
+      </AppText>
+    </Screen>
+  );
+}
+
+function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.providerButton, pressed && styles.pressed]}
+    >
+      <View style={styles.providerIcon}>
+        <ProviderIcon provider={provider} />
+      </View>
+      <AppText size="md" weight="extrabold" align="center" style={styles.providerLabel}>
+        {`${provider}でログイン`}
+      </AppText>
+      <View style={styles.providerIcon} />
+    </Pressable>
+  );
+}
+
+/** 画面下部の波の装飾。 */
+function Wave() {
+  return (
+    <View style={styles.wave} pointerEvents="none">
+      <Svg width="100%" height="100%" viewBox="0 0 400 60" preserveAspectRatio="none">
+        <Path d="M0 20 Q100 0 200 14 T400 8 V60 H0 Z" fill={colors.waveBack} />
+        <Path d="M0 36 Q120 18 230 30 T400 24 V60 H0 Z" fill={colors.waveFront} />
+      </Svg>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    alignItems: 'center',
+    paddingBottom: 72,
+  },
+  logo: {
+    width: '70%',
+    maxWidth: 260,
+    marginTop: spacing.md,
+    marginBottom: 6,
+  },
+  logoImage: {
+    width: '100%',
+    aspectRatio: 2.76,
+  },
+  tagline: {
+    letterSpacing: 0.8,
+  },
+  hero: {
+    width: '100%',
+    maxWidth: 365,
+    aspectRatio: 2.06,
+  },
+  title: {
+    fontSize: 32,
+    lineHeight: 44,
+    letterSpacing: 2.4,
+    marginBottom: spacing.xs,
+  },
+  providers: {
+    width: '100%',
+    maxWidth: 335,
+    gap: 6,
+    marginTop: 14,
+    marginBottom: spacing.sm,
+  },
+  providerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    backgroundColor: colors.surfaceBright,
+    ...shadow.card,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  providerIcon: {
+    width: 44,
+    alignItems: 'flex-start',
+  },
+  providerLabel: {
+    flex: 1,
+  },
+  wave: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 60,
+  },
+});

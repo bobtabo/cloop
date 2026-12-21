@@ -1,0 +1,66 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText, Icon } from '@/shared/components';
+import { colors, spacing } from '@/shared/theme';
+
+type MyPageRowProps = {
+  /** 左端のアイコン（Icon 名、またはプロバイダーのアイコン等の要素） */
+  leading: ReactNode;
+  label: string;
+  /** 右側に表示する値やバッジ */
+  value?: ReactNode;
+  onPress?: () => void;
+  danger?: boolean;
+  first?: boolean;
+};
+
+/** マイページのパネル内の 1 行。onPress があれば右端に「>」を表示する。 */
+export function MyPageRow({ leading, label, value, onPress, danger, first }: MyPageRowProps) {
+  const color = danger ? colors.danger : colors.text;
+  const content = (
+    <>
+      <View style={styles.leading}>{leading}</View>
+      <AppText size="sm" weight="bold" color={color} style={styles.label}>
+        {label}
+      </AppText>
+      {typeof value === 'string' || typeof value === 'number' ? <AppText size="sm">{value}</AppText> : value}
+      {onPress && <Icon name="right" size={15} color={color} />}
+    </>
+  );
+
+  if (!onPress) return <View style={[styles.row, !first && styles.divider]}>{content}</View>;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    minHeight: 44,
+    paddingHorizontal: spacing.xxs,
+  },
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderTopColor: colors.border,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  leading: {
+    width: 25,
+    alignItems: 'center',
+  },
+  label: {
+    flex: 1,
+  },
+});

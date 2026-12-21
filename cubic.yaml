@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://cubic.dev/schema/cubic-repository-config.schema.json
+# cubic（AI レビュー）の設定。cubic は既定ブランチ（develop）の本ファイルだけを読む。
+version: 1
+reviews:
+  enabled: true
+  ignore:
+    # 自動レビューの「対象外」にするブランチ（cubic には対象を指定する設定が無いため、除外で指定する）。
+    # develop 向けの PR だけを自動レビューし、main 向けの PR はレビューしない（#10・#11）
+    base_branches:
+      - "main"
