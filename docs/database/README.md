@@ -14,7 +14,7 @@ cloop の **データベース設計** の正本です。<br/>
 テーブル構造を **DBML** で記述し、ER 図・テーブル定義書・Drizzle ORM のスキーマ・マイグレーションをここから生成します。
 
 > [!NOTE]
-> 現在は要件定義・設計段階のため、DBML はまだありません。<br/>
+> 現在は設計段階です。`schema.dbml` は画面（モック）と要件から起こした初版で、[#20](https://github.com/bobtabo/cloop/issues/20) で見直します。<br/>
 > 仕組みの設計は [#22](https://github.com/bobtabo/cloop/issues/22)、テーブル構造の設計は [#20](https://github.com/bobtabo/cloop/issues/20) で行います。
 
 ## :file_folder: ディレクトリ構成
