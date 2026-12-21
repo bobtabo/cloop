@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 
 /** 起動画面を表示しておく時間（ミリ秒） */
-const SPLASH_DURATION = 1500;
+const SPLASH_DURATION = 1000;
 
 /**
  * 起動画面のロジック。一定時間たったらログイン画面に進む（タップすれば待たずに進む）。
