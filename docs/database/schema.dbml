@@ -1,0 +1,248 @@
+// cloop データベース設計（#20）
+// 現在のスマホアプリの画面（モック）と要件（#1〜#5）から起こした初版。
+// 論理名・説明は Note に書く。記述規約は #20 で確定する。
+
+Project cloop {
+  database_type: 'MySQL'
+  Note: '''
+  cloop（スマートクローゼット）のデータベース。
+
+  - コーディネートの提案結果は永続化しない（#2 §3.2。キャッシュで一時保持）。
+  - 天気予報・時間帯ごとの予報は永続化しない（外部 API から取得して表示）。
+  - 退会時はユーザーに関連するデータをすべて物理削除する（#4 §7）。
+  '''
+}
+
+//
+// 列挙値
+//
+
+Enum auth_provider {
+  google [note: 'Google']
+  line [note: 'LINE']
+  amazon [note: 'Amazon']
+  facebook [note: 'Facebook']
+  x [note: 'X']
+}
+
+Enum temperature_tendency {
+  hot_sensitive [note: '暑がり']
+  normal [note: '普通']
+  cold_sensitive [note: '寒がり']
+}
+
+Enum lifestyle {
+  desk_work [note: 'デスクワーク中心']
+  outdoor [note: '外出が多い']
+  home [note: '在宅中心']
+}
+
+Enum style_preference {
+  simple [note: 'シンプル']
+  elegant [note: 'きれいめ']
+  casual [note: 'カジュアル']
+}
+
+Enum item_category {
+  tops [note: 'トップス']
+  bottoms [note: 'ボトムス']
+  outer [note: 'アウター']
+  shoes [note: 'シューズ']
+  accessory [note: '小物']
+}
+
+Enum item_color {
+  white [note: 'ホワイト']
+  ivory [note: 'アイボリー']
+  beige [note: 'ベージュ']
+  brown [note: 'ブラウン']
+  gray [note: 'グレー']
+  black [note: 'ブラック']
+  navy [note: 'ネイビー']
+  blue [note: 'ブルー']
+  green [note: 'グリーン']
+  red [note: 'レッド']
+  pink [note: 'ピンク']
+}
+
+Enum product_service {
+  rakuten [note: '楽天市場']
+  yahoo [note: 'Yahoo!ショッピング']
+}
+
+Enum wear_scene {
+  work [note: '通勤・仕事']
+  holiday [note: '休日']
+  outing [note: '外出']
+}
+
+Enum weather_condition {
+  sunny [note: '晴れ']
+  cloudy [note: 'くもり']
+  rainy [note: '雨']
+  snowy [note: '雪']
+}
+
+Enum wear_feeling {
+  hot [note: '暑かった']
+  slightly_hot [note: '少し暑かった']
+  comfortable [note: 'ちょうど良かった']
+  slightly_cold [note: '少し寒かった']
+  cold [note: '寒かった']
+}
+
+//
+// マスタ
+//
+
+Table regions [note: '地域（活動地域）。気象情報の取得に使う。初期データとして投入する'] {
+  id tinyint [pk, note: '地域ID（都道府県コード）']
+  name varchar(10) [not null, unique, note: '地域名（例: 東京都）']
+  latitude decimal(8,5) [not null, note: '緯度（気象 API の検索用）']
+  longitude decimal(8,5) [not null, note: '経度（気象 API の検索用）']
+  sort_order tinyint [not null, note: '表示順']
+}
+
+//
+// ユーザー管理（#4）
+//
+
+Table users [note: 'ユーザー（アカウント）'] {
+  id bigint [pk, increment, note: 'ユーザーID']
+  email varchar(255) [note: 'メールアドレス。認証・アカウント管理に使い、画面には表示しない。取得できないプロバイダーがあるため任意']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+}
+
+Table user_providers [note: '認証プロバイダーの連携。1 ユーザーに複数のプロバイダーを紐付ける'] {
+  id bigint [pk, increment, note: '連携ID']
+  user_id bigint [not null, note: 'ユーザーID']
+  provider auth_provider [not null, note: 'プロバイダー']
+  provider_user_id varchar(255) [not null, note: 'プロバイダーのユーザー識別子（OpenID Connect の sub 等）']
+  email varchar(255) [note: 'プロバイダーから取得したメールアドレス']
+  avatar_url varchar(2048) [note: 'プロバイダーから取得したアバター画像の URL（Amazon は取得できない）']
+  last_login_at datetime [note: '最終ログイン日時（マイページの「ログイン中のプロバイダー」の判定には使わない）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '連携日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    (provider, provider_user_id) [unique, name: 'uq_user_providers_provider_user']
+    (user_id, provider) [unique, name: 'uq_user_providers_user_provider']
+  }
+}
+
+Table user_settings [note: '利用設定（コーディネート提案に使う）。ユーザーと 1 対 1'] {
+  user_id bigint [pk, note: 'ユーザーID']
+  region_id tinyint [note: '活動地域。未設定を許容する（初回登録直後）']
+  temperature_tendency temperature_tendency [not null, default: 'normal', note: '体感の傾向']
+  lifestyle lifestyle [note: 'ライフスタイル']
+  style_preference style_preference [note: '好みのスタイル（画面にはあるが、#4 §5 では「好みの独立設定は設けない」としており要確認）']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+}
+
+//
+// クローゼット管理（#1）・ファッション情報連携（#5）
+//
+
+Table items [note: 'アイテム（クローゼットの服）。削除は論理削除で、着用履歴からは削除後も参照する'] {
+  id bigint [pk, increment, note: 'アイテムID']
+  user_id bigint [not null, note: 'ユーザーID']
+  name varchar(100) [not null, note: 'アイテム名']
+  category item_category [not null, note: 'カテゴリー']
+  color item_color [note: 'カラー']
+  pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
+  material varchar(100) [note: '素材']
+  season varchar(50) [note: 'シーズン（画面・#5 の上書き対象にあるが、#1 では「季節は属性として保持しない」としており要確認）']
+  thickness varchar(20) [note: '生地の厚さ（#1 の候補。画面は未実装）']
+  size varchar(20) [note: 'サイズ（#1 の候補。画面は未実装）']
+  brand varchar(100) [note: 'ブランド']
+  purchase_price int [note: '購入価格（円）。ユーザーが入力する。外部サービスの販売価格とは別']
+  purchase_date date [note: '購入日。ユーザーが入力する']
+  purchase_shop varchar(100) [note: '購入ショップ（#1 の候補。画面は未実装）']
+  memo text [note: 'メモ（#1 の候補。画面は未実装）']
+  deleted_at datetime [note: '削除日時（論理削除）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    (user_id, deleted_at, category) [name: 'idx_items_user_category']
+  }
+}
+
+Table item_images [note: 'アイテムの画像。一覧・詳細で表示する。1 アイテムに複数枚'] {
+  id bigint [pk, increment, note: '画像ID']
+  item_id bigint [not null, note: 'アイテムID']
+  storage_key varchar(255) [not null, note: '画像の保存先のキー（S3 のオブジェクトキー）']
+  sort_order tinyint [not null, default: 0, note: '表示順（0 が一覧に表示する代表画像）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+
+  indexes {
+    (item_id, sort_order) [unique, name: 'uq_item_images_item_order']
+  }
+}
+
+Table item_products [note: '外部サービスから取得した商品情報。アイテムと 1 対 1（取得し直すと上書き）'] {
+  item_id bigint [pk, note: 'アイテムID']
+  service product_service [not null, note: '外部サービス']
+  external_id varchar(255) [not null, note: '外部サービスの商品識別子（楽天: itemCode、Yahoo!: code 等）']
+  product_name varchar(255) [not null, note: '商品名']
+  price int [note: '販売価格（円）。取得時点の価格で、購入価格とは限らない']
+  shop_name varchar(100) [note: 'ショップ名']
+  url varchar(2048) [not null, note: '商品ページの URL']
+  fetched_at datetime [not null, note: '取得日時']
+}
+
+//
+// 着用履歴管理（#3）
+//
+
+Table wear_records [note: '着用履歴。評価は後から登録できるため任意'] {
+  id bigint [pk, increment, note: '着用履歴ID']
+  user_id bigint [not null, note: 'ユーザーID']
+  worn_on date [not null, note: '着用日']
+  region_id tinyint [not null, note: '活動地域（着用時の気象情報に対応する地域）']
+  scene wear_scene [note: '着用シーン']
+  weather_condition weather_condition [note: '天候（実際の観測。未取得なら NULL）']
+  high_celsius decimal(4,1) [note: '最高気温（℃。観測値）']
+  low_celsius decimal(4,1) [note: '最低気温（℃。観測値）']
+  precipitation_mm decimal(5,1) [note: '降水量（mm。観測値）']
+  humidity_percent tinyint [note: '湿度（%。観測値）']
+  wind_speed_mps decimal(4,1) [note: '風速（m/s。観測値）']
+  weather_observed_at datetime [note: '気象情報の取得日時']
+  feeling wear_feeling [note: '暑さ／寒さに対する評価（体感評価）']
+  satisfaction tinyint [note: '服装に対する満足度（1〜5。星 5 段階）']
+  memo text [note: 'メモ']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    (user_id, worn_on) [name: 'idx_wear_records_user_worn_on']
+  }
+}
+
+Table wear_record_items [note: '着用したアイテム。記録した時点のアイテム名・カテゴリーを保持する'] {
+  wear_record_id bigint [not null, note: '着用履歴ID']
+  item_id bigint [not null, note: 'アイテムID（論理削除済みのアイテムも参照する）']
+  item_name varchar(100) [not null, note: '記録時点のアイテム名']
+  item_category item_category [not null, note: '記録時点のカテゴリー']
+
+  indexes {
+    (wear_record_id, item_id) [pk]
+    item_id [name: 'idx_wear_record_items_item']
+  }
+}
+
+//
+// リレーション（退会時はユーザーから順に物理削除する）
+//
+
+Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
+Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
+Ref fk_user_settings_region: user_settings.region_id > regions.id [delete: restrict]
+Ref fk_items_user: items.user_id > users.id [delete: cascade]
+Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
+Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]
+Ref fk_wear_records_user: wear_records.user_id > users.id [delete: cascade]
+Ref fk_wear_records_region: wear_records.region_id > regions.id [delete: restrict]
+Ref fk_wear_record_items_record: wear_record_items.wear_record_id > wear_records.id [delete: cascade]
+Ref fk_wear_record_items_item: wear_record_items.item_id > items.id [delete: cascade]
