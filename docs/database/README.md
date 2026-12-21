@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-<a href="https://dbml.dbdiagram.io/"><img src="https://img.shields.io/badge/DBML-@dbml/core_13.1-2D6CDF" alt="DBML @dbml/core 13.1"></a>
+<a href="https://dbml.dbdiagram.io/"><img src="https://img.shields.io/badge/DBML-%40dbml%2Fcore_13.1-2D6CDF" alt="DBML @dbml/core 13.1"></a>
 <a href="https://www.mysql.com/"><img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL 8.4"></a>
 <a href="https://orm.drizzle.team/"><img src="https://img.shields.io/badge/Drizzle_ORM-0.45-C5F74F?logo=drizzle&logoColor=black" alt="Drizzle ORM 0.45"></a>
 </p>

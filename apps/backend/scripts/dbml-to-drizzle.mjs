@@ -12,7 +12,17 @@ if (!input || !output) {
   process.exit(2);
 }
 
-const model = new Parser().parse(fs.readFileSync(input, 'utf8'), 'dbmlv2').normalize();
+let model;
+try {
+  model = new Parser().parse(fs.readFileSync(input, 'utf8'), 'dbmlv2').normalize();
+} catch (e) {
+  // DBML の構文エラー: 行・列とメッセージを出して終了する
+  for (const d of e.diags ?? [e]) {
+    const at = d.location ? `${input}:${d.location.start.line}:${d.location.start.column}: ` : '';
+    console.error(`${at}${d.message}`);
+  }
+  process.exit(1);
+}
 const tables = Object.values(model.tables);
 const fields = model.fields;
 const enums = model.enums;
@@ -50,6 +60,10 @@ function columnBuilder(field, tableName) {
     imports.add(fn);
     return `${fn}(${name}${opt(o)})`;
   };
+  if (u && ['decimal', 'float', 'double'].includes(base.trim())) {
+    errors.push(`${tableName}.${field.name}: ${base.trim()} の unsigned は MySQL 8.0.17 以降で非推奨のため未対応です`);
+    return null;
+  }
   switch (base.trim()) {
     case 'bigint': return use('bigint', { mode: 'number', unsigned: u });
     case 'int': case 'integer': return use('int', { unsigned: u });
@@ -93,16 +107,52 @@ function defaultValue(field) {
   return `.default(${str(d.value)})`;
 }
 
+// 列の組み合わせが一意か（単一列の pk / unique、または同じ列の pk / unique インデックス）
+function isUnique(endpoint) {
+  const table = tables.find((t) => t.name === endpoint.tableName);
+  const names = [...endpoint.fieldNames].sort().join(',');
+  if (endpoint.fieldNames.length === 1) {
+    const f = table.fieldIds.map((id) => fields[id]).find((x) => x.name === endpoint.fieldNames[0]);
+    if (f && (f.pk || f.unique)) return true;
+  }
+  return table.indexIds.some((id) => {
+    const idx = model.indexes[id];
+    const cols = idx.columnIds.map((cid) => model.indexColumns[cid].value).sort().join(',');
+    return (idx.pk || idx.unique) && cols === names;
+  });
+}
+
+// 名前: 英小文字・数字・_ のみ。camelCase にしたときの重複も検出する
+const NAME = /^[a-z][a-z0-9_]*$/;
+const tableVars = new Map();
+for (const table of tables) {
+  if (!NAME.test(table.name)) errors.push(`${table.name}: テーブル名は英小文字・数字・_ で記述してください`);
+  const v = camel(table.name);
+  if (tableVars.has(v)) errors.push(`${table.name}: ${tableVars.get(v)} と同じ変数名（${v}）になります`);
+  tableVars.set(v, table.name);
+  const props = new Map();
+  for (const id of table.fieldIds) {
+    const f = fields[id];
+    if (!NAME.test(f.name)) errors.push(`${table.name}.${f.name}: 列名は英小文字・数字・_ で記述してください`);
+    const p = camel(f.name);
+    if (props.has(p)) errors.push(`${table.name}.${f.name}: ${props.get(p)} と同じプロパティ名（${p}）になります`);
+    props.set(p, f.name);
+  }
+}
+
 // 外部キー: テーブルごとにまとめる（名前・参照動作を DBML のまま保持する）
 const fksByTable = new Map();
 for (const ref of Object.values(model.refs)) {
   const [a, b] = ref.endpointIds.map((id) => model.endpoints[id]);
   if (a.relation === '*' && b.relation === '*') {
-    errors.push(`Ref ${ref.name ?? ''}: 多対多（<>）は未対応です。中間テーブルで表してください`);
+    errors.push(`Ref${ref.name ? ` ${ref.name}` : ''}: 多対多（<>）は未対応です。中間テーブルで表してください`);
     continue;
   }
-  // 子（外部キーを持つ側）= relation が '*' の側。1 対 1 は左辺を子とする
-  const [child, parent] = b.relation === '*' ? [b, a] : [a, b];
+  // 子（外部キーを持つ側）= relation が '*' の側。1 対 1（-）は @dbml/core の SQL 出力に合わせて右辺を子とする
+  const [child, parent] = a.relation === '*' ? [a, b] : [b, a];
+  if (a.relation === '1' && b.relation === '1' && !isUnique(child)) {
+    errors.push(`Ref${ref.name ? ` ${ref.name}` : ''}: 1 対 1（-）の ${child.tableName}(${child.fieldNames.join(', ')}) に pk / unique がありません`);
+  }
   const list = fksByTable.get(child.tableName) ?? [];
   list.push({ name: ref.name, child, parent, onDelete: ref.onDelete, onUpdate: ref.onUpdate });
   fksByTable.set(child.tableName, list);
