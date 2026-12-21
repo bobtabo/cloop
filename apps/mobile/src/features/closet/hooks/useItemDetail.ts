@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { useMockStore } from '@/mocks/MockStore';
+import { today } from '@/features/history/types/date';
 import { productServices, searchProduct } from '@/mocks/productSearch';
 import { useToast } from '@/shared/components';
 
@@ -54,6 +55,8 @@ export function useItemDetail(id: string) {
       router.navigate('/closet');
       showToast('削除しました');
     },
+    /** 商品ページを開く（モックの URL のため開かない。実装時は Linking.openURL で外部ブラウザに渡す） */
+    openProductPage: () => showToast('モックでは商品ページを開けません'),
     searching,
     /** 検索先のサービス（検索中の表示に使う） */
     productServices: productServices.join('・'),
@@ -71,8 +74,8 @@ export function useItemDetail(id: string) {
         showToast('該当する商品が見つかりませんでした');
         return;
       }
-      updateItem(id, result.input);
-      showToast(`${result.service}の商品情報で更新しました`);
+      updateItem(id, { ...result.input, product: { ...result.product, fetchedAt: today() } });
+      showToast(`${result.product.service}の商品情報で更新しました`);
     },
     back: () => router.back(),
   };
