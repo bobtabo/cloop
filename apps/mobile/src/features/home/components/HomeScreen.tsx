@@ -4,7 +4,6 @@ import { AppText, Dialog, DialogMessage, Icon, IconButton, Screen, Toolbar } fro
 import { colors, spacing } from '@/shared/theme';
 
 import { useHome } from '../hooks/useHome';
-import { Recommendations } from './Recommendations';
 import { Shortcuts } from './Shortcuts';
 import { SuggestionHero } from './SuggestionHero';
 import { WeatherSummary } from './WeatherSummary';
@@ -34,7 +33,6 @@ export function HomeScreen() {
           { icon: 'history', title: '着用履歴', description: 'コーデを振り返る', onPress: home.openHistory },
         ]}
       />
-      <Recommendations outfits={home.recommendations} onSelect={home.openOutfit} />
       <Dialog visible={home.notificationsOpen} title="通知" onClose={home.closeNotifications}>
         <DialogMessage>{home.notification ?? '新しい通知はありません。'}</DialogMessage>
       </Dialog>

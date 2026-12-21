@@ -1,26 +1,6 @@
-import type { ImageSourcePropType } from 'react-native';
-
 import type { Item, ItemCategory } from '@/features/closet/types';
-import type { WearScene, WearWeather, WornItem } from '@/features/history/types';
+import type { WearScene, WearWeather } from '@/features/history/types';
 import type { Region } from '@/features/mypage/types';
-
-/** AI が提案するコーディネート。 */
-export type Outfit = {
-  id: string;
-  image: ImageSourcePropType;
-  /** 一覧（おすすめ）に表示するサムネイル */
-  thumbnail: ImageSourcePropType;
-  description: string;
-  tags: string[];
-  /**
-   * コーデのアイテム（提案時点の内容）。「着用した」で着用履歴に記録する。
-   * クローゼットからアイテムを削除しても、提案どおりのアイテムを記録できるよう内容を保持する
-   */
-  items: WornItem[];
-};
-
-/** 提案への評価。 */
-export type OutfitFeedback = 'like' | 'dislike';
 
 /** 着用予定日（#2 §1。今日または明日） */
 export const suggestionDays = ['today', 'tomorrow'] as const;

@@ -3,7 +3,6 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import type { AuthProvider } from '@/features/auth/types';
 import type { Item, ItemInput } from '@/features/closet/types';
 import type { WearRecord } from '@/features/history/types';
-import type { OutfitFeedback } from '@/features/outfit/types';
 import type { UserSettings } from '@/features/mypage/types';
 
 import { mockItems, mockLinkedProviders, mockSettings } from './data';
@@ -17,7 +16,6 @@ import { mockWearHistory } from './wearHistory';
 type MockState = {
   items: Item[];
   favoriteItemIds: string[];
-  outfitFeedback: Record<string, OutfitFeedback>;
   wearHistory: WearRecord[];
   /** ログイン中のプロバイダー。未ログインなら null */
   loggedInWith: AuthProvider | null;
@@ -32,7 +30,6 @@ type MockActions = {
   updateItem: (id: string, input: ItemInput) => void;
   removeItem: (id: string) => void;
   toggleFavorite: (id: string) => void;
-  toggleOutfitFeedback: (outfitId: string, feedback: OutfitFeedback) => void;
   addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
   login: (provider: AuthProvider) => void;
   logout: () => void;
@@ -48,7 +45,6 @@ type MockStore = MockState & MockActions;
 const initialState: MockState = {
   items: mockItems,
   favoriteItemIds: [],
-  outfitFeedback: {},
   wearHistory: mockWearHistory,
   loggedInWith: 'Google',
   linkedProviders: mockLinkedProviders,
@@ -88,13 +84,6 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
             ? current.favoriteItemIds.filter((favoriteId) => favoriteId !== id)
             : [...current.favoriteItemIds, id],
         })),
-      toggleOutfitFeedback: (outfitId, feedback) =>
-        update((current) => {
-          const next = { ...current.outfitFeedback };
-          if (next[outfitId] === feedback) delete next[outfitId];
-          else next[outfitId] = feedback;
-          return { outfitFeedback: next };
-        }),
       addWearRecord: (record) =>
         update((current) => ({ wearHistory: [{ ...record, id: nextId('wear') }, ...current.wearHistory] })),
       login: (provider) =>
@@ -119,7 +108,6 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
           linkedProviders: [],
           wearHistory: [],
           favoriteItemIds: [],
-          outfitFeedback: {},
         })),
     };
   }, [state]);

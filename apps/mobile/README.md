@@ -49,7 +49,6 @@ apps/mobile/
     │   ├── items/new/     # アイテム登録（撮影・選択 → AI 解析 → 確認・編集 → 完了）
     │   ├── wear/          # 着用履歴の詳細・カレンダー
     │   ├── suggest/       # コーディネート提案（条件入力 → 候補／全身コーデ → 結果・再提案 → 着用履歴の登録）
-    │   ├── outfit.tsx     # おすすめのコーディネート
     │   ├── login.tsx
     │   └── index.tsx      # 起動画面
     ├── features/          # 機能単位（auth・home・closet・registration・outfit・history・mypage）

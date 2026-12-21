@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { mockImages } from '@/mocks/images';
-import { mockOutfits, mockWeather } from '@/mocks/data';
+import { mockWeather } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 
 /** ホーム画面のロジック。天気・おすすめはモックを返す。 */
@@ -18,7 +18,6 @@ export function useHome() {
     greeting: 'おはようございます',
     weather,
     heroImage: mockImages.hero,
-    recommendations: mockOutfits,
     hasUnreadNotification,
     notificationsOpen,
     /** モックの通知。未読があるときだけ表示する */
@@ -31,7 +30,6 @@ export function useHome() {
     closeNotifications: () => setNotificationsOpen(false),
     /** コーディネート提案（提案条件の入力から始める） */
     openSuggestion: () => router.push('/suggest'),
-    openOutfit: (index: number) => router.push({ pathname: '/outfit', params: { index: String(index) } }),
     openCloset: () => router.navigate('/closet'),
     openHistory: () => router.navigate('/history'),
   };
