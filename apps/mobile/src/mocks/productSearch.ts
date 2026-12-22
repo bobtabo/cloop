@@ -19,23 +19,23 @@ const SEARCH_DURATION = 1500;
 
 const products: Record<string, ProductSearchResult> = {
   knit: {
-    input: { name: 'ケーブル編みクルーネックニット', category: 'トップス', color: 'アイボリー', material: 'ウール 70%・ナイロン 30%', season: '秋・冬', brand: 'LOOPWEAR' },
+    input: { name: 'ケーブル編みクルーネックニット', category: 'トップス', color: 'アイボリー', material: 'ウール 70%・ナイロン 30%', brand: 'LOOPWEAR' },
     product: { service: '楽天市場', price: 7990, shopName: 'ループウェア公式ショップ', url: 'https://example.com/products/knit' },
   },
   shirt: {
-    input: { name: 'オックスフォード ボタンダウンシャツ', category: 'トップス', color: 'サックスブルー', material: 'コットン 100%', season: '春・秋', brand: 'Daily Basic' },
+    input: { name: 'オックスフォード ボタンダウンシャツ', category: 'トップス', color: 'サックスブルー', material: 'コットン 100%', brand: 'Daily Basic' },
     product: { service: 'Yahoo!ショッピング', price: 4980, shopName: 'デイリーベーシック', url: 'https://example.com/products/shirt' },
   },
   coat: {
-    input: { name: 'ウールブレンド テーラードコート', category: 'アウター', color: 'ベージュ', material: 'ウール 60%・ポリエステル 40%', season: '秋・冬', brand: 'ATELIER NORD' },
+    input: { name: 'ウールブレンド テーラードコート', category: 'アウター', color: 'ベージュ', material: 'ウール 60%・ポリエステル 40%', brand: 'ATELIER NORD' },
     product: { service: '楽天市場', price: 19800, shopName: 'アトリエノール', url: 'https://example.com/products/coat' },
   },
   denim: {
-    input: { name: 'ストレートデニムパンツ', category: 'ボトムス', color: 'ミッドブルー', material: 'コットン 98%・ポリウレタン 2%', season: '通年', brand: 'Daily Basic' },
+    input: { name: 'ストレートデニムパンツ', category: 'ボトムス', color: 'ミッドブルー', material: 'コットン 98%・ポリウレタン 2%', brand: 'Daily Basic' },
     product: { service: 'Yahoo!ショッピング', price: 6490, shopName: 'デイリーベーシック', url: 'https://example.com/products/denim' },
   },
   shoes: {
-    input: { name: 'レザーローカットスニーカー', category: 'シューズ', color: 'ホワイト', material: '合成皮革', season: '通年', brand: 'STEP LAB' },
+    input: { name: 'レザーローカットスニーカー', category: 'シューズ', color: 'ホワイト', material: '合成皮革', brand: 'STEP LAB' },
     product: { service: '楽天市場', price: 8800, shopName: 'ステップラボ', url: 'https://example.com/products/shoes' },
   },
 };
