@@ -12,7 +12,6 @@ const toInput = (item: Item): FormInput => ({
   category: item.category,
   color: item.color,
   material: item.material,
-  season: item.season,
   brand: item.brand,
   purchasePrice: item.purchasePrice === undefined ? '' : String(item.purchasePrice),
   purchaseDate: item.purchaseDate?.replaceAll('-', '/') ?? '',

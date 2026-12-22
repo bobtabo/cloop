@@ -18,7 +18,6 @@ const textFields = [
   ['name', 'アイテム名'],
   ['color', 'カラー'],
   ['material', '素材'],
-  ['season', 'シーズン'],
   ['brand', 'ブランド'],
 ] as const;
 

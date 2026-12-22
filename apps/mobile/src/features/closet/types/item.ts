@@ -14,7 +14,6 @@ export type Item = {
   category: ItemCategory;
   color: string;
   material: string;
-  season: string;
   brand: string;
   /** 購入価格（円）。ユーザーが入力する（外部サービスの販売価格とは別） */
   purchasePrice?: number;
@@ -47,7 +46,7 @@ export type ItemDetailImage = {
 };
 
 /** アイテムの追加・編集で入力する項目。 */
-export type ItemInput = Pick<Item, 'name' | 'category' | 'color' | 'material' | 'season' | 'brand'>;
+export type ItemInput = Pick<Item, 'name' | 'category' | 'color' | 'material' | 'brand'>;
 
 /** アイテムの編集で入力する項目（購入価格・購入日を含む）。 */
 export type ItemEditInput = ItemInput & Pick<Item, 'purchasePrice' | 'purchaseDate'>;
