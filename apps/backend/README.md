@@ -49,9 +49,9 @@ Domain
     │  エンティティ・リポジトリインターフェース・値オブジェクト
     ▼
 Infrastructure
-    │  Drizzle ORM 実装リポジトリ・Redis キャッシュ・外部 API 連携
+    │  Drizzle ORM 実装リポジトリ・Valkey キャッシュ・外部 API 連携
     ▼
-MySQL / Redis / Gemini API / 外部 API
+MySQL / Valkey / Gemini API / 外部 API
 ```
 
 ### ドメイン一覧
@@ -94,7 +94,7 @@ apps/backend/
 | `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
 | `vitest` | テスト |
 
-MySQL ドライバー、Redis クライアント、Gemini API の SDK などのその他のパッケージは検討中です。
+MySQL ドライバー、Valkey（Redis 互換）のクライアント、Gemini API の SDK などのその他のパッケージは検討中です。
 
 ## :rocket: セットアップ
 
