@@ -50,7 +50,7 @@
 | モバイル | TypeScript / React Native / Expo |
 | バックエンド | TypeScript / Hono / Drizzle ORM |
 | データベース | MySQL |
-| キャッシュ | Redis |
+| キャッシュ | Valkey |
 | AI | Google Gemini API |
 | API / 認証・認可 | OpenAPI / 自作の認可サーバーを利用 |
 | クラウド構成（設計のみ） | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
