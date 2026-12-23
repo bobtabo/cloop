@@ -15,7 +15,7 @@ export default function App() {
               path="/login"
               image={flowImages.login}
               accent="violet"
-              note="Google・LINE・Amazon・Facebook・X でログイン"
+              note="Google・LINE・Amazon でログイン"
             />
           </Step>
           <Step>
