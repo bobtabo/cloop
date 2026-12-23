@@ -14,7 +14,6 @@ export const mockItems: Item[] = [
     category: 'トップス',
     color: 'アイボリー',
     material: 'ウール・ナイロン',
-    season: '秋・冬',
     brand: '—',
     image: mockImages.knit,
     detailImages: [
@@ -24,14 +23,14 @@ export const mockItems: Item[] = [
       { source: mockImages.knitDetail, zoom: { scale: 1.5, originX: 0.55, originY: 0.8 } },
     ],
   },
-  { id: 'shirt', name: 'ブルーシャツ', category: 'トップス', color: 'ライトブルー', material: 'コットン', season: '春・秋', brand: '—', image: mockImages.shirt },
-  { id: 'cardigan', name: 'ネイビーカーディガン', category: 'トップス', color: 'ネイビー', material: 'コットン', season: '春・秋', brand: '—', image: mockImages.cardigan },
-  { id: 'coat', name: 'テーラードコート', category: 'アウター', color: 'ベージュ', material: 'ウール', season: '秋・冬', brand: '—', image: mockImages.coat },
-  { id: 'denim', name: 'ストレートデニム', category: 'ボトムス', color: 'ブルー', material: 'デニム', season: '通年', brand: '—', image: mockImages.denim },
-  { id: 'pants', name: 'ワイドパンツ', category: 'ボトムス', color: 'ホワイト', material: 'コットン', season: '春・夏', brand: '—', image: mockImages.pants },
-  { id: 'skirt', name: 'フレアスカート', category: 'ボトムス', color: 'ブラック', material: 'ポリエステル', season: '通年', brand: '—', image: mockImages.skirt },
-  { id: 'shoes', name: 'ローカットスニーカー', category: 'シューズ', color: 'ホワイト', material: '—', season: '—', brand: '—', image: mockImages.shoes },
-  { id: 'bag', name: 'トートバッグ', category: '小物', color: 'ブラック', material: '—', season: '—', brand: '—', image: mockImages.bag },
+  { id: 'shirt', name: 'ブルーシャツ', category: 'トップス', color: 'ライトブルー', material: 'コットン', brand: '—', image: mockImages.shirt },
+  { id: 'cardigan', name: 'ネイビーカーディガン', category: 'トップス', color: 'ネイビー', material: 'コットン', brand: '—', image: mockImages.cardigan },
+  { id: 'coat', name: 'テーラードコート', category: 'アウター', color: 'ベージュ', material: 'ウール', brand: '—', image: mockImages.coat },
+  { id: 'denim', name: 'ストレートデニム', category: 'ボトムス', color: 'ブルー', material: 'デニム', brand: '—', image: mockImages.denim },
+  { id: 'pants', name: 'ワイドパンツ', category: 'ボトムス', color: 'ホワイト', material: 'コットン', brand: '—', image: mockImages.pants },
+  { id: 'skirt', name: 'フレアスカート', category: 'ボトムス', color: 'ブラック', material: 'ポリエステル', brand: '—', image: mockImages.skirt },
+  { id: 'shoes', name: 'ローカットスニーカー', category: 'シューズ', color: 'ホワイト', material: '—', brand: '—', image: mockImages.shoes },
+  { id: 'bag', name: 'トートバッグ', category: '小物', color: 'ブラック', material: '—', brand: '—', image: mockImages.bag },
 ];
 
 export const mockWeather: Weather = {
@@ -54,7 +53,6 @@ export const mockSettings: UserSettings = {
   region: '東京都',
   temperatureTendency: '普通',
   lifestyle: 'デスクワーク中心',
-  stylePreference: 'シンプル',
 };
 
 export const mockLinkedProviders: AuthProvider[] = ['Google', 'LINE', 'Amazon'];

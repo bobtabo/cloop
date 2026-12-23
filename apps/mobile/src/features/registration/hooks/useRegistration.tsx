@@ -94,7 +94,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       register: () => {
         const registered = selectedItems.map((item) => {
           const draft = state.drafts[item.id] ?? toDraft(item);
-          return addItem({ ...draft, name: draft.name.trim(), material: '', season: '', brand: '', image: item.image });
+          return addItem({ ...draft, name: draft.name.trim(), material: '', brand: '', image: item.image });
         });
         setState((current) => ({ ...current, registered }));
       },

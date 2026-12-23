@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Dialog, DialogMessage, Icon, OptionList, Panel, PillButton, Screen } from '@/shared/components';
-import { colors, spacing } from '@/shared/theme';
+import { Dialog, DialogMessage, Icon, OptionList, Panel, Screen } from '@/shared/components';
+import { colors } from '@/shared/theme';
 
 import { useMyPage, type MyPageState } from '../hooks/useMyPage';
 import { MyPageHeader } from './MyPageHeader';
@@ -27,14 +27,6 @@ export function MyPageScreen() {
         onChangeTemperature={myPage.setTemperatureTendency}
       />
       <WardrobePanel wardrobe={myPage.wardrobe} onSelect={myPage.openWardrobe} />
-      <PillButton
-        label="コーディネートの好みを設定"
-        icon="sparkle"
-        variant="primary"
-        chevron
-        onPress={() => myPage.openSetting('stylePreference')}
-        style={styles.preference}
-      />
       <Panel>
         {loggedIn ? (
           <>
@@ -143,8 +135,5 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 260,
-  },
-  preference: {
-    marginBottom: spacing.md,
   },
 });

@@ -7,10 +7,10 @@ import { mockImages } from '@/mocks/images';
 import { useMockStore } from '@/mocks/MockStore';
 import { useToast } from '@/shared/components';
 
-import { lifestyles, regions, stylePreferences, type UserSettings } from '../types';
+import { lifestyles, regions, type UserSettings } from '../types';
 
 /** 選択ダイアログで変更する設定。 */
-type SelectableSetting = 'region' | 'lifestyle' | 'stylePreference';
+type SelectableSetting = 'region' | 'lifestyle';
 
 type MyPageDialog =
   | { type: 'none' }
@@ -22,7 +22,6 @@ type MyPageDialog =
 const settingOptions = {
   region: { title: '活動地域', options: regions },
   lifestyle: { title: 'ライフスタイル', options: lifestyles },
-  stylePreference: { title: 'コーディネートの好み', options: stylePreferences },
 } as const;
 
 const wardrobeCategories = ['トップス', 'ボトムス', 'アウター'] as const;

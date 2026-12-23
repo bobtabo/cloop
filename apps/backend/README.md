@@ -49,9 +49,9 @@ Domain
     │  エンティティ・リポジトリインターフェース・値オブジェクト
     ▼
 Infrastructure
-    │  Drizzle ORM 実装リポジトリ・Redis キャッシュ・外部 API 連携
+    │  Drizzle ORM 実装リポジトリ・Valkey キャッシュ・外部 API 連携
     ▼
-MySQL / Redis / Gemini API / 外部 API
+MySQL / Valkey / Gemini API / 外部 API
 ```
 
 ### ドメイン一覧
@@ -68,7 +68,21 @@ MySQL / Redis / Gemini API / 外部 API
 
 ## :file_folder: ディレクトリ構成
 
-検討中です。
+全体の構成は検討中です。データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
+
+```text
+apps/backend/
+├── drizzle.config.ts            # Drizzle Kit の設定
+├── drizzle/                     # マイグレーション SQL（Drizzle Kit が生成。全環境の初期データを含む）
+├── seeds/                       # 開発・検証用データの SQL（手動で投入）
+├── scripts/
+│   ├── dbml-to-drizzle.mjs      # DBML → Drizzle ORM のスキーマの変換スクリプト
+│   └── fixtures/sample.dbml     # 変換スクリプトの動作確認用サンプル
+└── src/infrastructure/model/
+    └── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
+```
+
+データベース設計の正本は [`docs/database/`](../../docs/database/README.md) の DBML です。スキーマとマイグレーションは DBML から生成します。
 
 ## :package: 主要パッケージ
 
@@ -76,9 +90,11 @@ MySQL / Redis / Gemini API / 外部 API
 |---|---|
 | `hono` | HTTP フレームワーク（`hono/aws-lambda` を含む） |
 | `drizzle-orm` | ORM |
+| `drizzle-kit` | マイグレーションの生成・適用 |
+| `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
 | `vitest` | テスト |
 
-MySQL ドライバー、Redis クライアント、Gemini API の SDK などのその他のパッケージは検討中です。
+MySQL ドライバー、Valkey（Redis 互換）のクライアント、Gemini API の SDK などのその他のパッケージは検討中です。
 
 ## :rocket: セットアップ
 
