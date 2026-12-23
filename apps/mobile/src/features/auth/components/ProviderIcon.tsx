@@ -46,8 +46,6 @@ export function ProviderIcon({ provider, size = 26 }: ProviderIconProps) {
 const brands = {
   LINE: { label: 'LINE', color: '#ffffff', background: '#008735', circle: true, scale: 0.38 },
   Amazon: { label: 'a', color: '#171717', background: 'transparent', circle: false, scale: 1 },
-  Facebook: { label: 'f', color: '#ffffff', background: '#0866d9', circle: true, scale: 0.9 },
-  X: { label: '𝕏', color: '#080808', background: 'transparent', circle: false, scale: 0.9 },
 } as const;
 
 const styles = StyleSheet.create({
