@@ -1,35 +1,39 @@
 openapi: 3.0.3
 info:
   title: cloop API
-  description: |
-    cloop（スマートクローゼット）の API です。
-
-    - 共通の決まりは #31（API 共通仕様）、エンドポイントの一覧と機能ごとの仕様は #32（API インタフェース）に従います。
-    - 項目ごとの入力ルール（文字数・範囲など）は #33、エラーの `message` の値の一覧は #34 で決め、決まり次第この仕様に書き足します。
-    - 区分値は文字列のコードで送受信します（#31）。値がまだ決まっていない区分値（カテゴリー・カラー・活動地域など）は、`description` に「値は #19・#21 で決める」と書き、決まり次第 `enum` を書き足します。
+  description: cloop（スマートクローゼット）の API です。
   version: 0.1.0
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
+  contact:
+    name: API開発チーム
+    email: satoshi.nagashiba@gmail.com
 
 servers:
-  - url: /api
-    description: 同じオリジンの API（環境ごとの URL は #14・#17 で決める）
+  - url: https://apis.cloop.com/api
+    description: 本番環境
+  - url: https://apis-stg.cloop.com/api
+    description: ステージング環境
+  - url: https://apis-dev.cloop.com/api
+    description: 開発環境
+  - url: https://apis.cloop.dev/api
+    description: ローカル環境
 
 security:
   - bearerAuth: []
 
 paths:
   #
-  # ユーザー管理（#4）
+  # ユーザー管理
   #
   /auth/login:
     post:
       operationId: login
       summary: ユーザー登録・ログイン
       description: |
-        ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します（#25・#27）。
-        JWT とリフレッシュトークンを返します。Web アプリにはリフレッシュトークンを HttpOnly のクッキーで返し、本文には含めません（#28）。
+        ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します。
+        JWT とリフレッシュトークンを返します。Web アプリにはリフレッシュトークンを HttpOnly のクッキーで返し、本文には含めません。
       tags:
         - auth
       security: []
@@ -44,7 +48,7 @@ paths:
           description: 正常応答
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキー（HttpOnly・Secure・SameSite=Strict。#28）
+              description: Web アプリのときだけ、リフレッシュトークンのクッキー（HttpOnly・Secure・SameSite=Strict）
               schema:
                 type: string
           content:
@@ -67,8 +71,8 @@ paths:
       operationId: refreshToken
       summary: JWT の取り直し（ログインの継続）
       description: |
-        リフレッシュトークンで JWT を取り直し、リフレッシュトークンを新しいものに置き換えます（#28）。
-        スマホアプリは本文でリフレッシュトークンを送ります。Web アプリはクッキーで送り、`X-Requested-With` ヘッダーを必須とし、`Origin` を確かめます（#29）。
+        リフレッシュトークンで JWT を取り直し、リフレッシュトークンを新しいものに置き換えます。
+        スマホアプリは本文でリフレッシュトークンを送ります。Web アプリはクッキーで送り、`X-Requested-With` ヘッダーを必須とし、`Origin` を確かめます。
       tags:
         - auth
       security: []
@@ -76,7 +80,7 @@ paths:
         - name: X-Requested-With
           in: header
           required: false
-          description: Web アプリのときは必須（CSRF 対策。#29）
+          description: Web アプリのときは必須（CSRF 対策）
           schema:
             type: string
       requestBody:
@@ -116,7 +120,7 @@ paths:
     post:
       operationId: logout
       summary: ログアウト
-      description: その端末のリフレッシュトークンを無効にします（#28）。JWT は失効させません。Web アプリのときはクッキーも削除します。
+      description: その端末のリフレッシュトークンを無効にします。JWT は失効させません。Web アプリのときはクッキーも削除します。
       tags:
         - auth
       requestBody:
@@ -134,7 +138,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -150,7 +154,7 @@ paths:
     get:
       operationId: getMe
       summary: ログイン中のユーザー（マイページ上部）
-      description: ログイン中のプロバイダーとアバターの URL を返します（#25・#28）。
+      description: ログイン中のプロバイダーとアバターの URL を返します。
       tags:
         - auth
       responses:
@@ -170,8 +174,8 @@ paths:
       operationId: deleteMe
       summary: 退会
       description: |
-        再認証（ソーシャルログインの認可コード等）をボディで受け取り、退会します（#28・#30）。
-        DB のデータを物理削除し、画像・キャッシュの削除は非同期で行います（#30）。
+        再認証（ソーシャルログインの認可コード等）をボディで受け取り、退会します。
+        DB のデータを物理削除し、画像・キャッシュの削除は非同期で行います。
       tags:
         - auth
       requestBody:
@@ -185,7 +189,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -273,7 +277,7 @@ paths:
       operationId: createProvider
       summary: 認証プロバイダーの追加
       description: |
-        追加するプロバイダーの認可コード等を受け取り、連携します（#27）。追加するプロバイダーでの認証を再認証とみなします（#28）。
+        追加するプロバイダーの認可コード等を受け取り、連携します。追加するプロバイダーでの認証を再認証とみなします。
         別のアカウントに紐付いたプロバイダー、同じ種類のプロバイダーの重複は 409 を返します。
       tags:
         - providers
@@ -305,7 +309,7 @@ paths:
     delete:
       operationId: deleteProvider
       summary: 認証プロバイダーの解除
-      description: 最後のプロバイダーは解除できず、409 を返します（#27）。
+      description: 最後のプロバイダーは解除できず、409 を返します。
       tags:
         - providers
       parameters:
@@ -327,14 +331,14 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   #
-  # クローゼット管理（#1）
+  # クローゼット管理
   #
   /uploads/store:
     post:
       operationId: createUploads
       summary: 画像のアップロード用の署名付き URL の発行
       description: |
-        画像の枚数分、S3 の一時領域（`uploads/`）へアップロードする署名付き URL（POST）を発行します（#24）。
+        画像の枚数分、S3 の一時領域（`uploads/`）へアップロードする署名付き URL（POST）を発行します。
         クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送ります。
       tags:
         - uploads
@@ -350,7 +354,7 @@ paths:
                 files:
                   type: array
                   minItems: 1
-                  description: アップロードする画像（枚数の上限は実装時に決める。#24）
+                  description: アップロードする画像
                   items:
                     type: object
                     required:
@@ -358,7 +362,7 @@ paths:
                     properties:
                       content_type:
                         type: string
-                        description: 画像の形式（受け付ける形式は #24・#33）
+                        description: 画像の形式
                         example: image/jpeg
       responses:
         '200':
@@ -385,7 +389,7 @@ paths:
     post:
       operationId: createItemAnalysis
       summary: アイテム画像解析のジョブの登録
-      description: アップロードした画像のキーを受け取り、解析のジョブを登録します（#13）。結果は `GET /jobs/{job_id}` で受け取ります。
+      description: アップロードした画像のキーを受け取り、解析のジョブを登録します。結果は `GET /jobs/{job_id}` で受け取ります。
       tags:
         - items
       requestBody:
@@ -421,7 +425,7 @@ paths:
       operationId: getJob
       summary: ジョブの状態・結果
       description: |
-        非同期ジョブ（画像解析・提案・再提案）の状態を返します（#13）。完了したら `result` に結果、失敗したら `message` に理由を入れます。
+        非同期ジョブ（画像解析・提案・再提案）の状態を返します。完了したら `result` に結果、失敗したら `message` に理由を入れます。
         ほかのユーザーのジョブ、保持期間の過ぎたジョブは 404 を返します。
       tags:
         - jobs
@@ -451,8 +455,8 @@ paths:
       operationId: createItems
       summary: アイテム登録（複数）
       description: |
-        確認・編集した複数のアイテムを、1 つのトランザクションで登録します。1 件でも検証に失敗したら全件を登録しません（#32）。
-        一時領域の画像が無い場合は 400 を返し、アップロードからやり直してもらいます（#24）。
+        確認・編集した複数のアイテムを、1 つのトランザクションで登録します。1 件でも検証に失敗したら全件を登録しません。
+        一時領域の画像が無い場合は 400 を返し、アップロードからやり直してもらいます。
       tags:
         - items
       requestBody:
@@ -494,20 +498,20 @@ paths:
     get:
       operationId: listItems
       summary: アイテム一覧・検索
-      description: 論理削除済みのアイテムは含めません。カーソル方式です（#31）。
+      description: 論理削除済みのアイテムは含めません。カーソル方式です。
       tags:
         - items
       parameters:
         - name: keyword
           in: query
           required: false
-          description: キーワード（対象の項目は #33 で決める）
+          description: キーワード
           schema:
             type: string
         - name: categories
           in: query
           required: false
-          description: カテゴリー（複数指定可。値は #19・#21 で決める）
+          description: カテゴリー（複数指定可）
           schema:
             type: array
             items:
@@ -558,7 +562,7 @@ paths:
     get:
       operationId: getItem
       summary: アイテム詳細・商品情報参照
-      description: 属性・画像（署名付き URL。#24）・商品情報（#5）・着用の集計を返します。
+      description: 属性・画像（署名付き URL）・商品情報・着用の集計を返します。
       tags:
         - items
       parameters:
@@ -583,7 +587,7 @@ paths:
       summary: アイテム編集
       description: |
         属性と画像を更新します。画像は並び順のとおりに、既存の画像の ID か、新しくアップロードした画像のキーを並べて送ります。先頭が代表画像になります。
-        送られなかった既存の画像は削除します（着用履歴から参照される画像のファイルは残します。#24）。
+        送られなかった既存の画像は削除します（着用履歴から参照される画像のファイルは残します）。
       tags:
         - items
       parameters:
@@ -645,7 +649,7 @@ paths:
     delete:
       operationId: deleteItem
       summary: アイテム削除
-      description: 論理削除します（#1）。着用履歴からは削除後も参照します。
+      description: 論理削除します。着用履歴からは削除後も参照します。
       tags:
         - items
       parameters:
@@ -669,15 +673,15 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   #
-  # ファッション情報連携（#5）
+  # ファッション情報連携
   #
   /items/{id}/product/store:
     post:
       operationId: createItemProduct
       summary: 商品情報検索・商品情報連携
       description: |
-        アイテムの登録済みの情報から商品を検索し、見つかった商品をアイテムに紐付けて基本情報を上書きします（同期。#13・#37）。
-        取得し直すと、新しい商品で紐付けと基本情報を上書きします。画像・購入価格・購入日は上書きしません（#5）。
+        アイテムの登録済みの情報から商品を検索し、見つかった商品をアイテムに紐付けて基本情報を上書きします（同期）。
+        取得し直すと、新しい商品で紐付けと基本情報を上書きします。画像・購入価格・購入日は上書きしません。
         該当する商品がなければ、アイテムを変更せずに 404（`product_not_found`）を返します。
       tags:
         - products
@@ -713,7 +717,7 @@ paths:
     delete:
       operationId: deleteItemProduct
       summary: 商品情報の連携の解除
-      description: 紐付けた商品情報を削除します。上書きした基本情報は元に戻しません（#32）。
+      description: 紐付けた商品情報を削除します。上書きした基本情報は元に戻しません。
       tags:
         - products
       parameters:
@@ -737,26 +741,26 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   #
-  # コーディネート提案（#2）
+  # コーディネート提案
   #
   /weather/forecast:
     get:
       operationId: getWeatherForecast
       summary: 天気予報
-      description: 活動地域・日付の予報を返します（ホーム・提案条件の画面）。取得方法・項目は #35 で決めます。
+      description: 活動地域・日付の予報を返します（ホーム・提案条件の画面）
       tags:
         - weather
       parameters:
         - name: region
           in: query
           required: false
-          description: 活動地域（省略時は利用設定の活動地域。値は #19・#21 で決める）
+          description: 活動地域（省略時は利用設定の活動地域）
           schema:
             type: string
         - name: date
           in: query
           required: false
-          description: 日付（今日・明日。省略時は今日。#31）
+          description: 日付（今日・明日。省略時は今日）
           schema:
             type: string
             format: date
@@ -781,7 +785,7 @@ paths:
       operationId: createSuggestion
       summary: コーディネート提案のジョブの登録
       description: |
-        提案条件を受け取り、提案のジョブを登録します（#13）。完了すると、ユーザーの提案結果（初回と直前の 1 組）を置き換えます（#23）。
+        提案条件を受け取り、提案のジョブを登録します。完了すると、ユーザーの提案結果（初回と直前の 1 組）を置き換えます。
         活動地域が未設定のときは 400（`region_not_set`）を返します。
       tags:
         - suggestions
@@ -808,7 +812,7 @@ paths:
       operationId: createSuggestionRegeneration
       summary: コーディネート再提案のジョブの登録
       description: |
-        再提案のパターンと対象を受け取り、再提案のジョブを登録します（#13）。完了すると、直前の提案結果を更新します（#23）。
+        再提案のパターンと対象を受け取り、再提案のジョブを登録します。完了すると、直前の提案結果を更新します。
         提案結果がない（保持期間が過ぎた等）ときは 404 を返し、クライアントは提案からやり直します。
       tags:
         - suggestions
@@ -836,7 +840,7 @@ paths:
     patch:
       operationId: revertSuggestion
       summary: 元の提案への復帰
-      description: 直前の提案結果を初回の提案結果に戻します（#32）。提案結果はユーザーごとに 1 組のため、パスに ID を付けません。
+      description: 直前の提案結果を初回の提案結果に戻します。提案結果はユーザーごとに 1 組のため、パスに ID を付けません。
       tags:
         - suggestions
       responses:
@@ -853,7 +857,7 @@ paths:
     get:
       operationId: getCurrentSuggestion
       summary: 提案結果の取得
-      description: 初回の提案結果と直前の提案結果を返します（#23）。存在しないアイテム・論理削除済み・除外したアイテムを含まないことを検証してから返します（#2 §2.4）。
+      description: 初回の提案結果と直前の提案結果を返します。存在しないアイテム・論理削除済み・除外したアイテムを含まないことを検証してから返します。
       tags:
         - suggestions
       responses:
@@ -871,15 +875,15 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   #
-  # 着用履歴管理（#3）
+  # 着用履歴管理
   #
   /wear-records/store:
     post:
       operationId: createWearRecord
       summary: 着用履歴登録
       description: |
-        着用情報（と評価）を登録します。着用日は今日以前に限ります（#31）。
-        気象の観測値は登録時に取得します（同期。#13）。取得できなくても登録し、観測値は null にします（#35）。
+        着用情報（と評価）を登録します。着用日は今日以前に限ります。
+        気象の観測値は登録時に取得します（同期）。取得できなくても登録し、観測値は null にします。
       tags:
         - wear-records
       requestBody:
@@ -906,7 +910,7 @@ paths:
     get:
       operationId: listWearRecords
       summary: 着用履歴一覧・検索
-      description: カーソル方式です（#31）。
+      description: カーソル方式です。
       tags:
         - wear-records
       parameters:
@@ -927,7 +931,7 @@ paths:
         - name: scenes
           in: query
           required: false
-          description: 着用シーン（複数指定可。値は #19・#21 で決める）
+          description: 着用シーン（複数指定可）
           schema:
             type: array
             items:
@@ -983,7 +987,7 @@ paths:
     get:
       operationId: listWearRecordCalendar
       summary: 着用履歴のカレンダー表示
-      description: 指定した月の着用履歴を、日ごとにまとめて返します。ページングしません（#31）。
+      description: 指定した月の着用履歴を、日ごとにまとめて返します。ページングしません。
       tags:
         - wear-records
       parameters:
@@ -1042,7 +1046,7 @@ paths:
     put:
       operationId: updateWearRecord
       summary: 着用履歴編集
-      description: 着用情報を訂正します。着用日・活動地域を変えたときは、気象の観測値を取得し直します（#13・#35）。
+      description: 着用情報を訂正します。着用日・活動地域を変えたときは、気象の観測値を取得し直します。
       tags:
         - wear-records
       parameters:
@@ -1071,7 +1075,7 @@ paths:
     put:
       operationId: updateWearRecordEvaluation
       summary: 着用時の評価登録
-      description: 体感評価・満足度・メモを登録・編集します（#3 §3.2）。
+      description: 体感評価・満足度・メモを登録・編集します。
       tags:
         - wear-records
       parameters:
@@ -1177,13 +1181,13 @@ components:
           schema:
             $ref: '#/components/schemas/Message'
     JobAccepted:
-      description: ジョブを受け付けました（#13）。
+      description: ジョブを受け付けました。
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/JobAccepted'
     BadRequest:
-      description: リクエストが不正です（形式の誤り・業務ルール違反。#33）
+      description: リクエストが不正です（形式の誤り・業務ルール違反）
       content:
         application/json:
           schema:
@@ -1191,7 +1195,7 @@ components:
           example:
             message: bad_request
     Unauthenticated:
-      description: 未認証・JWT が無効または期限切れ（#26）
+      description: 未認証・JWT が無効または期限切れ
       content:
         application/json:
           schema:
@@ -1199,7 +1203,7 @@ components:
           example:
             message: unauthenticated
     Forbidden:
-      description: CSRF 対策の不合格（#29）
+      description: CSRF 対策の不合格
       content:
         application/json:
           schema:
@@ -1207,7 +1211,7 @@ components:
           example:
             message: forbidden
     NotFound:
-      description: リソースがない（ほかのユーザーのリソースも含む。#29）
+      description: リソースがない（ほかのユーザーのリソースも含む）
       content:
         application/json:
           schema:
@@ -1215,7 +1219,7 @@ components:
           example:
             message: not_found
     Conflict:
-      description: 楽観排他ロックの競合、現在の状態と衝突する操作（#27・#31）
+      description: 楽観排他ロックの競合、現在の状態と衝突する操作
       content:
         application/json:
           schema:
@@ -1223,7 +1227,7 @@ components:
           example:
             message: conflict
     TooManyRequests:
-      description: 回数制限の超過（#29）
+      description: 回数制限の超過
       content:
         application/json:
           schema:
@@ -1239,7 +1243,7 @@ components:
           example:
             message: internal_server_error
     ServiceUnavailable:
-      description: 認可サーバー・外部 API に接続できない（#26）
+      description: 認可サーバー・外部 API に接続できない
       content:
         application/json:
           schema:
@@ -1253,7 +1257,7 @@ components:
     #
     Error:
       type: object
-      description: エラーレスポンス（#31）。値の一覧は #34 で決める
+      description: エラーレスポンス
       required:
         - message
       properties:
@@ -1263,7 +1267,7 @@ components:
 
     Message:
       type: object
-      description: 更新・削除・個別の操作の成功（#31）
+      description: 更新・削除・個別の操作の成功
       required:
         - message
       properties:
@@ -1279,7 +1283,7 @@ components:
         version:
           type: integer
           format: int64
-          description: 楽観排他ロック用バージョン番号（#31）
+          description: 楽観排他ロック用バージョン番号
 
     NextCursor:
       type: string
@@ -1291,12 +1295,12 @@ components:
     #
     Provider:
       type: string
-      description: 認証プロバイダー（#25）
+      description: 認証プロバイダー
       enum: [google, line, amazon]
 
     SocialAuthorization:
       type: object
-      description: ソーシャルログインの認可の結果（#25）。ログイン・プロバイダーの追加・退会の再認証で使う
+      description: ソーシャルログインの認可の結果。ログイン・プロバイダーの追加・退会の再認証で使う
       required:
         - provider
         - platform
@@ -1308,7 +1312,7 @@ components:
           $ref: '#/components/schemas/Provider'
         platform:
           type: string
-          description: クライアントの種類（その環境の cloop のクライアント ID を選ぶため。#25）
+          description: クライアントの種類（その環境の cloop のクライアント ID を選ぶため）
           enum: [web, ios, android]
         code:
           type: string
@@ -1321,7 +1325,7 @@ components:
           description: 認可画面に渡したリダイレクト URI
         nonce:
           type: string
-          description: ID トークンの検証に使う値（OIDC のプロバイダーのときは必須。#25）
+          description: ID トークンの検証に使う値（OIDC のプロバイダーのときは必須）
 
     TokenPair:
       type: object
@@ -1330,10 +1334,10 @@ components:
       properties:
         access_token:
           type: string
-          description: JWT（認可サーバーが発行。有効期限は 30 分。#26）
+          description: JWT（認可サーバーが発行。有効期限は 30 分）
         refresh_token:
           type: string
-          description: リフレッシュトークン（スマホアプリのときだけ返す。Web アプリはクッキー。#28）
+          description: リフレッシュトークン（スマホアプリのときだけ返す。Web アプリはクッキー）
 
     LoginResult:
       allOf:
@@ -1358,7 +1362,7 @@ components:
         avatar_url:
           type: string
           nullable: true
-          description: ログイン中のプロバイダーのアバター URL（Amazon・取得できないときは null。#25）
+          description: ログイン中のプロバイダーのアバター URL（Amazon・取得できないときは null）
 
     ProviderLink:
       type: object
@@ -1374,7 +1378,7 @@ components:
           description: 連携しているか
         is_current:
           type: boolean
-          description: 現在ログイン中のプロバイダーか（#28）
+          description: 現在ログイン中のプロバイダーか
         linked_at:
           type: string
           format: date-time
@@ -1383,7 +1387,7 @@ components:
 
     Settings:
       type: object
-      description: 利用設定（#4）。項目・選択肢・初期値は #47 と合わせて決める
+      description: 利用設定
       required:
         - region
         - temperature_tendency
@@ -1393,14 +1397,14 @@ components:
         region:
           type: string
           nullable: true
-          description: 活動地域（未設定は null。値は #19・#21 で決める）
+          description: 活動地域（未設定は null）
         temperature_tendency:
           type: string
-          description: 体感の傾向（値は #19・#21 で決める）
+          description: 体感の傾向
         lifestyle:
           type: string
           nullable: true
-          description: ライフスタイル（値は #19・#21 で決める）
+          description: ライフスタイル
         version:
           type: integer
           format: int64
@@ -1416,14 +1420,14 @@ components:
       properties:
         region:
           type: string
-          description: 活動地域（値は #19・#21 で決める）
+          description: 活動地域
         temperature_tendency:
           type: string
-          description: 体感の傾向（値は #19・#21 で決める）
+          description: 体感の傾向
         lifestyle:
           type: string
           nullable: true
-          description: ライフスタイル（値は #19・#21 で決める）
+          description: ライフスタイル
         version:
           type: integer
           format: int64
@@ -1433,7 +1437,7 @@ components:
     #
     Upload:
       type: object
-      description: S3 の署名付き URL（POST。#24）
+      description: S3 の署名付き URL（POST）
       required:
         - image_key
         - url
@@ -1471,7 +1475,7 @@ components:
 
     JobStatus:
       type: string
-      description: ジョブの状態（queued=受付、processing=処理中、completed=完了、failed=失敗。#13）
+      description: ジョブの状態（queued=受付、processing=処理中、completed=完了、failed=失敗）
       enum: [queued, processing, completed, failed]
 
     Job:
@@ -1497,11 +1501,11 @@ components:
         message:
           type: string
           nullable: true
-          description: 失敗したときの理由（値は #34 で決める）
+          description: 失敗したときの理由
 
     ItemAnalysisResult:
       type: object
-      description: 画像解析の結果（確定前のため DB には保存しない。#13）
+      description: 画像解析の結果（確定前のため DB には保存しない）
       required:
         - detected_items
       properties:
@@ -1517,7 +1521,7 @@ components:
                 properties:
                   image_keys:
                     type: array
-                    description: アイテムの画像のキー（切り出した画像を含む。#38）。先頭が代表画像
+                    description: アイテムの画像のキー（切り出した画像を含む）。先頭が代表画像
                     items:
                       type: string
                   image_urls:
@@ -1531,7 +1535,7 @@ components:
     #
     ItemAttributes:
       type: object
-      description: アイテムの属性（#1・#20）。文字数などの入力ルールは #33
+      description: アイテムの属性
       required:
         - name
         - category
@@ -1542,11 +1546,11 @@ components:
           example: ブルーのニット
         category:
           type: string
-          description: カテゴリー（値は #19・#21 で決める）
+          description: カテゴリー
         color:
           type: string
           nullable: true
-          description: カラー（値は #19・#21 で決める）
+          description: カラー
         pattern:
           type: string
           nullable: true
@@ -1558,7 +1562,7 @@ components:
         thickness:
           type: string
           nullable: true
-          description: 生地の厚さ（値は #19・#21 で決める）
+          description: 生地の厚さ
         size:
           type: string
           nullable: true
@@ -1648,7 +1652,7 @@ components:
           description: 画像 ID
         url:
           type: string
-          description: 有効期限の短い署名付き URL（#24）
+          description: 有効期限の短い署名付き URL
 
     ItemSummary:
       type: object
@@ -1683,7 +1687,7 @@ components:
     ItemProduct:
       type: object
       nullable: true
-      description: 外部サービスから取得した商品情報（#5・#20）。アイテムの `product` で使い、連携していなければ null
+      description: 外部サービスから取得した商品情報。アイテムの `product` で使い、連携していなければ null
       required:
         - service
         - product_name
@@ -1692,7 +1696,7 @@ components:
       properties:
         service:
           type: string
-          description: 外部サービス（rakuten=楽天市場、yahoo=Yahoo!ショッピング。#5）
+          description: 外部サービス（rakuten=楽天市場、yahoo=Yahoo!ショッピング）
           enum: [rakuten, yahoo]
         product_name:
           type: string
@@ -1763,7 +1767,7 @@ components:
     #
     WeatherForecast:
       type: object
-      description: 天気予報（項目は #35 で決める）
+      description: 天気予報
       required:
         - region
         - date
@@ -1776,7 +1780,7 @@ components:
         weather_condition:
           type: string
           nullable: true
-          description: 天候（値は #19・#21・#35 で決める）
+          description: 天候
         high_celsius:
           type: number
           nullable: true
@@ -1796,14 +1800,14 @@ components:
 
     SuggestionCondition:
       type: object
-      description: 提案条件（#2 §2.2）
+      description: 提案条件
       required:
         - target_date
       properties:
         target_date:
           type: string
           format: date
-          description: 着用予定日（今日・明日。#31）
+          description: 着用予定日（今日・明日）
         region:
           type: string
           nullable: true
@@ -1811,7 +1815,7 @@ components:
         scene:
           type: string
           nullable: true
-          description: 着用シーン（値は #19・#21 で決める）
+          description: 着用シーン
         wanted_item_ids:
           type: array
           description: 着用したいアイテム
@@ -1826,7 +1830,7 @@ components:
             format: int64
 
     SuggestionRegeneration:
-      description: 再提案の指定（#2 §3.1）。`pattern` によって必須の項目が変わる
+      description: 再提案の指定。`pattern` によって必須の項目が変わる
       oneOf:
         - $ref: '#/components/schemas/SuggestionRegenerationAll'
         - $ref: '#/components/schemas/SuggestionRegenerationItems'
@@ -1884,7 +1888,7 @@ components:
           enum: [category]
         category:
           type: string
-          description: 候補を出し直すカテゴリー（値は #19・#21 で決める）
+          description: 候補を出し直すカテゴリー
 
     SuggestedItem:
       type: object
@@ -1907,7 +1911,7 @@ components:
 
     Suggestion:
       type: object
-      description: 1 回の提案結果（全身コーディネートの複数案とカテゴリー別候補。#2 §2.3・§2.4）。候補数・提案数は #36・#38〜#40 で決める
+      description: 1 回の提案結果（全身コーディネートの複数案とカテゴリー別候補）
       required:
         - outfits
         - candidates
@@ -1946,7 +1950,7 @@ components:
 
     SuggestionSet:
       type: object
-      description: ユーザーの提案結果（初回と直前の 1 組。#23）。`weather` は提案に使った天気予報で、取得できなかったときは含めない
+      description: ユーザーの提案結果（初回と直前の 1 組）。`weather` は提案に使った天気予報で、取得できなかったときは含めない
       required:
         - condition
         - initial
@@ -1966,12 +1970,12 @@ components:
     #
     WearEvaluation:
       type: object
-      description: 着用時の評価（#3 §4）
+      description: 着用時の評価
       properties:
         feeling:
           type: string
           nullable: true
-          description: 暑さ／寒さに対する評価（5 段階。値は #19・#21 で決める）
+          description: 暑さ／寒さに対する評価（5 段階）
         satisfaction:
           type: integer
           nullable: true
@@ -1993,18 +1997,18 @@ components:
         worn_on:
           type: string
           format: date
-          description: 着用日（今日以前。#31）
+          description: 着用日（今日以前）
         region:
           type: string
-          description: 活動地域（値は #19・#21 で決める）
+          description: 活動地域
         scene:
           type: string
           nullable: true
-          description: 着用シーン（値は #19・#21 で決める）
+          description: 着用シーン
         item_ids:
           type: array
           minItems: 1
-          description: 着用したアイテム（提案からの登録では、提案結果のアイテムの ID をクライアントが渡す。#32）
+          description: 着用したアイテム（提案からの登録では、提案結果のアイテムの ID をクライアントが渡す）
           items:
             type: integer
             format: int64
@@ -2021,7 +2025,7 @@ components:
 
     WornItem:
       type: object
-      description: 着用したアイテム（登録時点のアイテム名・カテゴリー・代表画像。#20）
+      description: 着用したアイテム（登録時点のアイテム名・カテゴリー・代表画像）
       required:
         - item_id
         - item_name
@@ -2045,12 +2049,12 @@ components:
 
     WeatherObservation:
       type: object
-      description: 気象の観測値（取得できなかった項目は null。#35）
+      description: 気象の観測値（取得できなかった項目は null）
       properties:
         weather_condition:
           type: string
           nullable: true
-          description: 天候（値は #19・#21・#35 で決める）
+          description: 天候
         high_celsius:
           type: number
           nullable: true
@@ -2145,7 +2149,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: 認可サーバーが発行した JWT（#26）
+      description: 認可サーバーが発行した JWT
 
 tags:
   - name: auth
