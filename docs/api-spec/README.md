@@ -18,7 +18,13 @@ cloop の **API 仕様（OpenAPI）** を **Swagger UI** で確認するため�
 
 ## :file_folder: ディレクトリ構成
 
-検討中です。
+```
+docs/api-spec/
+├── README.md
+└── openapi.yml   # API 仕様（OpenAPI 3.0.3）。正本（#31）
+```
+
+Swagger UI・Swagger Editor の起動の構成は検討中です。
 
 ## :rocket: セットアップ・起動
 
