@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: cloop API
-  description: cloop（スマートクローゼット）の API です。
+  description: cloop（クロープ）の API です。
   version: 0.1.0
   license:
     name: MIT
