@@ -1,0 +1,59 @@
+# API 仕様（docs/api-spec）の検証と GitHub Pages への公開（#32）
+# CI 全体の設計は #56 で行う。
+name: API Spec
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/api-spec/**
+      - .github/workflows/api-spec.yml
+  pull_request:
+    paths:
+      - docs/api-spec/**
+      - .github/workflows/api-spec.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate OpenAPI
+        uses: docker://openapitools/openapi-generator-cli:v7.5.0
+        with:
+          args: validate -i docs/api-spec/openapi.yml
+
+  deploy-pages:
+    if: github.ref == 'refs/heads/main'
+    needs: lint-openapi
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./docs/api-spec
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,2170 @@
+openapi: 3.0.3
+info:
+  title: cloop API
+  description: |
+    cloop（スマートクローゼット）の API です。
+
+    - 共通の決まりは #31（API 共通仕様）、エンドポイントの一覧と機能ごとの仕様は #32（API インタフェース）に従います。
+    - 項目ごとの入力ルール（文字数・範囲など）は #33、エラーの `message` の値の一覧は #34 で決め、決まり次第この仕様に書き足します。
+    - 区分値は文字列のコードで送受信します（#31）。値がまだ決まっていない区分値（カテゴリー・カラー・活動地域など）は、`description` に「値は #19・#21 で決める」と書き、決まり次第 `enum` を書き足します。
+  version: 0.1.0
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: /api
+    description: 同じオリジンの API（環境ごとの URL は #14・#17 で決める）
+
+security:
+  - bearerAuth: []
+
+paths:
+  #
+  # ユーザー管理（#4）
+  #
+  /auth/login:
+    post:
+      operationId: login
+      summary: ユーザー登録・ログイン
+      description: |
+        ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します（#25・#27）。
+        JWT とリフレッシュトークンを返します。Web アプリにはリフレッシュトークンを HttpOnly のクッキーで返し、本文には含めません（#28）。
+      tags:
+        - auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthorization'
+      responses:
+        '200':
+          description: 正常応答
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、リフレッシュトークンのクッキー（HttpOnly・Secure・SameSite=Strict。#28）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      summary: JWT の取り直し（ログインの継続）
+      description: |
+        リフレッシュトークンで JWT を取り直し、リフレッシュトークンを新しいものに置き換えます（#28）。
+        スマホアプリは本文でリフレッシュトークンを送ります。Web アプリはクッキーで送り、`X-Requested-With` ヘッダーを必須とし、`Origin` を確かめます（#29）。
+      tags:
+        - auth
+      security: []
+      parameters:
+        - name: X-Requested-With
+          in: header
+          required: false
+          description: Web アプリのときは必須（CSRF 対策。#29）
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  description: スマホアプリのときは必須。Web アプリはクッキーで送るため省略する
+      responses:
+        '200':
+          description: 正常応答
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、新しいリフレッシュトークンのクッキー
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: ログアウト
+      description: その端末のリフレッシュトークンを無効にします（#28）。JWT は失効させません。Web アプリのときはクッキーも削除します。
+      tags:
+        - auth
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  description: スマホアプリのときは必須。Web アプリはクッキーで送るため省略する
+      responses:
+        '200':
+          description: 成功時にレスポンスを返します。
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/me:
+    get:
+      operationId: getMe
+      summary: ログイン中のユーザー（マイページ上部）
+      description: ログイン中のプロバイダーとアバターの URL を返します（#25・#28）。
+      tags:
+        - auth
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMe'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/me/delete:
+    delete:
+      operationId: deleteMe
+      summary: 退会
+      description: |
+        再認証（ソーシャルログインの認可コード等）をボディで受け取り、退会します（#28・#30）。
+        DB のデータを物理削除し、画像・キャッシュの削除は非同期で行います（#30）。
+      tags:
+        - auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthorization'
+      responses:
+        '200':
+          description: 成功時にレスポンスを返します。
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /settings:
+    get:
+      operationId: getSettings
+      summary: 利用設定の取得
+      tags:
+        - settings
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /settings/update:
+    put:
+      operationId: updateSettings
+      summary: 利用設定の保存
+      tags:
+        - settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /providers:
+    get:
+      operationId: listProviders
+      summary: 認証プロバイダーの連携状態
+      tags:
+        - providers
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProviderLink'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /providers/store:
+    post:
+      operationId: createProvider
+      summary: 認証プロバイダーの追加
+      description: |
+        追加するプロバイダーの認可コード等を受け取り、連携します（#27）。追加するプロバイダーでの認証を再認証とみなします（#28）。
+        別のアカウントに紐付いたプロバイダー、同じ種類のプロバイダーの重複は 409 を返します。
+      tags:
+        - providers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthorization'
+      responses:
+        '200':
+          description: 正常応答（連携したプロバイダー）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /providers/{provider}/delete:
+    delete:
+      operationId: deleteProvider
+      summary: 認証プロバイダーの解除
+      description: 最後のプロバイダーは解除できず、409 を返します（#27）。
+      tags:
+        - providers
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Provider'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  #
+  # クローゼット管理（#1）
+  #
+  /uploads/store:
+    post:
+      operationId: createUploads
+      summary: 画像のアップロード用の署名付き URL の発行
+      description: |
+        画像の枚数分、S3 の一時領域（`uploads/`）へアップロードする署名付き URL（POST）を発行します（#24）。
+        クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送ります。
+      tags:
+        - uploads
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  description: アップロードする画像（枚数の上限は実装時に決める。#24）
+                  items:
+                    type: object
+                    required:
+                      - content_type
+                    properties:
+                      content_type:
+                        type: string
+                        description: 画像の形式（受け付ける形式は #24・#33）
+                        example: image/jpeg
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Upload'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /item-analyses/store:
+    post:
+      operationId: createItemAnalysis
+      summary: アイテム画像解析のジョブの登録
+      description: アップロードした画像のキーを受け取り、解析のジョブを登録します（#13）。結果は `GET /jobs/{job_id}` で受け取ります。
+      tags:
+        - items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - image_keys
+              properties:
+                image_keys:
+                  type: array
+                  minItems: 1
+                  description: アップロードした画像のキー
+                  items:
+                    type: string
+                    example: uploads/1/0f8e3c2a.jpg
+      responses:
+        '202':
+          $ref: '#/components/responses/JobAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /jobs/{job_id}:
+    get:
+      operationId: getJob
+      summary: ジョブの状態・結果
+      description: |
+        非同期ジョブ（画像解析・提案・再提案）の状態を返します（#13）。完了したら `result` に結果、失敗したら `message` に理由を入れます。
+        ほかのユーザーのジョブ、保持期間の過ぎたジョブは 404 を返します。
+      tags:
+        - jobs
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ジョブ ID
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items/store:
+    post:
+      operationId: createItems
+      summary: アイテム登録（複数）
+      description: |
+        確認・編集した複数のアイテムを、1 つのトランザクションで登録します。1 件でも検証に失敗したら全件を登録しません（#32）。
+        一時領域の画像が無い場合は 400 を返し、アップロードからやり直してもらいます（#24）。
+      tags:
+        - items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/ItemCreate'
+      responses:
+        '200':
+          description: 正常応答（登録したアイテム）
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items:
+    get:
+      operationId: listItems
+      summary: アイテム一覧・検索
+      description: 論理削除済みのアイテムは含めません。カーソル方式です（#31）。
+      tags:
+        - items
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: キーワード（対象の項目は #33 で決める）
+          schema:
+            type: string
+        - name: categories
+          in: query
+          required: false
+          description: カテゴリー（複数指定可。値は #19・#21 で決める）
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: is_favorite
+          in: query
+          required: false
+          description: true のときはお気に入りだけ
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          description: 並び替えの対象（既定は created_at）
+          schema:
+            type: string
+            enum: [created_at, name, last_worn_on]
+        - $ref: '#/components/parameters/SortType'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ItemSummary'
+                  next_cursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items/{id}:
+    get:
+      operationId: getItem
+      summary: アイテム詳細・商品情報参照
+      description: 属性・画像（署名付き URL。#24）・商品情報（#5）・着用の集計を返します。
+      tags:
+        - items
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items/{id}/update:
+    put:
+      operationId: updateItem
+      summary: アイテム編集
+      description: |
+        属性と画像を更新します。画像は並び順のとおりに、既存の画像の ID か、新しくアップロードした画像のキーを並べて送ります。先頭が代表画像になります。
+        送られなかった既存の画像は削除します（着用履歴から参照される画像のファイルは残します。#24）。
+      tags:
+        - items
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items/{id}/favorite:
+    patch:
+      operationId: favoriteItem
+      summary: お気に入りの登録・解除
+      description: |
+        登録・解除の値をそのまま送るため、同じ値を何度送っても結果は変わりません。競合しても最後の選択が残るだけのため、楽観排他ロックの `version` は確認も更新もしません
+        （`version` を上げると、ほかの端末で開いている編集画面の保存が 409 になるため）。
+      tags:
+        - items
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - is_favorite
+              properties:
+                is_favorite:
+                  type: boolean
+                  description: true で登録、false で解除（同じ値を送っても成功する）
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /items/{id}/delete:
+    delete:
+      operationId: deleteItem
+      summary: アイテム削除
+      description: 論理削除します（#1）。着用履歴からは削除後も参照します。
+      tags:
+        - items
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  #
+  # ファッション情報連携（#5）
+  #
+  /items/{id}/product/store:
+    post:
+      operationId: createItemProduct
+      summary: 商品情報検索・商品情報連携
+      description: |
+        アイテムの登録済みの情報から商品を検索し、見つかった商品をアイテムに紐付けて基本情報を上書きします（同期。#13・#37）。
+        取得し直すと、新しい商品で紐付けと基本情報を上書きします。画像・購入価格・購入日は上書きしません（#5）。
+        該当する商品がなければ、アイテムを変更せずに 404（`product_not_found`）を返します。
+      tags:
+        - products
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          description: 正常応答（商品情報を反映したアイテム）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /items/{id}/product/delete:
+    delete:
+      operationId: deleteItemProduct
+      summary: 商品情報の連携の解除
+      description: 紐付けた商品情報を削除します。上書きした基本情報は元に戻しません（#32）。
+      tags:
+        - products
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  #
+  # コーディネート提案（#2）
+  #
+  /weather/forecast:
+    get:
+      operationId: getWeatherForecast
+      summary: 天気予報
+      description: 活動地域・日付の予報を返します（ホーム・提案条件の画面）。取得方法・項目は #35 で決めます。
+      tags:
+        - weather
+      parameters:
+        - name: region
+          in: query
+          required: false
+          description: 活動地域（省略時は利用設定の活動地域。値は #19・#21 で決める）
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: false
+          description: 日付（今日・明日。省略時は今日。#31）
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherForecast'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /suggestions/store:
+    post:
+      operationId: createSuggestion
+      summary: コーディネート提案のジョブの登録
+      description: |
+        提案条件を受け取り、提案のジョブを登録します（#13）。完了すると、ユーザーの提案結果（初回と直前の 1 組）を置き換えます（#23）。
+        活動地域が未設定のときは 400（`region_not_set`）を返します。
+      tags:
+        - suggestions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestionCondition'
+      responses:
+        '202':
+          $ref: '#/components/responses/JobAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /suggestion-regenerations/store:
+    post:
+      operationId: createSuggestionRegeneration
+      summary: コーディネート再提案のジョブの登録
+      description: |
+        再提案のパターンと対象を受け取り、再提案のジョブを登録します（#13）。完了すると、直前の提案結果を更新します（#23）。
+        提案結果がない（保持期間が過ぎた等）ときは 404 を返し、クライアントは提案からやり直します。
+      tags:
+        - suggestions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestionRegeneration'
+      responses:
+        '202':
+          $ref: '#/components/responses/JobAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /suggestions/revert:
+    patch:
+      operationId: revertSuggestion
+      summary: 元の提案への復帰
+      description: 直前の提案結果を初回の提案結果に戻します（#32）。提案結果はユーザーごとに 1 組のため、パスに ID を付けません。
+      tags:
+        - suggestions
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /suggestions/current:
+    get:
+      operationId: getCurrentSuggestion
+      summary: 提案結果の取得
+      description: 初回の提案結果と直前の提案結果を返します（#23）。存在しないアイテム・論理削除済み・除外したアイテムを含まないことを検証してから返します（#2 §2.4）。
+      tags:
+        - suggestions
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionSet'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  #
+  # 着用履歴管理（#3）
+  #
+  /wear-records/store:
+    post:
+      operationId: createWearRecord
+      summary: 着用履歴登録
+      description: |
+        着用情報（と評価）を登録します。着用日は今日以前に限ります（#31）。
+        気象の観測値は登録時に取得します（同期。#13）。取得できなくても登録し、観測値は null にします（#35）。
+      tags:
+        - wear-records
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WearRecordCreate'
+      responses:
+        '200':
+          description: 正常応答（登録した着用履歴）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WearRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records:
+    get:
+      operationId: listWearRecords
+      summary: 着用履歴一覧・検索
+      description: カーソル方式です（#31）。
+      tags:
+        - wear-records
+      parameters:
+        - name: worn_on_from
+          in: query
+          required: false
+          description: 着用日 From
+          schema:
+            type: string
+            format: date
+        - name: worn_on_to
+          in: query
+          required: false
+          description: 着用日 To
+          schema:
+            type: string
+            format: date
+        - name: scenes
+          in: query
+          required: false
+          description: 着用シーン（複数指定可。値は #19・#21 で決める）
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: item_ids
+          in: query
+          required: false
+          description: 着用アイテム（複数指定可。いずれかを着用した履歴）
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+          style: form
+          explode: true
+        - name: sort
+          in: query
+          required: false
+          description: 並び替えの対象（既定は worn_on）
+          schema:
+            type: string
+            enum: [worn_on]
+        - $ref: '#/components/parameters/SortType'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WearRecord'
+                  next_cursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records/calendar:
+    get:
+      operationId: listWearRecordCalendar
+      summary: 着用履歴のカレンダー表示
+      description: 指定した月の着用履歴を、日ごとにまとめて返します。ページングしません（#31）。
+      tags:
+        - wear-records
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: 対象の月（YYYY-MM）
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: '2026-12'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WearCalendarDay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records/{id}:
+    get:
+      operationId: getWearRecord
+      summary: 着用履歴詳細
+      tags:
+        - wear-records
+      parameters:
+        - $ref: '#/components/parameters/WearRecordId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WearRecord'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records/{id}/update:
+    put:
+      operationId: updateWearRecord
+      summary: 着用履歴編集
+      description: 着用情報を訂正します。着用日・活動地域を変えたときは、気象の観測値を取得し直します（#13・#35）。
+      tags:
+        - wear-records
+      parameters:
+        - $ref: '#/components/parameters/WearRecordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WearRecordUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records/{id}/evaluation/update:
+    put:
+      operationId: updateWearRecordEvaluation
+      summary: 着用時の評価登録
+      description: 体感評価・満足度・メモを登録・編集します（#3 §3.2）。
+      tags:
+        - wear-records
+      parameters:
+        - $ref: '#/components/parameters/WearRecordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WearEvaluation'
+                - $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /wear-records/{id}/delete:
+    delete:
+      operationId: deleteWearRecord
+      summary: 着用履歴削除
+      description: 物理削除します。
+      tags:
+        - wear-records
+      parameters:
+        - $ref: '#/components/parameters/WearRecordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+      description: アイテム ID
+    WearRecordId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+      description: 着用履歴 ID
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 次ページ取得用の不透明カーソル（初回は省略可）
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+      description: 1 ページあたりの件数
+    SortType:
+      name: sort_type
+      in: query
+      required: false
+      description: ソート順（既定は desc）
+      schema:
+        type: string
+        enum: [asc, desc]
+
+  responses:
+    Success:
+      description: 成功時にレスポンスを返します。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+    JobAccepted:
+      description: ジョブを受け付けました（#13）。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JobAccepted'
+    BadRequest:
+      description: リクエストが不正です（形式の誤り・業務ルール違反。#33）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: bad_request
+    Unauthenticated:
+      description: 未認証・JWT が無効または期限切れ（#26）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: unauthenticated
+    Forbidden:
+      description: CSRF 対策の不合格（#29）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: forbidden
+    NotFound:
+      description: リソースがない（ほかのユーザーのリソースも含む。#29）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: not_found
+    Conflict:
+      description: 楽観排他ロックの競合、現在の状態と衝突する操作（#27・#31）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: conflict
+    TooManyRequests:
+      description: 回数制限の超過（#29）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: too_many_requests
+    InternalServerError:
+      description: サーバーのエラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: internal_server_error
+    ServiceUnavailable:
+      description: 認可サーバー・外部 API に接続できない（#26）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: service_unavailable
+
+  schemas:
+    #
+    # 共通
+    #
+    Error:
+      type: object
+      description: エラーレスポンス（#31）。値の一覧は #34 で決める
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: not_found
+
+    Message:
+      type: object
+      description: 更新・削除・個別の操作の成功（#31）
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: SUCCESS
+
+    VersionOnly:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: 楽観排他ロック用バージョン番号（#31）
+
+    NextCursor:
+      type: string
+      nullable: true
+      description: 次ページ取得用のカーソル。次ページがなければ null
+
+    #
+    # 認証・ユーザー
+    #
+    Provider:
+      type: string
+      description: 認証プロバイダー（#25）
+      enum: [google, line, amazon]
+
+    SocialAuthorization:
+      type: object
+      description: ソーシャルログインの認可の結果（#25）。ログイン・プロバイダーの追加・退会の再認証で使う
+      required:
+        - provider
+        - platform
+        - code
+        - code_verifier
+        - redirect_uri
+      properties:
+        provider:
+          $ref: '#/components/schemas/Provider'
+        platform:
+          type: string
+          description: クライアントの種類（その環境の cloop のクライアント ID を選ぶため。#25）
+          enum: [web, ios, android]
+        code:
+          type: string
+          description: 認可コード
+        code_verifier:
+          type: string
+          description: PKCE の値
+        redirect_uri:
+          type: string
+          description: 認可画面に渡したリダイレクト URI
+        nonce:
+          type: string
+          description: ID トークンの検証に使う値（OIDC のプロバイダーのときは必須。#25）
+
+    TokenPair:
+      type: object
+      required:
+        - access_token
+      properties:
+        access_token:
+          type: string
+          description: JWT（認可サーバーが発行。有効期限は 30 分。#26）
+        refresh_token:
+          type: string
+          description: リフレッシュトークン（スマホアプリのときだけ返す。Web アプリはクッキー。#28）
+
+    LoginResult:
+      allOf:
+        - $ref: '#/components/schemas/TokenPair'
+        - type: object
+          required:
+            - is_new_user
+          properties:
+            is_new_user:
+              type: boolean
+              description: 初回登録のときは true（利用設定への案内に使う）
+
+    AuthMe:
+      type: object
+      description: ログイン中のユーザー（マイページ上部）
+      required:
+        - login_provider
+        - avatar_url
+      properties:
+        login_provider:
+          $ref: '#/components/schemas/Provider'
+        avatar_url:
+          type: string
+          nullable: true
+          description: ログイン中のプロバイダーのアバター URL（Amazon・取得できないときは null。#25）
+
+    ProviderLink:
+      type: object
+      required:
+        - provider
+        - linked
+        - is_current
+      properties:
+        provider:
+          $ref: '#/components/schemas/Provider'
+        linked:
+          type: boolean
+          description: 連携しているか
+        is_current:
+          type: boolean
+          description: 現在ログイン中のプロバイダーか（#28）
+        linked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 連携日時
+
+    Settings:
+      type: object
+      description: 利用設定（#4）。項目・選択肢・初期値は #47 と合わせて決める
+      required:
+        - region
+        - temperature_tendency
+        - lifestyle
+        - version
+      properties:
+        region:
+          type: string
+          nullable: true
+          description: 活動地域（未設定は null。値は #19・#21 で決める）
+        temperature_tendency:
+          type: string
+          description: 体感の傾向（値は #19・#21 で決める）
+        lifestyle:
+          type: string
+          nullable: true
+          description: ライフスタイル（値は #19・#21 で決める）
+        version:
+          type: integer
+          format: int64
+          description: 楽観排他ロック用バージョン番号
+
+    SettingsUpdate:
+      type: object
+      required:
+        - region
+        - temperature_tendency
+        - lifestyle
+        - version
+      properties:
+        region:
+          type: string
+          description: 活動地域（値は #19・#21 で決める）
+        temperature_tendency:
+          type: string
+          description: 体感の傾向（値は #19・#21 で決める）
+        lifestyle:
+          type: string
+          nullable: true
+          description: ライフスタイル（値は #19・#21 で決める）
+        version:
+          type: integer
+          format: int64
+
+    #
+    # アップロード・ジョブ
+    #
+    Upload:
+      type: object
+      description: S3 の署名付き URL（POST。#24）
+      required:
+        - image_key
+        - url
+        - fields
+        - expires_at
+      properties:
+        image_key:
+          type: string
+          description: アップロード先の画像のキー（解析・登録の API に渡す）
+          example: uploads/1/0f8e3c2a.jpg
+        url:
+          type: string
+          description: アップロード先の URL
+        fields:
+          type: object
+          description: フォームに含める項目（署名・ポリシーなど）
+          additionalProperties:
+            type: string
+        expires_at:
+          type: string
+          format: date-time
+          description: 署名付き URL の有効期限
+
+    JobAccepted:
+      type: object
+      required:
+        - job_id
+        - status
+      properties:
+        job_id:
+          type: string
+          description: ジョブ ID
+        status:
+          $ref: '#/components/schemas/JobStatus'
+
+    JobStatus:
+      type: string
+      description: ジョブの状態（queued=受付、processing=処理中、completed=完了、failed=失敗。#13）
+      enum: [queued, processing, completed, failed]
+
+    Job:
+      type: object
+      required:
+        - job_id
+        - type
+        - status
+      properties:
+        job_id:
+          type: string
+        type:
+          type: string
+          description: ジョブの種類（item_analysis=画像解析、suggestion=提案、suggestion_regeneration=再提案）
+          enum: [item_analysis, suggestion, suggestion_regeneration]
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        result:
+          description: 完了したときの結果（完了するまでは含めない）。画像解析は ItemAnalysisResult、提案・再提案は SuggestionSet
+          oneOf:
+            - $ref: '#/components/schemas/ItemAnalysisResult'
+            - $ref: '#/components/schemas/SuggestionSet'
+        message:
+          type: string
+          nullable: true
+          description: 失敗したときの理由（値は #34 で決める）
+
+    ItemAnalysisResult:
+      type: object
+      description: 画像解析の結果（確定前のため DB には保存しない。#13）
+      required:
+        - detected_items
+      properties:
+        detected_items:
+          type: array
+          description: 検出したアイテム
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ItemAttributes'
+              - type: object
+                required:
+                  - image_keys
+                properties:
+                  image_keys:
+                    type: array
+                    description: アイテムの画像のキー（切り出した画像を含む。#38）。先頭が代表画像
+                    items:
+                      type: string
+                  image_urls:
+                    type: array
+                    description: 確認画面で表示するための署名付き URL（image_keys と同じ順）
+                    items:
+                      type: string
+
+    #
+    # アイテム
+    #
+    ItemAttributes:
+      type: object
+      description: アイテムの属性（#1・#20）。文字数などの入力ルールは #33
+      required:
+        - name
+        - category
+      properties:
+        name:
+          type: string
+          description: アイテム名
+          example: ブルーのニット
+        category:
+          type: string
+          description: カテゴリー（値は #19・#21 で決める）
+        color:
+          type: string
+          nullable: true
+          description: カラー（値は #19・#21 で決める）
+        pattern:
+          type: string
+          nullable: true
+          description: 柄
+        material:
+          type: string
+          nullable: true
+          description: 素材
+        thickness:
+          type: string
+          nullable: true
+          description: 生地の厚さ（値は #19・#21 で決める）
+        size:
+          type: string
+          nullable: true
+          description: サイズ
+        brand:
+          type: string
+          nullable: true
+          description: ブランド
+        purchase_price:
+          type: integer
+          nullable: true
+          description: 購入価格（円）
+        purchase_date:
+          type: string
+          format: date
+          nullable: true
+          description: 購入日
+        purchase_shop:
+          type: string
+          nullable: true
+          description: 購入ショップ
+        memo:
+          type: string
+          nullable: true
+          description: メモ
+
+    ItemCreate:
+      allOf:
+        - $ref: '#/components/schemas/ItemAttributes'
+        - type: object
+          required:
+            - image_keys
+          properties:
+            image_keys:
+              type: array
+              minItems: 1
+              description: 画像のキー（一時領域。並び順のとおり。先頭が代表画像）
+              items:
+                type: string
+
+    ItemUpdate:
+      allOf:
+        - $ref: '#/components/schemas/ItemAttributes'
+        - type: object
+          required:
+            - images
+            - version
+          properties:
+            images:
+              type: array
+              minItems: 1
+              description: 画像（並び順のとおり。先頭が代表画像）。既存の画像は image_id、新しい画像は image_key を指定する
+              items:
+                oneOf:
+                  - type: object
+                    description: 既存の画像
+                    required:
+                      - image_id
+                    properties:
+                      image_id:
+                        type: integer
+                        format: int64
+                        description: 既存の画像の ID
+                    additionalProperties: false
+                  - type: object
+                    description: 新しくアップロードした画像
+                    required:
+                      - image_key
+                    properties:
+                      image_key:
+                        type: string
+                        description: 新しくアップロードした画像のキー
+                    additionalProperties: false
+            version:
+              type: integer
+              format: int64
+
+    ItemImage:
+      type: object
+      required:
+        - id
+        - url
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 画像 ID
+        url:
+          type: string
+          description: 有効期限の短い署名付き URL（#24）
+
+    ItemSummary:
+      type: object
+      description: 一覧の 1 件
+      required:
+        - id
+        - name
+        - category
+        - is_favorite
+        - image_url
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        category:
+          type: string
+        color:
+          type: string
+          nullable: true
+        brand:
+          type: string
+          nullable: true
+        is_favorite:
+          type: boolean
+        image_url:
+          type: string
+          nullable: true
+          description: 代表画像の署名付き URL
+
+    ItemProduct:
+      type: object
+      nullable: true
+      description: 外部サービスから取得した商品情報（#5・#20）。アイテムの `product` で使い、連携していなければ null
+      required:
+        - service
+        - product_name
+        - url
+        - fetched_at
+      properties:
+        service:
+          type: string
+          description: 外部サービス（rakuten=楽天市場、yahoo=Yahoo!ショッピング。#5）
+          enum: [rakuten, yahoo]
+        product_name:
+          type: string
+        price:
+          type: integer
+          nullable: true
+          description: 販売価格（円。取得時点）
+        shop_name:
+          type: string
+          nullable: true
+        url:
+          type: string
+          description: 商品ページの URL
+        fetched_at:
+          type: string
+          format: date-time
+
+    Item:
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+              format: int64
+        - $ref: '#/components/schemas/ItemAttributes'
+        - type: object
+          required:
+            - is_favorite
+            - images
+            - product
+            - last_worn_on
+            - wear_count
+            - version
+            - created_at
+            - updated_at
+          properties:
+            is_favorite:
+              type: boolean
+            images:
+              type: array
+              description: 画像（並び順。先頭が代表画像）
+              items:
+                $ref: '#/components/schemas/ItemImage'
+            product:
+              $ref: '#/components/schemas/ItemProduct'
+            last_worn_on:
+              type: string
+              format: date
+              nullable: true
+              description: 最終着用日（着用履歴から集計）
+            wear_count:
+              type: integer
+              description: 着用回数（着用履歴から集計）
+            version:
+              type: integer
+              format: int64
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+
+    #
+    # 天気予報・提案
+    #
+    WeatherForecast:
+      type: object
+      description: 天気予報（項目は #35 で決める）
+      required:
+        - region
+        - date
+      properties:
+        region:
+          type: string
+        date:
+          type: string
+          format: date
+        weather_condition:
+          type: string
+          nullable: true
+          description: 天候（値は #19・#21・#35 で決める）
+        high_celsius:
+          type: number
+          nullable: true
+        low_celsius:
+          type: number
+          nullable: true
+        precipitation_probability:
+          type: integer
+          nullable: true
+          description: 降水確率（%）
+        humidity_percent:
+          type: integer
+          nullable: true
+        wind_speed_mps:
+          type: number
+          nullable: true
+
+    SuggestionCondition:
+      type: object
+      description: 提案条件（#2 §2.2）
+      required:
+        - target_date
+      properties:
+        target_date:
+          type: string
+          format: date
+          description: 着用予定日（今日・明日。#31）
+        region:
+          type: string
+          nullable: true
+          description: 活動地域（省略時は利用設定の活動地域）
+        scene:
+          type: string
+          nullable: true
+          description: 着用シーン（値は #19・#21 で決める）
+        wanted_item_ids:
+          type: array
+          description: 着用したいアイテム
+          items:
+            type: integer
+            format: int64
+        avoided_item_ids:
+          type: array
+          description: 避けたいアイテム
+          items:
+            type: integer
+            format: int64
+
+    SuggestionRegeneration:
+      description: 再提案の指定（#2 §3.1）。`pattern` によって必須の項目が変わる
+      oneOf:
+        - $ref: '#/components/schemas/SuggestionRegenerationAll'
+        - $ref: '#/components/schemas/SuggestionRegenerationItems'
+        - $ref: '#/components/schemas/SuggestionRegenerationCategory'
+      discriminator:
+        propertyName: pattern
+        mapping:
+          all: '#/components/schemas/SuggestionRegenerationAll'
+          change_items: '#/components/schemas/SuggestionRegenerationItems'
+          keep_items: '#/components/schemas/SuggestionRegenerationItems'
+          category: '#/components/schemas/SuggestionRegenerationCategory'
+
+    SuggestionRegenerationAll:
+      type: object
+      description: 全体の再提案
+      required:
+        - pattern
+      properties:
+        pattern:
+          type: string
+          enum: [all]
+
+    SuggestionRegenerationItems:
+      type: object
+      description: 指定したアイテムの変更（change_items）・維持（keep_items）による再提案
+      required:
+        - pattern
+        - outfit_index
+        - item_ids
+      properties:
+        pattern:
+          type: string
+          enum: [change_items, keep_items]
+        outfit_index:
+          type: integer
+          minimum: 0
+          description: 対象の全身コーディネート（0 始まり）
+        item_ids:
+          type: array
+          minItems: 1
+          description: 変更・維持するアイテム
+          items:
+            type: integer
+            format: int64
+
+    SuggestionRegenerationCategory:
+      type: object
+      description: カテゴリーの候補の出し直し
+      required:
+        - pattern
+        - category
+      properties:
+        pattern:
+          type: string
+          enum: [category]
+        category:
+          type: string
+          description: 候補を出し直すカテゴリー（値は #19・#21 で決める）
+
+    SuggestedItem:
+      type: object
+      required:
+        - id
+        - name
+        - category
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        category:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          description: 代表画像の署名付き URL
+
+    Suggestion:
+      type: object
+      description: 1 回の提案結果（全身コーディネートの複数案とカテゴリー別候補。#2 §2.3・§2.4）。候補数・提案数は #36・#38〜#40 で決める
+      required:
+        - outfits
+        - candidates
+      properties:
+        outfits:
+          type: array
+          description: 全身コーディネートの案
+          items:
+            type: object
+            required:
+              - items
+              - reason
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SuggestedItem'
+              reason:
+                type: string
+                description: 提案理由
+        candidates:
+          type: array
+          description: カテゴリー別のアイテム候補
+          items:
+            type: object
+            required:
+              - category
+              - items
+            properties:
+              category:
+                type: string
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SuggestedItem'
+
+    SuggestionSet:
+      type: object
+      description: ユーザーの提案結果（初回と直前の 1 組。#23）。`weather` は提案に使った天気予報で、取得できなかったときは含めない
+      required:
+        - condition
+        - initial
+        - latest
+      properties:
+        condition:
+          $ref: '#/components/schemas/SuggestionCondition'
+        weather:
+          $ref: '#/components/schemas/WeatherForecast'
+        initial:
+          $ref: '#/components/schemas/Suggestion'
+        latest:
+          $ref: '#/components/schemas/Suggestion'
+
+    #
+    # 着用履歴
+    #
+    WearEvaluation:
+      type: object
+      description: 着用時の評価（#3 §4）
+      properties:
+        feeling:
+          type: string
+          nullable: true
+          description: 暑さ／寒さに対する評価（5 段階。値は #19・#21 で決める）
+        satisfaction:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+          description: 服装に対する満足度（星 5 段階）
+        memo:
+          type: string
+          nullable: true
+          description: メモ
+
+    WearRecordInput:
+      type: object
+      required:
+        - worn_on
+        - region
+        - item_ids
+      properties:
+        worn_on:
+          type: string
+          format: date
+          description: 着用日（今日以前。#31）
+        region:
+          type: string
+          description: 活動地域（値は #19・#21 で決める）
+        scene:
+          type: string
+          nullable: true
+          description: 着用シーン（値は #19・#21 で決める）
+        item_ids:
+          type: array
+          minItems: 1
+          description: 着用したアイテム（提案からの登録では、提案結果のアイテムの ID をクライアントが渡す。#32）
+          items:
+            type: integer
+            format: int64
+
+    WearRecordCreate:
+      allOf:
+        - $ref: '#/components/schemas/WearRecordInput'
+        - $ref: '#/components/schemas/WearEvaluation'
+
+    WearRecordUpdate:
+      allOf:
+        - $ref: '#/components/schemas/WearRecordInput'
+        - $ref: '#/components/schemas/VersionOnly'
+
+    WornItem:
+      type: object
+      description: 着用したアイテム（登録時点のアイテム名・カテゴリー・代表画像。#20）
+      required:
+        - item_id
+        - item_name
+        - item_category
+        - is_deleted
+      properties:
+        item_id:
+          type: integer
+          format: int64
+        item_name:
+          type: string
+        item_category:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          description: 登録時点の代表画像の署名付き URL
+        is_deleted:
+          type: boolean
+          description: アイテムが論理削除済みか
+
+    WeatherObservation:
+      type: object
+      description: 気象の観測値（取得できなかった項目は null。#35）
+      properties:
+        weather_condition:
+          type: string
+          nullable: true
+          description: 天候（値は #19・#21・#35 で決める）
+        high_celsius:
+          type: number
+          nullable: true
+        low_celsius:
+          type: number
+          nullable: true
+        precipitation_mm:
+          type: number
+          nullable: true
+        humidity_percent:
+          type: integer
+          nullable: true
+        wind_speed_mps:
+          type: number
+          nullable: true
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 気象情報の取得日時
+
+    WearRecord:
+      allOf:
+        - type: object
+          required:
+            - id
+            - worn_on
+            - region
+            - scene
+            - items
+            - weather
+            - version
+            - created_at
+            - updated_at
+          properties:
+            id:
+              type: integer
+              format: int64
+            worn_on:
+              type: string
+              format: date
+            region:
+              type: string
+            scene:
+              type: string
+              nullable: true
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/WornItem'
+            weather:
+              $ref: '#/components/schemas/WeatherObservation'
+            version:
+              type: integer
+              format: int64
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        - $ref: '#/components/schemas/WearEvaluation'
+
+    WearCalendarDay:
+      type: object
+      description: カレンダーの 1 日分（着用履歴のある日だけ返す）
+      required:
+        - date
+        - records
+      properties:
+        date:
+          type: string
+          format: date
+        records:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - items
+            properties:
+              id:
+                type: integer
+                format: int64
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WornItem'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 認可サーバーが発行した JWT（#26）
+
+tags:
+  - name: auth
+    description: 認証 API
+  - name: settings
+    description: 利用設定 API
+  - name: providers
+    description: 認証プロバイダー API
+  - name: uploads
+    description: 画像アップロード API
+  - name: jobs
+    description: 非同期ジョブ API
+  - name: items
+    description: アイテム API
+  - name: products
+    description: 商品情報 API
+  - name: weather
+    description: 天気予報 API
+  - name: suggestions
+    description: コーディネート提案 API
+  - name: wear-records
+    description: 着用履歴 API
