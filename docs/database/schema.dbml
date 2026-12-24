@@ -2,6 +2,7 @@
 // 現在のスマホアプリの画面（モック）と要件（#1〜#5）から起こした初版。
 // 論理名・説明は Note に書く。記述規約は #20 で確定する。
 // 区分値（選択肢）は DB の ENUM 型を使わず varchar で持ち、値は共通パッケージの区分値の定義を正本とする。
+// 共通パッケージ（packages/）は実装前のため、値の一覧はいまは API 仕様（docs/api-spec/openapi.yml）の enum に書いている。
 
 Project cloop {
   database_type: 'MySQL'
