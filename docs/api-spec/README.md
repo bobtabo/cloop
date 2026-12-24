@@ -9,8 +9,8 @@
 <a href="https://swagger.io/tools/swagger-ui/"><img src="https://img.shields.io/badge/Swagger_UI-5.36.0-85EA2D?logo=swagger&logoColor=black" alt="Swagger UI 5.36.0"></a>
 </p>
 
-cloop の **API 仕様（OpenAPI）** を **Swagger UI** で確認するための環境です。<br/>
-起動方法は検討中です。
+cloop の **API 仕様（OpenAPI）** です。<br/>
+main ブランチに反映されると、GitHub Actions が **GitHub Pages** に公開し、**Swagger UI** で確認できます。
 
 > [!NOTE]
 > 現在は要件定義・設計段階のため、実装はまだありません。<br/>
@@ -18,18 +18,24 @@ cloop の **API 仕様（OpenAPI）** を **Swagger UI** で確認するため�
 
 ## :file_folder: ディレクトリ構成
 
-検討中です。
+```
+docs/api-spec/
+├── README.md
+├── index.html    # Swagger UI（GitHub Pages のトップページ。Swagger UI は CDN から読み込む）
+└── openapi.yml   # API 仕様（OpenAPI 3.0.3）。正本（#31）
+```
 
-## :rocket: セットアップ・起動
+## :globe_with_meridians: 公開
 
-### 1. 環境変数の設定
+- 公開先：https://bobtabo.github.io/cloop/
+- ワークフロー：[`.github/workflows/api-spec.yml`](../../.github/workflows/api-spec.yml)
+  - PR・main への push で `openapi.yml` を検証する（OpenAPI Generator の `validate`）。
+  - main への push で `docs/api-spec` を GitHub Pages にデプロイする。
 
-検討中です。
+## :pencil2: 編集
 
-### 2. 起動
+`openapi.yml` をエディターで直接編集します。ローカルの Swagger UI・Swagger Editor のコンテナは用意しません。<br/>
+手元で確認する場合は、次のどちらかを使います。
 
-検討中です。
-
-## :stop_sign: 停止
-
-検討中です。
+- エディターの OpenAPI プレビュー（IDE のプラグイン等）
+- `npx @redocly/cli lint docs/api-spec/openapi.yml` による検証
