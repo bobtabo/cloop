@@ -1,7 +1,7 @@
 // cloop データベース設計（#20）
 // 現在のスマホアプリの画面（モック）と要件（#1〜#5）から起こした初版。
 // 論理名・説明は Note に書く。記述規約は #20 で確定する。
-// 区分値（選択肢）は DB の ENUM 型を使わず varchar で持ち、値はドメイン層の Enum を正本とする。
+// 区分値（選択肢）は DB の ENUM 型を使わず varchar で持ち、値は共通パッケージの区分値の定義を正本とする。
 
 Project cloop {
   database_type: 'MySQL'
@@ -11,7 +11,7 @@ Project cloop {
   - コーディネートの提案結果は永続化しない（#2 §3.2。キャッシュで一時保持）。
   - 天気予報・時間帯ごとの予報は永続化しない（外部 API から取得して表示）。
   - 退会時はユーザーに関連するデータをすべて物理削除する（#4 §7）。
-  - 区分値（選択肢）は DB の ENUM 型を使わず varchar で持つ。値・表示名はドメイン層の Enum で定義する（活動地域の緯度・経度も同様）。
+  - 区分値（選択肢）は DB の ENUM 型を使わず varchar で持つ。値・表示名は共通パッケージの区分値の定義で定める（活動地域の緯度・経度も同様）。
   '''
 }
 
@@ -29,7 +29,7 @@ Table users [note: 'ユーザー（アカウント）'] {
 Table user_providers [note: '認証プロバイダーの連携。1 ユーザーに複数のプロバイダーを紐付ける'] {
   id bigint [pk, increment, note: '連携ID']
   user_id bigint [not null, note: 'ユーザーID']
-  provider varchar(20) [not null, note: 'プロバイダー。区分値（値はドメイン層の Enum で定義）']
+  provider varchar(20) [not null, note: 'プロバイダー。区分値（値は共通パッケージの区分値の定義で定める）']
   provider_user_id varchar(255) [not null, note: 'プロバイダーのユーザー識別子（OpenID Connect の sub 等）']
   email varchar(255) [note: 'プロバイダーから取得したメールアドレス']
   avatar_url varchar(2048) [note: 'プロバイダーから取得したアバター画像の URL（Amazon は取得できない）']
@@ -45,9 +45,9 @@ Table user_providers [note: '認証プロバイダーの連携。1 ユーザー�
 
 Table user_settings [note: '利用設定（コーディネート提案に使う）。ユーザーと 1 対 1'] {
   user_id bigint [pk, note: 'ユーザーID']
-  region varchar(20) [note: '活動地域。未設定を許容する（初回登録直後）。区分値（値はドメイン層の Enum で定義）']
-  temperature_tendency varchar(20) [not null, note: '体感の傾向。区分値（値はドメイン層の Enum で定義）']
-  lifestyle varchar(20) [note: 'ライフスタイル。区分値（値はドメイン層の Enum で定義）']
+  region varchar(20) [note: '活動地域。未設定を許容する（初回登録直後）。区分値（値は共通パッケージの区分値の定義で定める）']
+  temperature_tendency varchar(20) [not null, note: '体感の傾向。区分値（値は共通パッケージの区分値の定義で定める）']
+  lifestyle varchar(20) [note: 'ライフスタイル。区分値（値は共通パッケージの区分値の定義で定める）']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 }
 
@@ -60,8 +60,8 @@ Table items [note: 'アイテム（クローゼットの服）。削除は論理
   user_id bigint [not null, note: 'ユーザーID']
   name varchar(100) [not null, note: 'アイテム名']
   is_favorite boolean [not null, default: false, note: 'お気に入り（#1）']
-  category varchar(20) [not null, note: 'カテゴリー。区分値（値はドメイン層の Enum で定義）']
-  color varchar(20) [note: 'カラー。区分値（値はドメイン層の Enum で定義）']
+  category varchar(20) [not null, note: 'カテゴリー。区分値（値は共通パッケージの区分値の定義で定める）']
+  color varchar(20) [note: 'カラー。区分値（値は共通パッケージの区分値の定義で定める）']
   pattern varchar(50) [note: '柄（#1 の候補。画面は未実装）']
   material varchar(100) [note: '素材']
   thickness varchar(20) [note: '生地の厚さ（#1 の候補。画面は未実装）']
@@ -95,7 +95,7 @@ Table item_images [note: 'アイテムの画像。一覧・詳細で表示する
 
 Table item_products [note: '外部サービスから取得した商品情報。アイテムと 1 対 1（取得し直すと上書き）'] {
   item_id bigint [pk, note: 'アイテムID']
-  service varchar(20) [not null, note: '外部サービス。区分値（値はドメイン層の Enum で定義）']
+  service varchar(20) [not null, note: '外部サービス。区分値（値は共通パッケージの区分値の定義で定める）']
   external_id varchar(255) [not null, note: '外部サービスの商品識別子（楽天: itemCode、Yahoo!: code 等）']
   product_name varchar(255) [not null, note: '商品名']
   price int [note: '販売価格（円）。取得時点の価格で、購入価格とは限らない']
@@ -112,16 +112,16 @@ Table wear_records [note: '着用履歴。評価は後から登録できるた�
   id bigint [pk, increment, note: '着用履歴ID']
   user_id bigint [not null, note: 'ユーザーID']
   worn_on date [not null, note: '着用日']
-  region varchar(20) [not null, note: '活動地域（着用時の気象情報に対応する地域）。区分値（値はドメイン層の Enum で定義）']
-  scene varchar(20) [note: '着用シーン。区分値（値はドメイン層の Enum で定義）']
-  weather_condition varchar(20) [note: '天候（実際の観測。未取得なら NULL）。区分値（値はドメイン層の Enum で定義）']
+  region varchar(20) [not null, note: '活動地域（着用時の気象情報に対応する地域）。区分値（値は共通パッケージの区分値の定義で定める）']
+  scene varchar(20) [note: '着用シーン。区分値（値は共通パッケージの区分値の定義で定める）']
+  weather_condition varchar(20) [note: '天候（実際の観測。未取得なら NULL）。区分値（値は共通パッケージの区分値の定義で定める）']
   high_celsius decimal(4,1) [note: '最高気温（℃。観測値）']
   low_celsius decimal(4,1) [note: '最低気温（℃。観測値）']
   precipitation_mm decimal(5,1) [note: '降水量（mm。観測値）']
   humidity_percent tinyint [note: '湿度（%。観測値）']
   wind_speed_mps decimal(4,1) [note: '風速（m/s。観測値）']
   weather_observed_at datetime [note: '気象情報の取得日時']
-  feeling varchar(20) [note: '暑さ／寒さに対する評価（体感評価）。区分値（値はドメイン層の Enum で定義）']
+  feeling varchar(20) [note: '暑さ／寒さに対する評価（体感評価）。区分値（値は共通パッケージの区分値の定義で定める）']
   satisfaction tinyint [note: '服装に対する満足度（1〜5。星 5 段階）']
   memo text [note: 'メモ']
   created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
@@ -138,7 +138,7 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
   item_id bigint [not null, note: 'アイテムID（論理削除済みのアイテムも参照する）']
   user_id bigint [not null, note: 'ユーザーID（着用履歴とアイテムの所有者を一致させるための複合外部キーに使う）']
   item_name varchar(100) [not null, note: '記録時点のアイテム名']
-  item_category varchar(20) [not null, note: '記録時点のカテゴリー。区分値（値はドメイン層の Enum で定義）']
+  item_category varchar(20) [not null, note: '記録時点のカテゴリー。区分値（値は共通パッケージの区分値の定義で定める）']
   item_image_key varchar(255) [note: '記録時点の代表画像の保存先のキー（S3 のオブジェクトキー）。アイテムの写真を差し替えても、着用履歴から参照される画像は削除しない']
 
   indexes {
