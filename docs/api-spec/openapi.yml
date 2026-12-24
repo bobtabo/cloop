@@ -419,6 +419,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /jobs/{job_id}:
     get:
@@ -449,6 +451,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /items/store:
     post:
@@ -459,6 +463,8 @@ paths:
         一時領域の画像が無い場合は 400 を返し、アップロードからやり直してもらいます。
       tags:
         - items
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -491,6 +497,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -508,6 +516,7 @@ paths:
           description: キーワード
           schema:
             type: string
+            maxLength: 100
         - name: categories
           in: query
           required: false
@@ -806,6 +815,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /suggestion-regenerations/store:
     post:
@@ -835,6 +846,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /suggestions/revert:
     patch:
@@ -852,6 +865,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /suggestions/current:
     get:
@@ -873,6 +888,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   #
   # 着用履歴管理
@@ -886,6 +903,8 @@ paths:
         気象の観測値は登録時に取得します（同期）。取得できなくても登録し、観測値は null にします。
       tags:
         - wear-records
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -903,6 +922,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1164,6 +1185,14 @@ components:
         maximum: 100
         default: 10
       description: 1 ページあたりの件数
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 操作ごとにクライアントが作る冪等キー（UUID など）。同じキーのリクエストには、最初の結果を返す。処理中は 409（duplicated_request）
+      schema:
+        type: string
+        maxLength: 64
     SortType:
       name: sort_type
       in: query
@@ -1193,7 +1222,10 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
           example:
-            message: bad_request
+            message: validation_error
+            errors:
+              - field: items[0].name
+                code: too_long
     Unauthenticated:
       description: 未認証・JWT が無効または期限切れ
       content:
@@ -1225,7 +1257,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
           example:
-            message: conflict
+            message: version_conflict
     TooManyRequests:
       description: 回数制限の超過
       content:
@@ -1243,7 +1275,7 @@ components:
           example:
             message: internal_server_error
     ServiceUnavailable:
-      description: 認可サーバー・外部 API に接続できない
+      description: 認可サーバー・外部 API・キャッシュに接続できない
       content:
         application/json:
           schema:
@@ -1257,13 +1289,79 @@ components:
     #
     Error:
       type: object
-      description: エラーレスポンス
+      description: エラーレスポンス。クライアントは知らない値を受け取ったら、HTTP のステータスごとの汎用のメッセージを表示する
       required:
         - message
       properties:
         message:
           type: string
+          description: |
+            エラーの値
+            - validation_error: 形式の検証のエラー（`errors` 付き）
+            - bad_request: JSON として読めない等、項目に紐付かない形式の誤り
+            - date_out_of_range: 提案の対象日が今日・明日でない、着用日・購入日が今日より後
+            - region_not_set: 活動地域が指定も利用設定もない
+            - invalid_item: 本文で指定したアイテムが、存在しない・ほかのユーザーの・論理削除済み
+            - conflicting_items: 着用したいアイテムと避けたいアイテムの重複
+            - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
+            - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
+            - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
+            - unauthenticated: JWT・リフレッシュトークンがない・無効・期限切れ
+            - forbidden: CSRF 対策の不合格
+            - not_found: リソースがない
+            - product_not_found: 該当する商品がない
+            - version_conflict: 楽観排他ロックの競合
+            - last_provider: 最後のプロバイダーの解除
+            - provider_linked_to_another_user: 別のアカウントに紐付いたプロバイダーの追加
+            - provider_already_linked: 同じ種類のプロバイダーの重複
+            - duplicated_request: 同じ冪等キーのリクエストが処理中
+            - too_many_requests: 回数制限の超過
+            - internal_server_error: 想定外のエラー
+            - service_unavailable: 外部サービスに接続できない
+          enum:
+            - validation_error
+            - bad_request
+            - date_out_of_range
+            - region_not_set
+            - invalid_item
+            - conflicting_items
+            - invalid_regeneration_target
+            - image_not_found
+            - invalid_authorization
+            - unauthenticated
+            - forbidden
+            - not_found
+            - product_not_found
+            - version_conflict
+            - last_provider
+            - provider_linked_to_another_user
+            - provider_already_linked
+            - duplicated_request
+            - too_many_requests
+            - internal_server_error
+            - service_unavailable
           example: not_found
+        errors:
+          type: array
+          description: 形式の検証のエラーのときだけ、項目ごとの違反
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required:
+        - field
+        - code
+      properties:
+        field:
+          type: string
+          description: 項目の位置（本文は配列の添字を含む。クエリ・パスはパラメーター名）
+          example: items[0].name
+        code:
+          type: string
+          description: 違反の種類
+          enum: [required, too_long, too_short, out_of_range, invalid_format, invalid_value, duplicated]
+          example: too_long
 
     Message:
       type: object
@@ -1543,6 +1641,8 @@ components:
         name:
           type: string
           description: アイテム名
+          minLength: 1
+          maxLength: 100
           example: ブルーのニット
         category:
           type: string
@@ -1554,10 +1654,12 @@ components:
         pattern:
           type: string
           nullable: true
+          maxLength: 50
           description: 柄
         material:
           type: string
           nullable: true
+          maxLength: 100
           description: 素材
         thickness:
           type: string
@@ -1566,28 +1668,34 @@ components:
         size:
           type: string
           nullable: true
+          maxLength: 20
           description: サイズ
         brand:
           type: string
           nullable: true
+          maxLength: 100
           description: ブランド
         purchase_price:
           type: integer
           nullable: true
+          minimum: 0
+          maximum: 9999999
           description: 購入価格（円）
         purchase_date:
           type: string
           format: date
           nullable: true
-          description: 購入日
+          description: 購入日（今日以前）
         purchase_shop:
           type: string
           nullable: true
+          maxLength: 100
           description: 購入ショップ
         memo:
           type: string
           nullable: true
-          description: メモ
+          maxLength: 1000
+          description: メモ（改行可）
 
     ItemCreate:
       allOf:
@@ -1599,6 +1707,7 @@ components:
             image_keys:
               type: array
               minItems: 1
+              uniqueItems: true
               description: 画像のキー（一時領域。並び順のとおり。先頭が代表画像）
               items:
                 type: string
@@ -1818,13 +1927,17 @@ components:
           description: 着用シーン
         wanted_item_ids:
           type: array
-          description: 着用したいアイテム
+          maxItems: 10
+          uniqueItems: true
+          description: 着用したいアイテム（避けたいアイテムと重複不可）
           items:
             type: integer
             format: int64
         avoided_item_ids:
           type: array
-          description: 避けたいアイテム
+          maxItems: 10
+          uniqueItems: true
+          description: 避けたいアイテム（着用したいアイテムと重複不可）
           items:
             type: integer
             format: int64
@@ -1950,9 +2063,10 @@ components:
 
     SuggestionSet:
       type: object
-      description: ユーザーの提案結果（初回と直前の 1 組）。`weather` は提案に使った天気予報で、取得できなかったときは含めない
+      description: ユーザーの提案結果（初回と直前の 1 組）。`weather` は提案に使った天気予報
       required:
         - condition
+        - weather
         - initial
         - latest
       properties:
@@ -1985,7 +2099,8 @@ components:
         memo:
           type: string
           nullable: true
-          description: メモ
+          maxLength: 1000
+          description: メモ（改行可）
 
     WearRecordInput:
       type: object
@@ -2008,6 +2123,8 @@ components:
         item_ids:
           type: array
           minItems: 1
+          maxItems: 30
+          uniqueItems: true
           description: 着用したアイテム（提案からの登録では、提案結果のアイテムの ID をクライアントが渡す）
           items:
             type: integer
