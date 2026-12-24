@@ -116,7 +116,7 @@ paths:
     post:
       operationId: logout
       summary: ログアウト
-      description: その端末のリフレッシュトークンを無効にします（#28）。JWT は失効させません。
+      description: その端末のリフレッシュトークンを無効にします（#28）。JWT は失効させません。Web アプリのときはクッキーも削除します。
       tags:
         - auth
       requestBody:
@@ -131,7 +131,16 @@ paths:
                   description: スマホアプリのときは必須。Web アプリはクッキーで送るため省略する
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: 成功時にレスポンスを返します。
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
@@ -173,7 +182,16 @@ paths:
               $ref: '#/components/schemas/SocialAuthorization'
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: 成功時にレスポンスを返します。
+          headers:
+            Set-Cookie:
+              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする。#28）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -594,6 +612,9 @@ paths:
     patch:
       operationId: favoriteItem
       summary: お気に入りの登録・解除
+      description: |
+        登録・解除の値をそのまま送るため、同じ値を何度送っても結果は変わりません。競合しても最後の選択が残るだけのため、楽観排他ロックの `version` は確認も更新もしません
+        （`version` を上げると、ほかの端末で開いている編集画面の保存が 409 になるため）。
       tags:
         - items
       parameters:
@@ -1154,13 +1175,7 @@ components:
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - message
-            properties:
-              message:
-                type: string
-                example: SUCCESS
+            $ref: '#/components/schemas/Message'
     JobAccepted:
       description: ジョブを受け付けました（#13）。
       content:
@@ -1245,6 +1260,16 @@ components:
         message:
           type: string
           example: not_found
+
+    Message:
+      type: object
+      description: 更新・削除・個別の操作の成功（#31）
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: SUCCESS
 
     VersionOnly:
       type: object
