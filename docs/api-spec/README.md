@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-<a href="https://www.openapis.org/"><img src="https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white" alt="OpenAPI 3.1"></a>
+<a href="https://www.openapis.org/"><img src="https://img.shields.io/badge/OpenAPI-3.0.3-6BA539?logo=openapiinitiative&logoColor=white" alt="OpenAPI 3.0.3"></a>
 <a href="https://swagger.io/tools/swagger-ui/"><img src="https://img.shields.io/badge/Swagger_UI-5.36.0-85EA2D?logo=swagger&logoColor=black" alt="Swagger UI 5.36.0"></a>
 </p>
 

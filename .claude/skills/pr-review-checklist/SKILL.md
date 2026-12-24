@@ -101,7 +101,7 @@ git log --oneline --follow -5 "$REV" -- "$FILE"
 
 | 変更 | 確認するドキュメント |
 | --- | --- |
-| API のエンドポイント・リクエスト・レスポンス | `docs/api/`（OpenAPI） |
+| API のエンドポイント・リクエスト・レスポンス | `docs/api-spec/`（OpenAPI） |
 | レイヤー・コンポーネント構成 | アーキテクチャ設計の Issue（#15〜#17。人に確認する） |
 | テーブル・カラム・制約などの DB 構造 | `docs/database/`（DBML）と、そこから生成した Drizzle ORM のスキーマ・マイグレーション |
 | 起動手順・ディレクトリ構成 | 各ディレクトリの `README.md` |
