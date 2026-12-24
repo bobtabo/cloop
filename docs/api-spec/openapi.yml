@@ -1195,6 +1195,7 @@ components:
       description: 操作ごとにクライアントが作る冪等キー（UUID など）。同じキーのリクエストには、最初の結果を返す。処理中は 409（duplicated_request）
       schema:
         type: string
+        minLength: 1
         maxLength: 64
     SortType:
       name: sort_type
@@ -1254,13 +1255,32 @@ components:
           example:
             message: not_found
     Conflict:
-      description: 楽観排他ロックの競合、現在の状態と衝突する操作
+      description: 楽観排他ロックの競合、現在の状態と衝突する操作、同じ冪等キーのリクエストが処理中
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-          example:
-            message: version_conflict
+          examples:
+            version_conflict:
+              summary: 楽観排他ロックの競合（更新・削除）
+              value:
+                message: version_conflict
+            duplicated_request:
+              summary: 同じ冪等キーのリクエストが処理中（アイテム・着用履歴の登録）
+              value:
+                message: duplicated_request
+            last_provider:
+              summary: 最後のプロバイダーの解除
+              value:
+                message: last_provider
+            provider_linked_to_another_user:
+              summary: 別のアカウントに紐付いたプロバイダーの追加
+              value:
+                message: provider_linked_to_another_user
+            provider_already_linked:
+              summary: 同じ種類のプロバイダーの重複
+              value:
+                message: provider_already_linked
     TooManyRequests:
       description: 回数制限の超過
       content:
