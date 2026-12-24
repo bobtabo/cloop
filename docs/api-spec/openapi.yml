@@ -1465,9 +1465,7 @@ components:
         status:
           $ref: '#/components/schemas/JobStatus'
         result:
-          description: 完了したときの結果。画像解析は ItemAnalysisResult、提案・再提案は SuggestionSet
-          type: object
-          nullable: true
+          description: 完了したときの結果（完了するまでは含めない）。画像解析は ItemAnalysisResult、提案・再提案は SuggestionSet
           oneOf:
             - $ref: '#/components/schemas/ItemAnalysisResult'
             - $ref: '#/components/schemas/SuggestionSet'
@@ -1589,15 +1587,26 @@ components:
               minItems: 1
               description: 画像（並び順のとおり。先頭が代表画像）。既存の画像は image_id、新しい画像は image_key を指定する
               items:
-                type: object
-                properties:
-                  image_id:
-                    type: integer
-                    format: int64
-                    description: 既存の画像の ID
-                  image_key:
-                    type: string
-                    description: 新しくアップロードした画像のキー
+                oneOf:
+                  - type: object
+                    description: 既存の画像
+                    required:
+                      - image_id
+                    properties:
+                      image_id:
+                        type: integer
+                        format: int64
+                        description: 既存の画像の ID
+                    additionalProperties: false
+                  - type: object
+                    description: 新しくアップロードした画像
+                    required:
+                      - image_key
+                    properties:
+                      image_key:
+                        type: string
+                        description: 新しくアップロードした画像のキー
+                    additionalProperties: false
             version:
               type: integer
               format: int64
@@ -1648,7 +1657,8 @@ components:
 
     ItemProduct:
       type: object
-      description: 外部サービスから取得した商品情報（#5・#20）
+      nullable: true
+      description: 外部サービスから取得した商品情報（#5・#20）。アイテムの `product` で使い、連携していなければ null
       required:
         - service
         - product_name
@@ -1704,11 +1714,7 @@ components:
               items:
                 $ref: '#/components/schemas/ItemImage'
             product:
-              type: object
-              allOf:
-                - $ref: '#/components/schemas/ItemProduct'
-              nullable: true
-              description: 商品情報（連携していなければ null）
+              $ref: '#/components/schemas/ItemProduct'
             last_worn_on:
               type: string
               format: date
@@ -1795,34 +1801,65 @@ components:
             format: int64
 
     SuggestionRegeneration:
+      description: 再提案の指定（#2 §3.1）。`pattern` によって必須の項目が変わる
+      oneOf:
+        - $ref: '#/components/schemas/SuggestionRegenerationAll'
+        - $ref: '#/components/schemas/SuggestionRegenerationItems'
+        - $ref: '#/components/schemas/SuggestionRegenerationCategory'
+      discriminator:
+        propertyName: pattern
+        mapping:
+          all: '#/components/schemas/SuggestionRegenerationAll'
+          change_items: '#/components/schemas/SuggestionRegenerationItems'
+          keep_items: '#/components/schemas/SuggestionRegenerationItems'
+          category: '#/components/schemas/SuggestionRegenerationCategory'
+
+    SuggestionRegenerationAll:
       type: object
-      description: 再提案の指定（#2 §3.1）
+      description: 全体の再提案
       required:
         - pattern
       properties:
         pattern:
           type: string
-          description: |
-            再提案のパターン
-            - all: 全体
-            - change_items: 指定したアイテムの変更
-            - keep_items: 指定したアイテムの維持
-            - category: カテゴリーの候補の出し直し
-          enum: [all, change_items, keep_items, category]
+          enum: [all]
+
+    SuggestionRegenerationItems:
+      type: object
+      description: 指定したアイテムの変更（change_items）・維持（keep_items）による再提案
+      required:
+        - pattern
+        - outfit_index
+        - item_ids
+      properties:
+        pattern:
+          type: string
+          enum: [change_items, keep_items]
         outfit_index:
           type: integer
-          nullable: true
-          description: 対象の全身コーディネート（0 始まり。all・category 以外で必須）
+          minimum: 0
+          description: 対象の全身コーディネート（0 始まり）
         item_ids:
           type: array
-          description: 変更・維持するアイテム（change_items・keep_items で必須）
+          minItems: 1
+          description: 変更・維持するアイテム
           items:
             type: integer
             format: int64
+
+    SuggestionRegenerationCategory:
+      type: object
+      description: カテゴリーの候補の出し直し
+      required:
+        - pattern
+        - category
+      properties:
+        pattern:
+          type: string
+          enum: [category]
         category:
           type: string
-          nullable: true
-          description: 候補を出し直すカテゴリー（category で必須）
+          description: 候補を出し直すカテゴリー（値は #19・#21 で決める）
 
     SuggestedItem:
       type: object
@@ -1884,7 +1921,7 @@ components:
 
     SuggestionSet:
       type: object
-      description: ユーザーの提案結果（初回と直前の 1 組。#23）
+      description: ユーザーの提案結果（初回と直前の 1 組。#23）。`weather` は提案に使った天気予報で、取得できなかったときは含めない
       required:
         - condition
         - initial
@@ -1893,11 +1930,7 @@ components:
         condition:
           $ref: '#/components/schemas/SuggestionCondition'
         weather:
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/WeatherForecast'
-          nullable: true
-          description: 提案に使った天気予報
+          $ref: '#/components/schemas/WeatherForecast'
         initial:
           $ref: '#/components/schemas/Suggestion'
         latest:
