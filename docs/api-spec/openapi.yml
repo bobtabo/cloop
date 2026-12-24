@@ -525,6 +525,7 @@ paths:
             type: array
             items:
               type: string
+              enum: [tops, bottoms, outer, shoes, accessories]
           style: form
           explode: true
         - name: is_favorite
@@ -766,6 +767,7 @@ paths:
           description: 活動地域（省略時は利用設定の活動地域）
           schema:
             type: string
+            enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa]
         - name: date
           in: query
           required: false
@@ -957,6 +959,7 @@ paths:
             type: array
             items:
               type: string
+              enum: [work, holiday, outing]
           style: form
           explode: true
         - name: item_ids
@@ -1515,13 +1518,16 @@ components:
         region:
           type: string
           nullable: true
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa, null]
           description: 活動地域（未設定は null）
         temperature_tendency:
           type: string
+          enum: [heat_sensitive, normal, cold_sensitive]
           description: 体感の傾向
         lifestyle:
           type: string
           nullable: true
+          enum: [desk_work, active, home, null]
           description: ライフスタイル
         version:
           type: integer
@@ -1538,13 +1544,16 @@ components:
       properties:
         region:
           type: string
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa]
           description: 活動地域
         temperature_tendency:
           type: string
+          enum: [heat_sensitive, normal, cold_sensitive]
           description: 体感の傾向
         lifestyle:
           type: string
           nullable: true
+          enum: [desk_work, active, home, null]
           description: ライフスタイル
         version:
           type: integer
@@ -1666,10 +1675,12 @@ components:
           example: ブルーのニット
         category:
           type: string
+          enum: [tops, bottoms, outer, shoes, accessories]
           description: カテゴリー
         color:
           type: string
           nullable: true
+          enum: [white, black, gray, beige, brown, navy, blue, green, yellow, orange, red, pink, purple, multi, null]
           description: カラー
         pattern:
           type: string
@@ -1684,6 +1695,7 @@ components:
         thickness:
           type: string
           nullable: true
+          enum: [thin, regular, thick, null]
           description: 生地の厚さ
         size:
           type: string
@@ -1800,9 +1812,11 @@ components:
           type: string
         category:
           type: string
+          enum: [tops, bottoms, outer, shoes, accessories]
         color:
           type: string
           nullable: true
+          enum: [white, black, gray, beige, brown, navy, blue, green, yellow, orange, red, pink, purple, multi, null]
         brand:
           type: string
           nullable: true
@@ -1903,12 +1917,14 @@ components:
       properties:
         region:
           type: string
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa]
         date:
           type: string
           format: date
         weather_condition:
           type: string
           nullable: true
+          enum: [sunny, cloudy, rainy, snowy, null]
           description: 天候
         high_celsius:
           type: number
@@ -1940,10 +1956,12 @@ components:
         region:
           type: string
           nullable: true
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa, null]
           description: 活動地域（省略時は利用設定の活動地域）
         scene:
           type: string
           nullable: true
+          enum: [work, holiday, outing, null]
           description: 着用シーン
         wanted_item_ids:
           type: array
@@ -2021,6 +2039,7 @@ components:
           enum: [category]
         category:
           type: string
+          enum: [tops, bottoms, outer, shoes, accessories]
           description: 候補を出し直すカテゴリー
 
     SuggestedItem:
@@ -2037,6 +2056,7 @@ components:
           type: string
         category:
           type: string
+          enum: [tops, bottoms, outer, shoes, accessories]
         image_url:
           type: string
           nullable: true
@@ -2076,6 +2096,7 @@ components:
             properties:
               category:
                 type: string
+                enum: [tops, bottoms, outer, shoes, accessories]
               items:
                 type: array
                 items:
@@ -2109,6 +2130,7 @@ components:
         feeling:
           type: string
           nullable: true
+          enum: [hot, slightly_hot, comfortable, slightly_cold, cold, null]
           description: 暑さ／寒さに対する評価（5 段階）
         satisfaction:
           type: integer
@@ -2135,10 +2157,12 @@ components:
           description: 着用日（今日以前）
         region:
           type: string
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa]
           description: 活動地域
         scene:
           type: string
           nullable: true
+          enum: [work, holiday, outing, null]
           description: 着用シーン
         item_ids:
           type: array
@@ -2176,6 +2200,7 @@ components:
           type: string
         item_category:
           type: string
+          enum: [tops, bottoms, outer, shoes, accessories]
         image_url:
           type: string
           nullable: true
@@ -2191,6 +2216,7 @@ components:
         weather_condition:
           type: string
           nullable: true
+          enum: [sunny, cloudy, rainy, snowy, null]
           description: 天候
         high_celsius:
           type: number
@@ -2235,9 +2261,11 @@ components:
               format: date
             region:
               type: string
+              enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa]
             scene:
               type: string
               nullable: true
+              enum: [work, holiday, outing, null]
             items:
               type: array
               items:
