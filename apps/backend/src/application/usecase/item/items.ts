@@ -77,11 +77,16 @@ async function deleteUnreferencedImages(deps: ItemDeps, userId: number, keys: re
  * - 同じ画像を複数のアイテムに使うのは違反（各アイテムの中の重複は形式の検証で弾く）
  * 画像は先に保存領域に移す（S3 はトランザクションに入らない）。登録に失敗したら、移した画像を消す。
  */
-export async function createItems(
+export async function createItems<T>(
   deps: ItemDeps,
   userId: number,
   inputs: readonly (ItemAttributes & { imageKeys: readonly string[] })[],
-): Promise<ItemDetail[]> {
+  /**
+   * 応答を作る（署名付き URL など）。トランザクションの中で呼び、失敗したら登録を取り消す
+   * （確定した後に応答の作成で失敗すると、冪等キーが外れ、再送で二重に登録されるため）。
+   */
+  present: (items: ItemDetail[]) => Promise<T>,
+): Promise<T> {
   const now = deps.now();
   const seen = new Set<string>();
   inputs.forEach((input, index) => {
@@ -95,7 +100,7 @@ export async function createItems(
   });
 
   const promoted: string[] = [];
-  let created: ItemDetail[];
+  let created: { count: number; response: T };
   try {
     const prepared: (ItemAttributes & { imageKeys: string[] })[] = [];
     for (const input of inputs) {
@@ -105,15 +110,16 @@ export async function createItems(
     created = await deps.transactions.run(async () => {
       const ids = await deps.items.create(userId, prepared, now);
       const details = await Promise.all(ids.map((id) => deps.items.findById(userId, id)));
-      return details.filter((item): item is ItemDetail => item !== null);
+      const items = details.filter((item): item is ItemDetail => item !== null);
+      return { count: items.length, response: await present(items) };
     });
   } catch (error) {
     // 登録できなかったら、保存領域に移した画像は使われないため消す
     await discardPromoted(deps, promoted);
     throw error;
   }
-  deps.logger.info('items_created', { count: created.length, image_count: promoted.length });
-  return created;
+  deps.logger.info('items_created', { count: created.count, image_count: promoted.length });
+  return created.response;
 }
 
 /** アイテムの一覧・検索（#32・#41）。論理削除済みは含めない。 */

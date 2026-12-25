@@ -139,12 +139,15 @@ export function itemsRoute(
   return new Hono<AppEnv>()
     .post('/items/store', deps.authenticate, validate('createItems'), createIdempotency, async (c) => {
       const body = c.get('input').body as BodyOf<'createItems'>;
-      const created = await createItems(
+      const response = await createItems(
         itemDeps(c.get('logger')),
         requireUserId(c),
         body.items.map((item) => ({ ...toAttributes(item), imageKeys: item.image_keys })),
+        async (created) => ({
+          data: await Promise.all(created.map((item) => toItemResponse(item, deps.imageUrlSigner))),
+        }),
       );
-      return c.json({ data: await Promise.all(created.map((item) => toItemResponse(item, deps.imageUrlSigner))) });
+      return c.json(response);
     })
     .get('/items', deps.authenticate, validate('listItems'), async (c) => {
       const query = c.get('input').query;

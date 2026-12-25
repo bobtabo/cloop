@@ -130,6 +130,23 @@ describe('POST /api/items/store', () => {
     expect([...storage.objects.keys()].filter((key) => key.startsWith('items/'))).toEqual(before);
   });
 
+  it('署名付き URL を作れなければ、登録を取り消して画像も消す（再送で二重に登録しない）', async () => {
+    const storage = new MemoryImageStorage();
+    const items = new MemoryItemRepository();
+    const { app } = testApp({
+      imageStorage: storage,
+      items,
+      imageUrlSigner: { sign: () => Promise.reject(new Error('signing failed')) },
+    });
+    await storage.write(uploadKey(1), tinyJpeg, 'image/jpeg');
+    const response = await app.request(
+      '/api/items/store',
+      store([{ name: 'a', category: 'tops', image_keys: [uploadKey(1)] }]),
+    );
+    expect(response.status).toBe(500);
+    expect([...storage.objects.keys()].some((key) => key.startsWith('items/'))).toBe(false);
+  });
+
   it('冪等キーが要り、同じキーには最初の結果を返す', async () => {
     const { app, upload, items } = setup();
     await upload(1);
