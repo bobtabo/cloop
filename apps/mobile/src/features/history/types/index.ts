@@ -1,18 +1,20 @@
+import { Feeling, Scene, WeatherCondition as WeatherConditionEnum, type CodeOf } from '@cloop/shared';
 import type { ImageSourcePropType } from 'react-native';
 
 import type { ItemCategory } from '@/features/closet';
+import type { Region } from '@/features/mypage/types';
 
-/** 着用シーン（#3） */
-export const wearScenes = ['通勤・仕事', '休日', '外出'] as const;
-export type WearScene = (typeof wearScenes)[number];
+/** 着用シーン（#3。区分値のコード。表示名は Scene.label で取る） */
+export const wearScenes = Scene.codes;
+export type WearScene = CodeOf<typeof Scene>;
 
-/** 暑さ／寒さに対する評価（体感評価。#3 §4.1） */
-export const wearFeelings = ['暑かった', '少し暑かった', 'ちょうど良かった', '少し寒かった', '寒かった'] as const;
-export type WearFeeling = (typeof wearFeelings)[number];
+/** 暑さ／寒さに対する評価（体感評価。#3 §4.1。表示名は Feeling.label で取る） */
+export const wearFeelings = Feeling.codes;
+export type WearFeeling = CodeOf<typeof Feeling>;
 
-/** 天候 */
-export const weatherConditions = ['晴れ', 'くもり', '雨', '雪'] as const;
-export type WeatherCondition = (typeof weatherConditions)[number];
+/** 天候（表示名は WeatherCondition.label で取る） */
+export const weatherConditions = WeatherConditionEnum.codes;
+export type WeatherCondition = CodeOf<typeof WeatherConditionEnum>;
 
 /** 服装に対する満足度（星 5 段階。#3 §4.2） */
 export type Satisfaction = 1 | 2 | 3 | 4 | 5;
@@ -41,7 +43,8 @@ export type WearRecord = {
   /** 着用日（YYYY-MM-DD） */
   date: string;
   items: WornItem[];
-  area: string;
+  /** 活動地域（区分値のコード。表示名は Region.label で取る） */
+  area: Region;
   scene?: WearScene;
   weather?: WearWeather;
   feeling?: WearFeeling;

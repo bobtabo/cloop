@@ -1,3 +1,4 @@
+import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -40,7 +41,7 @@ export function SuggestionResultScreen() {
           {result.items.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               <AppText size="xs" color={colors.textMuted} style={styles.category}>
-                {item.category}
+                {Category.label(item.category)}
               </AppText>
               <AppText size="sm" weight="bold" style={styles.itemName}>
                 {item.name}
@@ -93,7 +94,7 @@ export function SuggestionResultScreen() {
         isSelected={screen.isTarget}
         onToggle={screen.toggleTarget}
         onClose={screen.closeDialog}
-        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog }}
+        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog, network: true }}
       />
     </Screen>
   );

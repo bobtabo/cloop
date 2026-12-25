@@ -11,8 +11,8 @@ export const mockItems: Item[] = [
   {
     id: 'knit',
     name: 'ニットプルオーバー',
-    category: 'トップス',
-    color: 'アイボリー',
+    category: 'tops',
+    color: 'white',
     material: 'ウール・ナイロン',
     brand: '—',
     image: mockImages.knit,
@@ -26,8 +26,8 @@ export const mockItems: Item[] = [
   {
     id: 'shirt',
     name: 'ブルーシャツ',
-    category: 'トップス',
-    color: 'ライトブルー',
+    category: 'tops',
+    color: 'blue',
     material: 'コットン',
     brand: '—',
     image: mockImages.shirt,
@@ -35,8 +35,8 @@ export const mockItems: Item[] = [
   {
     id: 'cardigan',
     name: 'ネイビーカーディガン',
-    category: 'トップス',
-    color: 'ネイビー',
+    category: 'tops',
+    color: 'navy',
     material: 'コットン',
     brand: '—',
     image: mockImages.cardigan,
@@ -44,8 +44,8 @@ export const mockItems: Item[] = [
   {
     id: 'coat',
     name: 'テーラードコート',
-    category: 'アウター',
-    color: 'ベージュ',
+    category: 'outer',
+    color: 'beige',
     material: 'ウール',
     brand: '—',
     image: mockImages.coat,
@@ -53,8 +53,8 @@ export const mockItems: Item[] = [
   {
     id: 'denim',
     name: 'ストレートデニム',
-    category: 'ボトムス',
-    color: 'ブルー',
+    category: 'bottoms',
+    color: 'blue',
     material: 'デニム',
     brand: '—',
     image: mockImages.denim,
@@ -62,8 +62,8 @@ export const mockItems: Item[] = [
   {
     id: 'pants',
     name: 'ワイドパンツ',
-    category: 'ボトムス',
-    color: 'ホワイト',
+    category: 'bottoms',
+    color: 'white',
     material: 'コットン',
     brand: '—',
     image: mockImages.pants,
@@ -71,8 +71,8 @@ export const mockItems: Item[] = [
   {
     id: 'skirt',
     name: 'フレアスカート',
-    category: 'ボトムス',
-    color: 'ブラック',
+    category: 'bottoms',
+    color: 'black',
     material: 'ポリエステル',
     brand: '—',
     image: mockImages.skirt,
@@ -80,8 +80,8 @@ export const mockItems: Item[] = [
   {
     id: 'shoes',
     name: 'ローカットスニーカー',
-    category: 'シューズ',
-    color: 'ホワイト',
+    category: 'shoes',
+    color: 'white',
     material: '—',
     brand: '—',
     image: mockImages.shoes,
@@ -89,8 +89,8 @@ export const mockItems: Item[] = [
   {
     id: 'bag',
     name: 'トートバッグ',
-    category: '小物',
-    color: 'ブラック',
+    category: 'accessories',
+    color: 'black',
     material: '—',
     brand: '—',
     image: mockImages.bag,
@@ -101,31 +101,31 @@ export const mockWeather: Weather = {
   area: '東京',
   highCelsius: 18,
   lowCelsius: 8,
-  condition: '晴れ',
+  condition: 'sunny',
   advice: '今日は\n軽めのアウターで\n快適に過ごせます',
 };
 
 /** 今日の時間帯ごとの天気（最高・最低気温は mockWeather に合わせる） */
 export const mockHourlyForecast: HourlyForecast[] = [
-  { label: '朝', hour: 7, celsius: 8, condition: '晴れ', precipitation: 0 },
-  { label: '昼', hour: 13, celsius: 18, condition: '晴れ', precipitation: 0 },
-  { label: '夕方', hour: 17, celsius: 14, condition: 'くもり', precipitation: 10 },
-  { label: '夜', hour: 21, celsius: 10, condition: 'くもり', precipitation: 20 },
+  { label: '朝', hour: 7, celsius: 8, condition: 'sunny', precipitation: 0 },
+  { label: '昼', hour: 13, celsius: 18, condition: 'sunny', precipitation: 0 },
+  { label: '夕方', hour: 17, celsius: 14, condition: 'cloudy', precipitation: 10 },
+  { label: '夜', hour: 21, celsius: 10, condition: 'cloudy', precipitation: 20 },
 ];
 
 export const mockSettings: UserSettings = {
-  region: '東京都',
-  temperatureTendency: '普通',
-  lifestyle: 'デスクワーク中心',
+  region: 'tokyo',
+  temperatureTendency: 'normal',
+  lifestyle: 'desk_work',
 };
 
-export const mockLinkedProviders: AuthProvider[] = ['Google', 'LINE', 'Amazon'];
+export const mockLinkedProviders: AuthProvider[] = ['google', 'line', 'amazon'];
 
 /** マイワードローブに表示するカテゴリの代表画像。 */
 export const mockWardrobeThumbnails = {
-  トップス: mockImages.knit,
-  ボトムス: mockImages.denim,
-  アウター: mockImages.coat,
+  tops: mockImages.knit,
+  bottoms: mockImages.denim,
+  outer: mockImages.coat,
 } as const;
 
 /** アイテム登録の AI 解析で検出されるアイテム（モック）。 */
@@ -134,64 +134,64 @@ const detected = {
     id: 'knit',
     label: 'ニット・セーター',
     name: 'クルーネックニット',
-    category: 'トップス',
-    color: 'アイボリー',
+    category: 'tops',
+    color: 'white',
     image: mockImages.knit,
   },
   denim: {
     id: 'denim',
     label: 'パンツ',
     name: 'ストレートデニム',
-    category: 'ボトムス',
-    color: 'ブルー',
+    category: 'bottoms',
+    color: 'blue',
     image: mockImages.denim,
   },
   coat: {
     id: 'coat',
     label: 'コート',
     name: 'チェスターコート',
-    category: 'アウター',
-    color: 'ネイビー',
+    category: 'outer',
+    color: 'navy',
     image: mockImages.coat,
   },
   shoes: {
     id: 'shoes',
     label: 'スニーカー',
     name: 'レザースニーカー',
-    category: 'シューズ',
-    color: 'ホワイト',
+    category: 'shoes',
+    color: 'white',
     image: mockImages.shoes,
   },
   bag: {
     id: 'bag',
     label: 'バッグ',
     name: 'レザートートバッグ',
-    category: '小物',
-    color: 'ブラック',
+    category: 'accessories',
+    color: 'black',
     image: mockImages.bag,
   },
   shirt: {
     id: 'shirt',
     label: 'シャツ',
     name: 'オックスフォードシャツ',
-    category: 'トップス',
-    color: 'ブルー',
+    category: 'tops',
+    color: 'blue',
     image: mockImages.shirt,
   },
   cardigan: {
     id: 'cardigan',
     label: 'カーディガン',
     name: 'コットンカーディガン',
-    category: 'トップス',
-    color: 'ネイビー',
+    category: 'tops',
+    color: 'navy',
     image: mockImages.cardigan,
   },
   skirt: {
     id: 'skirt',
     label: 'スカート',
     name: 'フレアスカート',
-    category: 'ボトムス',
-    color: 'ブラック',
+    category: 'bottoms',
+    color: 'black',
     image: mockImages.skirt,
   },
 } satisfies Record<string, DetectedItem>;

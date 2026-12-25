@@ -1,3 +1,4 @@
+import { Category, Feeling, Region, Scene, WeatherCondition } from '@cloop/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -43,7 +44,7 @@ export function WearRecordScreen({ id }: { id: string }) {
                 onPress={() => detail.openItem(item.id)}
                 disabled={!openable}
                 accessibilityRole={openable ? 'button' : undefined}
-                accessibilityLabel={`${item.name}、${item.category}${openable ? '' : '（クローゼットに無いアイテム）'}`}
+                accessibilityLabel={`${item.name}、${Category.label(item.category)}${openable ? '' : '（クローゼットに無いアイテム）'}`}
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}
               >
                 <Photo source={item.image} fit="contain" style={styles.itemPhoto} />
@@ -52,7 +53,9 @@ export function WearRecordScreen({ id }: { id: string }) {
                     {item.name}
                   </AppText>
                   <AppText size="sm" color={colors.textMuted}>
-                    {openable ? item.category : `${item.category}（クローゼットに無い）`}
+                    {openable
+                      ? Category.label(item.category)
+                      : `${Category.label(item.category)}（クローゼットに無い）`}
                   </AppText>
                 </View>
                 {openable && <Icon name="right" size={18} />}
@@ -63,13 +66,13 @@ export function WearRecordScreen({ id }: { id: string }) {
       </Panel>
 
       <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
-        <Row label="活動地域" value={record.area} />
-        <Row label="着用シーン" value={record.scene ?? '未登録'} muted={!record.scene} />
+        <Row label="活動地域" value={Region.label(record.area)} />
+        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '未登録'} muted={!record.scene} />
         {weather ? (
           <>
             <Row
               label="天候"
-              value={weather.condition}
+              value={WeatherCondition.label(weather.condition)}
               leading={<WeatherIcon condition={weather.condition} size={20} />}
             />
             <Row label="最高／最低気温" value={`${weather.highCelsius}°C / ${weather.lowCelsius}°C`} last />
@@ -82,7 +85,7 @@ export function WearRecordScreen({ id }: { id: string }) {
       <Panel title="評価" icon="like" style={styles.panel}>
         <Row
           label="体感評価"
-          value={feeling ?? '未登録'}
+          value={feeling ? Feeling.label(feeling) : '未登録'}
           muted={!feeling}
           leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
         />

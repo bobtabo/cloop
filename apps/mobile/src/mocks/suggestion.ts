@@ -3,6 +3,8 @@
  * 本来は生成 AI が分析・選定・組み合わせ・提案理由の生成を行う（#2 §1）。ここでは UI の確認用に、
  * クローゼットのアイテムから決まった規則で選ぶ。避けたいアイテムは含めず、着用したいアイテムは優先する（#2 §2.4）。
  */
+import { Scene } from '@cloop/shared';
+
 import { itemCategories, type Item, type ItemCategory } from '@/features/closet/types';
 import type { CandidateGroup, Forecast, Proposal, SuggestionConditions, SuggestionDay } from '@/features/outfit/types';
 
@@ -10,8 +12,8 @@ import { mockWeather } from './data';
 
 /** 対象日の天気予報（モック） */
 export const mockForecasts: Record<SuggestionDay, Forecast> = {
-  today: { condition: '晴れ', highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
-  tomorrow: { condition: 'くもり', highCelsius: 14, lowCelsius: 7 },
+  today: { condition: 'sunny', highCelsius: mockWeather.highCelsius, lowCelsius: mockWeather.lowCelsius },
+  tomorrow: { condition: 'cloudy', highCelsius: 14, lowCelsius: 7 },
 };
 
 /** 1 カテゴリに表示する候補の数 */
@@ -61,10 +63,10 @@ function composeOutfit(conditions: SuggestionConditions, items: Item[], variant:
     return wanted ?? inCategory[variant % Math.max(1, inCategory.length)];
   };
   const categories: ItemCategory[] = [
-    'トップス',
-    'ボトムス',
-    ...(needsOuter(forecast) ? (['アウター'] as const) : []),
-    'シューズ',
+    'tops',
+    'bottoms',
+    ...(needsOuter(forecast) ? (['outer'] as const) : []),
+    'shoes',
   ];
   return categories.flatMap((category) => {
     const item = pick(category);
@@ -74,13 +76,13 @@ function composeOutfit(conditions: SuggestionConditions, items: Item[], variant:
 
 const proposalPoints = (conditions: SuggestionConditions, outfit: Item[]) => {
   const forecast = mockForecasts[conditions.day];
-  const hasOuter = outfit.some((item) => item.category === 'アウター');
+  const hasOuter = outfit.some((item) => item.category === 'outer');
   return [
     '気温に適したバランス',
     hasOuter && forecast.highCelsius - forecast.lowCelsius >= 7
       ? '朝晩の冷え込みに対応できるレイヤード'
       : '動きやすく過ごしやすい組み合わせ',
-    `${conditions.scene}に合ったきれいめカジュアル`,
+    `${Scene.label(conditions.scene)}に合ったきれいめカジュアル`,
   ];
 };
 
@@ -96,13 +98,13 @@ export function proposeOutfits(conditions: SuggestionConditions, items: Item[], 
 /** 提案理由（#2 §2.4。気象条件・朝晩の気温差・着用シーン） */
 export function suggestionReason(conditions: SuggestionConditions, outfit: Item[]) {
   const forecast = mockForecasts[conditions.day];
-  const outer = outfit.find((item) => item.category === 'アウター');
+  const outer = outfit.find((item) => item.category === 'outer');
   const coldMorning = forecast.highCelsius - forecast.lowCelsius >= 7;
   return [
     `最高気温 ${forecast.highCelsius}°C・最低気温 ${forecast.lowCelsius}°C。`,
     coldMorning ? '朝晩は冷え込むため、' : '日中の気温に合わせて、',
     outer ? `${outer.name}を合わせたコーディネートです。` : '軽やかなコーディネートです。',
-    `${conditions.scene}のシーンでも違和感のない組み合わせにまとめました。`,
+    `${Scene.label(conditions.scene)}のシーンでも違和感のない組み合わせにまとめました。`,
   ].join('');
 }
 

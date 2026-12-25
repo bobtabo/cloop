@@ -1,3 +1,4 @@
+import { Provider } from '@cloop/shared';
 import { router } from 'expo-router';
 
 import { useMockStore } from '@/mocks/MockStore';
@@ -13,7 +14,7 @@ export function useLogin() {
   const loginWith = (provider: AuthProvider) => {
     login(provider);
     router.replace('/home');
-    showToast(`${provider}のデモでログインしました`);
+    showToast(`${Provider.label(provider)}のデモでログインしました`);
   };
 
   return { providers: authProviders, loginWith };

@@ -1,17 +1,19 @@
+import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
+import type { CategoryFilter, ItemCategory } from '@/features/closet';
 import { AppText, Icon, Panel, Photo } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 type WardrobeEntry = {
-  category: string;
+  category: ItemCategory;
   image: ImageSourcePropType;
   count: number;
 };
 
 type WardrobePanelProps = {
   wardrobe: WardrobeEntry[];
-  onSelect: (category: string) => void;
+  onSelect: (category: CategoryFilter) => void;
 };
 
 /** カテゴリごとのアイテム数。タップするとクローゼットをそのカテゴリで開く。 */
@@ -24,19 +26,19 @@ export function WardrobePanel({ wardrobe, onSelect }: WardrobePanelProps) {
             key={entry.category}
             onPress={() => onSelect(entry.category)}
             accessibilityRole="link"
-            accessibilityLabel={`${entry.category} ${entry.count}点`}
+            accessibilityLabel={`${Category.label(entry.category)} ${entry.count}点`}
             style={styles.tile}
           >
             <Photo source={entry.image} style={styles.photo} />
             <AppText size="sm" weight="bold">
-              {entry.category}
+              {Category.label(entry.category)}
             </AppText>
             <AppText size="xl" weight="bold">
               {String(entry.count)}
             </AppText>
           </Pressable>
         ))}
-        <Pressable onPress={() => onSelect('すべて')} accessibilityRole="link" style={[styles.tile, styles.all]}>
+        <Pressable onPress={() => onSelect('all')} accessibilityRole="link" style={[styles.tile, styles.all]}>
           <AppText size="sm" weight="bold" align="center">
             すべて見る
           </AppText>

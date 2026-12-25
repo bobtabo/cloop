@@ -1,5 +1,6 @@
-import { toApiError } from '@cloop/api';
 import { describe, expect, it, vi } from 'vitest';
+
+import { toApiError } from './errors';
 
 import { describeApiError, isRetryable } from './describe';
 import { readWithRetry } from './retry';

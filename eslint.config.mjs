@@ -43,11 +43,8 @@ export default tseslint.config(
   {
     files: ['apps/frontend/**/*.{ts,tsx}', 'apps/mobile/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
-    // React Compiler 向けの新しいルールは、モックの Hooks を API につなぐ Issue で書き直すときに有効にする
-    rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
-    },
+    // React Compiler 向けのルール（render 中の ref の参照、effect 内の setState など）を含む推奨の設定
+    rules: reactHooks.configs.recommended.rules,
   },
   // スマホの画像は require() で読み込む（React Native の流儀）
   {

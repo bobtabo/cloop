@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, Photo, PillButton, Screen, WarmSurface } from '@/shared/components';
+import { EmptyState, Photo, PillButton, Screen } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useAlbum } from '../hooks/useAlbum';
@@ -31,16 +31,13 @@ export function AlbumScreen({ adding = false }: { adding?: boolean }) {
           <StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />
         }
         ListEmptyComponent={
-          <WarmSurface style={styles.empty}>
-            <Icon name="image" size={36} />
-            <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
-              画像がありません
-            </AppText>
-            <AppText size="sm" align="center" style={styles.emptyMessage}>
-              {'アルバムに画像がありません。\nカメラで撮影して登録できます。'}
-            </AppText>
-            <PillButton label="カメラで撮影" icon="camera" variant="primary" onPress={album.openCamera} />
-          </WarmSurface>
+          <EmptyState
+            icon="image"
+            title="画像がありません"
+            message={'アルバムに画像がありません。\nカメラで撮影して登録できます。'}
+            action={<PillButton label="カメラで撮影" icon="camera" variant="primary" onPress={album.openCamera} />}
+            style={styles.empty}
+          />
         }
         renderItem={({ item }) => (
           <AlbumTile photo={item} selected={album.isSelected(item.id)} onPress={() => album.toggle(item.id)} />
@@ -83,17 +80,7 @@ function AlbumTile({ photo, selected, onPress }: { photo: RegistrationPhoto; sel
 
 const styles = StyleSheet.create({
   empty: {
-    alignItems: 'center',
     marginHorizontal: GAP / 2,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    marginTop: spacing.sm,
-  },
-  emptyMessage: {
-    marginTop: 9,
-    marginBottom: spacing.lg,
   },
   grid: {
     marginHorizontal: -GAP / 2,

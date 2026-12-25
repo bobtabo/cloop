@@ -1,6 +1,8 @@
+import { Lifestyle, Region } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import type { CategoryFilter } from '@/features/closet';
 import type { AuthProvider } from '@/features/auth/types';
 import { mockWardrobeThumbnails } from '@/mocks/data';
 import { mockImages } from '@/mocks/images';
@@ -19,12 +21,18 @@ type MyPageDialog =
   | { type: 'logout' }
   | { type: 'deleteAccount' };
 
-const settingOptions = {
-  region: { title: '活動地域', options: regions },
-  lifestyle: { title: 'ライフスタイル', options: lifestyles },
-} as const;
+type SettingOption = { title: string; options: readonly string[]; labelOf: (value: string) => string };
 
-const wardrobeCategories = ['トップス', 'ボトムス', 'アウター'] as const;
+const settingOptions: Record<'region' | 'lifestyle', SettingOption> = {
+  region: { title: '活動地域', options: regions, labelOf: (value) => (Region.is(value) ? Region.label(value) : value) },
+  lifestyle: {
+    title: 'ライフスタイル',
+    options: lifestyles,
+    labelOf: (value) => (Lifestyle.is(value) ? Lifestyle.label(value) : value),
+  },
+};
+
+const wardrobeCategories = ['tops', 'bottoms', 'outer'] as const;
 
 /** マイページのロジック（プロバイダー連携・利用設定・ログアウト・退会のデモ）。 */
 export function useMyPage() {
@@ -68,7 +76,7 @@ export function useMyPage() {
     setTemperatureTendency: (value: UserSettings['temperatureTendency']) =>
       store.updateSettings({ temperatureTendency: value }),
 
-    openWardrobe: (category: string) => router.navigate({ pathname: '/closet', params: { category } }),
+    openWardrobe: (category: CategoryFilter) => router.navigate({ pathname: '/closet', params: { category } }),
 
     confirmLogout: () => setDialog({ type: 'logout' }),
     logout: () => {

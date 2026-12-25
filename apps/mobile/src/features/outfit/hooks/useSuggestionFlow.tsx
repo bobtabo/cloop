@@ -86,7 +86,7 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
       day: 'today',
       // 普段の活動地域を初期値にし、毎回の入力を減らす（#2 §2.2）
       area: settings.region,
-      scene: '通勤・仕事',
+      scene: 'work',
       wantItemIds: [],
       avoidItemIds: [],
     },

@@ -1,3 +1,4 @@
+import { Color, ExternalService } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatDate } from '@/features/history/types/date';
@@ -39,7 +40,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
 
   const photo = detail.photos[detail.photoIndex] ?? detail.photos[0];
   const specs = [
-    ['カラー', item.color],
+    ['カラー', Color.label(item.color)],
     ['素材', item.material],
     ['ブランド', item.brand],
     ['購入価格', item.purchasePrice === undefined ? '' : `¥${item.purchasePrice.toLocaleString('ja-JP')}`],
@@ -93,7 +94,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
             <AppText size="lg" weight="extrabold" accessibilityRole="header">
               商品情報
             </AppText>
-            <Tag label={item.product.service} />
+            <Tag label={ExternalService.label(item.product.service)} />
           </View>
           <View style={styles.specs}>
             {(
@@ -119,7 +120,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
           <Pressable
             onPress={detail.openProductPage}
             accessibilityRole="link"
-            accessibilityLabel={`${item.product.service}の商品ページを開く`}
+            accessibilityLabel={`${ExternalService.label(item.product.service)}の商品ページを開く`}
             style={({ pressed }) => [styles.productLink, pressed && styles.pressed]}
           >
             <Icon name="external" size={22} />
@@ -152,7 +153,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
         visible={detail.dialog === 'confirmRemove'}
         title="アイテムを削除"
         onClose={detail.closeDialog}
-        submit={{ label: '削除する', onPress: detail.remove, variant: 'danger' }}
+        submit={{ label: '削除する', onPress: detail.remove, variant: 'danger', network: true }}
       >
         <DialogMessage>このアイテムをクローゼットから削除しますか？</DialogMessage>
       </Dialog>

@@ -16,7 +16,7 @@ type ProviderIconProps = {
  * 正式なロゴは各プロバイダーのブランドガイドラインに従って実装時に差し替える。
  */
 export function ProviderIcon({ provider, size = 26 }: ProviderIconProps) {
-  if (provider === 'Google') {
+  if (provider === 'google') {
     return (
       <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
         <Path
@@ -47,14 +47,14 @@ export function ProviderIcon({ provider, size = 26 }: ProviderIconProps) {
       <AppText weight="extrabold" color={brand.color} style={{ fontSize: size * brand.scale, lineHeight: size }}>
         {brand.label}
       </AppText>
-      {provider === 'Amazon' && <View style={[styles.smile, { width: size * 0.75 }]} />}
+      {provider === 'amazon' && <View style={[styles.smile, { width: size * 0.75 }]} />}
     </View>
   );
 }
 
 const brands = {
-  LINE: { label: 'LINE', color: '#ffffff', background: '#008735', circle: true, scale: 0.38 },
-  Amazon: { label: 'a', color: '#171717', background: 'transparent', circle: false, scale: 1 },
+  line: { label: 'LINE', color: '#ffffff', background: '#008735', circle: true, scale: 0.38 },
+  amazon: { label: 'a', color: '#171717', background: 'transparent', circle: false, scale: 1 },
 } as const;
 
 const styles = StyleSheet.create({

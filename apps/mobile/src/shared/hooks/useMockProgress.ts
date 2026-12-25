@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import type { ProgressStep } from '@/shared/components';
@@ -13,15 +13,14 @@ const STEP_DURATION = 900;
 export function useMockProgress(labels: readonly string[], completedMessage: string, onComplete: () => void) {
   const [completed, setCompleted] = useState(0);
   // 完了時の処理は最新のものを呼ぶ（タイマーの再設定はしない）
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  const complete = useEffectEvent(onComplete);
 
   useEffect(() => {
     // 進み具合は見た目だけで変わるため、スクリーンリーダーにも段階が変わったことを伝える
     const running = labels[completed];
     AccessibilityInfo.announceForAccessibility(running ? `${running}中` : completedMessage);
     if (completed >= labels.length) {
-      onCompleteRef.current();
+      complete();
       return;
     }
     const timer = setTimeout(() => setCompleted((current) => current + 1), STEP_DURATION);

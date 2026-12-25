@@ -1,3 +1,5 @@
+import { Category } from '@cloop/shared';
+import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import type { Item } from '@/features/closet/types';
@@ -12,7 +14,7 @@ type ItemPickerDialogProps = {
   onToggle: (id: string) => void;
   onClose: () => void;
   /** 指定すると下部に実行ボタンを表示する（未指定なら選ぶとすぐ反映する） */
-  submit?: { label: string; onPress: () => void; disabled?: boolean };
+  submit?: ComponentProps<typeof Dialog>['submit'];
 };
 
 /** アイテムを選ぶダイアログ（複数選択）。 */
@@ -40,7 +42,7 @@ export function ItemPickerDialog({
               key={item.id}
               onPress={() => onToggle(item.id)}
               accessibilityRole="checkbox"
-              accessibilityLabel={`${item.name}、${item.category}`}
+              accessibilityLabel={`${item.name}、${Category.label(item.category)}`}
               accessibilityState={{ checked: selected }}
               style={[styles.row, selected && styles.selected]}
             >

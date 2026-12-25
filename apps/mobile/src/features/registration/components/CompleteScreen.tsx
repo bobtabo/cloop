@@ -1,3 +1,4 @@
+import { Category, Color } from '@cloop/shared';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -30,7 +31,7 @@ export function CompleteScreen() {
             key={item.id}
             style={styles.row}
             accessible
-            accessibilityLabel={`${item.name}、${item.category}、${item.color}`}
+            accessibilityLabel={`${item.name}、${Category.label(item.category)}、${Color.label(item.color)}`}
           >
             <Photo source={item.image} style={styles.photo} />
             <View style={styles.text}>
@@ -38,7 +39,7 @@ export function CompleteScreen() {
                 {item.name}
               </AppText>
               <AppText size="sm" color={colors.textMuted}>
-                {item.category} / {item.color}
+                {Category.label(item.category)} / {Color.label(item.color)}
               </AppText>
             </View>
           </View>

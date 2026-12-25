@@ -1,3 +1,4 @@
+import { ExternalService } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -27,7 +28,12 @@ export function useItemDetail(id: string) {
     };
   }, []);
 
-  useEffect(() => setPhotoIndex(0), [id]);
+  // 別のアイテムに移ったら、写真を 1 枚目に戻す（描画の中で戻し、effect での描画のやり直しを避ける）
+  const [photoItemId, setPhotoItemId] = useState(id);
+  if (photoItemId !== id) {
+    setPhotoItemId(id);
+    setPhotoIndex(0);
+  }
 
   const item = items.find((entry) => entry.id === id);
   const photos = item?.detailImages ?? (item?.image ? [{ source: item.image }] : []);
@@ -59,7 +65,7 @@ export function useItemDetail(id: string) {
     openProductPage: () => showToast('モックでは商品ページを開けません'),
     searching,
     /** 検索先のサービス（検索中の表示に使う） */
-    productServices: productServices.join('・'),
+    productServices: productServices.map(ExternalService.label).join('・'),
     /**
      * 外部サービスで商品を検索し、見つかった商品情報でアイテム情報をすべて上書きする（ユーザー判断。写真は変えない）。
      * 見つからない場合はアイテム情報を変えない
@@ -75,7 +81,7 @@ export function useItemDetail(id: string) {
         return;
       }
       updateItem(id, { ...result.input, product: { ...result.product, fetchedAt: today() } });
-      showToast(`${result.product.service}の商品情報で更新しました`);
+      showToast(`${ExternalService.label(result.product.service)}の商品情報で更新しました`);
     },
     back: () => router.back(),
   };

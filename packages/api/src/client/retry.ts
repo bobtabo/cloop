@@ -1,6 +1,5 @@
-import { apiErrorOf, networkError, type ApiError } from '@cloop/api';
-
 import { isRetryable } from './describe';
+import { type ApiError, toApiError } from './errors';
 
 /** 参照の結果（openapi-fetch の結果の形）。 */
 type ReadResult<T> = { data?: T; error?: unknown; response: Response };
@@ -33,9 +32,9 @@ export async function readWithRetry<T>(
       if (result.error === undefined && result.response.ok) {
         return { ok: true, data: result.data as T };
       }
-      error = apiErrorOf(result);
+      error = toApiError(result.response.status, result.error);
     } catch {
-      error = networkError();
+      error = toApiError(0, undefined);
     }
     if (attempt >= retries || !isRetryable(error)) {
       return { ok: false, error };

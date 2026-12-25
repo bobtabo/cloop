@@ -5,7 +5,7 @@
  */
 import type { Item, ItemInput, ProductInfo } from '@/features/closet/types';
 
-export const productServices: ProductInfo['service'][] = ['楽天市場', 'Yahoo!ショッピング'];
+export const productServices: ProductInfo['service'][] = ['rakuten', 'yahoo'];
 
 export type ProductSearchResult = {
   /** 取得した商品情報から作ったアイテム情報 */
@@ -21,13 +21,13 @@ const products: Record<string, ProductSearchResult> = {
   knit: {
     input: {
       name: 'ケーブル編みクルーネックニット',
-      category: 'トップス',
-      color: 'アイボリー',
+      category: 'tops',
+      color: 'white',
       material: 'ウール 70%・ナイロン 30%',
       brand: 'LOOPWEAR',
     },
     product: {
-      service: '楽天市場',
+      service: 'rakuten',
       price: 7990,
       shopName: 'ループウェア公式ショップ',
       url: 'https://example.com/products/knit',
@@ -36,13 +36,13 @@ const products: Record<string, ProductSearchResult> = {
   shirt: {
     input: {
       name: 'オックスフォード ボタンダウンシャツ',
-      category: 'トップス',
-      color: 'サックスブルー',
+      category: 'tops',
+      color: 'blue',
       material: 'コットン 100%',
       brand: 'Daily Basic',
     },
     product: {
-      service: 'Yahoo!ショッピング',
+      service: 'yahoo',
       price: 4980,
       shopName: 'デイリーベーシック',
       url: 'https://example.com/products/shirt',
@@ -51,13 +51,13 @@ const products: Record<string, ProductSearchResult> = {
   coat: {
     input: {
       name: 'ウールブレンド テーラードコート',
-      category: 'アウター',
-      color: 'ベージュ',
+      category: 'outer',
+      color: 'beige',
       material: 'ウール 60%・ポリエステル 40%',
       brand: 'ATELIER NORD',
     },
     product: {
-      service: '楽天市場',
+      service: 'rakuten',
       price: 19800,
       shopName: 'アトリエノール',
       url: 'https://example.com/products/coat',
@@ -66,13 +66,13 @@ const products: Record<string, ProductSearchResult> = {
   denim: {
     input: {
       name: 'ストレートデニムパンツ',
-      category: 'ボトムス',
-      color: 'ミッドブルー',
+      category: 'bottoms',
+      color: 'blue',
       material: 'コットン 98%・ポリウレタン 2%',
       brand: 'Daily Basic',
     },
     product: {
-      service: 'Yahoo!ショッピング',
+      service: 'yahoo',
       price: 6490,
       shopName: 'デイリーベーシック',
       url: 'https://example.com/products/denim',
@@ -81,12 +81,12 @@ const products: Record<string, ProductSearchResult> = {
   shoes: {
     input: {
       name: 'レザーローカットスニーカー',
-      category: 'シューズ',
-      color: 'ホワイト',
+      category: 'shoes',
+      color: 'white',
       material: '合成皮革',
       brand: 'STEP LAB',
     },
-    product: { service: '楽天市場', price: 8800, shopName: 'ステップラボ', url: 'https://example.com/products/shoes' },
+    product: { service: 'rakuten', price: 8800, shopName: 'ステップラボ', url: 'https://example.com/products/shoes' },
   },
 };
 

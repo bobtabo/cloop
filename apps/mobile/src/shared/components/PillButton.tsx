@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useOnline } from '@/shared/hooks/useOnline';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { AppText } from './AppText';
@@ -16,6 +17,10 @@ type PillButtonProps = {
   size?: 'md' | 'lg';
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** 送信中。押せないようにし、読み上げにも伝える（#33） */
+  busy?: boolean;
+  /** サーバーに送るボタン。オフラインのあいだは押せないようにする（#41） */
+  submit?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -29,19 +34,23 @@ export function PillButton({
   size = 'md',
   accessibilityLabel,
   disabled,
+  busy,
+  submit,
   style,
 }: PillButtonProps) {
+  const online = useOnline();
+  const unavailable = Boolean(disabled || busy || (submit && !online));
   const primary = variant === 'primary';
   const contentColor = primary ? colors.textOnPrimary : variant === 'danger' ? colors.danger : colors.text;
 
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={unavailable}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      style={({ pressed }) => [styles.shadow, (pressed || disabled) && styles.pressed, style]}
+      accessibilityState={{ disabled: unavailable, busy: Boolean(busy) }}
+      style={({ pressed }) => [styles.shadow, (pressed || unavailable) && styles.pressed, style]}
     >
       <View style={[styles.button, size === 'lg' && styles.large, primary && styles.primary]}>
         {primary && (

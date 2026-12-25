@@ -5,7 +5,7 @@ export type Weather = {
   area: string;
   highCelsius: number;
   lowCelsius: number;
-  condition: string;
+  condition: WeatherCondition;
   /** 服装のアドバイス */
   advice: string;
 };

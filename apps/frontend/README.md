@@ -66,11 +66,11 @@ apps/frontend/
 │   │   ├── login/              # ログイン
 │   │   └── (tabs)/             # ログイン後のタブの画面（ホーム・クローゼット・着用履歴・マイページ）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・api）
-│   │   └── auth/               # ログインの状態
+│   │   └── auth/               # ログインの状態（セッションは @cloop/api の createSession）
 │   ├── shared/                 # アプリ内の共通処理
 │   │   ├── components/         # 画面の部品
 │   │   ├── hooks/              # 共通の Hooks（通信の状態など）
-│   │   ├── api/                # API の URL・エラーの表示・参照の再試行
+│   │   ├── api/                # API の URL
 │   │   └── lib/                # 小さな関数
 │   └── test/                   # 単体テストの準備
 ├── e2e/                        # E2E テスト（Playwright）
@@ -120,7 +120,7 @@ apps/frontend/
 - ページを開いたら、クッキーで JWT を取り直してログインの状態を戻します。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
 - API が `401` を返し、取り直しも拒否されたら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
 - ログインが必要な画面は `RequireAuth` で囲みます（`(tabs)/layout.tsx`）。
-- エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry` を使います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+- エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
 
 ## :package: 主要パッケージ
 

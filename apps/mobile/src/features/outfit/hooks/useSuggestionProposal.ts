@@ -1,3 +1,4 @@
+import { Category } from '@cloop/shared';
 import { router } from 'expo-router';
 
 import type { ItemCategory } from '@/features/closet/types';
@@ -34,7 +35,7 @@ export function useSuggestionProposal() {
     toggleCandidate: flow.toggleCandidate,
     reshuffle: (category: ItemCategory) => {
       flow.reshuffleCandidates(category);
-      showToast(`${category}の候補を出し直しました`);
+      showToast(`${Category.label(category)}の候補を出し直しました`);
     },
     resetCustomization: () => flow.selectProposal(index),
     back: () => router.back(),
