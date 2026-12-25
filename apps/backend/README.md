@@ -80,19 +80,21 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・uploads.ts・item-analyses.ts・jobs.ts など）
+│   ├── route/                  # ルート（health.ts・auth.ts・uploads.ts・item-analyses.ts・jobs.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（アップロード・ジョブ・画像・画像解析など）
+│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
+│   ├── usecase/                # ユースケース（認証・アップロード・ジョブ・画像・画像解析など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）
 ├── domain/
+│   ├── auth/                   # 認証（ソーシャルログインの結果・リフレッシュトークンの期限）とアカウント・トークンのリポジトリのインタフェース
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
 │   └── job/                    # ジョブの種類・状態
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
+    ├── auth/                   # 認可サーバーのクライアント・JWT の検証のキャッシュ・ソーシャルログインの検証（social/）・リフレッシュトークンの値
     ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
@@ -100,7 +102,7 @@ apps/backend/src/
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
-    └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定
+    └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
 ```
 
 データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
@@ -134,17 +136,18 @@ apps/backend/
 | `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
 | `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
 | `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `jwtAuthenticator(verifier)` | 認証が要る API | `Authorization: Bearer` の JWT を認可サーバーで検証し、ログイン中のユーザー ID を設定する。無い・無効は `401`、認可サーバーに接続できなければ `503`（[#26](https://github.com/bobtabo/cloop/issues/26)） |
 | `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付ける。クッキーの送信はログイン・リフレッシュ・ログアウトだけ（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 
-ルートの書き方の例です。認証が要るルートは `authenticate`（`AppDependencies` で渡す）を付け、`requireUserId(c)` でユーザー ID を取ります。JWT の検証は [#130](https://github.com/bobtabo/cloop/issues/130) で作り、それまでは認証が要る API はすべて `401` を返します。
+ルートの書き方の例です。認証が要るルートは `authenticate`（`AppDependencies` で渡す。中身は `jwtAuthenticator`）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、認証が要る API はすべて `401` を返します。
 
 ```ts
 app.post(
   '/wear-records/store',
-  authenticate, // #130
+  authenticate,
   validate('createWearRecord'),
   idempotency(deps.idempotencyStore),
   async (c) => {
@@ -182,6 +185,16 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 複数の更新を 1 つにまとめるときは、usecase で `TransactionRunner.run` を使います。リポジトリは `DrizzleTransactionRunner.executor()` でクエリの投げ先を取り、トランザクションの中なら同じトランザクションで動きます
 - `version` を持つテーブルの更新は `updateWithVersion` を使います。`version` が古ければ 409（`version_conflict`）、行が無ければ 404 にします（[#31](https://github.com/bobtabo/cloop/issues/31)）
 - 一意・外部キーの制約の違反は `isDuplicateEntry`・`isForeignKeyViolation` で見分けます
+
+### 認証
+
+- ログイン（`POST /auth/login`）は、クライアントが受け取った認可コード・PKCE の値・`nonce` をプロバイダーのトークンに交換し、ID トークン（Google）・検証 API（LINE）・プロフィール API（Amazon）で確かめます。プロバイダーのトークンは保存しません（[#25](https://github.com/bobtabo/cloop/issues/25)）
+- アカウントはプロバイダーとユーザー識別子の組で探し、いなければ登録します（ユーザー・連携・利用設定の初期値）。メールアドレスでは紐付けません（[#27](https://github.com/bobtabo/cloop/issues/27)）
+- JWT は認可サーバーが発行・検証します。会員 ID には cloop のユーザー ID を渡します。検証の結果は、JWT のハッシュをキーに有効期限まで Valkey に置きます（[#26](https://github.com/bobtabo/cloop/issues/26)）
+- リフレッシュトークンは cloop が発行し、DB にはハッシュだけを保存します（有効期限 30 日。使うたびに置き換え、期限も延びる）。置き換えから 30 秒を過ぎて使用済みのトークンが使われたら、その系列をすべて無効にします。30 秒の間は、複数のタブの同時のリフレッシュとして受け付けます（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- Web アプリには、リフレッシュトークンを HttpOnly・Secure・SameSite=Strict のクッキー（`Path=/api/auth`）で返します。クッキーでのリフレッシュは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け渡します（[#29](https://github.com/bobtabo/cloop/issues/29)）
+- ログアウトは、その端末の系列を無効にします。JWT は失効させず、有効期限（30 分）で切れます
+- マイページの「ログイン中のプロバイダー」は、最後にログイン・リフレッシュした有効な系列のプロバイダーです（JWT は同じユーザーの端末で共有されるため、端末を区別できません）
 
 ### キャッシュ（Valkey）
 
@@ -237,6 +250,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `@aws-sdk/client-s3`・`@aws-sdk/s3-presigned-post`・`@aws-sdk/s3-request-presigner` | 画像の保存・アップロード用の署名付き URL（POST）・表示用の署名付き URL（ローカル） |
 | `@aws-sdk/cloudfront-signer` | 画像の表示用の CloudFront の署名付き URL（AWS） |
 | `@aws-sdk/client-sqs` | ジョブのキュー |
+| `jose` | ソーシャルログインの ID トークン（Google）の署名・発行者・`aud`・有効期限の検証 |
 | `jpeg-js` | JPEG のデコード・エンコード（向きの反映・縮小・切り出し。ネイティブのライブラリに頼らず Lambda で動く） |
 | `esbuild` | Lambda 用のビルド |
 | `drizzle-orm` | ORM |
@@ -268,6 +282,7 @@ cp apps/backend/.env.example apps/backend/.env
 ```
 
 認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。<br/>
+ログインを試すときは、認可サーバーに cloop をクライアントとして登録し、`AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` を書きます。ソーシャルログインのプロバイダーの値（`GOOGLE_*`・`LINE_*`・`AMAZON_*`）は、[#152](https://github.com/bobtabo/cloop/issues/152) の手順で登録して書きます。登録の無いプロバイダーのログインは `400`（`invalid_authorization`）になります。<br/>
 Gemini API を使うときは、`GEMINI_API_KEY` と `GEMINI_MODEL` を書きます。書かなければ、画像解析は偽物（スタブ）で動きます。LocalStack の Lambda には `pnpm local deploy` で渡します。<br/>
 無料の枠では、送ったデータ（画像など）が Google のサービスの改善に使われます。送ってよい画像（自分の服の写真など）だけを使ってください。
 
@@ -308,7 +323,7 @@ pnpm --filter @cloop/backend dev:lambda
 
 ### 5. テスト・型チェック
 
-結合テスト（`*.integration.test.ts`）は MySQL・Valkey を使います。`.env` の接続先のうち、DB をテスト用の `cloop_test` に、Valkey を論理 DB の 15 に替えて動きます。テスト用の DB は、テストの前に空にして全マイグレーションを適用し直します。
+結合テスト（`*.integration.test.ts`）は MySQL・Valkey を使います。認可サーバーの結合テストは、`.env` に `AUTH_SERVER_URL`・`AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` があるときだけ動きます（無ければスキップ）。`.env` の接続先のうち、DB をテスト用の `cloop_test` に、Valkey を論理 DB の 15 に替えて動きます。テスト用の DB は、テストの前に空にして全マイグレーションを適用し直します。
 
 ```bash
 pnpm --filter @cloop/backend test               # 単体テスト

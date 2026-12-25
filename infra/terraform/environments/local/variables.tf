@@ -45,6 +45,13 @@ variable "auth_server_url" {
   default     = ""
 }
 
+variable "auth_settings" {
+  description = "認証の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー。環境変数の名前 → 値。apps/backend/.env から渡す）"
+  type        = map(string)
+  default     = {}
+  sensitive   = true
+}
+
 variable "gemini_api_key" {
   description = "Gemini API のキー（apps/backend/.env の GEMINI_API_KEY。空ならワーカーは画像解析の偽物を使う）"
   type        = string
