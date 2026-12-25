@@ -9,7 +9,14 @@
     "build:lambda": "node scripts/build-lambda.mjs",
     "dev:lambda": "node scripts/build-lambda.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --config vitest.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "generate": "pnpm run db:schema",
+    "db:schema": "node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts && prettier --write --log-level warn src/infrastructure/model/schema.ts",
+    "db:generate": "pnpm run db:schema && drizzle-kit generate",
+    "db:check": "drizzle-kit check && node scripts/check-migrations.mjs",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1197.0",
@@ -17,12 +24,17 @@
     "@cloop/shared": "workspace:*",
     "@hono/aws-lambda": "^1.0.3",
     "@hono/node-server": "~2.1.13",
-    "hono": "^5.0.5"
+    "drizzle-orm": "~0.45.4",
+    "hono": "^5.0.5",
+    "ioredis": "^6.2.0",
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@dbml/core": "^13.1.1",
     "@types/node": "^24",
+    "drizzle-kit": "~0.31.11",
     "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

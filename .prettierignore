@@ -14,3 +14,6 @@ docs/
 .github/
 infra/
 *.md
+
+# Drizzle Kit が生成するマイグレーション（生成したままにする）
+apps/backend/drizzle/

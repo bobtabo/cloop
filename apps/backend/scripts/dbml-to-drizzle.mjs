@@ -28,6 +28,7 @@ const fields = model.fields;
 const enums = model.enums;
 const errors = [];
 const imports = new Set(['mysqlTable']);
+const localImports = new Set();
 let usesSql = false;
 
 const camel = (s) => s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
@@ -101,10 +102,13 @@ function columnBuilder(field, tableName) {
       return use('double');
     case 'date':
       return use('date', { mode: 'string' });
+    // 日時は日本時間で保存する（#20）。Drizzle の datetime は UTC とみなすため、日本時間で変換する型（model/types.ts）を使う
     case 'datetime':
-      return use('datetime', { mode: 'date', fsp: args[0] });
+      localImports.add('jstDatetime');
+      return `jstDatetime(${name}${opt({ fsp: args[0] })})`;
     case 'timestamp':
-      return use('timestamp', { mode: 'date', fsp: args[0] });
+      localImports.add('jstTimestamp');
+      return `jstTimestamp(${name}${opt({ fsp: args[0] })})`;
     case 'time':
       return use('time', { fsp: args[0] });
     case 'json':
@@ -247,6 +251,7 @@ const header = [
   `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
   usesSql ? `import { sql } from 'drizzle-orm';` : null,
   `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
+  localImports.size ? `\nimport { ${[...localImports].sort().join(', ')} } from './types';` : null,
 ]
   .filter(Boolean)
   .join('\n');
