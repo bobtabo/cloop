@@ -7,7 +7,9 @@ import { ErrorState, Spinner } from '@/shared/components';
 
 import { useAuth } from '../hooks/AuthProvider';
 
-const UNAVAILABLE_MESSAGE = 'ログインの状態を確かめられませんでした。電波の状態を確認して、もう一度お試しください。';
+/** ログインの状態を確かめられなかったときの文言。 */
+export const UNAVAILABLE_MESSAGE =
+  'ログインの状態を確かめられませんでした。電波の状態を確認して、もう一度お試しください。';
 
 /** ログインが必要な画面を囲む。ログインしていなければログイン画面へ移る。 */
 export function RequireAuth({ children }: { children: ReactNode }) {

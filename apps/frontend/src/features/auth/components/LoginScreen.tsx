@@ -3,16 +3,18 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { Icon } from '@/shared/components';
+import { ErrorState, Icon } from '@/shared/components';
 
 import { useAuth } from '../hooks/AuthProvider';
+import { UNAVAILABLE_MESSAGE } from './RequireAuth';
 
 /**
  * ログイン画面の土台。ログイン済みならホームへ移る。ログインが切れて戻ってきたときは案内を出す（#41）。
+ * 開いたときにログインの状態を確かめられなかったら（通信の失敗・5xx）、再試行の操作を出す。
  * ソーシャルログインのボタンと流れは #140 で足す。
  */
 export function LoginScreen() {
-  const { status, notice, clearNotice } = useAuth();
+  const { status, notice, clearNotice, restore } = useAuth();
   const router = useRouter();
   // 案内は 1 回だけ出す（ログイン画面を開いたら、次に開いたときには出さない）
   const [shown] = useState(notice);
@@ -40,6 +42,7 @@ export function LoginScreen() {
           {shown ?? notice}
         </p>
       )}
+      {status === 'unavailable' && <ErrorState message={UNAVAILABLE_MESSAGE} onRetry={() => void restore()} />}
     </section>
   );
 }

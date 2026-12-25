@@ -201,6 +201,19 @@ describe('ログイン画面', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(SESSION_EXPIRED_MESSAGE);
   });
 
+  it('ログインの状態を確かめられなかったら、再試行してログインを戻せる', async () => {
+    let up = false;
+    const { fetch } = fakeFetch({
+      'POST /auth/refresh': () => (up ? json(200, { access_token: 'jwt-1' }) : json(503, {})),
+    });
+    renderWithAuth(fetch, <LoginScreen />);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('ログインの状態を確かめられませんでした'));
+
+    up = true;
+    await userEvent.click(screen.getByRole('button', { name: '再試行' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/home'));
+  });
+
   it('ログイン済みならホームへ移る', async () => {
     const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }) });
     renderWithAuth(fetch, <LoginScreen />);

@@ -52,6 +52,21 @@ test.describe('ログインの状態', () => {
   });
 });
 
+test('ログイン画面でも、ログインの状態を確かめられなかったら再試行できる', async ({ page }) => {
+  let available = false;
+  await mockApi(page, {
+    handlers: {
+      'POST /auth/refresh': (route) =>
+        available ? json(route, 200, { access_token: 'e2e-access-token' }) : route.abort('internetdisconnected'),
+    },
+  });
+  await page.goto('/login');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('ログインの状態を確かめられませんでした');
+  available = true;
+  await page.getByRole('button', { name: '再試行' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
 test.describe('ログアウト', () => {
   test('確認のダイアログのあとにログアウトし、ログイン画面へ移る', async ({ page }) => {
     const { calls } = await mockApi(page);
