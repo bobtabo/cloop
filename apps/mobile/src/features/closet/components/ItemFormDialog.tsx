@@ -86,8 +86,8 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
               購入日は「2026/03/01」の形で、今日までの日付を入力してください。
             </AppText>
           )}
-          <View style={styles.field}>
-            <AppText size="sm" style={styles.label}>
+          <View style={[styles.field, styles.chipField]}>
+            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
               カテゴリー
             </AppText>
             <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
@@ -103,8 +103,8 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
               ))}
             </View>
           </View>
-          <View style={styles.field}>
-            <AppText size="sm" style={styles.label}>
+          <View style={[styles.field, styles.chipField]}>
+            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
               カラー
             </AppText>
             <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カラー">
@@ -140,6 +140,13 @@ const styles = StyleSheet.create({
   },
   label: {
     width: 86,
+  },
+  // 選択肢が複数行になっても、項目名を 1 行目の選択肢の高さに揃える
+  chipField: {
+    alignItems: 'flex-start',
+  },
+  chipLabel: {
+    paddingTop: 12,
   },
   input: {
     flex: 1,
