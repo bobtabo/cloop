@@ -45,6 +45,12 @@ apps=()
 [ "${mobile}" = true ] && apps+=('"mobile"')
 apps_json="[$(IFS=,; echo "${apps[*]:-}")]"
 
+# 型チェック・単体テストの対象は、アプリに共通パッケージを加えたもの。
+# 共通パッケージの変更はすべてのジョブを動かすため、all のときだけ加える
+targets=(${apps[@]+"${apps[@]}"})
+[ "${all}" = true ] && targets+=('"shared"')
+targets_json="[$(IFS=,; echo "${targets[*]:-}")]"
+
 {
     echo "all=${all}"
     echo "backend=${backend}"
@@ -57,4 +63,5 @@ apps_json="[$(IFS=,; echo "${apps[*]:-}")]"
     # 生成物・区分値の整合：API 仕様・DBML・共通パッケージ
     echo "generated=$([ "${all}" = true ] || [ "${api_spec}" = true ] || [ "${dbml}" = true ] && echo true || echo false)"
     echo "apps=${apps_json}"
+    echo "targets=${targets_json}"
 } >> "${OUT}"
