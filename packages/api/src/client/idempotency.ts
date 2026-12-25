@@ -3,7 +3,12 @@
  * `crypto.randomUUID` がない実行環境（React Native など）では、`crypto.getRandomValues` で UUID v4 を作る。
  */
 export function createIdempotencyKey(): string {
-  const cryptoApi = (globalThis as { crypto?: Crypto }).crypto;
+  // DOM の型が無い実行環境（Node.js のバックエンド）でも使えるよう、使う関数だけの型にする
+  const cryptoApi = (
+    globalThis as {
+      crypto?: { randomUUID?: () => string; getRandomValues?: <T extends Uint8Array>(array: T) => T };
+    }
+  ).crypto;
   if (cryptoApi?.randomUUID) {
     return cryptoApi.randomUUID();
   }

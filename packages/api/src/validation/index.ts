@@ -19,6 +19,11 @@ export function validateSchema<T = unknown>(name: SchemaName, value: unknown): V
   return validateWith<T>({ $ref: name }, value, schemas);
 }
 
+/** 操作（operationId）の検証のルール（パラメーター・本文の有無など）。 */
+export function operationRules(operationId: OperationId): OperationRules {
+  return operations[operationId];
+}
+
 /** リクエストの値（パラメーターは文字列で受け取ってよい。数値・真偽値・配列に直して確かめる）。 */
 export type RequestInput = {
   path?: Readonly<Record<string, unknown>>;
