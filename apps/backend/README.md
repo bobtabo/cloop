@@ -80,13 +80,14 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・auth.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts など）
+│   ├── route/                  # ルート（health.ts・auth.ts・account.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
 │   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（認証・アイテム・アップロード・ジョブ・画像・画像解析など）
-│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）
+│   ├── usecase/                # ユースケース（認証・アカウント・アイテム・アップロード・ジョブ・画像・画像解析など）
+│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
 ├── domain/
+│   ├── account/                # 利用設定・プロバイダーの連携・退会の後片付けのメッセージと、利用設定のリポジトリのインタフェース
 │   ├── auth/                   # 認証（ソーシャルログインの結果・リフレッシュトークンの期限）とアカウント・トークンのリポジトリのインタフェース
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）
@@ -197,6 +198,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - ログアウトは、その端末の系列を無効にします。JWT は失効させず、有効期限（30 分）で切れます
 - マイページの「ログイン中のプロバイダー」は、最後にログイン・リフレッシュした有効な系列のプロバイダーです（JWT は同じユーザーの端末で共有されるため、端末を区別できません）
 
+### アカウント（利用設定・プロバイダー・退会）
+
+- 利用設定（`GET /settings`・`PUT /settings/update`）は楽観排他ロックで保存します。活動地域は保存では必須です（初回登録の直後だけ未設定）
+- プロバイダーの追加（`POST /providers/store`）は、追加するプロバイダーでの認証を再認証とみなします。ログイン中のアカウントに紐付き済みなら何もせず成功、別のアカウントに紐付いていれば `409`（`provider_linked_to_another_user`）、同じ種類があれば `409`（`provider_already_linked`）です（[#27](https://github.com/bobtabo/cloop/issues/27)）
+- 解除（`DELETE /providers/{provider}/delete`）は、ユーザーの行をロックしてから件数を確かめ、最後の 1 つは `409`（`last_provider`）にします。ログイン中のプロバイダーも解除でき、ログイン状態は続きます（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- 退会（`DELETE /auth/me/delete`）は、ソーシャルログインで再認証し（このアカウントのプロバイダーでなければ `400`）、DB のユーザーを物理削除します。関連データは `ON DELETE CASCADE` で消えます（[#30](https://github.com/bobtabo/cloop/issues/30)）
+  - 画像（S3 の `uploads/{ユーザー ID}/`・`items/{ユーザー ID}/`。過去のバージョンも含む）とキャッシュ（`USER_KEY_PURPOSES` のキー）は、後片付けのメッセージを SQS に送り、ワーカーが非同期で消します。完了は待ちません
+  - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
+  - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
+- 退会済みのユーザーの JWT（最大 30 分残る）で呼ばれたら `401` にします
+
 ### キャッシュ（Valkey）
 
 - 用途は、回数制限・冪等キー・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
@@ -223,7 +235,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
