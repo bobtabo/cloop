@@ -75,20 +75,28 @@ apps/backend/src/
 ├── app.ts                      # アプリの組み立て（共通のミドルウェア・ルート・エラーハンドラー）
 ├── bootstrap.ts                # 設定の読み込みと部品の組み立て（Lambda・Node.js の共通の入口）
 ├── lambda.ts                   # API Gateway → Lambda の入口
+├── worker.ts                   # SQS → ジョブのワーカーの Lambda の入口
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   └── route/                  # ルート（health.ts など）
+│   ├── route/                  # ルート（health.ts・uploads.ts・jobs.ts など）
+│   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   └── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・トランザクション等）
+│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・画像・ジョブ等）
+│   ├── usecase/                # ユースケース（アップロード・ジョブ・画像など）
+│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）
 ├── domain/
-│   └── error/                  # エラーの種類（HTTP を知らない。#33）
+│   ├── error/                  # エラーの種類（HTTP を知らない。#33）
+│   ├── image/                  # 画像のキー（uploads/・items/）
+│   └── job/                    # ジョブの種類・状態
 └── infrastructure/
+    ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
+    ├── image/                  # JPEG のメタデータ（EXIF など）の除去
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
-    ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー）とキーの組み立て
+    ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定
 ```
@@ -129,7 +137,7 @@ apps/backend/
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 
-ルートの書き方の例です。認証のミドルウェア（`setUserId` でユーザー ID を設定する）は [#130](https://github.com/bobtabo/cloop/issues/130) で作ります。
+ルートの書き方の例です。認証が要るルートは `authenticate`（`AppDependencies` で渡す）を付け、`requireUserId(c)` でユーザー ID を取ります。JWT の検証は [#130](https://github.com/bobtabo/cloop/issues/130) で作り、それまでは認証が要る API はすべて `401` を返します。
 
 ```ts
 app.post(
@@ -180,6 +188,21 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）
 - 接続は最初に使うときに張ります
 
+### 画像（S3）
+
+- アップロードは、`POST /uploads/store` で署名付き URL（POST）を発行し、クライアントが S3 の一時領域（`uploads/{ユーザー ID}/`）に直接送ります（[#24](https://github.com/bobtabo/cloop/issues/24)）。形式（JPEG）とサイズの上限（10MB）を条件に含め、有効期限は 5 分です
+- 一時領域の画像は、S3 のライフサイクルで 1 日後に消えます
+- 画像を使うときは `loadUploadedImage`（解析のジョブ）・`promoteUploadedImage`（登録の確定。保存領域 `items/{ユーザー ID}/` に保存する）を使います。どちらも EXIF（位置情報など）を除き、JPEG であることを確かめます。向きは表示が回転しないように残します
+- 表示は、有効期限の短い署名付き URL（`ImageUrlSigner`）で行います。AWS は CloudFront、ローカルは S3 の署名付き URL です
+
+### 非同期ジョブ（SQS）
+
+- `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。画像解析は [#133](https://github.com/bobtabo/cloop/issues/133)、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します
+- 終わったジョブは、もう一度届いても実行しません（SQS の重複配信）
+- 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
+- ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
+
 ### 設定
 
 環境変数から読みます（`infrastructure/config`）。足りない値・誤った値は、起動時にまとめて知らせます。<br/>
@@ -194,6 +217,9 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `@hono/node-server` | ローカルで Lambda を介さずに動かすためのサーバー |
 | `@cloop/api` | API の型・入力の検証（OpenAPI から生成） |
 | `@aws-sdk/client-secrets-manager` | 秘密情報の読み込み（AWS だけ。Lambda の実行環境の SDK を使うため、ビルドにはまとめない） |
+| `@aws-sdk/client-s3`・`@aws-sdk/s3-presigned-post`・`@aws-sdk/s3-request-presigner` | 画像の保存・アップロード用の署名付き URL（POST）・表示用の署名付き URL（ローカル） |
+| `@aws-sdk/cloudfront-signer` | 画像の表示用の CloudFront の署名付き URL（AWS） |
+| `@aws-sdk/client-sqs` | ジョブのキュー |
 | `esbuild` | Lambda 用のビルド |
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
@@ -257,7 +283,7 @@ pnpm --filter @cloop/backend dev:lambda
 
 | スクリプト | 内容 |
 |---|---|
-| `build:lambda` | Lambda 用に `dist/lambda/index.mjs` へまとめる（esbuild） |
+| `build:lambda` | Lambda 用に `dist/lambda/index.mjs`（API）・`dist/worker/index.mjs`（ワーカー）へまとめる（esbuild） |
 | `dev:lambda` | `build:lambda` をソースの変更ごとに繰り返す |
 
 ### 5. テスト・型チェック
