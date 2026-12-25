@@ -316,6 +316,12 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@cloop/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@cloop/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@expo-google-fonts/noto-sans-jp':
         specifier: ^0.4.4
         version: 0.4.4
