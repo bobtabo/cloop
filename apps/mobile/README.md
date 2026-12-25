@@ -23,17 +23,36 @@
 cloop の **モバイルアプリケーション** 実装です。
 
 服の撮影・登録、AI によるコーディネート提案、着用履歴の登録などをスマートフォンから利用できるようにします。<br/>
-バックエンドとの通信方式は検討中です。
+バックエンドの API は、共通パッケージ（`@cloop/api`）の API クライアントで呼びます。
 
 > [!NOTE]
-> 現在は UI 設計の確認段階です（#67）。画面はモックデータで動作し、バックエンド連携・認証は行いません。<br/>
+> API に接続する土台（API クライアント・ログインの状態・エラー・オフラインの表示）はできていますが、画面はまだモックデータで動作します。各機能の画面は、機能ごとの Issue で API につなぎます。<br/>
+> ログイン画面のボタンもモックのログインで、ソーシャルログインは #146 で作ります。<br/>
 > デザインは Figma Make で作成した UI（bobtabo/cloop-ui）を移行したものです。
 
 ## :building_construction: アーキテクチャ
 
 Web フロントエンドと同様に **Feature-Based ＋ Custom Hooks** 構成です（#17）。<br/>
 画面表示（components）と画面ロジック（hooks）を分離し、機能単位で関連コードをまとめます。<br/>
-画面遷移は Expo Router のファイルベースルーティングです。状態管理の方式は #41 で決定します。
+画面遷移は Expo Router のファイルベースルーティングです。状態管理のライブラリは使わず、React の Context と Hooks で持ちます。
+
+### API とログインの状態
+
+- API クライアントは `@cloop/api` の `createSession` で作り、`useApi()` で取り出します（`features/auth`）。
+- JWT とリフレッシュトークンは、端末の安全な保存領域（iOS の Keychain・Android の Keystore。`expo-secure-store`）に保存します。別の端末へのバックアップ・移行には含めません（[#28](https://github.com/bobtabo/cloop/issues/28)）。
+- 起動画面で、保存したリフレッシュトークンで JWT を取り直し、ログイン中ならホーム、そうでなければログイン画面へ進みます。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
+- 使っている途中で `401` になり、取り直しも拒否されたら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
+- エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います。
+- 区分値（カテゴリー・カラー・地域など）は `@cloop/shared` のコードで持ち、画面には表示名（`Category.label` など）を出します。
+
+### 共通の表示（[#41](https://github.com/bobtabo/cloop/issues/41)）
+
+| 部品 | 使う場面 |
+|---|---|
+| `EmptyState` | 空の表示（何も無いことと、次にすることの案内） |
+| `ErrorState` | 読み込みの失敗と「再試行」 |
+| `OfflineBanner` | 通信が切れているあいだ、画面の上に「オフラインです」と出す（ルートに置く） |
+| `PillButton` の `submit`・`busy` | サーバーに送るボタンは、オフラインのあいだ・送信中は押せない |
 
 ## :file_folder: ディレクトリ構成
 
@@ -57,8 +76,11 @@ apps/mobile/
     │       ├── hooks/       # 画面ロジック
     │       └── types/       # 型定義
     ├── shared/
-    │   ├── components/    # 共通コンポーネント（文字・ボタン・写真・ダイアログ・トースト等）
+    │   ├── api/           # API の URL（環境変数）と、API を呼ぶ fetch
+    │   ├── components/    # 共通コンポーネント（文字・ボタン・写真・ダイアログ・トースト・空・エラー・オフライン等）
+    │   ├── hooks/         # 共通の Hooks（通信の状態など）
     │   └── theme/         # デザイントークン（色・余白・角丸・文字・影）
+    ├── test/              # 単体テストの準備（端末の機能の偽物）
     └── mocks/             # バックエンド連携までの仮データとメモリ上の状態
 ```
 
@@ -72,8 +94,12 @@ apps/mobile/
 | `react-native-svg` | アイコン・グラデーション |
 | `@expo-google-fonts/noto-sans-jp` | フォント（Noto Sans JP） |
 | `react-native-safe-area-context` | Safe Area（ノッチ・ホームインジケーター） |
+| `@cloop/api`・`@cloop/shared` | API の型・API クライアント・エラーの文言・区分値・日付（共通パッケージ） |
+| `expo-secure-store` | トークンの保存（端末の安全な保存領域） |
+| `@react-native-community/netinfo` | 通信の状態（オフラインの表示） |
+| `jest-expo`・`@testing-library/react-native` | 単体テスト |
 
-カメラ・画像選択、HTTP クライアントなどのその他のパッケージは検討中です。
+カメラ・画像選択などのその他のパッケージは、機能ごとの Issue で加えます。
 
 ## :rocket: セットアップ
 
@@ -87,7 +113,21 @@ pnpm install
 
 ### 2. 環境変数の設定
 
-現時点では不要です。
+API の URL を `EXPO_PUBLIC_API_BASE_URL` で決めます（末尾の `/api` まで）。省略すると `http://localhost:8787/api`（ホストの `pnpm backend`）につなぎます。これは iOS のシミュレーターからだけ届きます。<br/>
+値はアプリの JavaScript に埋め込まれるため、秘密の値は入れません。`apps/mobile/.env.example` をコピーして `.env.local` を作ります（`.env.local` はコミットしません）。
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env.local
+```
+
+| つなぐ先 | `EXPO_PUBLIC_API_BASE_URL` |
+|---|---|
+| ホストのバックエンド（iOS のシミュレーター） | `http://localhost:8787/api`（省略可） |
+| ローカルの環境（実機・Android のエミュレーター） | `https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api` |
+
+実機からは、ngrok でローカルの環境を公開してつなぎます（手順は [infra/docker/README.md](../../infra/docker/README.md) の「スマホの実機から接続する」）。<br/>
+ngrok の URL のときは、無料プランの警告ページを挟まないよう、アプリが `ngrok-skip-browser-warning` ヘッダーを付けます。<br/>
+ngrok の URL は公開されるため、使い終わったら止めてください。環境変数を変えたら、`pnpm start --clear` で起動し直します。
 
 ### 3. 起動
 
@@ -105,4 +145,11 @@ pnpm typecheck
 
 ## :test_tube: テスト
 
-検討中です。
+部品と Hooks の単体テストを、jest-expo と Testing Library で動かします（[#52](https://github.com/bobtabo/cloop/issues/52)）。<br/>
+端末の機能（安全な保存領域・通信の状態）は `src/test/setup.ts` で偽物にします。
+
+```bash
+pnpm --filter @cloop/mobile test
+```
+
+カメラの権限・通信の切断・ソーシャルログイン・画像の選択は、実機（開発ビルド）で手動で確かめます。スマホの E2E の自動化は対象外です。
