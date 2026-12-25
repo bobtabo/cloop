@@ -1,7 +1,7 @@
 import { createSession, type ApiClient, type Tokens, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { apiBaseUrl } from '@/shared/api/config';
+import { apiBaseUrl, createApiFetch } from '@/shared/api/config';
 
 import { createSecureTokenStore } from '../api/secureTokenStore';
 
@@ -49,7 +49,12 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [notice, setNotice] = useState<string | null>(null);
   const [session] = useState(() =>
-    createSession({ baseUrl, platform: 'native', fetch, tokenStore: tokenStore ?? createSecureTokenStore() }),
+    createSession({
+      baseUrl,
+      platform: 'native',
+      fetch: fetch ?? createApiFetch(baseUrl),
+      tokenStore: tokenStore ?? createSecureTokenStore(),
+    }),
   );
 
   // ログインが切れたら、ログインしていない状態にする。使っている途中で切れたときだけ案内を出す
