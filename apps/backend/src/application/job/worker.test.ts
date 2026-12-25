@@ -1,0 +1,84 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ExternalServiceError } from '../../domain/error';
+import type { Job, JobMessage } from '../../domain/job';
+import { MemoryJobStore } from '../../test/fakes';
+import { captureLogger } from '../../test/helpers';
+import { createJobWorker, type JobHandler } from './worker';
+
+const job: Job = {
+  jobId: '00000000-0000-4000-8000-000000000001',
+  userId: 1,
+  type: 'item_analysis',
+  status: 'queued',
+  payload: { image_keys: ['uploads/1/a.jpg'] },
+  createdAt: '2026-12-26T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
+};
+const message: JobMessage = { jobId: job.jobId, userId: 1, type: 'item_analysis', requestId: 'req-1' };
+
+describe('createJobWorker', () => {
+  let store: MemoryJobStore;
+  beforeEach(async () => {
+    store = new MemoryJobStore();
+    await store.create(job);
+  });
+  const worker = (handler?: JobHandler) => {
+    const { logger, lines } = captureLogger();
+    const process = createJobWorker(
+      { store, handlers: handler ? { item_analysis: handler } : {}, logger },
+      { maxReceiveCount: 3, retryDelaySeconds: (count) => count * 10 },
+    );
+    return { process, lines };
+  };
+
+  it('成功したら、結果を持って完了にする', async () => {
+    const handler = vi.fn((running: Job) => {
+      expect(running.status).toBe('processing');
+      return Promise.resolve({ detected_items: [] });
+    });
+    const { process } = worker(handler);
+    expect(await process(message, 1)).toEqual({ action: 'done' });
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'completed', result: { detected_items: [] } });
+  });
+
+  it('終わったジョブは、もう一度届いても実行しない（SQS の重複配信）', async () => {
+    await store.complete(job, { detected_items: [] });
+    const handler = vi.fn();
+    expect(await worker(handler).process(message, 2)).toEqual({ action: 'done' });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('保持期間の過ぎたジョブは実行しない', async () => {
+    const handler = vi.fn();
+    const { process, lines } = worker(handler);
+    expect(await process({ ...message, jobId: 'missing' }, 1)).toEqual({ action: 'done' });
+    expect(handler).not.toHaveBeenCalled();
+    expect(lines.some((line) => line.message === 'job_not_found')).toBe(true);
+  });
+
+  it('一時的な失敗は、回数の上限まで間を空けて再試行する', async () => {
+    const { process } = worker(() => Promise.reject(new ExternalServiceError('gemini')));
+    expect(await process(message, 1)).toEqual({ action: 'retry', delaySeconds: 10 });
+    expect(await process(message, 2)).toEqual({ action: 'retry', delaySeconds: 20 });
+    expect((await store.get(1, job.jobId))?.status).toBe('processing');
+  });
+
+  it('上限に達したら、失敗にしてデッドレターキューに移す', async () => {
+    const { process, lines } = worker(() => Promise.reject(new ExternalServiceError('gemini')));
+    expect(await process(message, 3)).toEqual({ action: 'retry', delaySeconds: 0 });
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'failed', failure: 'analysis_failed' });
+    expect(lines.find((line) => line.message === 'job_failed')).toMatchObject({ level: 'error', dead_letter: true });
+  });
+
+  it('一時的でない失敗は、再試行せずに失敗にする', async () => {
+    const { process } = worker(() => Promise.reject(new Error('壊れた画像')));
+    expect(await process(message, 1)).toEqual({ action: 'done' });
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'failed', failure: 'analysis_failed' });
+  });
+
+  it('処理の無い種類は、失敗にする', async () => {
+    expect(await worker().process(message, 1)).toEqual({ action: 'done' });
+    expect((await store.get(1, job.jobId))?.status).toBe('failed');
+  });
+});
