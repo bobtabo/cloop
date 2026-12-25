@@ -18,8 +18,7 @@
 AWS 環境は理想構成の設計対象であり、実際のデプロイは予定していません。
 
 > [!NOTE]
-> 現在は要件定義・設計段階のため、実装はまだありません。<br/>
-> 記載のバージョンは採用予定のもので、実装時に確定します。
+> 実装するのは LocalStack 向け（`environments/local`）だけです。AWS の各環境は設計のみで、実装しません（[#14](https://github.com/bobtabo/cloop/issues/14)）。
 
 ## :file_folder: ディレクトリ構成
 
@@ -37,19 +36,34 @@ terraform/
 
 | ディレクトリ | 用途 | 状態 |
 |:---|:---|:---|
-| `environments/local/` | LocalStack でのローカル開発・検証 | 検討中 |
+| `environments/local/` | LocalStack でのローカル開発・検証 | 実装済み |
 | `environments/develop/` | AWS 開発環境の設計 | 設計のみ |
 | `environments/staging/` | AWS ステージング環境の設計 | 設計のみ |
 | `environments/production/` | AWS 本番環境の設計 | 設計のみ |
 
 ## :rocket: ローカル開発（LocalStack）
 
-検討中です。
+`environments/local/` は、ローカル開発環境の LocalStack（ホストの 4567）にリソースを作ります。<br/>
+通常は [`infra/docker/`](../docker/README.md) の `pnpm local up`・`pnpm local deploy` から実行され、Terraform を直接操作する必要はありません。<br/>
+変数（Lambda のビルド結果の場所・DB のパスワード・認可サーバーの URL など）は、スクリプトが `.env` から `TF_VAR_*` で渡します。
 
 ### 管理リソース
 
-AWS Lambda、API Gateway、S3 などを想定しています。対象リソースは検討中です。
+| ファイル | リソース |
+|:---|:---|
+| `apigateway.tf` | API Gateway（REST）。すべてのパスを Lambda にプロキシ統合する。ID は `cloop` に固定 |
+| `lambda.tf` | API の Lambda（Node.js 24）と IAM ロール。ホットリロードでビルド結果を直接読み込む |
+| `storage.tf` | 画像の S3 バケット（パブリックアクセスをすべてブロック） |
+| `queue.tf` | ジョブの SQS キューとデッドレターキュー |
+
+非同期処理の Lambda（SQS のワーカー）、S3 のライフサイクル・CORS は [#131](https://github.com/bobtabo/cloop/issues/131) で追加します。
+
+### 状態ファイル
+
+状態ファイル（`terraform.tfstate`）はローカルに置き、コミットしません。<br/>
+LocalStack は再起動でリソースが消えるため、`pnpm local up`・`start` は状態ファイルを消してから作り直します。
 
 ## :white_check_mark: 前提
 
-検討中です。
+- Terraform 1.9 以上
+- AWS プロバイダーは 6.55 系に固定しています。6.58 以降は REST API の作成後に状態を待つ処理が入り、LocalStack 4.14 では失敗するためです。
