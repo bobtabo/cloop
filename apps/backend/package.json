@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "db:schema": "node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@hono/aws-lambda": "^1.0.3",
