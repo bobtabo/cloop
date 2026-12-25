@@ -1,9 +1,11 @@
 'use client';
 
-import { createApiClient, createMemoryTokenStore, type ApiClient, type TokenStore } from '@cloop/api';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { ApiClient, TokenStore } from '@cloop/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { apiBaseUrl } from '@/shared/api/config';
+
+import { createSession } from '../api/session';
 
 /**
  * ログインの状態（#28）。
@@ -50,70 +52,47 @@ type AuthProviderProps = {
 export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [notice, setNotice] = useState<string | null>(null);
-  // 開いたときの取り直し・ログアウトの最中は、ログインしていないのが当然のため案内を出さない
-  const quiet = useRef(0);
-  const rejected = useRef(false);
+  const [session] = useState(() => createSession({ baseUrl, fetch, tokenStore }));
 
-  const [{ api, store }] = useState(() => {
-    const store = tokenStore ?? createMemoryTokenStore();
-    const api = createApiClient({
-      baseUrl,
-      platform: 'web',
-      tokenStore: store,
-      fetch,
-      onUnauthenticated: () => {
-        rejected.current = true;
-        if (quiet.current === 0) setNotice(SESSION_EXPIRED_MESSAGE);
+  // ログインが切れたら、ログインしていない状態にする。使っている途中で切れたときだけ案内を出す
+  useEffect(
+    () =>
+      session.subscribe((event) => {
+        if (event === 'expired') setNotice(SESSION_EXPIRED_MESSAGE);
         setStatus('unauthenticated');
-      },
-    });
-    return { api, store };
-  });
+      }),
+    [session],
+  );
+
+  // 開いたときは、はじめから restoring のため、状態を変えずに取り直す
+  useEffect(() => {
+    void session.refresh().then(setStatus);
+  }, [session]);
 
   const restore = useCallback(async () => {
-    quiet.current++;
-    rejected.current = false;
     setStatus('restoring');
-    try {
-      const refreshed = await api.refresh();
-      if (refreshed) setStatus('authenticated');
-      // 拒否されたときは onUnauthenticated が unauthenticated にしている。それ以外は一時的な失敗
-      else if (!rejected.current) setStatus('unavailable');
-    } finally {
-      quiet.current--;
-    }
-  }, [api]);
-
-  useEffect(() => {
-    void restore();
-  }, [restore]);
+    setStatus(await session.refresh());
+  }, [session]);
 
   const signIn = useCallback(
     async (accessToken: string) => {
-      await store.save({ accessToken, refreshToken: null });
+      await session.signIn(accessToken);
       setNotice(null);
       setStatus('authenticated');
     },
-    [store],
+    [session],
   );
 
   const signOut = useCallback(async () => {
-    quiet.current++;
-    try {
-      // 失敗しても端末のトークンは捨てる。クッキーのリフレッシュトークンは期限で使えなくなる（#28）
-      await api.POST('/auth/logout', {}).catch(() => undefined);
-    } finally {
-      await store.clear();
-      quiet.current--;
-      setStatus('unauthenticated');
-    }
-  }, [api, store]);
+    await session.signOut();
+    setStatus('unauthenticated');
+  }, [session]);
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, notice, clearNotice, api, signIn, signOut, restore }),
-    [status, notice, clearNotice, api, signIn, signOut, restore],
+    () => ({ status, notice, clearNotice, api: session.api, signIn, signOut, restore }),
+    [status, notice, clearNotice, session, signIn, signOut, restore],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

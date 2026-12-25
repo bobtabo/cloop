@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/shared/components';
@@ -36,8 +36,12 @@ function fakeFetch(routes: Record<string, Handler>) {
 
 let auth: AuthContextValue;
 function Capture() {
-  auth = useAuth();
-  return <p data-testid="status">{auth.status}</p>;
+  const value = useAuth();
+  // テストから操作するため、描画のあとに取り出しておく
+  useEffect(() => {
+    auth = value;
+  });
+  return <p data-testid="status">{value.status}</p>;
 }
 
 function renderWithAuth(fetch: typeof globalThis.fetch, children: ReactNode = null) {
