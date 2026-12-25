@@ -90,7 +90,7 @@ describe('CORS', () => {
     expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
-  it('プリフライトに答え、クッキーの送信はリフレッシュの API だけに許可する', async () => {
+  it('プリフライトに答え、クッキーの送信はクッキーを扱う API だけに許可する', async () => {
     const { app } = testApp();
     const preflight = (path: string) =>
       app.request(path, {
@@ -105,6 +105,19 @@ describe('CORS', () => {
     expect(refresh.status).toBe(204);
     expect(refresh.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(refresh.headers.get('Access-Control-Allow-Headers')).toContain('X-Requested-With');
+    expect((await preflight('/api/auth/login')).headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    expect((await preflight('/api/auth/logout')).headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    // クライアントがクッキーを送らないため、ほかの API（JWT の Authorization 付き）は資格情報なしで通る
+    const me = await app.request('/api/auth/me', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://web.example.test',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization',
+      },
+    });
+    expect(me.headers.get('Access-Control-Allow-Origin')).toBe('https://web.example.test');
+    expect(me.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
     const items = await preflight('/api/items/store');
     expect(items.headers.get('Access-Control-Allow-Credentials')).toBeNull();
     expect(items.headers.get('Access-Control-Allow-Headers')).toContain('Idempotency-Key');
