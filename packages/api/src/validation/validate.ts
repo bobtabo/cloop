@@ -1,0 +1,270 @@
+import { isDateString } from '@cloop/shared';
+
+import type { FieldError, FieldErrorCode, SchemaRule } from './types';
+
+/** 検証の結果。成功したときは、整えた値（前後の空白を除く・空の任意項目を null にする・未定義の項目を除く）を返す。 */
+export type ValidationResult<T = unknown> = { ok: true; value: T } | { ok: false; errors: FieldError[] };
+
+type Context = {
+  schemas: Readonly<Record<string, SchemaRule>>;
+  errors: FieldError[];
+};
+
+/** 項目の位置をつなぐ（`items[0].name` の形）。 */
+const joinPath = (path: string, key: string | number): string =>
+  typeof key === 'number' ? `${path}[${key}]` : path === '' ? key : `${path}.${key}`;
+
+/** 改行を許す項目（#33：改行はメモだけに許す）。 */
+const MULTILINE_FIELDS = new Set(['memo']);
+// 改行（\n・\r）以外の制御文字。改行は LINE_BREAKS で別に扱う
+// eslint-disable-next-line no-control-regex -- 制御文字を見つけるための正規表現
+const CONTROL_CHARS = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]/;
+const LINE_BREAKS = /[\r\n]/;
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Unicode の文字（コードポイント）単位の長さ（MySQL の utf8mb4 の数え方と揃える。#33）。 */
+const lengthOf = (value: string): number => [...value].length;
+
+function resolve(rule: SchemaRule, ctx: Context): SchemaRule {
+  let current = rule;
+  const seen = new Set<string>();
+  while (current.$ref) {
+    if (seen.has(current.$ref)) {
+      throw new Error(`$ref が循環しています: ${current.$ref}`);
+    }
+    seen.add(current.$ref);
+    const target = ctx.schemas[current.$ref];
+    if (!target) {
+      throw new Error(`スキーマがありません: ${current.$ref}`);
+    }
+    current = target;
+  }
+  return current;
+}
+
+/** allOf をひとつのオブジェクトのルールにまとめる。 */
+function flatten(rule: SchemaRule, ctx: Context): SchemaRule {
+  const resolved = resolve(rule, ctx);
+  if (!resolved.allOf) {
+    return resolved;
+  }
+  const { allOf, ...rest } = resolved;
+  const parts = [rest, ...allOf.map((part) => flatten(part, ctx))];
+  const merged: SchemaRule = {};
+  for (const part of parts) {
+    Object.assign(merged, { ...part, properties: undefined, required: undefined });
+  }
+  const properties: Record<string, SchemaRule> = Object.assign({}, ...parts.map((part) => part.properties ?? {}));
+  merged.properties = properties;
+  merged.required = [...new Set(parts.flatMap((part) => part.required ?? []))];
+  if (!merged.type && Object.keys(properties).length > 0) {
+    merged.type = 'object';
+  }
+  return merged;
+}
+
+function fail(ctx: Context, field: string, code: FieldErrorCode): undefined {
+  ctx.errors.push({ field, code });
+  return undefined;
+}
+
+/** 値をルールで確かめ、整えた値を返す。違反は ctx.errors に足す。 */
+function check(rule: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
+  const schema = flatten(rule, ctx);
+  if (schema.oneOf) {
+    return checkOneOf(schema, value, path, ctx, key);
+  }
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (schema.enum && schema.type !== 'string') {
+    return schema.enum.includes(value as never) ? value : fail(ctx, path, 'invalid_value');
+  }
+  switch (schema.type) {
+    case 'string':
+      return checkString(schema, value, path, ctx, key);
+    case 'integer':
+    case 'number':
+      return checkNumber(schema, value, path, ctx);
+    case 'boolean':
+      return typeof value === 'boolean' ? value : fail(ctx, path, 'invalid_format');
+    case 'array':
+      return checkArray(schema, value, path, ctx);
+    case 'object':
+      return checkObject(schema, value, path, ctx);
+    default:
+      return schema.properties ? checkObject(schema, value, path, ctx) : value;
+  }
+}
+
+function checkString(schema: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
+  if (typeof value !== 'string') {
+    return fail(ctx, path, 'invalid_format');
+  }
+  // 前後の空白（全角の空白・改行を含む）を除く。呼び出し側が空かどうかを判断する
+  const text = value.trim();
+  if (text === '') {
+    return null;
+  }
+  if (CONTROL_CHARS.test(text) || (LINE_BREAKS.test(text) && !MULTILINE_FIELDS.has(key ?? ''))) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  if (schema.enum) {
+    return schema.enum.includes(text) ? text : fail(ctx, path, 'invalid_value');
+  }
+  const length = lengthOf(text);
+  if (schema.maxLength !== undefined && length > schema.maxLength) {
+    return fail(ctx, path, 'too_long');
+  }
+  if (schema.minLength !== undefined && length < schema.minLength) {
+    return fail(ctx, path, 'too_short');
+  }
+  if (schema.format === 'date' && !isDateString(text)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  if (schema.format === 'date-time' && (!DATE_TIME.test(text) || Number.isNaN(Date.parse(text)))) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  if (schema.pattern !== undefined && !new RegExp(schema.pattern, 'u').test(text)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  return text;
+}
+
+function checkNumber(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  if (schema.type === 'integer' && !Number.isInteger(value)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  if (
+    (schema.minimum !== undefined && value < schema.minimum) ||
+    (schema.maximum !== undefined && value > schema.maximum)
+  ) {
+    return fail(ctx, path, 'out_of_range');
+  }
+  return value;
+}
+
+function checkArray(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
+  if (!Array.isArray(value)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  const before = ctx.errors.length;
+  const items = value.map((item, index) => {
+    const itemPath = joinPath(path, index);
+    const itemBefore = ctx.errors.length;
+    const result = schema.items ? check(schema.items, item, itemPath, ctx) : item;
+    // 配列の要素の null・空の文字列は違反にする
+    if ((result === null || result === undefined) && ctx.errors.length === itemBefore) {
+      fail(ctx, itemPath, 'required');
+    }
+    return result;
+  });
+  if (schema.minItems !== undefined && items.length < schema.minItems) {
+    return fail(ctx, path, items.length === 0 ? 'required' : 'too_short');
+  }
+  if (schema.maxItems !== undefined && items.length > schema.maxItems) {
+    return fail(ctx, path, 'too_long');
+  }
+  if (schema.uniqueItems && ctx.errors.length === before) {
+    const seen = new Set(items.map((item) => JSON.stringify(item)));
+    if (seen.size !== items.length) {
+      return fail(ctx, path, 'duplicated');
+    }
+  }
+  return items;
+}
+
+function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
+  if (!isPlainObject(value)) {
+    return fail(ctx, path, 'invalid_format');
+  }
+  const properties = schema.properties ?? {};
+  const required = new Set(schema.required ?? []);
+  const result: Record<string, unknown> = {};
+
+  for (const [key, propertyRule] of Object.entries(properties)) {
+    const field = joinPath(path, key);
+    const before = ctx.errors.length;
+    const checked = check(propertyRule, value[key], field, ctx, key);
+    if (ctx.errors.length > before) {
+      continue;
+    }
+    if (checked === null || checked === undefined) {
+      // 必須の項目は、省略・null・空の文字列を違反にする。ただし null を許す（nullable）項目は、項目があれば null でよい
+      const nullable = flatten(propertyRule, ctx).nullable === true;
+      if (required.has(key) && !(nullable && key in value && value[key] === null)) {
+        fail(ctx, field, 'required');
+        continue;
+      }
+      // 任意の項目は、省略と null を同じ扱い（値なし）にする（#33）
+      result[key] = null;
+      continue;
+    }
+    result[key] = checked;
+  }
+
+  // 未定義の項目は無視して除く。additionalProperties: false のときだけ違反にする（oneOf で形を分ける項目。#33）
+  for (const [key, extra] of Object.entries(value)) {
+    if (key in properties) continue;
+    if (schema.additionalProperties === false) {
+      fail(ctx, joinPath(path, key), 'invalid_value');
+    } else if (typeof schema.additionalProperties === 'object') {
+      result[key] = check(schema.additionalProperties, extra, joinPath(path, key), ctx, key);
+    }
+  }
+  return result;
+}
+
+function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
+  const branches = schema.oneOf ?? [];
+  if (value === null || value === undefined) {
+    return null;
+  }
+  // 判別の項目（discriminator）があれば、その値で形を選ぶ
+  if (schema.discriminator) {
+    const { propertyName, mapping } = schema.discriminator;
+    const field = joinPath(path, propertyName);
+    if (!isPlainObject(value)) {
+      return fail(ctx, path, 'invalid_format');
+    }
+    const tag = value[propertyName];
+    if (tag === undefined || tag === null || tag === '') {
+      return fail(ctx, field, 'required');
+    }
+    const branch =
+      typeof tag === 'string' && mapping?.[tag]
+        ? { $ref: mapping[tag] }
+        : branches.find((candidate) => flatten(candidate, ctx).properties?.[propertyName]?.enum?.includes(String(tag)));
+    if (!branch) {
+      return fail(ctx, field, 'invalid_value');
+    }
+    return check(branch, value, path, ctx, key);
+  }
+  // 判別の項目がなければ、違反のない形を選ぶ。どれにも合わなければ、項目そのものを違反にする
+  for (const branch of branches) {
+    const trial: Context = { schemas: ctx.schemas, errors: [] };
+    const checked = check(branch, value, path, trial, key);
+    if (trial.errors.length === 0) {
+      return checked;
+    }
+  }
+  return fail(ctx, path, 'invalid_value');
+}
+
+/** 値をルールで確かめる。 */
+export function validateWith<T = unknown>(
+  rule: SchemaRule,
+  value: unknown,
+  schemas: Readonly<Record<string, SchemaRule>>,
+  path = '',
+): ValidationResult<T> {
+  const ctx: Context = { schemas, errors: [] };
+  const checked = check(rule, value, path, ctx);
+  return ctx.errors.length > 0 ? { ok: false, errors: ctx.errors } : { ok: true, value: checked as T };
+}
