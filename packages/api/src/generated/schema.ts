@@ -1044,11 +1044,11 @@ export interface components {
       memo?: string | null;
     };
     ItemCreate: components['schemas']['ItemAttributes'] & {
-      /** @description 画像のキー（一時領域。並び順のとおり。先頭が代表画像） */
+      /** @description 画像のキー（一時領域。1〜10 枚。並び順のとおり。先頭が代表画像） */
       image_keys: string[];
     };
     ItemUpdate: components['schemas']['ItemAttributes'] & {
-      /** @description 画像（並び順のとおり。先頭が代表画像）。既存の画像は image_id、新しい画像は image_key を指定する */
+      /** @description 画像（1〜10 枚。並び順のとおり。先頭が代表画像）。既存の画像は image_id、新しい画像は image_key を指定する */
       images: (
         | {
             /**
@@ -2050,6 +2050,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
+          /** @description 登録するアイテム（1〜10 件） */
           items: components['schemas']['ItemCreate'][];
         };
       };

@@ -19,6 +19,8 @@ export interface ImageStorage {
   /** 画像を読む。無ければ null。 */
   read(key: string): Promise<Uint8Array | null>;
   write(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  /** 画像を消す（無いキーは何もしない）。 */
+  delete(keys: readonly string[]): Promise<void>;
 }
 
 /** 画像を表示するための、有効期限の短い署名付き URL を作る（AWS は CloudFront、ローカルは S3。#24）。 */
