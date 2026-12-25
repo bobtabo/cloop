@@ -1,17 +1,32 @@
 import { randomUUID } from 'node:crypto';
 
 import { createApp } from './app';
+import type { AccessTokenIssuer } from './application/port/auth';
 import type { ImageUrlSigner } from './application/port/image-storage';
+import { createAuthServerClient } from './infrastructure/auth/auth-server-client';
+import { cachedAccessTokenVerifier } from './infrastructure/auth/cached-access-token-verifier';
+import { refreshTokenGenerator } from './infrastructure/auth/refresh-token';
+import { createSocialAuthVerifier } from './infrastructure/auth/social';
 import { createAwsClients } from './infrastructure/aws/clients';
 import { CloudFrontImageUrlSigner, S3ImageStorage, S3ImageUrlSigner } from './infrastructure/aws/s3-image-storage';
 import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
-import { createValkeyClient, ValkeyIdempotencyStore, ValkeyRateLimitStore } from './infrastructure/cache/valkey';
+import {
+  createValkeyClient,
+  optionalCache,
+  ValkeyCache,
+  ValkeyIdempotencyStore,
+  ValkeyRateLimitStore,
+} from './infrastructure/cache/valkey';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
+import { ExternalServiceError } from './domain/error';
+import { createExternalFetch } from './infrastructure/external/fetch';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
+import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
-import { rejectAllAuthenticator } from './presentation/middleware/authenticate';
+import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
+import { jwtAuthenticator, rejectAllAuthenticator } from './presentation/middleware/authenticate';
 
 /** Valkey の接続のエラーを、ログに出しすぎないための間隔（ミリ秒）。 */
 const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
@@ -67,16 +82,39 @@ export async function bootstrapInfrastructure() {
 
 export type Infrastructure = Awaited<ReturnType<typeof bootstrapInfrastructure>>;
 
+/** 認可サーバーの設定が無いとき（ローカル）の JWT の発行。ログインは 503 にする。 */
+const unconfiguredIssuer: AccessTokenIssuer = {
+  issue: () => Promise.reject(new ExternalServiceError('auth_server', { message: 'auth_server_not_configured' })),
+};
+
 /** API のアプリを作る（Lambda・ローカルの Node.js の共通の入口）。 */
 export async function bootstrap() {
   const infra = await bootstrapInfrastructure();
+  const externalFetch = createExternalFetch(infra.logger);
+  const authServer = infra.config.authServer
+    ? createAuthServerClient({ fetch: externalFetch, logger: infra.logger }, infra.config.authServer)
+    : null;
+  if (!authServer) infra.logger.warn('auth_server_not_configured');
+  const transactions = infra.transactions;
   const app = createApp({
     config: infra.config,
     logger: infra.logger,
     rateLimitStore: new ValkeyRateLimitStore(infra.valkey),
     idempotencyStore: new ValkeyIdempotencyStore(infra.valkey),
-    // 認証（JWT の検証）は #130 で組み込む。それまでは認証が要る API はすべて 401
-    authenticate: rejectAllAuthenticator,
+    // 認可サーバーの設定が無ければ（ローカル）、認証が要る API はすべて 401
+    authenticate: authServer
+      ? jwtAuthenticator(
+          cachedAccessTokenVerifier(authServer, optionalCache(new ValkeyCache(infra.valkey), infra.logger)),
+        )
+      : rejectAllAuthenticator,
+    auth: {
+      verifier: createSocialAuthVerifier({ fetch: externalFetch, logger: infra.logger }, infra.config.socialLogin),
+      issuer: authServer ?? unconfiguredIssuer,
+      tokens: refreshTokenGenerator,
+      accounts: new DrizzleAccountRepository(transactions),
+      refreshTokens: new DrizzleRefreshTokenRepository(transactions),
+      transactions,
+    },
     imageStorage: infra.imageStorage,
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,

@@ -85,6 +85,23 @@ deploy() {
     export TF_VAR_db_user="$(read_env "${DOCKER_DIR}/.env" MYSQL_USER)"
     export TF_VAR_db_password="$(read_env "${DOCKER_DIR}/.env" MYSQL_PASSWORD)"
     export TF_VAR_auth_server_url="${auth_url}"
+    # 認証の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー）。値の無い名前は渡さない
+    # 秘密情報をコマンドの引数に載せないよう、標準入力で JSON にする
+    local name auth_pairs=()
+    for name in AUTH_CLIENT_IDENTIFIER AUTH_CLIENT_TOKEN \
+        GOOGLE_WEB_CLIENT_ID GOOGLE_WEB_CLIENT_SECRET GOOGLE_IOS_CLIENT_ID GOOGLE_ANDROID_CLIENT_ID \
+        LINE_CHANNEL_ID LINE_CHANNEL_SECRET AMAZON_CLIENT_ID AMAZON_CLIENT_SECRET; do
+        auth_pairs+=("${name}=$(read_env "${BACKEND_DIR}/.env" "${name}")")
+    done
+    TF_VAR_auth_settings="$(printf '%s\n' "${auth_pairs[@]}" | node -e '
+        const settings = {};
+        for (const line of require("node:fs").readFileSync(0, "utf8").split("\n")) {
+            const index = line.indexOf("=");
+            if (index > 0 && line.slice(index + 1) !== "") settings[line.slice(0, index)] = line.slice(index + 1);
+        }
+        process.stdout.write(JSON.stringify(settings));
+    ')"
+    export TF_VAR_auth_settings
     web_origins="$(read_env "${BACKEND_DIR}/.env" WEB_ORIGINS)"
     export TF_VAR_web_origins="${web_origins:-http://localhost:3000}"
     # Gemini API（キーが無ければ、ワーカーは画像解析の偽物を使う）

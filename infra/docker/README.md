@@ -95,8 +95,8 @@ pnpm --filter @cloop/backend dev:lambda
 ```
 
 環境変数や Terraform の定義を変えたときは、リソースを作り直します。<br/>
-Lambda の環境変数は、`apps/backend/.env` の値（`AUTH_SERVER_URL`・`WEB_ORIGINS`・`GEMINI_API_KEY`・`GEMINI_MODEL`・`GEMINI_TIMEOUT_MS`）を `deploy` が渡します。`GEMINI_API_KEY` が無ければ、ワーカーは画像解析の偽物（スタブ）を使います。<br/>
-Terraform の状態のファイル（`terraform.tfstate`。コミットしない）には、渡した API キーがそのまま残ります。
+Lambda の環境変数は、`apps/backend/.env` の値（`AUTH_SERVER_URL`・`AUTH_CLIENT_*`・`GOOGLE_*`・`LINE_*`・`AMAZON_*`・`WEB_ORIGINS`・`GEMINI_API_KEY`・`GEMINI_MODEL`・`GEMINI_TIMEOUT_MS`）を `deploy` が渡します。`GEMINI_API_KEY` が無ければ、ワーカーは画像解析の偽物（スタブ）を使います。<br/>
+Terraform の状態のファイル（`terraform.tfstate`。コミットしない）には、渡した API キー・シークレットがそのまま残ります。
 
 ```bash
 pnpm local deploy
@@ -134,6 +134,8 @@ pnpm local deploy
 | LocalStack の Lambda | `http://host.docker.internal:4566/restapis/{api-id}/local/_user_request_`（`deploy` が置き換える） |
 
 認可サーバーを作り直すと ID が変わるため、そのたびに実行し直します。
+
+ログイン（JWT の発行・検証）には、認可サーバーに cloop をクライアントとして登録して得た、クライアント識別名とアクセストークンも要ります。`apps/backend/.env` の `AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` に書き、`pnpm local deploy` で Lambda に反映します。無ければ、ログインは `503`、認証が要る API は `401` になります。
 
 ## :iphone: スマホの実機から接続する
 

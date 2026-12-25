@@ -32,6 +32,15 @@ describe('connectionConfigFromEnv', () => {
       CLOUDFRONT_PRIVATE_KEY: 'key',
       GEMINI_API_KEY: 'gemini-key',
       GEMINI_MODEL: 'gemini-test-flash',
+      AUTH_SERVER_URL: 'https://auth.example.test',
+      AUTH_CLIENT_IDENTIFIER: 'cloop',
+      AUTH_CLIENT_TOKEN: 'client-token',
+      GOOGLE_WEB_CLIENT_ID: 'google-web',
+      GOOGLE_WEB_CLIENT_SECRET: 'google-secret',
+      LINE_CHANNEL_ID: '1234567890',
+      LINE_CHANNEL_SECRET: 'line-secret',
+      AMAZON_CLIENT_ID: 'amazon',
+      AMAZON_CLIENT_SECRET: 'amazon-secret',
     };
     for (const APP_ENV of ['local', 'test', 'develop', 'staging', 'production']) {
       for (const DB_TLS of [undefined, 'true', 'false']) {

@@ -14,8 +14,17 @@ const base = {
   SQS_JOBS_URL: 'http://localhost:4567/000000000000/cloop-jobs',
 };
 
-/** AWS の各環境に要る値（CloudFront・Gemini API）。 */
+/** AWS の各環境に要る値（CloudFront・Gemini API・認可サーバー・ソーシャルログイン）。 */
 const aws = {
+  AUTH_SERVER_URL: 'https://auth.example.test',
+  AUTH_CLIENT_IDENTIFIER: 'cloop',
+  AUTH_CLIENT_TOKEN: 'client-token',
+  GOOGLE_WEB_CLIENT_ID: 'google-web',
+  GOOGLE_WEB_CLIENT_SECRET: 'google-secret',
+  LINE_CHANNEL_ID: '1234567890',
+  LINE_CHANNEL_SECRET: 'line-secret',
+  AMAZON_CLIENT_ID: 'amzn1.application-oa2-client.test',
+  AMAZON_CLIENT_SECRET: 'amazon-secret',
   GEMINI_API_KEY: 'gemini-key',
   GEMINI_MODEL: 'gemini-test-flash',
   CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
@@ -35,7 +44,8 @@ describe('parseConfig', () => {
       aws: { region: 'ap-northeast-1', endpointUrl: null, publicEndpointUrl: null, imagesBucket: 'cloop-images' },
       cloudFront: null,
       jobs: { maxReceiveCount: 3, leaseSeconds: 300 },
-      authServerUrl: null,
+      authServer: null,
+      socialLogin: { google: null, line: null, amazon: null },
       gemini: null,
     });
   });
@@ -52,6 +62,38 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ ...base, GEMINI_API_KEY: 'key' })).toThrow('GEMINI_MODEL がありません');
     const { GEMINI_API_KEY: _key, ...withoutKey } = aws;
     expect(() => parseConfig({ ...base, ...withoutKey, APP_ENV: 'production' })).toThrow('GEMINI_API_KEY がありません');
+  });
+
+  it('認可サーバー・ソーシャルログインは、組ごとにすべて指定し、AWS の環境は必須', () => {
+    const config = parseConfig({ ...base, ...aws, GOOGLE_IOS_CLIENT_ID: 'google-ios' });
+    expect(config.authServer).toEqual({
+      baseUrl: 'https://auth.example.test',
+      clientIdentifier: 'cloop',
+      accessToken: 'client-token',
+    });
+    expect(config.socialLogin).toEqual({
+      google: {
+        web: { clientId: 'google-web', clientSecret: 'google-secret' },
+        iosClientId: 'google-ios',
+        androidClientId: null,
+      },
+      line: { channelId: '1234567890', channelSecret: 'line-secret' },
+      amazon: { clientId: 'amzn1.application-oa2-client.test', clientSecret: 'amazon-secret' },
+    });
+    // ローカルは URL だけ（pnpm local:auth が書き込む）なら設定なし。AWS の環境は揃っていなければ誤り
+    expect(parseConfig({ ...base, AUTH_SERVER_URL: 'https://auth.example.test' }).authServer).toBeNull();
+    const { AUTH_CLIENT_TOKEN: _token, ...withoutToken } = aws;
+    expect(() => parseConfig({ ...base, ...withoutToken, APP_ENV: 'production' })).toThrow(
+      'AUTH_CLIENT_TOKEN がありません（認可サーバーの設定はすべて指定してください）',
+    );
+    expect(() => parseConfig({ ...base, LINE_CHANNEL_ID: '1' })).toThrow('LINE_CHANNEL_SECRET がありません');
+    expect(() => parseConfig({ ...base, GOOGLE_IOS_CLIENT_ID: 'google-ios' })).toThrow(
+      'スマホのクライアント ID だけは指定できません',
+    );
+    const { AMAZON_CLIENT_ID: _id, AMAZON_CLIENT_SECRET: _secret, ...withoutAmazon } = aws;
+    expect(() => parseConfig({ ...base, ...withoutAmazon, APP_ENV: 'production' })).toThrow(
+      'AMAZON_CLIENT_ID・AMAZON_CLIENT_SECRET がありません',
+    );
   });
 
   it('AWS の環境は CloudFront の設定が要る（改行の \\n は改行に直す）', () => {
@@ -110,7 +152,12 @@ describe('parseConfig', () => {
 describe('loadConfig', () => {
   it('SECRETS_ID があれば、Secrets Manager の値を重ねる', async () => {
     const readSecret = vi.fn(() =>
-      Promise.resolve({ DB_PASSWORD: 'from-secrets', AUTH_SERVER_URL: 'https://auth.example.test' }),
+      Promise.resolve({
+        DB_PASSWORD: 'from-secrets',
+        AUTH_SERVER_URL: 'https://auth.example.test',
+        AUTH_CLIENT_IDENTIFIER: 'cloop',
+        AUTH_CLIENT_TOKEN: 'client-token',
+      }),
     );
     const config = await loadConfig(
       { ...base, SECRETS_ID: 'cloop/production', AWS_REGION: 'ap-northeast-1' },
@@ -118,7 +165,7 @@ describe('loadConfig', () => {
     );
     expect(readSecret).toHaveBeenCalledWith('cloop/production', 'ap-northeast-1');
     expect(config.db.password).toBe('from-secrets');
-    expect(config.authServerUrl).toBe('https://auth.example.test');
+    expect(config.authServer?.accessToken).toBe('client-token');
   });
 
   it('SECRETS_ID が無ければ、Secrets Manager を読まない（ローカル）', async () => {
