@@ -9,12 +9,18 @@ import type { Weather } from '../types';
 export function WeatherSummary({ weather }: { weather: Weather }) {
   return (
     <View style={styles.row}>
-      <View style={styles.card} accessible accessibilityLabel={`${weather.area}の天気 最高${weather.highCelsius}度 最低${weather.lowCelsius}度 ${weather.condition}`}>
+      <View
+        style={styles.card}
+        accessible
+        accessibilityLabel={`${weather.area}の天気 最高${weather.highCelsius}度 最低${weather.lowCelsius}度 ${weather.condition}`}
+      >
         <Icon name="sun" size={46} color={colors.sunStroke} fill={colors.sun} />
         <View>
           <AppText size="sm" weight="bold">{`${weather.area}の天気`}</AppText>
           <AppText size="xxl" weight="extrabold">{`${weather.highCelsius}°C / ${weather.lowCelsius}°C`}</AppText>
-          <AppText size="sm" weight="bold">{weather.condition}</AppText>
+          <AppText size="sm" weight="bold">
+            {weather.condition}
+          </AppText>
         </View>
       </View>
       <WarmSurface style={styles.advice}>

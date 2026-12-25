@@ -39,7 +39,9 @@ export function useSuggestionConditions() {
     avoidItems: toItems(conditions.avoidItemIds),
     /** 選択ダイアログに出すアイテム（もう一方で指定済みのアイテムは除く） */
     pickableItems: (key: 'want' | 'avoid') =>
-      closetItems.filter((item) => !(key === 'want' ? conditions.avoidItemIds : conditions.wantItemIds).includes(item.id)),
+      closetItems.filter(
+        (item) => !(key === 'want' ? conditions.avoidItemIds : conditions.wantItemIds).includes(item.id),
+      ),
     setCondition: flow.setCondition,
     toggleWant: (id: string) => toggle('wantItemIds', id),
     toggleAvoid: (id: string) => toggle('avoidItemIds', id),

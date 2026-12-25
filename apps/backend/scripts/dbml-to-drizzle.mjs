@@ -65,27 +65,50 @@ function columnBuilder(field, tableName) {
     return null;
   }
   switch (base.trim()) {
-    case 'bigint': return use('bigint', { mode: 'number', unsigned: u });
-    case 'int': case 'integer': return use('int', { unsigned: u });
-    case 'smallint': return use('smallint', { unsigned: u });
-    case 'tinyint': return use('tinyint', { unsigned: u });
-    case 'mediumint': return use('mediumint', { unsigned: u });
-    case 'boolean': case 'bool': return use('boolean');
+    case 'bigint':
+      return use('bigint', { mode: 'number', unsigned: u });
+    case 'int':
+    case 'integer':
+      return use('int', { unsigned: u });
+    case 'smallint':
+      return use('smallint', { unsigned: u });
+    case 'tinyint':
+      return use('tinyint', { unsigned: u });
+    case 'mediumint':
+      return use('mediumint', { unsigned: u });
+    case 'boolean':
+    case 'bool':
+      return use('boolean');
     case 'varchar':
-      if (!args[0]) { errors.push(`${tableName}.${field.name}: varchar に長さがありません`); return null; }
+      if (!args[0]) {
+        errors.push(`${tableName}.${field.name}: varchar に長さがありません`);
+        return null;
+      }
       return use('varchar', { length: args[0] });
-    case 'char': return use('char', { length: args[0] });
-    case 'text': return use('text');
-    case 'mediumtext': return use('mediumtext');
-    case 'longtext': return use('longtext');
-    case 'decimal': return use('decimal', { precision: args[0], scale: args[1] });
-    case 'float': return use('float');
-    case 'double': return use('double');
-    case 'date': return use('date', { mode: 'string' });
-    case 'datetime': return use('datetime', { mode: 'date', fsp: args[0] });
-    case 'timestamp': return use('timestamp', { mode: 'date', fsp: args[0] });
-    case 'time': return use('time', { fsp: args[0] });
-    case 'json': return use('json');
+    case 'char':
+      return use('char', { length: args[0] });
+    case 'text':
+      return use('text');
+    case 'mediumtext':
+      return use('mediumtext');
+    case 'longtext':
+      return use('longtext');
+    case 'decimal':
+      return use('decimal', { precision: args[0], scale: args[1] });
+    case 'float':
+      return use('float');
+    case 'double':
+      return use('double');
+    case 'date':
+      return use('date', { mode: 'string' });
+    case 'datetime':
+      return use('datetime', { mode: 'date', fsp: args[0] });
+    case 'timestamp':
+      return use('timestamp', { mode: 'date', fsp: args[0] });
+    case 'time':
+      return use('time', { fsp: args[0] });
+    case 'json':
+      return use('json');
     default:
       errors.push(`${tableName}.${field.name}: 型 '${raw}' は未対応です`);
       return null;
@@ -117,7 +140,10 @@ function isUnique(endpoint) {
   }
   return table.indexIds.some((id) => {
     const idx = model.indexes[id];
-    const cols = idx.columnIds.map((cid) => model.indexColumns[cid].value).sort().join(',');
+    const cols = idx.columnIds
+      .map((cid) => model.indexColumns[cid].value)
+      .sort()
+      .join(',');
     return (idx.pk || idx.unique) && cols === names;
   });
 }
@@ -151,7 +177,9 @@ for (const ref of Object.values(model.refs)) {
   // 子（外部キーを持つ側）= relation が '*' の側。1 対 1（-）は @dbml/core の SQL 出力に合わせて右辺を子とする
   const [child, parent] = a.relation === '*' ? [a, b] : [b, a];
   if (a.relation === '1' && b.relation === '1' && !isUnique(child)) {
-    errors.push(`Ref${ref.name ? ` ${ref.name}` : ''}: 1 対 1（-）の ${child.tableName}(${child.fieldNames.join(', ')}) に pk / unique がありません`);
+    errors.push(
+      `Ref${ref.name ? ` ${ref.name}` : ''}: 1 対 1（-）の ${child.tableName}(${child.fieldNames.join(', ')}) に pk / unique がありません`,
+    );
   }
   const list = fksByTable.get(child.tableName) ?? [];
   list.push({ name: ref.name, child, parent, onDelete: ref.onDelete, onUpdate: ref.onUpdate });
@@ -189,7 +217,8 @@ for (const table of tables) {
       imports.add('primaryKey');
       extras.push(`primaryKey({ ${idx.name ? `name: ${str(idx.name)}, ` : ''}columns: [${on}] })`);
     } else {
-      if (!idx.name) errors.push(`${table.name}: インデックス (${cs.map((c) => c.value).join(', ')}) に name がありません`);
+      if (!idx.name)
+        errors.push(`${table.name}: インデックス (${cs.map((c) => c.value).join(', ')}) に name がありません`);
       const fn = idx.unique ? 'uniqueIndex' : 'index';
       imports.add(fn);
       extras.push(`${fn}(${str(idx.name ?? '')}).on(${on})`);
@@ -204,7 +233,9 @@ for (const table of tables) {
     extras.push(s);
   }
   const tail = extras.length ? `, (t) => [\n${extras.map((e) => `  ${e},`).join('\n')}\n]` : '';
-  body.push(`${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`);
+  body.push(
+    `${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`,
+  );
 }
 
 if (errors.length) {
@@ -216,7 +247,9 @@ const header = [
   `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
   usesSql ? `import { sql } from 'drizzle-orm';` : null,
   `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
-].filter(Boolean).join('\n');
+]
+  .filter(Boolean)
+  .join('\n');
 
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, `${header}\n\n${body.join('\n')}`);

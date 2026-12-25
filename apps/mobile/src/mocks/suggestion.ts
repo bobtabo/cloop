@@ -25,7 +25,7 @@ const usableItems = (conditions: SuggestionConditions, items: Item[]) =>
     .filter((item) => !conditions.avoidItemIds.includes(item.id))
     .sort((a, b) => Number(conditions.wantItemIds.includes(b.id)) - Number(conditions.wantItemIds.includes(a.id)));
 
-const rotate = <T,>(values: T[], offset: number) =>
+const rotate = <T>(values: T[], offset: number) =>
   values.length === 0 ? values : values.map((_, index) => values[(index + offset) % values.length]);
 
 const needsOuter = (forecast: Forecast) => forecast.highCelsius <= 18;
@@ -60,7 +60,12 @@ function composeOutfit(conditions: SuggestionConditions, items: Item[], variant:
     const wanted = inCategory.find((item) => conditions.wantItemIds.includes(item.id));
     return wanted ?? inCategory[variant % Math.max(1, inCategory.length)];
   };
-  const categories: ItemCategory[] = ['トップス', 'ボトムス', ...(needsOuter(forecast) ? (['アウター'] as const) : []), 'シューズ'];
+  const categories: ItemCategory[] = [
+    'トップス',
+    'ボトムス',
+    ...(needsOuter(forecast) ? (['アウター'] as const) : []),
+    'シューズ',
+  ];
   return categories.flatMap((category) => {
     const item = pick(category);
     return item ? [item] : [];
@@ -72,7 +77,9 @@ const proposalPoints = (conditions: SuggestionConditions, outfit: Item[]) => {
   const hasOuter = outfit.some((item) => item.category === 'アウター');
   return [
     '気温に適したバランス',
-    hasOuter && forecast.highCelsius - forecast.lowCelsius >= 7 ? '朝晩の冷え込みに対応できるレイヤード' : '動きやすく過ごしやすい組み合わせ',
+    hasOuter && forecast.highCelsius - forecast.lowCelsius >= 7
+      ? '朝晩の冷え込みに対応できるレイヤード'
+      : '動きやすく過ごしやすい組み合わせ',
     `${conditions.scene}に合ったきれいめカジュアル`,
   ];
 };

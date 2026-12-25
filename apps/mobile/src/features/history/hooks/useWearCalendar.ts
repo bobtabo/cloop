@@ -34,7 +34,14 @@ export function useWearCalendar() {
 
     const toDay = ({ year, month: value }: YearMonth, day: number, inMonth: boolean): CalendarDay => {
       const date = toDateString(year, value, day);
-      return { date, day, inMonth, weekday: weekdayOf(date), isToday: date === currentDate, records: byDate.get(date) ?? [] };
+      return {
+        date,
+        day,
+        inMonth,
+        weekday: weekdayOf(date),
+        isToday: date === currentDate,
+        records: byDate.get(date) ?? [],
+      };
     };
 
     // 日曜始まりで、前後の月の日付も含めて週ごとに並べる

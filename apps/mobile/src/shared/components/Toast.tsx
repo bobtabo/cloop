@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, shadow, spacing } from '@/shared/theme';
+import { colors, shadow, spacing } from '@/shared/theme';
 
 import { AppText } from './AppText';
 

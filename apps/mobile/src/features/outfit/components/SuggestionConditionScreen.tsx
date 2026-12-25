@@ -69,17 +69,30 @@ export function SuggestionConditionScreen() {
       </Field>
 
       <Field icon="temperature" label="着用シーン（TPO）">
-        <SelectField accessibilityLabel="着用シーン" value={conditions.scene} onPress={() => form.openDialog('scene')} />
+        <SelectField
+          accessibilityLabel="着用シーン"
+          value={conditions.scene}
+          onPress={() => form.openDialog('scene')}
+        />
       </Field>
 
       <Field icon="closet" label="着用したいアイテム（任意）">
-        <ItemList items={form.wantItems} onRemove={form.toggleWant} onAdd={() => form.openDialog('want')} addLabel="着用したいアイテムを追加" />
+        <ItemList
+          items={form.wantItems}
+          onRemove={form.toggleWant}
+          onAdd={() => form.openDialog('want')}
+          addLabel="着用したいアイテムを追加"
+        />
       </Field>
 
       <Field icon="close" label="避けたいアイテム（任意）">
-        <ItemList items={form.avoidItems} onRemove={form.toggleAvoid} onAdd={() => form.openDialog('avoid')} addLabel="避けたいアイテムを追加" />
+        <ItemList
+          items={form.avoidItems}
+          onRemove={form.toggleAvoid}
+          onAdd={() => form.openDialog('avoid')}
+          addLabel="避けたいアイテムを追加"
+        />
       </Field>
-
 
       <PillButton label="提案する" variant="primary" size="lg" onPress={form.submit} style={styles.submit} />
 

@@ -19,7 +19,9 @@ export function ScreenHeader({ title, onBack, right }: ScreenHeaderProps) {
   return (
     <View style={styles.header}>
       {/* 画面名を中央に置くため、左右に同じ幅の枠を取る */}
-      <View style={[styles.side, styles.left]}>{onBack && <IconButton icon="back" label="戻る" onPress={onBack} />}</View>
+      <View style={[styles.side, styles.left]}>
+        {onBack && <IconButton icon="back" label="戻る" onPress={onBack} />}
+      </View>
       <AppText size="lg" weight="bold" align="center" accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title}
       </AppText>

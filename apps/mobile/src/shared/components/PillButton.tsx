@@ -44,21 +44,23 @@ export function PillButton({
       style={({ pressed }) => [styles.shadow, (pressed || disabled) && styles.pressed, style]}
     >
       <View style={[styles.button, size === 'lg' && styles.large, primary && styles.primary]}>
-      {primary && (
-        <Gradient
-          stops={[
-            { offset: 0, color: colors.primaryGradientStart },
-            { offset: 1, color: colors.primaryGradientEnd },
-          ]}
-        />
-      )}
-      <View style={styles.content}>
-        {icon && <Icon name={icon} color={contentColor} fill={icon === 'sparkle' ? colors.textOnPrimary : undefined} />}
-        <AppText size={size === 'lg' ? 'xl' : 'md'} weight="extrabold" color={contentColor}>
-          {label}
-        </AppText>
-        {chevron && <Icon name="right" size={18} color={contentColor} />}
-      </View>
+        {primary && (
+          <Gradient
+            stops={[
+              { offset: 0, color: colors.primaryGradientStart },
+              { offset: 1, color: colors.primaryGradientEnd },
+            ]}
+          />
+        )}
+        <View style={styles.content}>
+          {icon && (
+            <Icon name={icon} color={contentColor} fill={icon === 'sparkle' ? colors.textOnPrimary : undefined} />
+          )}
+          <AppText size={size === 'lg' ? 'xl' : 'md'} weight="extrabold" color={contentColor}>
+            {label}
+          </AppText>
+          {chevron && <Icon name="right" size={18} color={contentColor} />}
+        </View>
       </View>
     </Pressable>
   );

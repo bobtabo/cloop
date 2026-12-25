@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { AppText, Gradient, Icon, Photo } from '@/shared/components';
-import { colors, radius, spacing } from '@/shared/theme';
+import { colors, radius } from '@/shared/theme';
 
 type SuggestionHeroProps = {
   image: ImageSourcePropType;
@@ -11,7 +11,12 @@ type SuggestionHeroProps = {
 /** 「コーディネートを提案」の大きなバナー。 */
 export function SuggestionHero({ image, onPress }: SuggestionHeroProps) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="コーディネートを提案" style={styles.hero}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="コーディネートを提案"
+      style={styles.hero}
+    >
       <Photo source={image} alt="アイボリーのニットとネイビーのジャケット" style={styles.photo} />
       <Gradient
         from={{ x: 0, y: 0.5 }}

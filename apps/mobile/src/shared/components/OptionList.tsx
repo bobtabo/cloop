@@ -24,7 +24,11 @@ export function OptionList<T extends string>({ options, selected, onSelect }: Op
             accessibilityState={{ checked: isSelected }}
             style={[styles.option, isSelected && styles.selected]}
           >
-            <AppText size="md" weight={isSelected ? 'bold' : 'regular'} color={isSelected ? colors.textOnPrimary : colors.text}>
+            <AppText
+              size="md"
+              weight={isSelected ? 'bold' : 'regular'}
+              color={isSelected ? colors.textOnPrimary : colors.text}
+            >
               {option}
             </AppText>
           </Pressable>

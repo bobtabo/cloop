@@ -44,9 +44,11 @@ export function useItemForm(visible: boolean, item: Item) {
   return {
     input,
     categories: itemCategories,
-    setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) => setInput((current) => ({ ...current, [key]: value })),
+    setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) =>
+      setInput((current) => ({ ...current, [key]: value })),
     /** 購入価格は数字だけ受け付ける */
-    setPurchasePrice: (value: string) => setInput((current) => ({ ...current, purchasePrice: value.replace(/[^0-9]/g, '') })),
+    setPurchasePrice: (value: string) =>
+      setInput((current) => ({ ...current, purchasePrice: value.replace(/[^0-9]/g, '') })),
     /** 購入日が日付として正しくない（例: 2026/02/30、未来の日付） */
     dateError,
     /** アイテム名は必須。購入日は空か正しい日付 */

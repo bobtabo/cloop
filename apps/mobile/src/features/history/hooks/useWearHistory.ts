@@ -68,7 +68,11 @@ export function useWearHistory() {
     query,
     setQuery,
     filter,
-    filterOptions: { periods: wearPeriods, scenes: ['すべて', ...wearScenes] as const, feelings: ['すべて', ...wearFeelings] as const },
+    filterOptions: {
+      periods: wearPeriods,
+      scenes: ['すべて', ...wearScenes] as const,
+      feelings: ['すべて', ...wearFeelings] as const,
+    },
     setFilter: <K extends keyof WearFilter>(key: K, value: WearFilter[K]) =>
       setFilter((current) => ({ ...current, [key]: value })),
     resetFilter: () => setFilter(defaultFilter),

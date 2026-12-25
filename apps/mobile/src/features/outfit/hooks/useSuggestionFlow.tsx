@@ -155,7 +155,11 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
             const key = (outfit: Item[]) => outfit.map((item) => item.id).join(',');
             const previousKey = key(previous.items);
             next = previous.items;
-            for (let round = current.proposalRound + 1; round <= current.proposalRound + MAX_REPROPOSAL_ATTEMPTS; round += 1) {
+            for (
+              let round = current.proposalRound + 1;
+              round <= current.proposalRound + MAX_REPROPOSAL_ATTEMPTS;
+              round += 1
+            ) {
               const proposals = proposeOutfits(current.conditions, items, round);
               const index = proposals.findIndex((proposal) => key(proposal.items) !== previousKey);
               if (index >= 0) {
@@ -169,7 +173,9 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
           } else {
             // 特定のアイテムを変更：指定したアイテムを変える。維持：指定した以外のアイテムを変える
             const changeIds =
-              pattern === 'change' ? itemIds : previous.items.map((item) => item.id).filter((id) => !itemIds.includes(id));
+              pattern === 'change'
+                ? itemIds
+                : previous.items.map((item) => item.id).filter((id) => !itemIds.includes(id));
             next = replaceItems(current.conditions, items, previous.items, changeIds);
           }
           return {

@@ -1,6 +1,16 @@
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Dialog, fieldStyles, Icon, OptionList, Photo, PillButton, Screen, SelectField } from '@/shared/components';
+import {
+  AppText,
+  Dialog,
+  fieldStyles,
+  Icon,
+  OptionList,
+  Photo,
+  PillButton,
+  Screen,
+  SelectField,
+} from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useEditItems } from '../hooks/useEditItems';
@@ -92,7 +102,13 @@ function EditItemsContent() {
           style={styles.prev}
         />
         {edit.isLast ? (
-          <PillButton label="この内容で登録する" variant="primary" disabled={!edit.canProceed} onPress={edit.submit} style={styles.next} />
+          <PillButton
+            label="この内容で登録する"
+            variant="primary"
+            disabled={!edit.canProceed}
+            onPress={edit.submit}
+            style={styles.next}
+          />
         ) : (
           <PillButton
             label={`次へ（${position.current + 1}/${position.total}）`}

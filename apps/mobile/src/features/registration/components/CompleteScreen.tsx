@@ -26,7 +26,12 @@ export function CompleteScreen() {
       </AppText>
       <View style={styles.list}>
         {complete.registered.map((item) => (
-          <View key={item.id} style={styles.row} accessible accessibilityLabel={`${item.name}、${item.category}、${item.color}`}>
+          <View
+            key={item.id}
+            style={styles.row}
+            accessible
+            accessibilityLabel={`${item.name}、${item.category}、${item.color}`}
+          >
             <Photo source={item.image} style={styles.photo} />
             <View style={styles.text}>
               <AppText size="lg" weight="extrabold">
@@ -51,7 +56,15 @@ export function CompleteScreen() {
 function CompleteMark() {
   return (
     <View style={styles.mark} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Svg width={140} height={80} viewBox="0 0 140 80" fill="none" stroke={colors.primary} strokeWidth={3} strokeLinecap="round">
+      <Svg
+        width={140}
+        height={80}
+        viewBox="0 0 140 80"
+        fill="none"
+        stroke={colors.primary}
+        strokeWidth={3}
+        strokeLinecap="round"
+      >
         <Path d="M26 22l12 6M22 40h13M26 58l12-6M114 22l-12 6M118 40h-13M114 58l-12-6" />
       </Svg>
       <View style={styles.markCircle}>

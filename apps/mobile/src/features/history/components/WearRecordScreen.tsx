@@ -67,7 +67,11 @@ export function WearRecordScreen({ id }: { id: string }) {
         <Row label="着用シーン" value={record.scene ?? '未登録'} muted={!record.scene} />
         {weather ? (
           <>
-            <Row label="天候" value={weather.condition} leading={<WeatherIcon condition={weather.condition} size={20} />} />
+            <Row
+              label="天候"
+              value={weather.condition}
+              leading={<WeatherIcon condition={weather.condition} size={20} />}
+            />
             <Row label="最高／最低気温" value={`${weather.highCelsius}°C / ${weather.lowCelsius}°C`} last />
           </>
         ) : (
@@ -82,7 +86,11 @@ export function WearRecordScreen({ id }: { id: string }) {
           muted={!feeling}
           leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
         />
-        <View style={styles.row} accessible accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}>
+        <View
+          style={styles.row}
+          accessible
+          accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}
+        >
           <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
             満足度
           </AppText>
