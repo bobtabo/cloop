@@ -5,10 +5,26 @@ import type { FieldError } from '../validation/types';
 export type ApiError = {
   /** HTTP のステータス。通信できなかったときは 0。 */
   status: number;
-  /** エラーの値。知らない値もそのまま入れる（表示は errorMessageOf が汎用の文言にする）。 */
+  /**
+   * エラーの値。知らない値もそのまま入れる（表示は errorMessageOf が汎用の文言にする）。
+   * 本文に message が無いときは、ステータスに応じた値にする。通信できなかったときは network_error、
+   * 対応する値の無いステータスでは unknown_error。
+   */
   message: ErrorCode | (string & {});
   /** 形式の検証のエラー（validation_error）のときの、項目ごとの違反。 */
   errors: FieldError[];
+};
+
+/** 本文に message が無いときの、HTTP のステータスごとのエラーの値。 */
+const STATUS_CODES: Readonly<Record<number, ErrorCode>> = {
+  400: 'bad_request',
+  401: 'unauthenticated',
+  403: 'forbidden',
+  404: 'not_found',
+  409: 'version_conflict',
+  429: 'too_many_requests',
+  500: 'internal_server_error',
+  503: 'service_unavailable',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
@@ -20,9 +36,7 @@ export function toApiError(status: number, body: unknown): ApiError {
       ? body.message
       : status === 0
         ? 'network_error'
-        : status >= 500
-          ? 'internal_server_error'
-          : 'bad_request';
+        : (STATUS_CODES[status] ?? (status >= 500 ? 'internal_server_error' : 'unknown_error'));
   const errors =
     isRecord(body) && Array.isArray(body.errors)
       ? body.errors.filter(

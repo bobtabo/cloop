@@ -238,8 +238,9 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
       return fail(ctx, field, 'required');
     }
     const branch =
-      typeof tag === 'string' && mapping?.[tag]
-        ? { $ref: mapping[tag] }
+      // 継承したキー（toString・__proto__ など）を参照にしないよう、mapping 自身のキーに限る
+      typeof tag === 'string' && mapping && Object.hasOwn(mapping, tag)
+        ? { $ref: mapping[tag]! }
         : branches.find((candidate) => flatten(candidate, ctx).properties?.[propertyName]?.enum?.includes(String(tag)));
     if (!branch) {
       return fail(ctx, field, 'invalid_value');

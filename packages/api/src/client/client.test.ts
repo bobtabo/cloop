@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorMessageOf, errorMessages } from '../messages';
 import {
   apiErrorOf,
   createApiClient,
@@ -217,6 +218,13 @@ describe('エラーの取り出し', () => {
   it('形が違う応答・通信の失敗は、ステータスに応じた値にする', () => {
     expect(toApiError(502, '<html>')).toEqual({ status: 502, message: 'internal_server_error', errors: [] });
     expect(toApiError(400, null).message).toBe('bad_request');
+    expect(toApiError(401, null).message).toBe('unauthenticated');
+    expect(toApiError(404, {}).message).toBe('not_found');
+    expect(toApiError(429, '').message).toBe('too_many_requests');
+    expect(toApiError(503, null).message).toBe('service_unavailable');
+    expect(toApiError(418, null).message).toBe('unknown_error');
+    expect(errorMessageOf(toApiError(404, null).message, 404)).toBe(errorMessages.not_found);
+    expect(errorMessageOf(toApiError(418, null).message, 418)).toBe(errorMessages.internal_server_error);
     expect(toApiError(0, undefined).message).toBe('network_error');
   });
 });

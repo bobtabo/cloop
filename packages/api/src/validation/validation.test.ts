@@ -115,6 +115,12 @@ describe('validateSchema', () => {
       ok: false,
       errors: [{ field: 'pattern', code: 'invalid_value' }],
     });
+    for (const pattern of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      expect(validateSchema('SuggestionRegeneration', { pattern })).toEqual({
+        ok: false,
+        errors: [{ field: 'pattern', code: 'invalid_value' }],
+      });
+    }
     expect(validateSchema('SuggestionRegeneration', {})).toEqual({
       ok: false,
       errors: [{ field: 'pattern', code: 'required' }],
