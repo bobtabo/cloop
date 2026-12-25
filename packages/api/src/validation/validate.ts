@@ -191,14 +191,16 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   for (const [key, propertyRule] of Object.entries(properties)) {
     const field = joinPath(path, key);
     const before = ctx.errors.length;
-    const checked = check(propertyRule, value[key], field, ctx, key);
+    // 継承したキー（constructor など）を値として読まないよう、自身のキーだけを見る
+    const present = Object.hasOwn(value, key);
+    const checked = check(propertyRule, present ? value[key] : undefined, field, ctx, key);
     if (ctx.errors.length > before) {
       continue;
     }
     if (checked === null || checked === undefined) {
       // 必須の項目は、省略・null・空の文字列を違反にする。ただし null を許す（nullable）項目は、項目があれば null でよい
       const nullable = flatten(propertyRule, ctx).nullable === true;
-      if (required.has(key) && !(nullable && key in value && value[key] === null)) {
+      if (required.has(key) && !(nullable && present && value[key] === null)) {
         fail(ctx, field, 'required');
         continue;
       }
@@ -211,7 +213,7 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
 
   // 未定義の項目は無視して除く。additionalProperties: false のときだけ違反にする（oneOf で形を分ける項目。#33）
   for (const [key, extra] of Object.entries(value)) {
-    if (key in properties) continue;
+    if (Object.hasOwn(properties, key)) continue;
     if (schema.additionalProperties === false) {
       fail(ctx, joinPath(path, key), 'invalid_value');
     } else if (typeof schema.additionalProperties === 'object') {

@@ -143,7 +143,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (response.status !== 401 || PUBLIC_PATHS.has(schemaPath) || !original) {
         return response;
       }
-      const outcome = await refreshOnce();
+      // 送ったあとにほかのリクエストが JWT を取り直していれば、取り直さずにその JWT で送り直す
+      const sent = original.headers.get('Authorization');
+      const current = await options.tokenStore.getAccessToken();
+      const outcome = current && `Bearer ${current}` !== sent ? 'refreshed' : await refreshOnce();
       if (outcome !== 'refreshed') {
         // 一時的な失敗ならトークンを残し、元の 401 をそのまま返す（次の操作でまた取り直す）
         if (outcome === 'rejected') {

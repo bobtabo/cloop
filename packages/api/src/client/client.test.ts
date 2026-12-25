@@ -125,6 +125,40 @@ describe('createApiClient', () => {
     expect(refreshCount).toBe(1);
   });
 
+  it('401 が遅れて届いても、ほかのリクエストが取り直した JWT で送り直し、もう一度は取り直さない', async () => {
+    let refreshCount = 0;
+    let releaseSlow: () => void = () => {};
+    const slowGate = new Promise<void>((resolve) => {
+      releaseSlow = resolve;
+    });
+    const { fetch } = mockFetch(async (request) => {
+      if (request.url.endsWith('/auth/refresh')) {
+        refreshCount += 1;
+        return json(200, { access_token: `jwt-${refreshCount + 1}`, refresh_token: `refresh-${refreshCount + 1}` });
+      }
+      if (request.headers.get('Authorization') !== 'Bearer jwt-1') {
+        return json(200, {});
+      }
+      // 古い JWT の 2 つ目のリクエストは、1 つ目の取り直しが終わってから 401 を返す
+      if (new URL(request.url).pathname.endsWith('/settings')) {
+        await slowGate;
+      }
+      return json(401, {});
+    });
+    const client = createApiClient({
+      baseUrl: BASE,
+      platform: 'native',
+      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
+      fetch,
+    });
+    const slow = client.GET('/settings');
+    const fast = await client.GET('/auth/me');
+    releaseSlow();
+    expect(fast.response.status).toBe(200);
+    expect((await slow).response.status).toBe(200);
+    expect(refreshCount).toBe(1);
+  });
+
   it('リフレッシュも失敗したら、トークンを消して onUnauthenticated を呼ぶ', async () => {
     const { fetch, requests } = mockFetch(() => json(401, { message: 'unauthenticated' }));
     const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });

@@ -103,6 +103,13 @@ describe('validateSchema', () => {
   it('oneOf の形は、定義した項目だけを受け付ける（アイテム編集の画像）', () => {
     const update = (images: unknown[]) => item({ image_keys: undefined, images, version: 1 });
     expect(validateSchema('ItemUpdate', update([{ image_id: 1 }, { image_key: 'users/1/tmp/b.jpg' }])).ok).toBe(true);
+    for (const key of ['constructor', 'toString', '__proto__']) {
+      const image = JSON.parse(`{"image_id": 1, "${key}": 123}`) as unknown;
+      expect(validateSchema('ItemUpdate', update([image]))).toEqual({
+        ok: false,
+        errors: [{ field: 'images[0]', code: 'invalid_value' }],
+      });
+    }
     expect(validateSchema('ItemUpdate', update([{ image_id: 1, image_key: 'x' }]))).toEqual({
       ok: false,
       errors: [{ field: 'images[0]', code: 'invalid_value' }],
