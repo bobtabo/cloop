@@ -27,6 +27,11 @@ export class MemoryImageStorage implements ImageStorage {
     this.objects.set(key, { body, contentType });
     return Promise.resolve();
   }
+
+  delete(keys: readonly string[]): Promise<void> {
+    for (const key of keys) this.objects.delete(key);
+    return Promise.resolve();
+  }
 }
 
 /** 署名の代わりに、キーを URL にする（テスト用）。 */

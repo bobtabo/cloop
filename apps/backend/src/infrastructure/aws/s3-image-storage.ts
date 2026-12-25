@@ -1,4 +1,4 @@
-import { GetObjectCommand, NoSuchKey, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand, GetObjectCommand, NoSuchKey, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getSignedUrl as getCloudFrontSignedUrl } from '@aws-sdk/cloudfront-signer';
@@ -56,6 +56,26 @@ export class S3ImageStorage implements ImageStorage {
       );
     } catch (error) {
       throw s3Error(error);
+    }
+  }
+
+  async delete(keys: readonly string[]): Promise<void> {
+    // DeleteObjects は 1 回で 1,000 件まで
+    for (let start = 0; start < keys.length; start += 1000) {
+      const chunk = keys.slice(start, start + 1000);
+      try {
+        const result = await this.clients.s3.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucket,
+            Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+        if (result.Errors && result.Errors.length > 0) {
+          throw new Error(`DeleteObjects failed: ${result.Errors.map((e) => e.Code).join(',')}`);
+        }
+      } catch (error) {
+        throw s3Error(error);
+      }
     }
   }
 }
