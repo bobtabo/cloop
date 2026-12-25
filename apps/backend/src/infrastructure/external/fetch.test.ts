@@ -127,6 +127,19 @@ describe('本文の読み込み', () => {
     ]);
   });
 
+  it.each([204, 205, 304])('本文の無い応答（%i）も、そのまま返す', async (status) => {
+    const { logger } = captureLogger();
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(null, { status })));
+    const res = await createExternalFetch(logger, fetchImpl)(
+      'https://api.example.test/',
+      {},
+      { ...options, retries: 2 },
+    );
+    expect(res.status).toBe(status);
+    expect(res.body).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('読み切った本文を、呼び出し側でそのまま読める', async () => {
     const { logger } = captureLogger();
     const fetchImpl = vi.fn(() =>

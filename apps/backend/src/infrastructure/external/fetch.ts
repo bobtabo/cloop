@@ -22,6 +22,9 @@ export type ExternalFetch = (
   options: ExternalFetchOptions,
 ) => Promise<Response>;
 
+/** 本文を持てないステータス（Response に本文を渡すと例外になる）。 */
+const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** ログに出す URL。秘密情報のクエリパラメーターは伏せる（トークンを含む URL はそのまま出してよい。#49）。 */
@@ -72,7 +75,7 @@ export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = gl
           status: response.status,
           duration_ms: Math.round(performance.now() - started),
         });
-        return new Response(body, {
+        return new Response(NULL_BODY_STATUSES.has(response.status) ? null : body, {
           status: response.status,
           statusText: response.statusText,
           headers: response.headers,
