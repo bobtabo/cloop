@@ -12,8 +12,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthSessionProvider, useSessionExpiry } from '@/features/auth';
 import { MockStoreProvider } from '@/mocks/MockStore';
-import { ToastProvider } from '@/shared/components';
+import { OfflineBanner, ToastProvider } from '@/shared/components';
 import { colors } from '@/shared/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -36,16 +37,27 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <MockStoreProvider>
-        <ToastProvider>
-          <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-            <Stack.Screen name="index" options={{ animation: 'fade' }} />
-            <Stack.Screen name="login" options={{ animation: 'fade' }} />
-            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-          </Stack>
-        </ToastProvider>
-      </MockStoreProvider>
+      <AuthSessionProvider>
+        <MockStoreProvider>
+          <ToastProvider>
+            <StatusBar style="dark" />
+            <AppStack />
+            <OfflineBanner />
+          </ToastProvider>
+        </MockStoreProvider>
+      </AuthSessionProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** 画面の積み重ね。使っている途中でログインが切れたら、ログイン画面へ戻す。 */
+function AppStack() {
+  useSessionExpiry();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="login" options={{ animation: 'fade' }} />
+      <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+    </Stack>
   );
 }
