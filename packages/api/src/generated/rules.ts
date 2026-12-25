@@ -871,7 +871,9 @@ export const operations = {
       required: true,
       schema: {
         type: 'object',
-        properties: { image_keys: { type: 'array', minItems: 1, items: { type: 'string' } } },
+        properties: {
+          image_keys: { type: 'array', minItems: 1, maxItems: 10, uniqueItems: true, items: { type: 'string' } },
+        },
         required: ['image_keys'],
       },
     },

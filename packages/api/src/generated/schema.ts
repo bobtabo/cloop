@@ -1996,7 +1996,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
-          /** @description アップロードした画像のキー */
+          /** @description アップロードした画像のキー（本人がアップロードした画像。まとめて 1 回で解析する） */
           image_keys: string[];
         };
       };
