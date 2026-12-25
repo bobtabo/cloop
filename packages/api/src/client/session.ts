@@ -1,4 +1,4 @@
-import { createApiClient, type ApiClient } from './index';
+import { createApiClient, type ApiClient } from './client';
 import { createMemoryTokenStore, type Tokens, type TokenStore } from './tokens';
 
 /** 取り直しの結果。unavailable は通信の失敗・5xx などで、ログインしているかを確かめられなかったとき。 */
