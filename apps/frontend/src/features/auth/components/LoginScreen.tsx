@@ -1,0 +1,45 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+import { Icon } from '@/shared/components';
+
+import { useAuth } from '../hooks/AuthProvider';
+
+/**
+ * ログイン画面の土台。ログイン済みならホームへ移る。ログインが切れて戻ってきたときは案内を出す（#41）。
+ * ソーシャルログインのボタンと流れは #140 で足す。
+ */
+export function LoginScreen() {
+  const { status, notice, clearNotice } = useAuth();
+  const router = useRouter();
+  // 案内は 1 回だけ出す（ログイン画面を開いたら、次に開いたときには出さない）
+  const [shown] = useState(notice);
+
+  useEffect(() => {
+    if (notice) clearNotice();
+  }, [notice, clearNotice]);
+
+  useEffect(() => {
+    if (status === 'authenticated') router.replace('/home');
+  }, [status, router]);
+
+  return (
+    <section className="flex flex-col items-center gap-4 pt-16 text-center">
+      <span className="text-primary">
+        <Icon name="closet" size={56} strokeWidth={1.6} />
+      </span>
+      <h1 className="text-display font-extrabold">cloop</h1>
+      <p className="text-md text-text-muted">AI があなたのクローゼットから、その日の服装を提案します。</p>
+      {(shown ?? notice) && (
+        <p
+          role="alert"
+          className="w-full rounded-md border border-danger bg-surface-bright px-3 py-2 text-sm font-bold text-danger"
+        >
+          {shown ?? notice}
+        </p>
+      )}
+    </section>
+  );
+}

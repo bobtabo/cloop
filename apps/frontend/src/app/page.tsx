@@ -1,8 +1,19 @@
-/** 仮のトップページ。画面は Web アプリの各実装 Issue で作る。 */
-export default function Home() {
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+
+import { Spinner } from '@/shared/components';
+
+/** 入り口。ホームへ移る（ログインしていなければ、ホームからログイン画面へ移る）。 */
+export default function Index() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/home');
+  }, [router]);
   return (
-    <main className="mx-auto flex min-h-screen max-w-md items-center justify-center p-6">
-      <h1 className="text-2xl font-bold">cloop</h1>
-    </main>
+    <div className="flex justify-center py-16">
+      <Spinner label="読み込み中" />
+    </div>
   );
 }
