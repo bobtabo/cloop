@@ -11,7 +11,7 @@
 Web・モバイル・バックエンドで共有する **共通パッケージ** です（[#19](https://github.com/bobtabo/cloop/issues/19)）。
 
 - 依存の向きは、アプリ（`apps/*`）→ 共通パッケージです。共通パッケージはアプリに依存しません。
-- 画面の部品、React に依存するコード、Node.js だけで動くコードは置きません。
+- `src/` には、画面の部品、React に依存するコード、Node.js だけで動くコードを置きません。開発用のスクリプト（`scripts/`）は Node.js で動かすため、この限りではありません。
 - 公開する入り口はパッケージごとに 1 つ（`src/index.ts`）です。中のファイルを直接参照しないでください。
 - ビルドはしません。TypeScript のソースのまま、各アプリのビルドの仕組み（Next.js・Expo・esbuild）が変換します。
 
@@ -42,6 +42,7 @@ import { Category, Region, today, formatJapaneseDate, type Color } from '@cloop/
 Category.codes; // ['tops', 'bottoms', 'outer', 'shoes', 'accessories']（並び順どおり）
 Category.label('tops'); // 'トップス'
 Region.get('tokyo').latitude; // 35.6895
+const value: unknown = 'tops';
 Category.is(value); // 区分値のコードかどうか（型も絞り込む）
 
 today(); // 日本時間の今日（'YYYY-MM-DD'）

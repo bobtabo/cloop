@@ -26,8 +26,10 @@ export function defineEnum<const Item extends EnumItem<string>>(
   items: readonly Item[],
 ): EnumDefinition<Item['code'], Item> {
   type Code = Item['code'];
+  // 呼び出し側の値を書き換えても定義が変わらないよう、各区分値を複製して変更できないようにする
+  const frozenItems = Object.freeze(items.map((item) => Object.freeze({ ...item }) as Item));
   const byCode = new Map<string, Item>();
-  for (const item of items) {
+  for (const item of frozenItems) {
     if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(item.code)) {
       throw new Error(`区分値のコードは英小文字の snake_case にしてください: ${item.code}`);
     }
@@ -36,7 +38,7 @@ export function defineEnum<const Item extends EnumItem<string>>(
     }
     byCode.set(item.code, item);
   }
-  const codes = Object.freeze(items.map((item) => item.code as Code));
+  const codes = Object.freeze(frozenItems.map((item) => item.code as Code));
   const get = (code: Code): Item => {
     const item = byCode.get(code);
     if (!item) {
@@ -46,7 +48,7 @@ export function defineEnum<const Item extends EnumItem<string>>(
   };
 
   return Object.freeze({
-    items: Object.freeze([...items]),
+    items: frozenItems,
     codes,
     is: (value: unknown): value is Code => typeof value === 'string' && byCode.has(value),
     get,

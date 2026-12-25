@@ -86,6 +86,22 @@ describe('日付の検証・計算', () => {
     expect(compareDates('2027-01-01', '2026-12-31')).toBeGreaterThan(0);
   });
 
+  it('0001〜0099 年も 4 桁の年として扱う', () => {
+    expect(isDateString('0001-01-01')).toBe(true);
+    expect(isDateString('0099-02-29')).toBe(false);
+    expect(isDateString('0000-01-01')).toBe(false);
+    expect(addDays('0050-12-31', 1)).toBe('0051-01-01');
+    expect(weekdayOf('0001-01-01')).toBe(1);
+  });
+
+  it('0001〜9999 年を外れる計算・整数でない日数はエラーにする', () => {
+    expect(() => addDays('9999-12-31', 1)).toThrow(RangeError);
+    expect(() => addDays('0001-01-01', -1)).toThrow(RangeError);
+    expect(() => addDays('2026-12-24', Number.NaN)).toThrow(RangeError);
+    expect(() => addDays('2026-12-24', Number.POSITIVE_INFINITY)).toThrow(RangeError);
+    expect(() => addDays('2026-12-24', 1.5)).toThrow(RangeError);
+  });
+
   it('形式の違う日付はエラーにする', () => {
     expect(() => addDays('2026/12/24', 1)).toThrow(RangeError);
     expect(() => compareDates('2026-02-30', '2026-03-01')).toThrow(RangeError);

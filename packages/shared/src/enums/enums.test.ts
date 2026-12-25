@@ -58,6 +58,14 @@ describe('defineEnum', () => {
     expect(Object.isFrozen(Sample)).toBe(true);
     expect(Object.isFrozen(Sample.codes)).toBe(true);
     expect(Object.isFrozen(Sample.items)).toBe(true);
+    expect(Object.isFrozen(Sample.get('first'))).toBe(true);
+  });
+
+  it('定義に渡した値を後から書き換えても、定義は変わらない', () => {
+    const source = [{ code: 'a', label: 'エー' }];
+    const Defined = defineEnum(source);
+    source[0]!.label = '書き換え';
+    expect(Defined.label('a')).toBe('エー');
   });
 });
 

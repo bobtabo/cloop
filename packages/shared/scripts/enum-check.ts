@@ -33,42 +33,74 @@ export const enumByName: Record<string, { readonly codes: readonly string[] }> =
   Provider: Provider,
 };
 
-/** OpenAPI のドキュメントから enum をすべて集める。 */
-export function collectEnums(spec: unknown): FoundEnum[] {
-  const found: FoundEnum[] = [];
+/** OpenAPI のドキュメントから集めた結果。 */
+export type Collected = {
+  /** 見つけた enum。 */
+  enums: FoundEnum[];
+  /** 区分値に対応する項目なのに、enum（または $ref）が無いもの。 */
+  missing: { path: string; name: string }[];
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+
+/** 項目（またはその schema・items）に enum か $ref があるか。 */
+function hasEnumOrRef(node: unknown): boolean {
+  if (!isRecord(node)) {
+    return false;
+  }
+  return (
+    Array.isArray(node.enum) || typeof node.$ref === 'string' || hasEnumOrRef(node.schema) || hasEnumOrRef(node.items)
+  );
+}
+
+/** OpenAPI のドキュメントから enum を集め、区分値に対応する項目に enum が付いているかを調べる。 */
+export function collectEnums(spec: unknown): Collected {
+  const enums: FoundEnum[] = [];
+  const missing: Collected['missing'] = [];
+  const checkField = (node: unknown, path: string[], name: string): void => {
+    if (name in enumByName && !hasEnumOrRef(node)) {
+      missing.push({ path: path.join('.'), name });
+    }
+  };
   const walk = (node: unknown, path: string[], name: string): void => {
     if (Array.isArray(node)) {
       node.forEach((child, index) => {
         // パラメーターは name を項目名にする
-        const childName =
-          child && typeof child === 'object' && 'name' in child && typeof child.name === 'string' ? child.name : name;
-        walk(child, [...path, String(index)], childName);
+        const isParameter = isRecord(child) && typeof child.name === 'string' && 'in' in child;
+        const childPath = [...path, String(index)];
+        if (isParameter) {
+          checkField(child, childPath, child.name as string);
+        }
+        walk(child, childPath, isParameter ? (child.name as string) : name);
       });
       return;
     }
-    if (!node || typeof node !== 'object') {
+    if (!isRecord(node)) {
       return;
     }
-    const record = node as Record<string, unknown>;
+    const record = node;
     if (Array.isArray(record.enum)) {
-      found.push({ path: path.join('.'), name, values: record.enum });
+      enums.push({ path: path.join('.'), name, values: record.enum });
     }
     for (const [key, child] of Object.entries(record)) {
       // schema・items・allOf などの入れ物は項目名を引き継ぐ
       const parent = path[path.length - 1];
       const isFieldName = parent === 'properties' || parent === 'schemas';
+      if (parent === 'properties') {
+        checkField(child, [...path, key], key);
+      }
       walk(child, [...path, key], isFieldName ? key : name);
     }
   };
   walk(spec, [], '');
-  return found;
+  return { enums, missing };
 }
 
 /** 集めた enum を区分値と照合し、食い違いを返す。null（値がない）は照合から除く。 */
-export function compareEnums(found: readonly FoundEnum[]): string[] {
-  const errors: string[] = [];
+export function compareEnums({ enums, missing }: Collected): string[] {
+  const errors: string[] = missing.map(({ path, name }) => `${path}（${name}）: enum がありません`);
   const used = new Set<string>();
-  for (const { path, name, values } of found) {
+  for (const { path, name, values } of enums) {
     const definition = enumByName[name];
     if (!definition) {
       continue;

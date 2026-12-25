@@ -26,7 +26,8 @@ describe('collectEnums', () => {
         { name: 'categories', in: 'query', schema: { type: 'array', items: { enum: ['tops'] } } },
       ]),
     );
-    expect(found.map((item) => item.name).sort()).toEqual(['Provider', 'categories', 'color']);
+    expect(found.enums.map((item) => item.name).sort()).toEqual(['Provider', 'categories', 'color']);
+    expect(found.missing).toEqual([]);
   });
 });
 
@@ -48,6 +49,25 @@ describe('compareEnums', () => {
     const properties = validProperties();
     delete properties.lifestyle;
     expect(compareEnums(collectEnums(spec(properties)))).toEqual(['OpenAPI に lifestyle の enum が見つかりません']);
+  });
+
+  it('区分値に対応する項目に enum が無ければ報告する（ほかの項目に同じ区分値があっても）', () => {
+    const properties = { ...validProperties(), Other: { properties: { color: { type: 'string' } } } };
+    const errors = compareEnums(collectEnums(spec(properties)));
+    expect(errors).toEqual(['components.schemas.Item.properties.Other.properties.color（color）: enum がありません']);
+  });
+
+  it('$ref で区分値を参照する項目・パラメーターは enum が無くてよい', () => {
+    const properties = { ...validProperties(), provider: { $ref: '#/components/schemas/Provider' } };
+    const parameters = [{ name: 'region', in: 'query', schema: { $ref: '#/components/schemas/Region' } }];
+    expect(compareEnums(collectEnums(spec(properties, parameters)))).toEqual([]);
+  });
+
+  it('パラメーターに enum が無ければ報告する', () => {
+    const parameters = [{ name: 'scenes', in: 'query', schema: { type: 'array', items: { type: 'string' } } }];
+    expect(compareEnums(collectEnums(spec(validProperties(), parameters)))).toEqual([
+      'paths./items.get.parameters.0（scenes）: enum がありません',
+    ]);
   });
 
   it('対応表にない項目名の enum は照合しない', () => {

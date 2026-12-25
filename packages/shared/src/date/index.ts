@@ -20,10 +20,23 @@ const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
+/** 扱う年の範囲（`YYYY` の 4 桁で表せる範囲）。 */
+const MIN_YEAR = 1;
+const MAX_YEAR = 9999;
+
+/** 年・月・日から UTC の Date を作る（Date.UTC は 0〜99 年を 1900 年代とみなすため、setUTCFullYear で作る）。 */
+function utcDate(year: number, month: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date;
+}
+
+const formatUtc = (date: Date): DateString =>
+  `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+
 /** 日時を日本時間の日付（`YYYY-MM-DD`）にする。 */
 export function toJstDate(date: Date): DateString {
-  const jst = new Date(date.getTime() + JST_OFFSET_MS);
-  return `${pad(jst.getUTCFullYear(), 4)}-${pad(jst.getUTCMonth() + 1)}-${pad(jst.getUTCDate())}`;
+  return formatUtc(new Date(date.getTime() + JST_OFFSET_MS));
 }
 
 /** 日時を日本時間の ISO 8601（例：`2026-12-24T12:00:00+09:00`）にする。ミリ秒は切り捨てる。 */
@@ -53,7 +66,10 @@ export function isDateString(value: unknown): value is DateString {
     return false;
   }
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
+  if (year < MIN_YEAR) {
+    return false;
+  }
+  const date = utcDate(year, month, day);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
@@ -63,11 +79,18 @@ function assertDateString(value: string): void {
   }
 }
 
-/** 日付に日数を足す（負の数で引く）。 */
+/** 日付に日数を足す（負の数で引く）。日数は整数とし、結果が 0001〜9999 年を外れるときはエラーにする。 */
 export function addDays(date: DateString, days: number): DateString {
+  if (!Number.isInteger(days)) {
+    throw new RangeError(`日数は整数にしてください: ${days}`);
+  }
   const [year, month, day] = parts(date);
-  const result = new Date(Date.UTC(year, month - 1, day) + days * DAY_MS);
-  return `${pad(result.getUTCFullYear(), 4)}-${pad(result.getUTCMonth() + 1)}-${pad(result.getUTCDate())}`;
+  const result = new Date(utcDate(year, month, day).getTime() + days * DAY_MS);
+  const resultYear = result.getUTCFullYear();
+  if (Number.isNaN(resultYear) || resultYear < MIN_YEAR || resultYear > MAX_YEAR) {
+    throw new RangeError(`扱える日付（0001-01-01〜9999-12-31）を外れます: ${date} + ${days}`);
+  }
+  return formatUtc(result);
 }
 
 /** 2 つの日付を比べる（a が前なら負、同じなら 0、後なら正）。 */
@@ -95,7 +118,7 @@ function parts(date: DateString): [number, number, number] {
 /** 曜日の番号（0：日曜 〜 6：土曜）。 */
 export function weekdayOf(date: DateString): number {
   const [year, month, day] = parts(date);
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return utcDate(year, month, day).getUTCDay();
 }
 
 /** 曜日の表示名（例：`水`）。 */
