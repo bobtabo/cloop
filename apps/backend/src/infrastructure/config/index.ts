@@ -12,8 +12,10 @@ export type Config = {
   logLevel: LogLevel;
   /** Web アプリのオリジン（CORS で受け付けるオリジン。#29）。 */
   webOrigins: readonly string[];
-  db: { host: string; port: number; name: string; user: string; password: string };
-  valkey: { host: string; port: number };
+  /** tls は AWS（RDS）で TLS を使うか。 */
+  db: { host: string; port: number; name: string; user: string; password: string; tls: boolean };
+  /** db は Valkey の論理 DB の番号（結合テストは開発用と分ける）。 */
+  valkey: { host: string; port: number; db: number };
   aws: { region: string; endpointUrl: string | null; imagesBucket: string; jobsQueueUrl: string };
   authServerUrl: string | null;
 };
@@ -66,6 +68,23 @@ export function parseConfig(env: EnvSource): Config {
     }
     return value;
   };
+  const flag = (name: string, fallback: boolean): boolean => {
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    if (raw === 'true' || raw === 'false') return raw === 'true';
+    problems.push(`${name} は true か false にしてください`);
+    return fallback;
+  };
+  const valkeyDb = (): number => {
+    const raw = env.VALKEY_DB?.trim();
+    if (!raw) return 0;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 0 || value > 15) {
+      problems.push('VALKEY_DB は 0〜15 の整数にしてください');
+      return 0;
+    }
+    return value;
+  };
   const oneOf = <T extends string>(name: string, values: readonly T[], fallback: T): T => {
     const raw = env[name]?.trim();
     if (!raw) return fallback;
@@ -97,8 +116,10 @@ export function parseConfig(env: EnvSource): Config {
       name: text('DB_NAME'),
       user: text('DB_USER'),
       password: text('DB_PASSWORD'),
+      // AWS の各環境は TLS を既定にする（ローカル・テストは TLS なし）
+      tls: flag('DB_TLS', appEnv !== 'local' && appEnv !== 'test'),
     },
-    valkey: { host: text('VALKEY_HOST'), port: port('VALKEY_PORT', 6379) },
+    valkey: { host: text('VALKEY_HOST'), port: port('VALKEY_PORT', 6379), db: valkeyDb() },
     aws: {
       region: text('AWS_REGION', 'ap-northeast-1'),
       endpointUrl: optional('AWS_ENDPOINT_URL'),

@@ -2,6 +2,7 @@ import { createMiddleware } from 'hono/factory';
 
 import type { RateLimitStore } from '../../application/port/rate-limit-store';
 import { RateLimitError } from '../../domain/error';
+import { userKey } from '../../infrastructure/cache/keys';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 
@@ -26,7 +27,7 @@ export const rateLimit = (store: RateLimitStore, rule: RateLimitRule) =>
     }
     let count: number | null = null;
     try {
-      count = await store.hit(`rate-limit:${rule.name}:${userId}`, rule.windowSeconds);
+      count = await store.hit(userKey('rate-limit', userId, rule.name), rule.windowSeconds);
     } catch (error) {
       c.get('logger').warn('rate_limit_unavailable', { limit_name: rule.name, error: serializeError(error) });
     }

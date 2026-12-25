@@ -81,14 +81,16 @@ apps/backend/src/
 │   ├── middleware/             # 共通のミドルウェア（下記）
 │   └── route/                  # ルート（health.ts など）
 ├── application/
-│   └── port/                   # Infrastructure が実装するインタフェース（ロガー・回数制限・冪等キー）
+│   └── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・トランザクション等）
 ├── domain/
 │   └── error/                  # エラーの種類（HTTP を知らない。#33）
 └── infrastructure/
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
-    └── cache/                  # 回数制限・冪等キーの保持先（Valkey の実装は #129）
+    ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー）とキーの組み立て
+    ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
+    └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定
 ```
 
 データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
@@ -100,9 +102,13 @@ apps/backend/
 ├── seeds/                       # 開発・検証用データの SQL（手動で投入）
 ├── scripts/
 │   ├── dbml-to-drizzle.mjs      # DBML → Drizzle ORM のスキーマの変換スクリプト
-│   └── fixtures/sample.dbml     # 変換スクリプトの動作確認用サンプル
+│   ├── fixtures/sample.dbml     # 変換スクリプトの動作確認用サンプル
+│   ├── migrate.ts               # マイグレーションの適用
+│   ├── seed.ts                  # シードの投入
+│   └── check-migrations.mjs     # マイグレーションの生成し忘れの確認
 └── src/infrastructure/model/
-    └── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
+    ├── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
+    └── types.ts                 # スキーマが使う列の型（日本時間の日時）
 ```
 
 データベース設計の正本は [`docs/database/`](../../docs/database/README.md) の DBML です。スキーマとマイグレーションは DBML から生成します。
@@ -159,6 +165,21 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 出力するレベルは `LOG_LEVEL` で切り替えます（既定はローカル・テストが `debug`、AWS の各環境が `info`）。<br/>
 外部 API は `createExternalFetch` で呼び、呼び出し先・ステータス・処理時間・再試行の回数を出します。API キーなどの秘密情報のクエリパラメーターは伏せます。
 
+### データベース
+
+- 接続は `infrastructure/persistence/database.ts` の `createDatabase` で作ります。日時は日本時間で保存します（接続のタイムゾーンを `+09:00` にし、`datetime` の列は日本時間で変換する型を使います。[#20](https://github.com/bobtabo/cloop/issues/20)）
+- AWS（RDS）は TLS で接続します（`DB_TLS`。AWS の各環境は既定で有効）
+- 複数の更新を 1 つにまとめるときは、usecase で `TransactionRunner.run` を使います。リポジトリは `DrizzleTransactionRunner.executor()` でクエリの投げ先を取り、トランザクションの中なら同じトランザクションで動きます
+- `version` を持つテーブルの更新は `updateWithVersion` を使います。`version` が古ければ 409（`version_conflict`）、行が無ければ 404 にします（[#31](https://github.com/bobtabo/cloop/issues/31)）
+- 一意・外部キーの制約の違反は `isDuplicateEntry`・`isForeignKeyViolation` で見分けます
+
+### キャッシュ（Valkey）
+
+- 用途は、回数制限・冪等キー・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
+- キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/cache/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
+- Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）
+- 接続は最初に使うときに張ります
+
 ### 設定
 
 環境変数から読みます（`infrastructure/config`）。足りない値・誤った値は、起動時にまとめて知らせます。<br/>
@@ -177,9 +198,11 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
 | `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
+| `mysql2` | MySQL のドライバー |
+| `ioredis` | Valkey（Redis 互換）のクライアント |
 | `vitest` | テスト |
 
-MySQL ドライバー、Valkey（Redis 互換）のクライアントは [#129](https://github.com/bobtabo/cloop/issues/129)、Gemini API の SDK は [#133](https://github.com/bobtabo/cloop/issues/133) で追加します。
+Gemini API の SDK は [#133](https://github.com/bobtabo/cloop/issues/133) で追加します。
 
 ## :rocket: セットアップ
 
@@ -194,7 +217,7 @@ pnpm install
 ### 2. 環境変数の設定
 
 `.env.example` を `.env` にコピーします（`pnpm local env` でも作られます）。`.env` はコミットしません。<br/>
-`.env` の値は、ホストで動かすとき（`pnpm backend`）に使います。テストはまだ `.env` を読みません（必要になったら #52 の方針で設定します）。LocalStack の Lambda には、Terraform がコンテナから見た値に置き換えて渡します。
+`.env` の値は、ホストで動かすとき（`pnpm backend`）、DB のスクリプト、結合テストで使います。単体テストは `.env` を読みません。LocalStack の Lambda には、Terraform がコンテナから見た値に置き換えて渡します。
 
 ```bash
 cp apps/backend/.env.example apps/backend/.env
@@ -202,7 +225,16 @@ cp apps/backend/.env.example apps/backend/.env
 
 認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。
 
-### 3. 起動
+### 3. データベースの準備
+
+MySQL を起動してから（[`infra/docker/`](../../infra/docker/README.md)）、マイグレーションを適用します。開発用のデータが要るときは、シードも投入します。
+
+```bash
+pnpm --filter @cloop/backend db:migrate
+pnpm --filter @cloop/backend db:seed
+```
+
+### 4. 起動
 
 ホストで直接動かす方法と、LocalStack の API Gateway・Lambda で動かす方法があります。
 
@@ -228,12 +260,36 @@ pnpm --filter @cloop/backend dev:lambda
 | `build:lambda` | Lambda 用に `dist/lambda/index.mjs` へまとめる（esbuild） |
 | `dev:lambda` | `build:lambda` をソースの変更ごとに繰り返す |
 
-### 4. テスト・型チェック
+### 5. テスト・型チェック
+
+結合テスト（`*.integration.test.ts`）は MySQL・Valkey を使います。`.env` の接続先のうち、DB をテスト用の `cloop_test` に、Valkey を論理 DB の 15 に替えて動きます。テスト用の DB は、テストの前に空にして全マイグレーションを適用し直します。
 
 ```bash
-pnpm --filter @cloop/backend test
+pnpm --filter @cloop/backend test               # 単体テスト
+pnpm --filter @cloop/backend test:integration   # 結合テスト
 pnpm --filter @cloop/backend typecheck
 ```
+
+## :card_file_box: データベースの変更
+
+DBML（[`docs/database/schema.dbml`](../../docs/database/schema.dbml)）を直してから、スキーマとマイグレーションを生成します（[#22](https://github.com/bobtabo/cloop/issues/22)）。
+
+```bash
+pnpm --filter @cloop/backend db:generate --name add_item_season   # スキーマの生成 → マイグレーションの生成
+pnpm --filter @cloop/backend db:migrate                           # ローカルの DB に適用
+```
+
+| スクリプト | 内容 |
+|---|---|
+| `db:schema` | DBML から `src/infrastructure/model/schema.ts` を生成する（`generate` も同じ） |
+| `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける） |
+| `db:check` | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる） |
+| `db:migrate` | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される） |
+| `db:seed` | `seeds/` の SQL を投入する（本番では動かさない） |
+
+- 適用済みのマイグレーションは直さず、新しいマイグレーションで変更します
+- `drizzle-kit push` は使いません（マイグレーションを残さずに DB を変えるため）
+- 全環境に必要な初期データは、`drizzle-kit generate --custom --name <名前>` で空のマイグレーションを作って書きます
 
 ## :whale: Docker
 
