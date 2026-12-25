@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { AppText, Gradient, Icon, Photo } from '@/shared/components';
-import { colors, radius, spacing } from '@/shared/theme';
+import { colors, radius } from '@/shared/theme';
 
 type SuggestionHeroProps = {
   image: ImageSourcePropType;

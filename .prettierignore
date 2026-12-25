@@ -1,0 +1,16 @@
+# 生成物・依存
+node_modules/
+pnpm-lock.yaml
+dist/
+.next/
+.expo/
+out/
+coverage/
+
+# 書式を揃えないもの（各自の設定・別管理のもの）
+docs/
+.claude/
+.devin/
+.github/
+infra/
+*.md

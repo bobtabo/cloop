@@ -12,7 +12,7 @@
 
 <p align="center">
 <a href="https://hono.dev/"><img src="https://img.shields.io/badge/Hono-5.0-E36002?logo=hono&logoColor=white" alt="Hono 5.0"></a>
-<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0"></a>
+<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6.0"></a>
 <a href="https://orm.drizzle.team/"><img src="https://img.shields.io/badge/Drizzle_ORM-0.45-C5F74F?logo=drizzle&logoColor=black" alt="Drizzle ORM 0.45"></a>
 <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini_API-Flash-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini API Flash"></a>
 <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-5.1-6E9F18?logo=vitest&logoColor=white" alt="Vitest 5.1"></a>
@@ -23,7 +23,7 @@
 cloop の **バックエンド API** 実装です。
 
 アイテムの登録・AI 画像解析、AI によるコーディネート提案、着用履歴の管理、ユーザー管理などを担います。<br/>
-AWS Lambda（`hono/aws-lambda`）とローカル環境の両方で動作させ、AI 処理には Google Gemini API を利用します。<br/>
+AWS Lambda（`@hono/aws-lambda`）とローカル環境の両方で動作させ、AI 処理には Google Gemini API を利用します。<br/>
 API 仕様の参照先は検討中です。
 
 > [!NOTE]
@@ -88,7 +88,9 @@ apps/backend/
 
 | パッケージ | 用途 |
 |---|---|
-| `hono` | HTTP フレームワーク（`hono/aws-lambda` を含む） |
+| `hono` | HTTP フレームワーク |
+| `@hono/aws-lambda` | AWS Lambda のアダプター（Hono 5 から別パッケージ） |
+| `@hono/node-server` | ローカルで Lambda を介さずに動かすためのサーバー |
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
 | `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
@@ -100,15 +102,30 @@ MySQL ドライバー、Valkey（Redis 互換）のクライアント、Gemini A
 
 ### 1. 依存パッケージのインストール
 
-検討中です。
+Node.js はリポジトリのルートの `.nvmrc`（24 系）に合わせます。リポジトリのルートで実行します。
+
+```bash
+pnpm install
+```
 
 ### 2. 環境変数の設定
 
-検討中です。
+検討中です（ローカル開発環境の Issue で決めます）。
 
 ### 3. 起動
 
-検討中です。
+リポジトリのルートで実行します。`http://localhost:8787/api/health` で動作を確かめられます。
+
+```bash
+pnpm backend
+```
+
+### 4. テスト・型チェック
+
+```bash
+pnpm --filter @cloop/backend test
+pnpm --filter @cloop/backend typecheck
+```
 
 ## :whale: Docker
 

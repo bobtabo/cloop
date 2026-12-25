@@ -1,0 +1,24 @@
+{
+  "name": "@cloop/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:schema": "node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts"
+  },
+  "dependencies": {
+    "@hono/aws-lambda": "^1.0.3",
+    "@hono/node-server": "~2.1.13",
+    "hono": "^5.0.5"
+  },
+  "devDependencies": {
+    "@dbml/core": "^13.1.1",
+    "@types/node": "^24",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

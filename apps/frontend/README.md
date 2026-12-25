@@ -15,7 +15,7 @@
 <p align="center">
 <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=black" alt="React 19.3"></a>
 <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.5-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.5"></a>
-<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0"></a>
+<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6.0"></a>
 <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4.3"></a>
 <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-5.1-6E9F18?logo=vitest&logoColor=white" alt="Vitest 5.1"></a>
 <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-1.66-2EAD33" alt="Playwright 1.66"></a>
@@ -76,15 +76,25 @@ HTTP クライアント、状態管理などのその他のパッケージは検
 
 ### 1. 依存パッケージのインストール
 
-検討中です。
+Node.js はリポジトリのルートの `.nvmrc`（24 系）に合わせます。リポジトリのルートで実行します。
+
+```bash
+pnpm install
+```
 
 ### 2. 環境変数の設定
 
-検討中です。
+検討中です（Web アプリの基盤の Issue で決めます）。
 
 ### 3. 起動
 
-検討中です。
+リポジトリのルートで実行し、`http://localhost:3000` を開きます。
+
+```bash
+pnpm frontend
+```
+
+ビルド（静的エクスポート）は `pnpm --filter @cloop/frontend build` で、`out/` に出力されます。
 
 ## :test_tube: テスト
 
