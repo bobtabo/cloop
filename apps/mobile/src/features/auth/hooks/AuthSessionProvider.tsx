@@ -1,4 +1,4 @@
-import { createSession, type ApiClient, type Tokens, type TokenStore } from '@cloop/api';
+import { createSession, type ApiClient, type Session, type Tokens, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { apiBaseUrl, createApiFetch } from '@/shared/api/config';
@@ -69,12 +69,12 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
 
   // 起動したときは、はじめから restoring のため、状態を変えずに取り直す
   useEffect(() => {
-    void session.refresh().then(setStatus);
+    void refreshOrUnavailable(session).then(setStatus);
   }, [session]);
 
   const restore = useCallback(async () => {
     setStatus('restoring');
-    setStatus(await session.refresh());
+    setStatus(await refreshOrUnavailable(session));
   }, [session]);
 
   const signIn = useCallback(
@@ -99,6 +99,10 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+/** 取り直す。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にする。 */
+const refreshOrUnavailable = (session: Session): Promise<AuthStatus> =>
+  session.refresh().catch(() => 'unavailable' as const);
 
 /** ログインの状態と API クライアント。AuthSessionProvider の中で使う。 */
 export function useAuth(): AuthContextValue {

@@ -62,6 +62,19 @@ describe('createSession', () => {
       expect(await session.refresh()).toBe('unauthenticated');
       expect(fetch).not.toHaveBeenCalled();
     });
+
+    it('トークンの保存領域を読めなければ、トークンを捨てずに unavailable', async () => {
+      const { fetch } = fakeFetch({});
+      const store = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+      const clear = vi.spyOn(store, 'clear');
+      vi.spyOn(store, 'getRefreshToken').mockRejectedValue(new Error('User interaction is not allowed.'));
+      const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore: store });
+      const events = listen(session);
+      expect(await session.refresh()).toBe('unavailable');
+      expect(fetch).not.toHaveBeenCalled();
+      expect(clear).not.toHaveBeenCalled();
+      expect(events).toEqual([]);
+    });
   });
 
   it('使っている途中で 401 になり、取り直しも拒否されたら、案内を出す知らせ（expired）を送る', async () => {

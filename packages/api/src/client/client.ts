@@ -73,7 +73,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   let refreshing: Promise<RefreshOutcome> | null = null;
 
   const doRefresh = async (): Promise<RefreshOutcome> => {
-    const refreshToken = await options.tokenStore.getRefreshToken();
+    let refreshToken: string | null;
+    try {
+      refreshToken = await options.tokenStore.getRefreshToken();
+    } catch {
+      // 保存領域を読めない（端末のロック中など）ときは、トークンを捨てずに一時的な失敗とする
+      return 'transient';
+    }
     if (options.platform === 'native' && !refreshToken) {
       return 'rejected';
     }
