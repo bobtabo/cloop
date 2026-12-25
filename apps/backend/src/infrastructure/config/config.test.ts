@@ -14,8 +14,10 @@ const base = {
   SQS_JOBS_URL: 'http://localhost:4567/000000000000/cloop-jobs',
 };
 
-/** AWS の各環境に要る値（CloudFront）。 */
+/** AWS の各環境に要る値（CloudFront・Gemini API）。 */
 const aws = {
+  GEMINI_API_KEY: 'gemini-key',
+  GEMINI_MODEL: 'gemini-test-flash',
   CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
   CLOUDFRONT_KEY_PAIR_ID: 'K123',
   CLOUDFRONT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----',
@@ -34,7 +36,22 @@ describe('parseConfig', () => {
       cloudFront: null,
       jobs: { maxReceiveCount: 3, leaseSeconds: 300 },
       authServerUrl: null,
+      gemini: null,
     });
+  });
+
+  it('Gemini API はキーがあればモデル名が要り、AWS の環境はキーが要る（ローカルはキーが無ければ偽物を使う）', () => {
+    expect(parseConfig({ ...base, GEMINI_API_KEY: 'key', GEMINI_MODEL: 'gemini-test-flash' }).gemini).toEqual({
+      apiKey: 'key',
+      model: 'gemini-test-flash',
+      timeoutMs: 60_000,
+    });
+    expect(
+      parseConfig({ ...base, GEMINI_API_KEY: 'key', GEMINI_MODEL: 'm', GEMINI_TIMEOUT_MS: '30000' }).gemini?.timeoutMs,
+    ).toBe(30_000);
+    expect(() => parseConfig({ ...base, GEMINI_API_KEY: 'key' })).toThrow('GEMINI_MODEL がありません');
+    const { GEMINI_API_KEY: _key, ...withoutKey } = aws;
+    expect(() => parseConfig({ ...base, ...withoutKey, APP_ENV: 'production' })).toThrow('GEMINI_API_KEY がありません');
   });
 
   it('AWS の環境は CloudFront の設定が要る（改行の \\n は改行に直す）', () => {
