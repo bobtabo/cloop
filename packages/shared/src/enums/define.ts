@@ -1,0 +1,58 @@
+/** 区分値の 1 件。コードは DB・API に保存・送受信する値、表示名は画面に出す値。 */
+export type EnumItem<Code extends string> = {
+  readonly code: Code;
+  readonly label: string;
+};
+
+/** 区分値の定義。並び順は items の順とする。 */
+export type EnumDefinition<Code extends string, Item extends EnumItem<Code>> = {
+  /** 並び順どおりの区分値。 */
+  readonly items: readonly Item[];
+  /** 並び順どおりのコード。 */
+  readonly codes: readonly Code[];
+  /** 区分値のコードかどうか。 */
+  is(value: unknown): value is Code;
+  /** コードから区分値を取る。 */
+  get(code: Code): Item;
+  /** コードから表示名を取る。 */
+  label(code: Code): string;
+};
+
+/**
+ * 区分値を定義する。
+ * コードは英小文字の snake_case とし、一度使ったコードは変えない（DB に保存されるため）。
+ */
+export function defineEnum<const Item extends EnumItem<string>>(
+  items: readonly Item[],
+): EnumDefinition<Item['code'], Item> {
+  type Code = Item['code'];
+  const byCode = new Map<string, Item>();
+  for (const item of items) {
+    if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(item.code)) {
+      throw new Error(`区分値のコードは英小文字の snake_case にしてください: ${item.code}`);
+    }
+    if (byCode.has(item.code)) {
+      throw new Error(`区分値のコードが重複しています: ${item.code}`);
+    }
+    byCode.set(item.code, item);
+  }
+  const codes = Object.freeze(items.map((item) => item.code as Code));
+  const get = (code: Code): Item => {
+    const item = byCode.get(code);
+    if (!item) {
+      throw new Error(`区分値にないコードです: ${String(code)}`);
+    }
+    return item;
+  };
+
+  return Object.freeze({
+    items: Object.freeze([...items]),
+    codes,
+    is: (value: unknown): value is Code => typeof value === 'string' && byCode.has(value),
+    get,
+    label: (code: Code): string => get(code).label,
+  });
+}
+
+/** 区分値の定義からコードの型を取り出す。 */
+export type CodeOf<Definition> = Definition extends { readonly codes: readonly (infer Code)[] } ? Code : never;
