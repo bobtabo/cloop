@@ -22,9 +22,7 @@ export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
       {shown.length === 0 ? (
         <Photo style={styles.full} />
       ) : (
-        shown.map((item) => (
-          <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />
-        ))
+        shown.map((item) => <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />)
       )}
     </View>
   );

@@ -54,7 +54,12 @@ export function ItemDetailScreen({ id }: { id: string }) {
       />
       <Photo source={photo?.source} alt={item.name} fit="contain" zoom={photo?.zoom} style={styles.photo} />
       {detail.photos.length > 1 && (
-        <Dots total={detail.photos.length} active={detail.photoIndex} onSelect={detail.setPhotoIndex} label="アイテム画像" />
+        <Dots
+          total={detail.photos.length}
+          active={detail.photoIndex}
+          onSelect={detail.setPhotoIndex}
+          label="アイテム画像"
+        />
       )}
       <View style={styles.title}>
         <AppText size="title" weight="extrabold" accessibilityRole="header" style={styles.name}>

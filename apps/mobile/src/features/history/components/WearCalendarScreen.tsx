@@ -27,7 +27,14 @@ export function WearCalendarScreen() {
       <View style={styles.calendar}>
         <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {weekdayLabels.map((label, index) => (
-            <AppText key={label} size="md" weight="bold" align="center" color={weekdayColor(index)} style={styles.weekday}>
+            <AppText
+              key={label}
+              size="md"
+              weight="bold"
+              align="center"
+              color={weekdayColor(index)}
+              style={styles.weekday}
+            >
               {label}
             </AppText>
           ))}

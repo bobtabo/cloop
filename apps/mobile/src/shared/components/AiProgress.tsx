@@ -42,7 +42,11 @@ export function AiProgress({ title, steps }: AiProgressProps) {
               {step.status === 'running' && <ActivityIndicator size="small" color={colors.primary} />}
               {step.status === 'waiting' && <View style={styles.waiting} />}
             </View>
-            <AppText size="md" weight={step.status === 'waiting' ? 'regular' : 'bold'} color={step.status === 'waiting' ? colors.textMuted : colors.text}>
+            <AppText
+              size="md"
+              weight={step.status === 'waiting' ? 'regular' : 'bold'}
+              color={step.status === 'waiting' ? colors.textMuted : colors.text}
+            >
               {step.label}
             </AppText>
           </View>

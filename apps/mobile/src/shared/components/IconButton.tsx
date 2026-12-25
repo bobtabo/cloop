@@ -19,7 +19,17 @@ type IconButtonProps = {
 };
 
 /** アイコンだけのボタン。タップ領域は 44×44 を確保する。 */
-export function IconButton({ icon, label, onPress, selected, badge, size = 26, color, fill, flipped }: IconButtonProps) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  selected,
+  badge,
+  size = 26,
+  color,
+  fill,
+  flipped,
+}: IconButtonProps) {
   return (
     <Pressable
       onPress={onPress}

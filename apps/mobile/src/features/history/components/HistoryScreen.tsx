@@ -74,7 +74,9 @@ export function HistoryScreen() {
             </AppText>
           )
         }
-        renderItem={({ item: record }) => <WearRecordCard record={record} onPress={() => history.openRecord(record.id)} />}
+        renderItem={({ item: record }) => (
+          <WearRecordCard record={record} onPress={() => history.openRecord(record.id)} />
+        )}
       />
       <WearFilterDialog
         visible={history.filterOpen}

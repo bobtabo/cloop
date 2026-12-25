@@ -13,10 +13,21 @@ type SettingsPanelProps = {
 };
 
 /** 利用設定（活動地域・体感の傾向・ライフスタイル）。 */
-export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onChangeTemperature }: SettingsPanelProps) {
+export function SettingsPanel({
+  settings,
+  onSelectRegion,
+  onSelectLifestyle,
+  onChangeTemperature,
+}: SettingsPanelProps) {
   return (
     <Panel title="利用設定" icon="settings">
-      <MyPageRow first leading={<Icon name="pin" />} label="活動地域" value={settings.region} onPress={onSelectRegion} />
+      <MyPageRow
+        first
+        leading={<Icon name="pin" />}
+        label="活動地域"
+        value={settings.region}
+        onPress={onSelectRegion}
+      />
       <MyPageRow
         leading={<Icon name="temperature" />}
         label="体感の傾向"
@@ -35,7 +46,12 @@ export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onC
           </View>
         }
       />
-      <MyPageRow leading={<Icon name="bell" />} label="ライフスタイル" value={settings.lifestyle} onPress={onSelectLifestyle} />
+      <MyPageRow
+        leading={<Icon name="bell" />}
+        label="ライフスタイル"
+        value={settings.lifestyle}
+        onPress={onSelectLifestyle}
+      />
     </Panel>
   );
 }

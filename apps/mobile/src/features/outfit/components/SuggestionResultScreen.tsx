@@ -1,6 +1,15 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, ItemCollage, Panel, PillButton, Screen, ScreenHeader, type IconName } from '@/shared/components';
+import {
+  AppText,
+  Icon,
+  ItemCollage,
+  Panel,
+  PillButton,
+  Screen,
+  ScreenHeader,
+  type IconName,
+} from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionResult } from '../hooks/useSuggestionResult';
@@ -41,7 +50,11 @@ export function SuggestionResultScreen() {
         </View>
       </View>
 
-      <Panel title={result.reproposals > 0 ? `提案理由（再提案 ${result.reproposals} 回目）` : '提案理由'} icon="bot" style={styles.panel}>
+      <Panel
+        title={result.reproposals > 0 ? `提案理由（再提案 ${result.reproposals} 回目）` : '提案理由'}
+        icon="bot"
+        style={styles.panel}
+      >
         <AppText size="md" style={styles.reason} accessibilityLiveRegion="polite">
           {result.reason}
         </AppText>
@@ -65,7 +78,13 @@ export function SuggestionResultScreen() {
         </View>
       </Panel>
 
-      <PillButton label="この服装で着用履歴に登録" variant="primary" size="lg" onPress={screen.record} style={styles.submit} />
+      <PillButton
+        label="この服装で着用履歴に登録"
+        variant="primary"
+        size="lg"
+        onPress={screen.record}
+        style={styles.submit}
+      />
 
       <ItemPickerDialog
         visible={screen.dialog !== null}

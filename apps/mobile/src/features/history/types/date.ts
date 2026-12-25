@@ -36,7 +36,6 @@ export const formatDate = (date: string) => {
 /** 例: 2026年4月 */
 export const formatMonth = ({ year, month }: YearMonth) => `${year}年${month}月`;
 
-
 /** 今日（YYYY-MM-DD。端末の日付） */
 export const today = () => {
   const now = new Date();

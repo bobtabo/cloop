@@ -27,7 +27,9 @@ export function AlbumScreen({ adding = false }: { adding?: boolean }) {
         columnWrapperStyle={styles.row}
         showsVerticalScrollIndicator={false}
         style={styles.grid}
-        ListHeaderComponent={<StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />}
+        ListHeaderComponent={
+          <StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />
+        }
         ListEmptyComponent={
           <WarmSurface style={styles.empty}>
             <Icon name="image" size={36} />

@@ -16,7 +16,15 @@ type ItemPickerDialogProps = {
 };
 
 /** アイテムを選ぶダイアログ（複数選択）。 */
-export function ItemPickerDialog({ visible, title, items, isSelected, onToggle, onClose, submit }: ItemPickerDialogProps) {
+export function ItemPickerDialog({
+  visible,
+  title,
+  items,
+  isSelected,
+  onToggle,
+  onClose,
+  submit,
+}: ItemPickerDialogProps) {
   return (
     <Dialog visible={visible} title={title} onClose={onClose} submit={submit}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>

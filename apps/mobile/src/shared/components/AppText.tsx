@@ -10,7 +10,14 @@ type AppTextProps = TextProps & {
 };
 
 /** アプリ共通の文字。フォント（Noto Sans JP）・サイズ・太さをデザイントークンから指定する。 */
-export function AppText({ size = 'md', weight = 'regular', color = colors.text, align, style, ...props }: AppTextProps) {
+export function AppText({
+  size = 'md',
+  weight = 'regular',
+  color = colors.text,
+  align,
+  style,
+  ...props
+}: AppTextProps) {
   return (
     <Text
       {...props}

@@ -80,7 +80,12 @@ export function WearRecordFormScreen() {
               hitSlop={4}
               style={styles.star}
             >
-              <Icon name="star" size={32} color={filled ? colors.star : colors.starEmpty} fill={filled ? colors.star : undefined} />
+              <Icon
+                name="star"
+                size={32}
+                color={filled ? colors.star : colors.starEmpty}
+                fill={filled ? colors.star : undefined}
+              />
             </Pressable>
           );
         })}

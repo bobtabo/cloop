@@ -81,7 +81,12 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       setPhotos: (source, photos) => setState(withPhotos({ ...initialState, source }, photos)),
       updatePhotos: (photos) => setState((current) => withPhotos(current, photos)),
       removePhoto: (id) =>
-        setState((current) => withPhotos(current, current.photos.filter((photo) => photo.id !== id))),
+        setState((current) =>
+          withPhotos(
+            current,
+            current.photos.filter((photo) => photo.id !== id),
+          ),
+        ),
       toggleSelected: (id) =>
         setState((current) => ({
           ...current,
@@ -90,7 +95,10 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
             : [...current.selectedIds, id],
         })),
       updateDraft: (id, draft) =>
-        setState((current) => ({ ...current, drafts: { ...current.drafts, [id]: { ...current.drafts[id], ...draft } } })),
+        setState((current) => ({
+          ...current,
+          drafts: { ...current.drafts, [id]: { ...current.drafts[id], ...draft } },
+        })),
       register: () => {
         const registered = selectedItems.map((item) => {
           const draft = state.drafts[item.id] ?? toDraft(item);
