@@ -27,6 +27,9 @@ describe('connectionConfigFromEnv', () => {
       VALKEY_HOST: 'valkey',
       S3_IMAGES_BUCKET: 'cloop-images',
       SQS_JOBS_URL: 'https://sqs.ap-northeast-1.amazonaws.com/000000000000/cloop-jobs',
+      CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
+      CLOUDFRONT_KEY_PAIR_ID: 'K123',
+      CLOUDFRONT_PRIVATE_KEY: 'key',
     };
     for (const APP_ENV of ['local', 'test', 'develop', 'staging', 'production']) {
       for (const DB_TLS of [undefined, 'true', 'false']) {

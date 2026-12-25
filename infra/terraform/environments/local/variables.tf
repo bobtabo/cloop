@@ -56,3 +56,15 @@ variable "sqs_max_receive_count" {
   type        = number
   default     = 3
 }
+
+variable "worker_timeout_seconds" {
+  description = "ワーカーの Lambda のタイムアウト（秒）。キューの可視性タイムアウトはこの 6 倍にする"
+  type        = number
+  default     = 120
+}
+
+variable "upload_expiration_days" {
+  description = "一時領域（uploads/）の画像を消すまでの日数（登録の操作にかかる時間より十分に長くする）"
+  type        = number
+  default     = 1
+}

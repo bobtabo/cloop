@@ -6,6 +6,16 @@ import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { setUserId } from '../presentation/middleware/request-context';
+import { MemoryImageStorage, MemoryJobStore } from './fakes';
+
+/** 決まった順の UUID を返す（テスト用）。 */
+export function sequentialIds(): () => string {
+  let count = 0;
+  return () => {
+    count += 1;
+    return `00000000-0000-4000-8000-${String(count).padStart(12, '0')}`;
+  };
+}
 
 /** ログの行を集めるロガー（テスト用）。 */
 export function captureLogger(): { logger: Logger; lines: Record<string, unknown>[] } {
@@ -27,6 +37,10 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     logger,
     rateLimitStore: store,
     idempotencyStore: store,
+    authenticate: fakeAuth,
+    imageStorage: new MemoryImageStorage(),
+    jobStore: new MemoryJobStore(),
+    createId: sequentialIds(),
     createRequestId: () => 'req-test',
     ...overrides,
   };

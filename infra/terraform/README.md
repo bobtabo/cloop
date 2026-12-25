@@ -52,11 +52,9 @@ terraform/
 | ファイル | リソース |
 |:---|:---|
 | `apigateway.tf` | API Gateway（REST）。すべてのパスを Lambda にプロキシ統合する。ID は `cloop` に固定 |
-| `lambda.tf` | API の Lambda（Node.js 24）と IAM ロール。ホットリロードでビルド結果を直接読み込む |
-| `storage.tf` | 画像の S3 バケット（パブリックアクセスをすべてブロック） |
-| `queue.tf` | ジョブの SQS キューとデッドレターキュー |
-
-非同期処理の Lambda（SQS のワーカー）、S3 のライフサイクル・CORS は [#131](https://github.com/bobtabo/cloop/issues/131) で追加します。
+| `lambda.tf` | API の Lambda・ジョブのワーカーの Lambda（Node.js 24）と IAM ロール、キューからワーカーへの受け渡し。ホットリロードでビルド結果を直接読み込む |
+| `storage.tf` | 画像の S3 バケット（パブリックアクセスをすべてブロック）、一時領域（`uploads/`）のライフサイクル、Web アプリからのアップロードの CORS |
+| `queue.tf` | ジョブの SQS キュー（可視性タイムアウトはワーカーのタイムアウトの 6 倍）とデッドレターキュー |
 
 ### 状態ファイル
 

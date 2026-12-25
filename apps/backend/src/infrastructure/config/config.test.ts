@@ -14,6 +14,13 @@ const base = {
   SQS_JOBS_URL: 'http://localhost:4567/000000000000/cloop-jobs',
 };
 
+/** AWS の各環境に要る値（CloudFront）。 */
+const aws = {
+  CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
+  CLOUDFRONT_KEY_PAIR_ID: 'K123',
+  CLOUDFRONT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----',
+};
+
 describe('parseConfig', () => {
   it('環境変数から設定を作る（既定値を補う）', () => {
     const config = parseConfig({ ...base, WEB_ORIGINS: 'http://localhost:3000, https://cloop.example.test' });
@@ -23,19 +30,40 @@ describe('parseConfig', () => {
       webOrigins: ['http://localhost:3000', 'https://cloop.example.test'],
       db: { host: '127.0.0.1', port: 3307, name: 'cloop', user: 'cloop', password: 'secret', tls: false },
       valkey: { host: '127.0.0.1', port: 6380, db: 0 },
-      aws: { region: 'ap-northeast-1', endpointUrl: null, imagesBucket: 'cloop-images' },
+      aws: { region: 'ap-northeast-1', endpointUrl: null, publicEndpointUrl: null, imagesBucket: 'cloop-images' },
+      cloudFront: null,
+      jobs: { maxReceiveCount: 3, leaseSeconds: 300 },
       authServerUrl: null,
     });
   });
 
+  it('AWS の環境は CloudFront の設定が要る（改行の \\n は改行に直す）', () => {
+    expect(() => parseConfig({ ...base, APP_ENV: 'production' })).toThrow(
+      'CLOUDFRONT_DOMAIN・CLOUDFRONT_KEY_PAIR_ID・CLOUDFRONT_PRIVATE_KEY がありません',
+    );
+    expect(() => parseConfig({ ...base, CLOUDFRONT_DOMAIN: 'images.cloop.example.test' })).toThrow(
+      'CLOUDFRONT_KEY_PAIR_ID・CLOUDFRONT_PRIVATE_KEY がありません',
+    );
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'production' }).cloudFront).toEqual({
+      domain: 'images.cloop.example.test',
+      keyPairId: 'K123',
+      privateKey: '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
+    });
+  });
+
+  it('SQS_MAX_RECEIVE_COUNT は 1 以上の整数', () => {
+    expect(parseConfig({ ...base, SQS_MAX_RECEIVE_COUNT: '5' }).jobs.maxReceiveCount).toBe(5);
+    expect(() => parseConfig({ ...base, SQS_MAX_RECEIVE_COUNT: '0' })).toThrow('SQS_MAX_RECEIVE_COUNT');
+  });
+
   it('AWS の環境は、DB を TLS で接続するのを既定にする', () => {
-    expect(parseConfig({ ...base, APP_ENV: 'staging' }).db.tls).toBe(true);
-    expect(parseConfig({ ...base, APP_ENV: 'staging', DB_TLS: 'false' }).db.tls).toBe(false);
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'staging' }).db.tls).toBe(true);
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'staging', DB_TLS: 'false' }).db.tls).toBe(false);
   });
 
   it('AWS の環境のログレベルの既定は info', () => {
-    expect(parseConfig({ ...base, APP_ENV: 'production' }).logLevel).toBe('info');
-    expect(parseConfig({ ...base, APP_ENV: 'production', LOG_LEVEL: 'warn' }).logLevel).toBe('warn');
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'production' }).logLevel).toBe('info');
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'production', LOG_LEVEL: 'warn' }).logLevel).toBe('warn');
   });
 
   it('足りない値・誤った値は、まとめて知らせる', () => {

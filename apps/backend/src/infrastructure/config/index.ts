@@ -16,7 +16,24 @@ export type Config = {
   db: { host: string; port: number; name: string; user: string; password: string; tls: boolean };
   /** db は Valkey の論理 DB の番号（結合テストは開発用と分ける）。 */
   valkey: { host: string; port: number; db: number };
-  aws: { region: string; endpointUrl: string | null; imagesBucket: string; jobsQueueUrl: string };
+  /**
+   * endpointUrl はローカルの LocalStack。publicEndpointUrl はクライアントに渡す署名付き URL の向き先
+   * （ローカルの Lambda はコンテナの中から接続するため、ホストから見た URL を別に持つ。省略時は endpointUrl）。
+   */
+  aws: {
+    region: string;
+    endpointUrl: string | null;
+    publicEndpointUrl: string | null;
+    imagesBucket: string;
+    jobsQueueUrl: string;
+  };
+  /** 画像の配信（#24）。AWS の各環境は CloudFront の署名付き URL、ローカル・テストは S3 の署名付き URL（null）。 */
+  cloudFront: { domain: string; keyPairId: string; privateKey: string } | null;
+  /**
+   * 非同期ジョブ（#13）。maxReceiveCount はデッドレターキューに移すまでの受信回数（SQS の設定と合わせる）。
+   * leaseSeconds は実行する権利の期限（ワーカーのタイムアウトより長く、可視性タイムアウトより短くする）。
+   */
+  jobs: { maxReceiveCount: number; leaseSeconds: number };
   authServerUrl: string | null;
 };
 
@@ -93,7 +110,35 @@ export function parseConfig(env: EnvSource): Config {
     return fallback;
   };
 
+  const positiveInt = (name: string, fallback: number): number => {
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1) {
+      problems.push(`${name} は 1 以上の整数にしてください`);
+      return fallback;
+    }
+    return value;
+  };
+
   const appEnv = oneOf('APP_ENV', APP_ENVS, 'local');
+  const cloudFront = (): Config['cloudFront'] => {
+    const names = ['CLOUDFRONT_DOMAIN', 'CLOUDFRONT_KEY_PAIR_ID', 'CLOUDFRONT_PRIVATE_KEY'] as const;
+    const values = names.map((name) => optional(name));
+    if (values.every((value) => value === null)) {
+      // AWS の各環境は CloudFront で配信する（バケットは CloudFront からだけ読める。#24）
+      if (appEnv !== 'local' && appEnv !== 'test') problems.push(`${names.join('・')} がありません`);
+      return null;
+    }
+    const missing = names.filter((_, index) => values[index] === null);
+    if (missing.length > 0) {
+      problems.push(`${missing.join('・')} がありません（CloudFront の設定はすべて指定してください）`);
+      return null;
+    }
+    const [domain, keyPairId, privateKey] = values as [string, string, string];
+    // Secrets Manager・環境変数では改行を \n で書くことがあるため、実際の改行に直す
+    return { domain, keyPairId, privateKey: privateKey.replace(/\\n/g, '\n') };
+  };
   // 出力するレベルは、ローカル・テストは debug、AWS の各環境は info を既定にする（#49）
   const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS, appEnv === 'local' || appEnv === 'test' ? 'debug' : 'info');
 
@@ -125,6 +170,13 @@ export function parseConfig(env: EnvSource): Config {
       endpointUrl: optional('AWS_ENDPOINT_URL'),
       imagesBucket: text('S3_IMAGES_BUCKET'),
       jobsQueueUrl: text('SQS_JOBS_URL'),
+      publicEndpointUrl: optional('AWS_PUBLIC_ENDPOINT_URL'),
+    },
+    cloudFront: cloudFront(),
+    // 実行する権利の期限は、ワーカーの Lambda のタイムアウトより長く、キューの可視性タイムアウトより短くする
+    jobs: {
+      maxReceiveCount: positiveInt('SQS_MAX_RECEIVE_COUNT', 3),
+      leaseSeconds: positiveInt('JOB_LEASE_SECONDS', 300),
     },
     authServerUrl: optional('AUTH_SERVER_URL'),
   };

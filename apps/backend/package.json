@@ -19,7 +19,12 @@
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/client-secrets-manager": "^3.1197.0",
+    "@aws-sdk/client-sqs": "^3.1197.0",
+    "@aws-sdk/cloudfront-signer": "^3.1193.0",
+    "@aws-sdk/s3-presigned-post": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@cloop/api": "workspace:*",
     "@cloop/shared": "workspace:*",
     "@hono/aws-lambda": "^1.0.3",
@@ -31,6 +36,7 @@
   },
   "devDependencies": {
     "@dbml/core": "^13.1.1",
+    "@types/aws-lambda": "^8.10.166",
     "@types/node": "^24",
     "drizzle-kit": "~0.31.11",
     "esbuild": "^0.28.2",

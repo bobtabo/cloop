@@ -1,8 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { createApp } from '../../app';
 import { ExternalServiceError } from '../../domain/error';
-import { fakeAuth, captureLogger } from '../../test/helpers';
+import { captureLogger, fakeAuth, testApp } from '../../test/helpers';
 import { connectTestValkey } from '../../test/integration/helpers';
 import { validate } from '../../presentation/middleware/validate';
 import { idempotency } from '../../presentation/middleware/idempotency';
@@ -67,14 +66,8 @@ describe('ValkeyIdempotencyStore', () => {
   });
 
   it('API で同じ冪等キーに、最初の結果を返す', async () => {
-    const { logger } = captureLogger();
     const store = new ValkeyIdempotencyStore(client);
-    const app = createApp({
-      config: { webOrigins: [] },
-      logger,
-      rateLimitStore: new ValkeyRateLimitStore(client),
-      idempotencyStore: store,
-    });
+    const { app } = testApp({ rateLimitStore: new ValkeyRateLimitStore(client), idempotencyStore: store });
     let calls = 0;
     app.post('/wear-records/store', fakeAuth, validate('createWearRecord'), idempotency(store), (c) => {
       calls += 1;

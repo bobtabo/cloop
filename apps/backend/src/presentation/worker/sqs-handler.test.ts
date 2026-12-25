@@ -1,0 +1,66 @@
+import type { SQSEvent, SQSRecord } from 'aws-lambda';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { JobOutcome } from '../../application/job/worker';
+import { captureLogger } from '../../test/helpers';
+import { getLogContext } from '../../infrastructure/logging/logger';
+import { createSqsHandler, parseJobMessage } from './sqs-handler';
+
+const record = (id: string, body: unknown, receiveCount = 1): SQSRecord =>
+  ({
+    messageId: id,
+    receiptHandle: `handle-${id}`,
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+    attributes: { ApproximateReceiveCount: String(receiveCount) },
+  }) as unknown as SQSRecord;
+const event = (...records: SQSRecord[]) => ({ Records: records }) as SQSEvent;
+const body = { jobId: 'job-1', userId: 1, type: 'item_analysis', requestId: 'req-1' };
+
+describe('parseJobMessage', () => {
+  it('形の正しいメッセージだけを読む', () => {
+    expect(parseJobMessage(JSON.stringify(body))).toEqual(body);
+    expect(parseJobMessage('not json')).toBeNull();
+    expect(parseJobMessage(JSON.stringify({ ...body, type: 'unknown' }))).toBeNull();
+    expect(parseJobMessage(JSON.stringify({ ...body, userId: '1' }))).toBeNull();
+  });
+});
+
+describe('createSqsHandler', () => {
+  const setup = (outcome: (id: string) => Promise<JobOutcome>) => {
+    const { logger, lines } = captureLogger();
+    const delay = vi.fn(() => Promise.resolve());
+    const processJob = vi.fn((message: { jobId: string }) => outcome(message.jobId));
+    return { handler: createSqsHandler({ processJob, queue: { delay }, logger }), delay, processJob, lines };
+  };
+
+  it('再試行するメッセージだけを失敗として返し、再試行までの間隔を決める', async () => {
+    const { handler, delay } = setup((id) =>
+      Promise.resolve(id === 'job-2' ? { action: 'retry', delaySeconds: 20 } : { action: 'done' }),
+    );
+    const result = await handler(event(record('m1', body), record('m2', { ...body, jobId: 'job-2' }, 2)));
+    expect(result).toEqual({ batchItemFailures: [{ itemIdentifier: 'm2' }] });
+    expect(delay).toHaveBeenCalledWith('handle-m2', 20);
+  });
+
+  it('読めないメッセージは、再試行しても変わらないため捨てる（ログを出す）', async () => {
+    const { handler, processJob, lines } = setup(() => Promise.resolve({ action: 'done' }));
+    expect(await handler(event(record('m1', 'broken')))).toEqual({ batchItemFailures: [] });
+    expect(processJob).not.toHaveBeenCalled();
+    expect(lines.find((line) => line.message === 'job_message_invalid')).toMatchObject({ level: 'error' });
+  });
+
+  it('処理の途中のエラー（Valkey が使えないなど）は、再配信で再試行する', async () => {
+    const { handler } = setup(() => Promise.reject(new Error('valkey down')));
+    expect(await handler(event(record('m1', body)))).toEqual({ batchItemFailures: [{ itemIdentifier: 'm1' }] });
+  });
+
+  it('ログにリクエスト ID・ユーザー ID・ジョブ ID を付ける', async () => {
+    let context: unknown;
+    const { handler } = setup(() => {
+      context = getLogContext();
+      return Promise.resolve({ action: 'done' });
+    });
+    await handler(event(record('m1', body)));
+    expect(context).toEqual({ requestId: 'req-1', userId: 1, jobId: 'job-1' });
+  });
+});
