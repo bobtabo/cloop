@@ -93,7 +93,7 @@ describe('GET /api/jobs/{job_id}', () => {
   });
 
   it('完了したら結果、失敗したら理由を返す', async () => {
-    const completed = await get(await setup({ ...base, status: 'completed', result: { detected_items: [] } }));
+    const completed = await get(await setup({ ...base, status: 'completed', result: { detectedItems: [] } }));
     expect(await completed.json()).toMatchObject({ status: 'completed', result: { detected_items: [] } });
     const failed = await get(await setup({ ...base, status: 'failed', failure: 'analysis_failed' }));
     expect(await failed.json()).toEqual({

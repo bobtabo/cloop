@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 
 import type { IdempotencyStore } from './application/port/idempotency-store';
-import type { ImageStorage } from './application/port/image-storage';
-import type { JobStore } from './application/port/job';
+import type { ImageStorage, ImageUrlSigner } from './application/port/image-storage';
+import type { JobQueue, JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { Config } from './infrastructure/config';
@@ -14,6 +14,7 @@ import { requestContext } from './presentation/middleware/request-context';
 import type { Authenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { healthRoute } from './presentation/route/health';
+import { itemAnalysesRoute } from './presentation/route/item-analyses';
 import { jobsRoute } from './presentation/route/jobs';
 import { uploadsRoute } from './presentation/route/uploads';
 
@@ -26,9 +27,14 @@ export type AppDependencies = {
   /** 認証（JWT の検証は #130）。 */
   authenticate: Authenticator;
   imageStorage: ImageStorage;
+  /** 画像を表示するための署名付き URL（#24）。 */
+  imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
+  jobQueue: JobQueue;
   /** ID（画像のキー・ジョブ ID）の作り方。 */
   createId: () => string;
+  /** 現在の時刻（テストで固定する）。 */
+  now?: () => Date;
   /** リクエスト ID の作り方（Lambda を介さないとき）。 */
   createRequestId?: () => string;
 };
@@ -51,7 +57,21 @@ export function createApp(deps: AppDependencies) {
     '/',
     uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),
   );
-  app.route('/', jobsRoute({ authenticate: deps.authenticate, store: deps.jobStore }));
+  app.route(
+    '/',
+    itemAnalysesRoute({
+      authenticate: deps.authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      store: deps.jobStore,
+      queue: deps.jobQueue,
+      createId: deps.createId,
+      now: deps.now ?? (() => new Date()),
+    }),
+  );
+  app.route(
+    '/',
+    jobsRoute({ authenticate: deps.authenticate, store: deps.jobStore, imageUrlSigner: deps.imageUrlSigner }),
+  );
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

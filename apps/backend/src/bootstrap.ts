@@ -78,7 +78,9 @@ export async function bootstrap() {
     // 認証（JWT の検証）は #130 で組み込む。それまでは認証が要る API はすべて 401
     authenticate: rejectAllAuthenticator,
     imageStorage: infra.imageStorage,
+    imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,
+    jobQueue: infra.jobQueue,
     createId: infra.createId,
   });
   return { app, ...infra };
