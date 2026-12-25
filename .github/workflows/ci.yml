@@ -40,6 +40,7 @@ jobs:
       e2e: ${{ steps.detect.outputs.e2e }}
       generated: ${{ steps.detect.outputs.generated }}
       apps: ${{ steps.detect.outputs.apps }}
+      targets: ${{ steps.detect.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,13 +89,13 @@ jobs:
   check:
     name: 型チェック・単体テスト（${{ matrix.app }}）
     needs: changes
-    if: needs.changes.outputs.apps != '[]'
+    if: needs.changes.outputs.targets != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+        app: ${{ fromJSON(needs.changes.outputs.targets) }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
