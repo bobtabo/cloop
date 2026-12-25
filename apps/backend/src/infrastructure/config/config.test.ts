@@ -21,11 +21,16 @@ describe('parseConfig', () => {
       appEnv: 'local',
       logLevel: 'debug',
       webOrigins: ['http://localhost:3000', 'https://cloop.example.test'],
-      db: { host: '127.0.0.1', port: 3307, name: 'cloop', user: 'cloop', password: 'secret' },
-      valkey: { host: '127.0.0.1', port: 6380 },
+      db: { host: '127.0.0.1', port: 3307, name: 'cloop', user: 'cloop', password: 'secret', tls: false },
+      valkey: { host: '127.0.0.1', port: 6380, db: 0 },
       aws: { region: 'ap-northeast-1', endpointUrl: null, imagesBucket: 'cloop-images' },
       authServerUrl: null,
     });
+  });
+
+  it('AWS の環境は、DB を TLS で接続するのを既定にする', () => {
+    expect(parseConfig({ ...base, APP_ENV: 'staging' }).db.tls).toBe(true);
+    expect(parseConfig({ ...base, APP_ENV: 'staging', DB_TLS: 'false' }).db.tls).toBe(false);
   });
 
   it('AWS の環境のログレベルの既定は info', () => {

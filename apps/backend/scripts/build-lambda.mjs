@@ -18,6 +18,11 @@ const ctx = await context({
   sourcemap: true,
   // Lambda の Node.js の実行環境に入っている AWS SDK はまとめない（容量を抑えるため）
   external: ['@aws-sdk/*'],
+  // CommonJS のパッケージ（mysql2・ioredis）が Node.js の組み込みモジュールを require できるようにする
+  // （ESM にまとめると require が無く、「Dynamic require of "events" is not supported」になるため）
+  banner: {
+    js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
+  },
   logLevel: 'info',
 });
 

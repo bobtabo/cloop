@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory';
 
 import type { IdempotencyStore } from '../../application/port/idempotency-store';
 import { ConflictError } from '../../domain/error';
+import { userKey } from '../../infrastructure/cache/keys';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 
@@ -38,7 +39,7 @@ export const idempotency = (store: IdempotencyStore, options: IdempotencyOptions
       throw new Error('idempotency は Idempotency-Key を必須にする validate の後に置いてください');
     }
     const logger = c.get('logger');
-    const key = `idempotency:${userId}:${c.req.method}:${routePath(c, -1)}:${idempotencyKey}`;
+    const key = userKey('idempotency', userId, c.req.method, routePath(c, -1), idempotencyKey);
 
     let begun: Awaited<ReturnType<IdempotencyStore['begin']>> | null = null;
     try {
