@@ -1,4 +1,5 @@
-import { createApiClient, createMemoryTokenStore, type ApiClient, type TokenStore } from '@cloop/api';
+import { createApiClient, type ApiClient } from './index';
+import { createMemoryTokenStore, type Tokens, type TokenStore } from './tokens';
 
 /** 取り直しの結果。unavailable は通信の失敗・5xx などで、ログインしているかを確かめられなかったとき。 */
 export type RefreshResult = 'authenticated' | 'unauthenticated' | 'unavailable';
@@ -12,27 +13,32 @@ export type UnauthenticatedEvent = 'expired' | 'silent';
 
 export type SessionOptions = {
   baseUrl: string;
-  fetch?: typeof globalThis.fetch;
+  /** 動かすアプリ（createApiClient の platform と同じ） */
+  platform: 'web' | 'native';
+  /** トークンの保存先。省略するとメモリだけに持つ（Web アプリの JWT） */
   tokenStore?: TokenStore;
+  fetch?: typeof globalThis.fetch;
 };
 
 export type Session = {
   api: ApiClient;
   /** ログインが切れたときに呼ぶ関数を登録する。戻り値で登録を外す */
   subscribe: (listener: (event: UnauthenticatedEvent) => void) => () => void;
-  /** クッキーで JWT を取り直す */
+  /** リフレッシュトークンで JWT を取り直す（Web はクッキー、スマホは保存したリフレッシュトークン） */
   refresh: () => Promise<RefreshResult>;
-  /** ログインの API が返した JWT を持つ */
-  signIn: (accessToken: string) => Promise<void>;
+  /** ログインの API が返したトークンを持つ（Web はリフレッシュトークンをクッキーで持つため null） */
+  signIn: (tokens: Tokens) => Promise<void>;
   /** ログアウトする。API の失敗にかかわらず、この端末の JWT は捨てる（#28） */
   signOut: () => Promise<void>;
 };
 
 /**
- * Web アプリのログインのセッション（#28）。API クライアントと JWT の保存先を持つ。
- * JWT はメモリだけに持ち、リフレッシュトークンは HttpOnly のクッキーで持つ。
+ * ログインのセッション（#28）。API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせる。
+ * 画面の状態（React など）はアプリ側で持ち、subscribe・refresh の結果に合わせて変える。
+ * - Web：JWT はメモリだけに持ち、リフレッシュトークンは HttpOnly のクッキーで持つ
+ * - スマホ：JWT とリフレッシュトークンを、端末の安全な保存領域（tokenStore）に持つ
  */
-export function createSession({ baseUrl, fetch, tokenStore }: SessionOptions): Session {
+export function createSession({ baseUrl, platform, fetch, tokenStore }: SessionOptions): Session {
   const store = tokenStore ?? createMemoryTokenStore();
   const listeners = new Set<(event: UnauthenticatedEvent) => void>();
   // 開いたときの取り直し・ログアウトの最中は、案内を出さない
@@ -42,7 +48,7 @@ export function createSession({ baseUrl, fetch, tokenStore }: SessionOptions): S
 
   const api = createApiClient({
     baseUrl,
-    platform: 'web',
+    platform,
     tokenStore: store,
     fetch,
     onUnauthenticated: () => {
@@ -76,14 +82,21 @@ export function createSession({ baseUrl, fetch, tokenStore }: SessionOptions): S
         if (refreshed) return 'authenticated';
         return rejected ? 'unauthenticated' : 'unavailable';
       }),
-    async signIn(accessToken) {
-      await store.save({ accessToken, refreshToken: null });
+    async signIn(tokens) {
+      await store.save({
+        accessToken: tokens.accessToken,
+        refreshToken: platform === 'native' ? tokens.refreshToken : null,
+      });
     },
     signOut: () =>
       whileQuiet(async () => {
         try {
-          // 失敗しても端末のトークンは捨てる。クッキーのリフレッシュトークンは期限で使えなくなる（#28）
-          await api.POST('/auth/logout', {}).catch(() => undefined);
+          // 失敗しても端末のトークンは捨てる。無効にできなかったリフレッシュトークンは期限で使えなくなる（#28）
+          // スマホはリフレッシュトークンを本文で送り、Web はクッキーで送る
+          const refreshToken = platform === 'native' ? await store.getRefreshToken() : null;
+          await api
+            .POST('/auth/logout', { body: refreshToken ? { refresh_token: refreshToken } : {} })
+            .catch(() => undefined);
         } finally {
           await store.clear();
         }

@@ -8,6 +8,13 @@ export { describeApiError, type ErrorAction, type ErrorDescription, isRetryable 
 export { type ApiError, groupFieldErrors, toApiError } from './errors';
 export { createIdempotencyKey, IDEMPOTENCY_KEY_HEADER } from './idempotency';
 export { type ReadOutcome, readWithRetry, type RetryOptions } from './retry';
+export {
+  createSession,
+  type RefreshResult,
+  type Session,
+  type SessionOptions,
+  type UnauthenticatedEvent,
+} from './session';
 export { createMemoryTokenStore, type Tokens, type TokenStore } from './tokens';
 
 /** API クライアントの設定。 */

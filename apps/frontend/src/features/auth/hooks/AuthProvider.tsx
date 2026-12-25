@@ -1,11 +1,9 @@
 'use client';
 
-import type { ApiClient, TokenStore } from '@cloop/api';
+import { createSession, type ApiClient, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { apiBaseUrl } from '@/shared/api/config';
-
-import { createSession } from '../api/session';
 
 /**
  * ログインの状態（#28）。
@@ -52,7 +50,7 @@ type AuthProviderProps = {
 export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [notice, setNotice] = useState<string | null>(null);
-  const [session] = useState(() => createSession({ baseUrl, fetch, tokenStore }));
+  const [session] = useState(() => createSession({ baseUrl, platform: 'web', fetch, tokenStore }));
 
   // ログインが切れたら、ログインしていない状態にする。使っている途中で切れたときだけ案内を出す
   useEffect(
@@ -76,7 +74,7 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
 
   const signIn = useCallback(
     async (accessToken: string) => {
-      await session.signIn(accessToken);
+      await session.signIn({ accessToken, refreshToken: null });
       setNotice(null);
       setStatus('authenticated');
     },

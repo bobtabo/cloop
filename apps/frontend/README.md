@@ -66,7 +66,7 @@ apps/frontend/
 │   │   ├── login/              # ログイン
 │   │   └── (tabs)/             # ログイン後のタブの画面（ホーム・クローゼット・着用履歴・マイページ）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・api）
-│   │   └── auth/               # ログインの状態（api/session.ts がセッション、hooks/AuthProvider.tsx が状態）
+│   │   └── auth/               # ログインの状態（セッションは @cloop/api の createSession）
 │   ├── shared/                 # アプリ内の共通処理
 │   │   ├── components/         # 画面の部品
 │   │   ├── hooks/              # 共通の Hooks（通信の状態など）

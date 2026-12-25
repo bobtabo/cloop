@@ -144,6 +144,22 @@ if (result.error) {
 - リフレッシュトークンは、スマホは本文で、Web はクッキー（`X-Requested-With` を付ける）で送ります。Web でクッキーを送受信する（`credentials: 'include'`）のは、ログイン・リフレッシュ・ログアウトだけです（バックエンドの CORS と揃えています）。
 - トークンの保存先（`TokenStore`）は差し替えられます。スマホは端末の安全な保存領域、Web は JWT をメモリだけに持ちます（`createMemoryTokenStore`）。
 
+### ログインのセッション（Web・スマホ）
+
+`createSession` は、API クライアントとトークンの保存先をまとめ、ログインの状態の変わり目を知らせます。画面の状態（React の state など）は各アプリで持ちます。
+
+```ts
+import { createSession } from '@cloop/api';
+
+const session = createSession({ baseUrl, platform: 'native', tokenStore });
+session.subscribe((event) => {
+  // expired：使っている途中でログインが切れた（案内を出す）。silent：開いたときの取り直し・ログアウトの最中
+});
+await session.refresh(); // 'authenticated' | 'unauthenticated' | 'unavailable'（通信の失敗・5xx）
+await session.signIn({ accessToken, refreshToken }); // ログインの API の結果
+await session.signOut(); // API の成否にかかわらず、端末のトークンを消す
+```
+
 ### 入力の検証（バックエンド・Web・スマホ）
 
 OpenAPI の形式のルール（`required`・`maxLength`・`minimum`・`enum`・`format`・`minItems` など）で値を確かめます（[#33](https://github.com/bobtabo/cloop/issues/33)）。
