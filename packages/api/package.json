@@ -1,0 +1,27 @@
+{
+  "name": "@cloop/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloop/shared": "workspace:*",
+    "openapi-fetch": "~0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "openapi-typescript": "~7.13.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

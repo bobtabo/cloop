@@ -19,6 +19,15 @@ Web・モバイル・バックエンドで共有する **共通パッケージ**
 
 ```text
 packages/
+├── api/                        # @cloop/api（@cloop/shared に依存する）
+│   ├── src/
+│   │   ├── index.ts            # 公開する入り口
+│   │   ├── generated/          # OpenAPI から生成した型・検証のルール（手で修正しない）
+│   │   ├── client/             # API クライアント
+│   │   ├── validation/         # 入力の検証
+│   │   └── messages/           # エラーの文言
+│   └── scripts/
+│       └── generate.ts         # 生成のスクリプト（CI で最新かを確かめる）
 └── shared/                     # @cloop/shared
     ├── src/
     │   ├── index.ts            # 公開する入り口
@@ -28,7 +37,7 @@ packages/
         └── check-enums.ts      # OpenAPI の enum と区分値の照合（CI から呼ぶ）
 ```
 
-API の型・クライアント・入力の検証・エラーの文言は、[#127](https://github.com/bobtabo/cloop/issues/127) で追加します。
+依存の向きは、区分値・日付（`@cloop/shared`）が下、API（`@cloop/api`）が上です。
 
 ## :bookmark: @cloop/shared
 
@@ -92,11 +101,84 @@ pnpm --filter @cloop/shared typecheck
 pnpm --filter @cloop/shared check:enums
 ```
 
+## :bookmark: @cloop/api
+
+OpenAPI（[`docs/api-spec/openapi.yml`](../docs/api-spec/openapi.yml)）を正として、API の型・API クライアント・入力の検証・エラーの文言を持ちます（[#127](https://github.com/bobtabo/cloop/issues/127)）。
+
+### 生成物
+
+型（`src/generated/schema.ts`）と検証のルール（`src/generated/rules.ts`）は、OpenAPI から生成してコミットします。<br/>
+OpenAPI を変えたら生成し直してください。生成物が最新でないと CI が失敗します。
+
+```bash
+pnpm --filter @cloop/api generate
+```
+
+### API クライアント（Web・スマホ）
+
+[openapi-fetch](https://openapi-ts.dev/openapi-fetch/) に、トークンの扱いを足したものです（[#28](https://github.com/bobtabo/cloop/issues/28)・[#33](https://github.com/bobtabo/cloop/issues/33)）。
+
+```ts
+import { apiErrorOf, createApiClient, createIdempotencyKey, errorMessageOf } from '@cloop/api';
+
+const api = createApiClient({
+  baseUrl: 'https://apis.cloop.com/api',
+  platform: 'native', // Web アプリは 'web'
+  tokenStore, // 保存先はアプリごとに用意する（TokenStore）
+  onUnauthenticated: () => router.replace('/login'),
+});
+
+const result = await api.POST('/wear-records/store', {
+  params: { header: { 'Idempotency-Key': createIdempotencyKey() } }, // 再試行では同じキーを送る
+  body: { worn_on: '2026-12-24', region: 'tokyo', item_ids: [1] },
+});
+if (result.error) {
+  const error = apiErrorOf(result); // { status, message, errors }
+  showMessage(errorMessageOf(error.message, error.status));
+}
+```
+
+- JWT を `Authorization: Bearer` で付けます（ログイン・リフレッシュを除く）。
+- `401` を受けたら、リフレッシュの API で JWT を取り直し、元のリクエストを 1 回だけ送り直します。同時に `401` になっても、リフレッシュは 1 回にまとめます。
+- リフレッシュが認証を拒否されたら（`400`・`401`・`403`）、トークンを消して `onUnauthenticated` を呼びます。通信の失敗・`429`・`5xx` のような一時的な失敗では、トークンを残して元の `401` を返します。
+- リフレッシュトークンは、スマホは本文で、Web はクッキー（`credentials: 'include'` と `X-Requested-With`）で送ります。
+- トークンの保存先（`TokenStore`）は差し替えられます。スマホは端末の安全な保存領域、Web は JWT をメモリだけに持ちます（`createMemoryTokenStore`）。
+
+### 入力の検証（バックエンド・Web・スマホ）
+
+OpenAPI の形式のルール（`required`・`maxLength`・`minimum`・`enum`・`format`・`minItems` など）で値を確かめます（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+
+```ts
+import { validateRequest, validateSchema } from '@cloop/api';
+
+validateSchema('WearRecordCreate', input); // { ok: true, value } または { ok: false, errors }
+validateRequest('listItems', { query, path, header, body }); // バックエンドの形式の検証
+```
+
+- 違反は最初で止めず、すべての項目をまとめて返します。`field` は項目の位置（`items[0].name`）、またはパラメーターの名前です。
+- 文字列は前後の空白（全角を含む）を除いてから確かめます。文字数は Unicode の文字単位で数えます。
+- 任意の項目は、省略・`null`・空の文字列を値なし（`null`）にします。未定義の項目は除きます。
+- 改行はメモ（`memo`）だけに許し、ほかの制御文字は受け付けません。
+- クエリ・パス・ヘッダーの文字列は、スキーマの型（数値・真偽値・配列）に直してから確かめます。
+- 今日・明日の判定、所有権など、DB やほかの値を見ないと決まらない業務ルールは対象外です（バックエンドのドメインで確かめます）。
+
+### エラーの文言（Web・スマホ）
+
+| 関数・定数 | 内容 |
+|---|---|
+| `errorMessageOf(message, status)` | エラーの値の文言。知らない値は HTTP のステータスごとの汎用の文言にする |
+| `fieldErrorMessageOf(code)` | 項目ごとの違反の文言 |
+| `errorMessages`・`jobErrorMessages`・`fieldErrorMessages` | 文言の一覧 |
+
+表示の仕方（入力欄の近く・画面の上部・ダイアログ）と次の操作の案内は、画面ごとに決めます（[#41](https://github.com/bobtabo/cloop/issues/41)）。
+
 ## :package: 主要パッケージ
 
 | パッケージ | 用途 |
 |---|---|
 | `typescript` | 型定義 |
 | `vitest` | テスト |
-| `yaml` | OpenAPI の読み込み（区分値の照合スクリプトだけで使う） |
-| `tsx` | 照合スクリプトの実行 |
+| `openapi-fetch` | 型付きの API クライアント（`@cloop/api`） |
+| `openapi-typescript` | OpenAPI からの型の生成（`@cloop/api`） |
+| `yaml` | OpenAPI の読み込み（生成・照合のスクリプトだけで使う） |
+| `tsx` | スクリプトの実行 |

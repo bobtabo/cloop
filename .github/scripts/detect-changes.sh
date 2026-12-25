@@ -45,10 +45,17 @@ apps=()
 [ "${mobile}" = true ] && apps+=('"mobile"')
 apps_json="[$(IFS=,; echo "${apps[*]:-}")]"
 
-# 型チェック・単体テストの対象は、アプリに共通パッケージを加えたもの。
-# 共通パッケージの変更はすべてのジョブを動かすため、all のときだけ加える
+# 型チェック・単体テストの対象は、アプリに共通パッケージ（packages/ の下のすべて）を加えたもの。
+# 共通パッケージの変更はすべてのジョブを動かすため、all のときだけ加える。
+# パッケージ名は @cloop/<ディレクトリ名> とする
 targets=(${apps[@]+"${apps[@]}"})
-[ "${all}" = true ] && targets+=('"shared"')
+if [ "${all}" = true ]; then
+    for manifest in packages/*/package.json; do
+        [ -f "${manifest}" ] || continue
+        package="$(basename "$(dirname "${manifest}")")"
+        targets+=("\"${package}\"")
+    done
+fi
 targets_json="[$(IFS=,; echo "${targets[*]:-}")]"
 
 {

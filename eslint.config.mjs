@@ -18,6 +18,8 @@ export default tseslint.config(
       '**/expo-env.d.ts',
       'docs/**',
       'infra/**',
+      // OpenAPI から生成したファイル（pnpm --filter @cloop/api generate）
+      'packages/*/src/generated/**',
     ],
   },
   js.configs.recommended,
