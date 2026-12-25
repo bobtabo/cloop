@@ -19,7 +19,7 @@ PR 作成後、CI とレビューが収束するまで対応する手順（Issue
 
 ## 1. CI を監視する
 
-- CI の構成は Issue #56 で設計中。ワークフロー名やトリガー条件は、実際の `.github/workflows/` を読んで判断する。
+- CI は `.github/workflows/ci.yml`（設計は Issue #56）。変更されたパスに応じてジョブを選び、結果を `ci-success` にまとめる。API 仕様の検証は `.github/workflows/api-spec.yml`。ジョブの中身は、実際の `.github/workflows/` を読んで判断する。
 - すべてのチェックが完了するまで待つ。`success` / `neutral` / `skipped` 以外の結果は失敗として扱う。
 - チェックが 1 件も無い場合は `no checks reported` と表示される。`.github/workflows/` を確認し、この PR に該当するワークフローが無ければ「CI 対象外」として CI の条件は満たしたものとし、その旨を報告に書く。
 
