@@ -1,4 +1,6 @@
 import type { LogLevel } from '../../application/port/logger';
+import type { AuthServerOptions } from '../auth/auth-server-client';
+import type { SocialLoginOptions } from '../auth/social';
 
 /** 動かす環境（Terraform の環境と揃える。test はテスト用）。 */
 export const APP_ENVS = ['local', 'develop', 'staging', 'production', 'test'] as const;
@@ -34,7 +36,13 @@ export type Config = {
    * leaseSeconds は実行する権利の期限（ワーカーのタイムアウトより長く、可視性タイムアウトより短くする）。
    */
   jobs: { maxReceiveCount: number; leaseSeconds: number };
-  authServerUrl: string | null;
+  /**
+   * 認可サーバー（#26）。AWS の各環境は必須。ローカル・テストで無ければ null にし、認証が要る API はすべて 401 にする。
+   * accessToken は cloop をクライアントとして登録したときのアクセストークン（秘密情報。#29）。
+   */
+  authServer: AuthServerOptions | null;
+  /** ソーシャルログインのプロバイダーの登録（#25・#152）。登録の無いプロバイダーは null（ログインは 400）。 */
+  socialLogin: SocialLoginOptions;
   /**
    * Gemini API（#35）。AWS の各環境は必須。ローカル・テストでキーが無ければ null にし、画像解析の偽物（スタブ）を使う。
    * timeoutMs は 1 回の呼び出しのタイムアウト。画像の処理の時間を足しても、ワーカーの Lambda のタイムアウトに収まるようにする。
@@ -153,6 +161,62 @@ export function parseConfig(env: EnvSource): Config {
     // モデルの世代交代が速いため、モデル名はコードに書かず必ず指定してもらう
     return { apiKey, model: text('GEMINI_MODEL'), timeoutMs: positiveInt('GEMINI_TIMEOUT_MS', 60_000) };
   };
+  const isAws = appEnv !== 'local' && appEnv !== 'test';
+  /** すべて指定するか、すべて省くかの組。AWS の各環境は必須。 */
+  const group = <N extends string>(label: string, names: readonly N[], required: boolean): Record<N, string> | null => {
+    const values = names.map((name) => optional(name));
+    if (values.every((value) => value === null)) {
+      if (required) problems.push(`${names.join('・')} がありません`);
+      return null;
+    }
+    const missing = names.filter((_, index) => values[index] === null);
+    if (missing.length > 0) {
+      problems.push(`${missing.join('・')} がありません（${label}の設定はすべて指定してください）`);
+      return null;
+    }
+    return Object.fromEntries(names.map((name, index) => [name, values[index] as string])) as Record<N, string>;
+  };
+  const authServer = (): Config['authServer'] => {
+    const names = ['AUTH_SERVER_URL', 'AUTH_CLIENT_IDENTIFIER', 'AUTH_CLIENT_TOKEN'] as const;
+    // ローカルは URL だけを pnpm local:auth が書き込むため、クライアントの値が揃うまでは「設定なし」として動かす
+    if (!isAws && names.some((name) => optional(name) === null)) return null;
+    const values = group('認可サーバー', names, isAws);
+    if (!values) return null;
+    try {
+      new URL(values.AUTH_SERVER_URL);
+    } catch {
+      problems.push('AUTH_SERVER_URL は URL にしてください');
+    }
+    return {
+      baseUrl: values.AUTH_SERVER_URL,
+      clientIdentifier: values.AUTH_CLIENT_IDENTIFIER,
+      accessToken: values.AUTH_CLIENT_TOKEN,
+    };
+  };
+  const socialLogin = (): Config['socialLogin'] => {
+    const googleWeb = group('Google', ['GOOGLE_WEB_CLIENT_ID', 'GOOGLE_WEB_CLIENT_SECRET'], isAws);
+    const iosClientId = optional('GOOGLE_IOS_CLIENT_ID');
+    const androidClientId = optional('GOOGLE_ANDROID_CLIENT_ID');
+    if (!googleWeb && (iosClientId || androidClientId)) {
+      // スマホの ID トークンの aud を確かめるときも、Web のクライアントの登録を前提にする
+      problems.push(
+        'GOOGLE_WEB_CLIENT_ID・GOOGLE_WEB_CLIENT_SECRET がありません（スマホのクライアント ID だけは指定できません）',
+      );
+    }
+    const line = group('LINE', ['LINE_CHANNEL_ID', 'LINE_CHANNEL_SECRET'], isAws);
+    const amazon = group('Amazon', ['AMAZON_CLIENT_ID', 'AMAZON_CLIENT_SECRET'], isAws);
+    return {
+      google: googleWeb
+        ? {
+            web: { clientId: googleWeb.GOOGLE_WEB_CLIENT_ID, clientSecret: googleWeb.GOOGLE_WEB_CLIENT_SECRET },
+            iosClientId,
+            androidClientId,
+          }
+        : null,
+      line: line ? { channelId: line.LINE_CHANNEL_ID, channelSecret: line.LINE_CHANNEL_SECRET } : null,
+      amazon: amazon ? { clientId: amazon.AMAZON_CLIENT_ID, clientSecret: amazon.AMAZON_CLIENT_SECRET } : null,
+    };
+  };
   // 出力するレベルは、ローカル・テストは debug、AWS の各環境は info を既定にする（#49）
   const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS, appEnv === 'local' || appEnv === 'test' ? 'debug' : 'info');
 
@@ -192,7 +256,8 @@ export function parseConfig(env: EnvSource): Config {
       maxReceiveCount: positiveInt('SQS_MAX_RECEIVE_COUNT', 3),
       leaseSeconds: positiveInt('JOB_LEASE_SECONDS', 300),
     },
-    authServerUrl: optional('AUTH_SERVER_URL'),
+    authServer: authServer(),
+    socialLogin: socialLogin(),
     gemini: gemini(),
   };
 

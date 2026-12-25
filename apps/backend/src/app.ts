@@ -1,10 +1,13 @@
 import { Hono } from 'hono';
 
+import type { AccessTokenIssuer, RefreshTokenGenerator, SocialAuthVerifier } from './application/port/auth';
 import type { IdempotencyStore } from './application/port/idempotency-store';
 import type { ImageStorage, ImageUrlSigner } from './application/port/image-storage';
 import type { JobQueue, JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
+import type { TransactionRunner } from './application/port/transaction';
+import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
 import { accessLog } from './presentation/middleware/access-log';
@@ -13,6 +16,7 @@ import { errorHandler, notFoundHandler } from './presentation/middleware/error-h
 import { requestContext } from './presentation/middleware/request-context';
 import type { Authenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
+import { authRoute } from './presentation/route/auth';
 import { healthRoute } from './presentation/route/health';
 import { itemAnalysesRoute } from './presentation/route/item-analyses';
 import { jobsRoute } from './presentation/route/jobs';
@@ -24,8 +28,17 @@ export type AppDependencies = {
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
-  /** 認証（JWT の検証は #130）。 */
+  /** 認証（JWT の検証。#26）。 */
   authenticate: Authenticator;
+  /** ログイン・リフレッシュ・ログアウト（#25〜#28）。 */
+  auth: {
+    verifier: SocialAuthVerifier;
+    issuer: AccessTokenIssuer;
+    tokens: RefreshTokenGenerator;
+    accounts: AccountRepository;
+    refreshTokens: RefreshTokenRepository;
+    transactions: TransactionRunner;
+  };
   imageStorage: ImageStorage;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
@@ -53,6 +66,16 @@ export function createApp(deps: AppDependencies) {
   app.use('*', corsPolicy(deps.config.webOrigins));
 
   app.route('/', healthRoute);
+  app.route(
+    '/',
+    authRoute({
+      ...deps.auth,
+      authenticate: deps.authenticate,
+      webOrigins: deps.config.webOrigins,
+      createId: deps.createId,
+      now: deps.now ?? (() => new Date()),
+    }),
+  );
   app.route(
     '/',
     uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),

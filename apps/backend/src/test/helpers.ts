@@ -6,6 +6,7 @@ import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { setUserId } from '../presentation/middleware/request-context';
+import { fakeAuthDeps } from './auth-fakes';
 import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from './fakes';
 
 /** 決まった順の UUID を返す（テスト用）。 */
@@ -38,6 +39,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     rateLimitStore: store,
     idempotencyStore: store,
     authenticate: fakeAuth,
+    auth: fakeAuthDeps(),
     imageStorage: new MemoryImageStorage(),
     imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
@@ -49,7 +51,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
   return { app: createApp(deps), lines, store, deps };
 }
 
-/** 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（認証は #130）。 */
+/** 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（JWT の認証は auth.test.ts で確かめる）。 */
 export const fakeAuth = createMiddleware<AppEnv>(async (c, next) => {
   const userId = Number(c.req.header('X-Test-User') ?? '1');
   setUserId(c, userId);
