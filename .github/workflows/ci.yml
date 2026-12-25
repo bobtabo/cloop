@@ -1,0 +1,252 @@
+# PR の品質を確かめる CI（#56）。CD（AWS へのデプロイ）は対象外。
+# 変更されたパスに応じてジョブを選び、結果を ci-success にまとめる。
+# API 仕様の検証と公開は api-spec.yml で行う。
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+  EXPO_NO_TELEMETRY: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  changes:
+    name: 変更の検出
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.detect.outputs.all }}
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+      integration: ${{ steps.detect.outputs.integration }}
+      e2e: ${{ steps.detect.outputs.e2e }}
+      generated: ${{ steps.detect.outputs.generated }}
+      apps: ${{ steps.detect.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: detect
+        env:
+          # PR は向き先のブランチとの分岐点、push は直前のコミット、手動実行はすべて
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="$(git merge-base "${BASE}" HEAD)"
+          fi
+          .github/scripts/detect-changes.sh "${BASE}"
+          cat "${GITHUB_OUTPUT}"
+
+  lint:
+    name: Lint・フォーマット
+    needs: changes
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Select targets
+        id: targets
+        env:
+          ALL: ${{ needs.changes.outputs.all }}
+          APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          if [ "${ALL}" = "true" ]; then
+            echo "paths=." >> "${GITHUB_OUTPUT}"
+          else
+            echo "paths=$(echo "${APPS}" | jq -r 'map("apps/" + .) | join(" ")')" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: ESLint
+        run: pnpm exec eslint ${{ steps.targets.outputs.paths }}
+
+      - name: Prettier
+        run: pnpm exec prettier --check ${{ steps.targets.outputs.paths }}
+
+  check:
+    name: 型チェック・単体テスト（${{ matrix.app }}）
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Typecheck
+        run: pnpm --filter "@cloop/${{ matrix.app }}" run --if-present typecheck
+
+      - name: Unit test
+        run: pnpm --filter "@cloop/${{ matrix.app }}" run --if-present test
+
+  build:
+    name: ビルド（${{ matrix.app }}）
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      # Web は静的エクスポート、バックエンドは Lambda 用のバンドル、スマホは expo export
+      - name: Build
+        run: pnpm --filter "@cloop/${{ matrix.app }}" run build
+
+  integration:
+    name: 結合テスト（バックエンド）
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: cloop_test
+          MYSQL_USER: cloop
+          MYSQL_PASSWORD: cloop-ci-password
+          MYSQL_ROOT_PASSWORD: cloop-ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pcloop-ci-root-password --silent"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      valkey:
+        image: valkey/valkey:9.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      APP_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: cloop_test
+      DB_USER: cloop
+      DB_PASSWORD: cloop-ci-password
+      VALKEY_HOST: 127.0.0.1
+      VALKEY_PORT: 6379
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      # 結合テスト（test:integration）は #128・#129 で作る。無いうちは飛ばす
+      - name: Integration test
+        run: |
+          if jq -e '.scripts["test:integration"]' apps/backend/package.json > /dev/null; then
+            pnpm --filter @cloop/backend run test:integration
+          else
+            echo "::notice::apps/backend に test:integration が無いため、結合テストを飛ばしました"
+          fi
+
+  e2e:
+    name: E2E テスト（Web）
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      # E2E テスト（test:e2e、Playwright）は Web アプリの実装の Issue で作る。無いうちは飛ばす
+      - name: E2E test
+        run: |
+          if jq -e '.scripts["test:e2e"]' apps/frontend/package.json > /dev/null; then
+            pnpm --filter @cloop/frontend exec playwright install --with-deps chromium
+            pnpm --filter @cloop/frontend run test:e2e
+          else
+            echo "::notice::apps/frontend に test:e2e が無いため、E2E テストを飛ばしました"
+          fi
+
+  generated:
+    name: 生成物・区分値の整合
+    needs: changes
+    if: needs.changes.outputs.generated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      # 各パッケージの generate（OpenAPI の型・クライアント、DBML の Drizzle のスキーマ）を作り直し、
+      # コミットされた生成物と差分が無いことを確かめる。区分値と OpenAPI の enum の照合は check:enums で行う
+      # generate・check:enums を持つパッケージが無いうちは、飛ばしたことを知らせる
+      - name: Find scripts
+        id: scripts
+        run: |
+          shopt -s nullglob
+          manifests=(apps/*/package.json packages/*/package.json)
+          has() { jq -se --arg s "$1" 'map(.scripts[$s] // empty) | length > 0' "${manifests[@]}" > /dev/null; }
+          for s in generate check:enums; do
+            key="${s//:/_}"
+            if has "${s}"; then echo "${key}=true" >> "${GITHUB_OUTPUT}"; else echo "${key}=false" >> "${GITHUB_OUTPUT}"; echo "::notice::${s} を持つパッケージが無いため、飛ばしました"; fi
+          done
+
+      - name: Regenerate
+        if: steps.scripts.outputs.generate == 'true'
+        run: pnpm -r --if-present run generate
+
+      - name: Check generated files are up to date
+        if: steps.scripts.outputs.generate == 'true'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            git diff
+            echo "::error::生成物が最新ではありません。pnpm -r run generate を実行してコミットしてください"
+            exit 1
+          fi
+
+      - name: Check enums
+        if: steps.scripts.outputs.check_enums == 'true'
+        run: pnpm -r --if-present run check:enums
+
+  ci-success:
+    name: ci-success
+    needs: [changes, lint, check, build, integration, e2e, generated]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 飛ばしたジョブ（skipped）は成功とみなす。ブランチ保護の必須のチェックにはこのジョブだけを指定する
+      - name: Check results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "${RESULTS}"
+          if echo "${RESULTS}" | jq -e 'map(select(. == "failure" or . == "cancelled")) | length > 0' > /dev/null; then
+            echo "::error::失敗または取り消されたジョブがあります"
+            exit 1
+          fi

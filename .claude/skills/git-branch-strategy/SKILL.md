@@ -73,8 +73,8 @@ git checkout -b "feature/issue-${NUM}"
 PR を作ったら、CI と cubic のレビューが収束するまで監視する（Issue #10「PR 規約」5〜7）。
 人のレビュアーの承認を待つ・催促するのは対象外。
 
-CI の構成は Issue #56 で設計中のため、ワークフロー名やトリガー条件はここで固定しない。
-実際の `.github/workflows/` を読んでから判断する。
+CI は `.github/workflows/ci.yml`（設計は Issue #56）。変更されたパスに応じてジョブを選び、結果を `ci-success` にまとめる。
+API 仕様の検証は `.github/workflows/api-spec.yml`。ジョブの中身は変わりうるため、判断の前に実際の `.github/workflows/` を読む。
 
 以下の各ブロックは独立したシェルとして実行する前提で自己完結させている。
 PR 番号はハードコードせず、毎回ブランチ名から解決する。

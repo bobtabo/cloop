@@ -88,7 +88,7 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 cloop/
 ├── .claude/                   # Claude Code のスキル・設定
 ├── .devin/                    # Devin の設定
-├── .github/                   # GitHub Actions、Issue テンプレート
+├── .github/                   # GitHub Actions（CI・API 仕様の公開）、Issue テンプレート
 ├── apps/
 │   ├── frontend/              # Web アプリケーション
 │   ├── mobile/                # モバイルアプリケーション
