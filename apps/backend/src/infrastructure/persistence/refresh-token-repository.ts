@@ -39,6 +39,16 @@ export class DrizzleRefreshTokenRepository implements RefreshTokenRepository {
     };
   }
 
+  async lockFamily(userId: number, familyId: string): Promise<boolean> {
+    const rows = await this.transactions
+      .executor()
+      .select({ revokedAt: refreshTokens.revokedAt })
+      .from(refreshTokens)
+      .where(and(eq(refreshTokens.userId, userId), eq(refreshTokens.familyId, familyId)))
+      .for('update');
+    return rows.length > 0 && rows.every((row) => row.revokedAt === null);
+  }
+
   async markUsed(id: number, now: Date): Promise<boolean> {
     const [result] = await this.transactions
       .executor()

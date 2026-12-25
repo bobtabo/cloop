@@ -45,6 +45,11 @@ export interface RefreshTokenRepository {
     expiresAt: Date;
   }): Promise<void>;
   findByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  /**
+   * 系列の行をロックし（トランザクションの中で呼ぶ）、無効にされていなければ true。
+   * 置き換えと系列の無効化（ログアウト・再使用の検知）を順に並べ、無効にした後に新しいトークンを作らないため。
+   */
+  lockFamily(userId: number, familyId: string): Promise<boolean>;
   /** 未使用なら使用済みにする。ほかのリクエストが先に使用済みにしていたら false。 */
   markUsed(id: number, now: Date): Promise<boolean>;
   /** 系列のトークンをすべて無効にする（ログアウト・再使用の検知）。 */

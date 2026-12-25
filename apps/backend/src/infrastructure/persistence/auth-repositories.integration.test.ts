@@ -76,7 +76,10 @@ describe('リフレッシュトークンのリポジトリ', () => {
     await create(userId, 'family-2', 'c'.repeat(64), 'line');
     expect(await tokens.findLatestActiveProvider(userId, now)).toBe('line');
 
+    expect(await transactions.run(() => tokens.lockFamily(userId, 'family-2'))).toBe(true);
     await tokens.revokeFamily(userId, 'family-2', now);
+    expect(await transactions.run(() => tokens.lockFamily(userId, 'family-2'))).toBe(false);
+    expect(await transactions.run(() => tokens.lockFamily(userId, 'family-none'))).toBe(false);
     const rows = await db.select().from(refreshTokens).where(eq(refreshTokens.familyId, 'family-2'));
     expect(rows.every((row) => row.revokedAt !== null)).toBe(true);
     expect(await tokens.findLatestActiveProvider(userId, now)).toBe('google');

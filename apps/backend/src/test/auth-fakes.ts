@@ -63,6 +63,11 @@ export class MemoryRefreshTokenRepository implements RefreshTokenRepository {
     return Promise.resolve(row ? { ...row } : null);
   }
 
+  lockFamily(userId: number, familyId: string): Promise<boolean> {
+    const family = this.rows.filter((r) => r.userId === userId && r.familyId === familyId);
+    return Promise.resolve(family.length > 0 && family.every((r) => r.revokedAt === null));
+  }
+
   markUsed(id: number, now: Date): Promise<boolean> {
     const row = this.rows.find((r) => r.id === id && r.usedAt === null);
     if (row) row.usedAt = now;

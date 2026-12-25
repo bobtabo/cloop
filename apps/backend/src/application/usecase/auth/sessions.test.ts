@@ -141,6 +141,17 @@ describe('リフレッシュ', () => {
     await expect(refreshSession(deps, refreshToken)).rejects.toMatchObject({ reason: 'refresh_token_expired' });
   });
 
+  it('認可サーバーを待つ間にログアウトされたら、新しいトークンを作らない', async () => {
+    const { deps, refreshTokens } = setup();
+    const { refreshToken } = await login(deps, authorization());
+    deps.issuer.issue = async (userId) => {
+      await logout(deps, userId, refreshToken);
+      return fakeAuthServer.issue(userId);
+    };
+    await expect(refreshSession(deps, refreshToken)).rejects.toMatchObject({ reason: 'refresh_token_revoked' });
+    expect(refreshTokens.rows).toHaveLength(1);
+  });
+
   it('JWT の発行に失敗したら置き換えない（手元のトークンで再試行できる）', async () => {
     const { deps, refreshTokens, advance } = setup();
     const { refreshToken } = await login(deps, authorization());

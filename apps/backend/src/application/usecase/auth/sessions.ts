@@ -109,15 +109,21 @@ export async function refreshSession(deps: SessionDeps, refreshToken: string): P
   }
 
   const accessToken = await deps.issuer.issue(record.userId);
-  if (record.usedAt === null) {
-    // 同時のリフレッシュで先を越されても、直後なので受け付ける（複数のタブ）
-    await deps.refreshTokens.markUsed(record.id, now);
-  }
-  const next = await issueRefreshToken(
-    deps,
-    { userId: record.userId, familyId: record.familyId, provider: record.provider },
-    now,
-  );
+  // 認可サーバーを待つ間に系列が無効にされていたら、新しいトークンを作らない（系列の行をロックして確かめる）
+  const next = await deps.transactions.run(async () => {
+    if (!(await deps.refreshTokens.lockFamily(record.userId, record.familyId))) {
+      throw new UnauthenticatedError('refresh_token_revoked');
+    }
+    if (record.usedAt === null) {
+      // 同時のリフレッシュで先を越されても、直後なので受け付ける（複数のタブ）
+      await deps.refreshTokens.markUsed(record.id, now);
+    }
+    return issueRefreshToken(
+      deps,
+      { userId: record.userId, familyId: record.familyId, provider: record.provider },
+      now,
+    );
+  });
   return { accessToken, refreshToken: next };
 }
 
