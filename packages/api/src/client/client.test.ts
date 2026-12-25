@@ -104,6 +104,29 @@ describe('createApiClient', () => {
     expect(await refresh?.json()).toEqual({});
   });
 
+  it('Web は、ログイン・リフレッシュ・ログアウトだけクッキーを送受信する', async () => {
+    const { fetch, requests } = mockFetch(() => json(200, {}));
+    const client = createApiClient({
+      baseUrl: BASE,
+      platform: 'web',
+      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
+      fetch,
+    });
+    await client.POST('/auth/login', {
+      body: { provider: 'google', platform: 'web', code: 'c', redirect_uri: 'https://web.test/cb' } as never,
+    });
+    await client.POST('/auth/logout', { body: {} });
+    await client.GET('/auth/me');
+    expect(requests.map((request) => request.credentials)).toEqual(['include', 'include', 'same-origin']);
+  });
+
+  it('スマホは、クッキーを使わない', async () => {
+    const { fetch, requests } = mockFetch(() => json(200, {}));
+    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore: createMemoryTokenStore(), fetch });
+    await client.POST('/auth/logout', { body: { refresh_token: 'r' } });
+    expect(requests[0]?.credentials).toBe('same-origin');
+  });
+
   it('同時に 401 になっても、リフレッシュは 1 回にまとめる', async () => {
     let refreshCount = 0;
     const { fetch } = mockFetch(async (request) => {

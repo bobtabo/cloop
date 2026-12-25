@@ -1,0 +1,25 @@
+import { createMiddleware } from 'hono/factory';
+import { secureHeaders } from 'hono/secure-headers';
+
+import type { AppEnv } from '../http/env';
+
+/**
+ * API のレスポンスのセキュリティヘッダー（#29）。API は JSON だけを返すため、読み込み・埋め込みをすべて禁じる。
+ * Web アプリの画面のヘッダー（CSP など）は CloudFront で付ける（#29。ここの対象外）。
+ */
+export const securityHeaders = () => {
+  const headers = secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    strictTransportSecurity: 'max-age=31536000; includeSubDomains',
+    xContentTypeOptions: 'nosniff',
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'no-referrer',
+    crossOriginResourcePolicy: 'same-site',
+    removePoweredBy: true,
+  });
+  return createMiddleware<AppEnv>(async (c, next) => {
+    await headers(c, next);
+    // ユーザーごとのデータを、途中のキャッシュに残さない
+    c.header('Cache-Control', 'no-store');
+  });
+};

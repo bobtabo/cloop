@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { ConfigError, loadConfig, parseConfig } from '.';
+
+const base = {
+  DB_HOST: '127.0.0.1',
+  DB_PORT: '3307',
+  DB_NAME: 'cloop',
+  DB_USER: 'cloop',
+  DB_PASSWORD: 'secret',
+  VALKEY_HOST: '127.0.0.1',
+  VALKEY_PORT: '6380',
+  S3_IMAGES_BUCKET: 'cloop-images',
+  SQS_JOBS_URL: 'http://localhost:4567/000000000000/cloop-jobs',
+};
+
+describe('parseConfig', () => {
+  it('環境変数から設定を作る（既定値を補う）', () => {
+    const config = parseConfig({ ...base, WEB_ORIGINS: 'http://localhost:3000, https://cloop.example.test' });
+    expect(config).toMatchObject({
+      appEnv: 'local',
+      logLevel: 'debug',
+      webOrigins: ['http://localhost:3000', 'https://cloop.example.test'],
+      db: { host: '127.0.0.1', port: 3307, name: 'cloop', user: 'cloop', password: 'secret' },
+      valkey: { host: '127.0.0.1', port: 6380 },
+      aws: { region: 'ap-northeast-1', endpointUrl: null, imagesBucket: 'cloop-images' },
+      authServerUrl: null,
+    });
+  });
+
+  it('AWS の環境のログレベルの既定は info', () => {
+    expect(parseConfig({ ...base, APP_ENV: 'production' }).logLevel).toBe('info');
+    expect(parseConfig({ ...base, APP_ENV: 'production', LOG_LEVEL: 'warn' }).logLevel).toBe('warn');
+  });
+
+  it('足りない値・誤った値は、まとめて知らせる', () => {
+    let error: unknown;
+    try {
+      parseConfig({
+        ...base,
+        DB_HOST: '',
+        DB_PORT: '99999',
+        APP_ENV: 'prod',
+        WEB_ORIGINS: 'https://cloop.example.test/, *',
+      });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as ConfigError).problems).toEqual([
+      'APP_ENV は local・develop・staging・production・test のどれかにしてください',
+      'WEB_ORIGINS の https://cloop.example.test/ はオリジン（例：https://cloop.com）にしてください',
+      'WEB_ORIGINS の * はオリジン（例：https://cloop.com）にしてください',
+      'DB_HOST がありません',
+      'DB_PORT はポート番号（1〜65535）にしてください',
+    ]);
+  });
+});
+
+describe('loadConfig', () => {
+  it('SECRETS_ID があれば、Secrets Manager の値を重ねる', async () => {
+    const readSecret = vi.fn(() =>
+      Promise.resolve({ DB_PASSWORD: 'from-secrets', AUTH_SERVER_URL: 'https://auth.example.test' }),
+    );
+    const config = await loadConfig(
+      { ...base, SECRETS_ID: 'cloop/production', AWS_REGION: 'ap-northeast-1' },
+      readSecret,
+    );
+    expect(readSecret).toHaveBeenCalledWith('cloop/production', 'ap-northeast-1');
+    expect(config.db.password).toBe('from-secrets');
+    expect(config.authServerUrl).toBe('https://auth.example.test');
+  });
+
+  it('SECRETS_ID が無ければ、Secrets Manager を読まない（ローカル）', async () => {
+    const readSecret = vi.fn();
+    await loadConfig(base, readSecret);
+    expect(readSecret).not.toHaveBeenCalled();
+  });
+});

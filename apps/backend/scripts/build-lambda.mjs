@@ -16,6 +16,8 @@ const ctx = await context({
   target: 'node24',
   format: 'esm',
   sourcemap: true,
+  // Lambda の Node.js の実行環境に入っている AWS SDK はまとめない（容量を抑えるため）
+  external: ['@aws-sdk/*'],
   logLevel: 'info',
 });
 

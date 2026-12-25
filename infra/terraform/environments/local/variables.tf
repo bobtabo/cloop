@@ -45,6 +45,12 @@ variable "auth_server_url" {
   default     = ""
 }
 
+variable "web_origins" {
+  description = "CORS で受け付ける Web アプリのオリジン（カンマ区切り）"
+  type        = string
+  default     = "http://localhost:3000"
+}
+
 variable "sqs_max_receive_count" {
   description = "デッドレターキューに移すまでの受信回数"
   type        = number

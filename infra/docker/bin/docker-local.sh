@@ -68,7 +68,7 @@ wait_localstack() {
 }
 
 deploy() {
-    local port auth_url
+    local port auth_url web_origins
     port="$(read_env "${DOCKER_DIR}/.env" LOCALSTACK_PORT)"
     # ホストから見た URL（localhost）を、Lambda のコンテナから見た URL（host.docker.internal）に置き換える
     auth_url="$(read_env "${BACKEND_DIR}/.env" AUTH_SERVER_URL)"
@@ -85,6 +85,8 @@ deploy() {
     export TF_VAR_db_user="$(read_env "${DOCKER_DIR}/.env" MYSQL_USER)"
     export TF_VAR_db_password="$(read_env "${DOCKER_DIR}/.env" MYSQL_PASSWORD)"
     export TF_VAR_auth_server_url="${auth_url}"
+    web_origins="$(read_env "${BACKEND_DIR}/.env" WEB_ORIGINS)"
+    export TF_VAR_web_origins="${web_origins:-http://localhost:3000}"
     terraform -chdir="${TF_DIR}" init -input=false > /dev/null
     terraform -chdir="${TF_DIR}" apply -input=false -auto-approve
     echo ""

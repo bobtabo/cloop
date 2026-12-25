@@ -14,7 +14,8 @@ export type ApiClientOptions = {
   baseUrl: string;
   /**
    * 動かすアプリ（#28）。
-   * - `web`：リフレッシュトークンをクッキーで送る（`credentials: 'include'` と `X-Requested-With`）
+   * - `web`：リフレッシュトークンをクッキーで送る（`X-Requested-With` を付ける）。
+   *   クッキーを送受信する（`credentials: 'include'`）のは、ログイン・リフレッシュ・ログアウトだけ
    * - `native`：リフレッシュトークンを本文で送る
    */
   platform: 'web' | 'native';
@@ -43,6 +44,13 @@ const REJECTED_STATUSES = new Set([400, 401, 403]);
 /** JWT を付けない操作（ログイン・リフレッシュ）。 */
 const PUBLIC_PATHS = new Set(['/auth/login', '/auth/refresh']);
 
+/**
+ * Web アプリでクッキー（リフレッシュトークン）を送受信する操作（#28・#29）。
+ * ログインはクッキーを受け取り、リフレッシュは送って受け取り、ログアウトは削除される。
+ * ほかの API はクッキーを送らない（API はクッキーを使わず、CORS でもクッキーの送信を許可しない）。
+ */
+export const COOKIE_PATHS: ReadonlySet<string> = new Set(['/auth/login', '/auth/refresh', '/auth/logout']);
+
 type TokenPair = { access_token: string; refresh_token?: unknown };
 
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value !== '';
@@ -64,7 +72,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const client = createClient<paths>({
     baseUrl,
     fetch: fetchImpl,
-    ...(options.platform === 'web' ? { credentials: 'include' as const } : {}),
   });
 
   let refreshing: Promise<RefreshOutcome> | null = null;
@@ -130,7 +137,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const pending = new Map<string, Request>();
 
   const auth: Middleware = {
-    async onRequest({ request, schemaPath, id }) {
+    async onRequest({ request: original, schemaPath, id }) {
+      const request =
+        options.platform === 'web' && COOKIE_PATHS.has(schemaPath)
+          ? new Request(original, { credentials: 'include' })
+          : original;
       if (PUBLIC_PATHS.has(schemaPath)) {
         return request;
       }
