@@ -139,15 +139,37 @@ describe('createApiClient', () => {
     expect(await tokenStore.getAccessToken()).toBeNull();
   });
 
-  it('リフレッシュの通信の失敗では、ログアウトにしない', async () => {
-    const { fetch } = mockFetch((request) => {
-      if (request.url.endsWith('/auth/refresh')) throw new TypeError('network');
-      return json(401, {});
-    });
+  it.each([
+    ['通信の失敗', () => Promise.reject(new TypeError('network'))],
+    ['429', () => json(429, { message: 'too_many_requests' })],
+    ['503', () => json(503, { message: 'service_unavailable' })],
+    ['応答の形の誤り', () => new Response('<html>', { status: 200 })],
+  ])('自動のリフレッシュが一時的に失敗（%s）しても、ログアウトにしない', async (_, refreshResponse) => {
+    const { fetch } = mockFetch((request) =>
+      request.url.endsWith('/auth/refresh') ? refreshResponse() : json(401, { message: 'unauthenticated' }),
+    );
     const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch });
-    await expect(client.refresh()).resolves.toBe(false);
+    const onUnauthenticated = vi.fn();
+    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
+
+    const result = await client.GET('/auth/me');
+
+    expect(result.response.status).toBe(401);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+    expect(await tokenStore.getAccessToken()).toBe('jwt-1');
     expect(await tokenStore.getRefreshToken()).toBe('refresh-1');
+    await expect(client.refresh()).resolves.toBe(false);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
+  it('refresh() で認証を拒否されたら、ログアウトにする', async () => {
+    const { fetch } = mockFetch(() => json(401, { message: 'unauthenticated' }));
+    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+    const onUnauthenticated = vi.fn();
+    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
+    await expect(client.refresh()).resolves.toBe(false);
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+    expect(await tokenStore.getRefreshToken()).toBeNull();
   });
 
   it('リフレッシュトークンのないスマホは、リフレッシュを送らない', async () => {

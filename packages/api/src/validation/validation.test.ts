@@ -121,6 +121,15 @@ describe('validateSchema', () => {
     });
   });
 
+  it('値そのものが無いときは、null を許すスキーマでなければ違反にする', () => {
+    expect(validateSchema('ItemCreate', null)).toEqual({ ok: false, errors: [{ field: '', code: 'required' }] });
+    expect(validateSchema('ItemCreate', undefined)).toEqual({ ok: false, errors: [{ field: '', code: 'required' }] });
+    expect(validateSchema('SuggestionRegeneration', null)).toEqual({
+      ok: false,
+      errors: [{ field: '', code: 'required' }],
+    });
+  });
+
   it('オブジェクトでない値は形式の違反', () => {
     expect(validateSchema('ItemCreate', 'text')).toEqual({
       ok: false,

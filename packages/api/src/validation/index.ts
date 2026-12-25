@@ -76,7 +76,7 @@ export function validateRequest(operationId: OperationId, input: RequestInput): 
   for (const parameter of rules.parameters as readonly ParameterRule[]) {
     if (parameter.in === 'cookie') continue;
     const raw = coerce(parameter.schema, pick(input[parameter.in], parameter));
-    const checked = validateWith(parameter.schema, raw, schemas, parameter.name);
+    const checked = validateWith(parameter.schema, raw, schemas, { path: parameter.name, optional: true });
     if (!checked.ok) {
       errors.push(...checked.errors);
     } else if (checked.value === null || checked.value === undefined) {

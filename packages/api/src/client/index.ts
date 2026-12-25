@@ -27,9 +27,18 @@ export type ApiClientOptions = {
 
 /** 型付きの API クライアント（openapi-fetch）に、トークンの取り直しを足したもの。 */
 export type ApiClient = Client<paths> & {
-  /** JWT を取り直す。同時に呼ばれても 1 回にまとめる。成功したら true。 */
+  /**
+   * JWT を取り直す。同時に呼ばれても 1 回にまとめる。成功したら true。
+   * 認証を拒否されたときはトークンを消して onUnauthenticated を呼ぶ。通信の失敗・429・5xx ではトークンを残す。
+   */
   refresh(): Promise<boolean>;
 };
+
+/** リフレッシュの結果。rejected だけがログアウトにつながる。 */
+type RefreshOutcome = 'refreshed' | 'rejected' | 'transient';
+
+/** リフレッシュの応答のうち、認証の拒否として扱うステータス（それ以外は一時的な失敗）。 */
+const REJECTED_STATUSES = new Set([400, 401, 403]);
 
 /** JWT を付けない操作（ログイン・リフレッシュ）。 */
 const PUBLIC_PATHS = new Set(['/auth/login', '/auth/refresh']);
@@ -43,7 +52,8 @@ const isTokenPair = (value: unknown): value is TokenPair =>
  * API クライアントを作る（#28・#33）。
  * - JWT を `Authorization: Bearer` で付ける（ログイン・リフレッシュを除く）
  * - `401` を受けたら、リフレッシュの API で JWT を取り直し、元のリクエストを 1 回だけ送り直す。
- *   リフレッシュも失敗したら、トークンを消して onUnauthenticated を呼ぶ
+ *   リフレッシュが認証を拒否されたら、トークンを消して onUnauthenticated を呼ぶ。
+ *   通信の失敗・429・5xx のような一時的な失敗では、トークンを残して元の 401 を返す
  * - Web アプリの複数のリクエストが同時に `401` になっても、リフレッシュは 1 回にまとめる（#28）
  */
 export function createApiClient(options: ApiClientOptions): ApiClient {
@@ -55,12 +65,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     ...(options.platform === 'web' ? { credentials: 'include' as const } : {}),
   });
 
-  let refreshing: Promise<boolean> | null = null;
+  let refreshing: Promise<RefreshOutcome> | null = null;
 
-  const doRefresh = async (): Promise<boolean> => {
+  const doRefresh = async (): Promise<RefreshOutcome> => {
     const refreshToken = await options.tokenStore.getRefreshToken();
     if (options.platform === 'native' && !refreshToken) {
-      return false;
+      return 'rejected';
     }
     try {
       const response = await fetchImpl(`${baseUrl}/auth/refresh`, {
@@ -73,29 +83,43 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         ...(options.platform === 'web' ? { credentials: 'include' as const } : {}),
       });
       if (!response.ok) {
-        return false;
+        // 認証の拒否（リフレッシュトークンの失効など）だけをログアウトにする。429・5xx は一時的な失敗として扱う
+        return REJECTED_STATUSES.has(response.status) ? 'rejected' : 'transient';
       }
-      const body: unknown = await response.json();
+      const body: unknown = await response.json().catch(() => null);
       if (!isTokenPair(body)) {
-        return false;
+        return 'transient';
       }
       const tokens: Tokens = {
         accessToken: body.access_token,
         refreshToken: options.platform === 'native' ? (body.refresh_token ?? null) : null,
       };
       await options.tokenStore.save(tokens);
-      return true;
+      return 'refreshed';
     } catch {
       // 通信の失敗はログアウトにしない（電波が戻れば取り直せるため）
-      return false;
+      return 'transient';
     }
   };
 
-  const refresh = (): Promise<boolean> => {
+  const refreshOnce = (): Promise<RefreshOutcome> => {
     refreshing ??= doRefresh().finally(() => {
       refreshing = null;
     });
     return refreshing;
+  };
+
+  const logout = async (): Promise<void> => {
+    await options.tokenStore.clear();
+    options.onUnauthenticated?.();
+  };
+
+  const refresh = async (): Promise<boolean> => {
+    const outcome = await refreshOnce();
+    if (outcome === 'rejected') {
+      await logout();
+    }
+    return outcome === 'refreshed';
   };
 
   // 送り直しのため、送る前のリクエストを複製して持っておく
@@ -119,9 +143,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (response.status !== 401 || PUBLIC_PATHS.has(schemaPath) || !original) {
         return response;
       }
-      if (!(await refresh())) {
-        await options.tokenStore.clear();
-        options.onUnauthenticated?.();
+      const outcome = await refreshOnce();
+      if (outcome !== 'refreshed') {
+        // 一時的な失敗ならトークンを残し、元の 401 をそのまま返す（次の操作でまた取り直す）
+        if (outcome === 'rejected') {
+          await logout();
+        }
         return response;
       }
       const token = await options.tokenStore.getAccessToken();
@@ -131,8 +158,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }
       const retried = await fetchImpl(retry);
       if (retried.status === 401) {
-        await options.tokenStore.clear();
-        options.onUnauthenticated?.();
+        await logout();
       }
       return retried;
     },

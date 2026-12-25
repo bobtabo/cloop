@@ -257,14 +257,24 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
   return fail(ctx, path, 'invalid_value');
 }
 
-/** 値をルールで確かめる。 */
+/**
+ * 値をルールで確かめる。
+ * 値が無い（省略・null・空の文字列）ときは、optional なら null を返し、そうでなければ違反にする。
+ * ただし null を許すスキーマ（nullable）は、null を渡せば受け付ける。
+ */
 export function validateWith<T = unknown>(
   rule: SchemaRule,
   value: unknown,
   schemas: Readonly<Record<string, SchemaRule>>,
-  path = '',
+  { path = '', optional = false }: { path?: string; optional?: boolean } = {},
 ): ValidationResult<T> {
   const ctx: Context = { schemas, errors: [] };
   const checked = check(rule, value, path, ctx);
+  if (ctx.errors.length === 0 && (checked === null || checked === undefined) && !optional) {
+    const nullable = flatten(rule, ctx).nullable === true;
+    if (!(nullable && value === null)) {
+      ctx.errors.push({ field: path, code: 'required' });
+    }
+  }
   return ctx.errors.length > 0 ? { ok: false, errors: ctx.errors } : { ok: true, value: checked as T };
 }
