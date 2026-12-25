@@ -162,10 +162,12 @@ validateRequest('listItems', { query, path, header, body }); // バックエン�
 - クエリ・パス・ヘッダーの文字列は、スキーマの型（数値・真偽値・配列）に直してから確かめます。
 - 今日・明日の判定、所有権など、DB やほかの値を見ないと決まらない業務ルールは対象外です（バックエンドのドメインで確かめます）。
 
-### エラーの文言（Web・スマホ）
+### エラーの文言と次の操作・参照の再試行（Web・スマホ）
 
 | 関数・定数 | 内容 |
 |---|---|
+| `describeApiError(error)` | エラーの文言と、次に案内する操作（再試行・読み直し・一覧へ戻る・利用設定へ・画像を選び直す・ログイン画面へ） |
+| `readWithRetry(read)` | 参照（GET）を、通信の失敗・5xx のときに数回まで自動で再試行する。登録・更新は再試行しない |
 | `errorMessageOf(message, status)` | エラーの値の文言。知らない値は HTTP のステータスごとの汎用の文言にする |
 | `fieldErrorMessageOf(code)` | 項目ごとの違反の文言 |
 | `errorMessages`・`jobErrorMessages`・`fieldErrorMessages` | 文言の一覧 |

@@ -1,4 +1,5 @@
-import { errorMessageOf, type ApiError } from '@cloop/api';
+import { errorMessageOf } from '../messages';
+import type { ApiError } from './errors';
 
 /**
  * エラーのあとに案内する操作（#41）。
@@ -19,7 +20,7 @@ export function isRetryable(error: ApiError): boolean {
   return error.status === 0 || error.status >= 500;
 }
 
-/** API のエラーを、画面に出す文言と次の操作にする（#33・#41）。 */
+/** API のエラーを、画面に出す文言と次の操作にする（#33・#41。Web・スマホ）。 */
 export function describeApiError(error: ApiError): ErrorDescription {
   const message = errorMessageOf(error.message, error.status);
   switch (error.message) {

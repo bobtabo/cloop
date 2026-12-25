@@ -4,8 +4,10 @@ import type { paths } from '../generated/schema';
 import { type ApiError, toApiError } from './errors';
 import type { Tokens, TokenStore } from './tokens';
 
+export { describeApiError, type ErrorAction, type ErrorDescription, isRetryable } from './describe';
 export { type ApiError, groupFieldErrors, toApiError } from './errors';
 export { createIdempotencyKey, IDEMPOTENCY_KEY_HEADER } from './idempotency';
+export { type ReadOutcome, readWithRetry, type RetryOptions } from './retry';
 export { createMemoryTokenStore, type Tokens, type TokenStore } from './tokens';
 
 /** API クライアントの設定。 */
