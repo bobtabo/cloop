@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar, WarmSurface } from '@/shared/components';
+import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar, EmptyState } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useCloset } from '../hooks/useCloset';
@@ -62,15 +62,12 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
         }
         ListEmptyComponent={
           closet.isEmpty ? (
-            <WarmSurface style={styles.emptyCloset}>
-              <Icon name="closet" size={36} />
-              <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
-                アイテムはまだありません
-              </AppText>
-              <AppText size="sm" align="center" style={styles.emptyMessage}>
-                {'右上の＋から、服や小物を\n写真で登録できます。'}
-              </AppText>
-            </WarmSurface>
+            <EmptyState
+              icon="closet"
+              title="アイテムはまだありません"
+              message={'右上の＋から、服や小物を\n写真で登録できます。'}
+              style={styles.emptyCloset}
+            />
           ) : (
             <AppText size="sm" align="center" style={styles.empty}>
               該当するアイテムはありません。
@@ -148,16 +145,7 @@ const styles = StyleSheet.create({
     paddingVertical: 25,
   },
   emptyCloset: {
-    alignItems: 'center',
     marginHorizontal: GAP / 2,
     marginTop: spacing.sm,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    marginTop: spacing.sm,
-  },
-  emptyMessage: {
-    marginTop: 9,
   },
 });

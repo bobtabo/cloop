@@ -18,6 +18,7 @@ type DialogProps = {
     onPress: () => void;
     variant?: 'primary' | 'danger';
     disabled?: boolean;
+    busy?: boolean;
   };
 };
 
@@ -42,6 +43,8 @@ export function Dialog({ visible, title, onClose, children, submit }: DialogProp
               variant={submit.variant ?? 'primary'}
               icon={submit.variant === 'danger' ? 'trash' : undefined}
               disabled={submit.disabled}
+              busy={submit.busy}
+              submit
               style={styles.submit}
             />
           )}

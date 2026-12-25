@@ -1,6 +1,6 @@
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Icon, IconButton, Screen, WarmSurface } from '@/shared/components';
+import { AppText, Icon, IconButton, Screen, EmptyState } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useWearHistory } from '../hooks/useWearHistory';
@@ -59,15 +59,11 @@ export function HistoryScreen() {
         }
         ListEmptyComponent={
           history.isEmpty ? (
-            <WarmSurface style={styles.empty}>
-              <Icon name="history" size={36} />
-              <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
-                着用履歴はまだありません
-              </AppText>
-              <AppText size="sm" align="center" style={styles.emptyMessage}>
-                {'コーディネート提案の結果から\n着用したコーデを登録できます。'}
-              </AppText>
-            </WarmSurface>
+            <EmptyState
+              icon="history"
+              title="着用履歴はまだありません"
+              message={'コーディネート提案の結果から\n着用したコーデを登録できます。'}
+            />
           ) : (
             <AppText size="sm" align="center" style={styles.noResult}>
               該当する着用履歴はありません。
@@ -131,17 +127,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.lg,
     color: colors.text,
-  },
-  empty: {
-    alignItems: 'center',
-    paddingVertical: 28,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    marginTop: spacing.sm,
-  },
-  emptyMessage: {
-    marginTop: 9,
   },
   noResult: {
     paddingVertical: 25,
