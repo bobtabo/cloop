@@ -1,3 +1,4 @@
+import { WeatherCondition } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, WarmSurface } from '@/shared/components';
@@ -12,14 +13,14 @@ export function WeatherSummary({ weather }: { weather: Weather }) {
       <View
         style={styles.card}
         accessible
-        accessibilityLabel={`${weather.area}の天気 最高${weather.highCelsius}度 最低${weather.lowCelsius}度 ${weather.condition}`}
+        accessibilityLabel={`${weather.area}の天気 最高${weather.highCelsius}度 最低${weather.lowCelsius}度 ${WeatherCondition.label(weather.condition)}`}
       >
         <Icon name="sun" size={46} color={colors.sunStroke} fill={colors.sun} />
         <View>
           <AppText size="sm" weight="bold">{`${weather.area}の天気`}</AppText>
           <AppText size="xxl" weight="extrabold">{`${weather.highCelsius}°C / ${weather.lowCelsius}°C`}</AppText>
           <AppText size="sm" weight="bold">
-            {weather.condition}
+            {WeatherCondition.label(weather.condition)}
           </AppText>
         </View>
       </View>
