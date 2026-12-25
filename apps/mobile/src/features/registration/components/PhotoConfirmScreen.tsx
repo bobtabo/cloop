@@ -45,7 +45,8 @@ function PhotoConfirmContent() {
                   onPress={() => confirm.remove(photo.id)}
                   accessibilityRole="button"
                   accessibilityLabel={`${photo.alt}（${index + 1}/${total}）を削除`}
-                  hitSlop={10}
+                  // 見た目は 20pt の丸、押せる範囲は 44pt 四方にする
+                  hitSlop={12}
                   style={styles.remove}
                 >
                   <Icon name="close" size={12} color={colors.textOnPrimary} strokeWidth={3} />

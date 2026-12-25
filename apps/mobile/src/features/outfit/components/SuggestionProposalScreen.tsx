@@ -81,7 +81,7 @@ export function SuggestionProposalScreen() {
           アイテム候補
         </AppText>
         {screen.customized && (
-          <Pressable onPress={screen.resetCustomization} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={screen.resetCustomization} accessibilityRole="button" style={styles.reset}>
             <AppText size="sm" weight="bold" color={colors.primary}>
               提案に戻す
             </AppText>
@@ -150,6 +150,11 @@ export function SuggestionProposalScreen() {
 const COLUMNS = 3;
 
 const styles = StyleSheet.create({
+  reset: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
   empty: {
     gap: spacing.md,
     paddingVertical: 25,
