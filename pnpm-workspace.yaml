@@ -3,3 +3,5 @@ packages:
   - 'packages/*'
 allowBuilds:
   esbuild: true
+  # jest-haste-map（スマホの単体テスト）が使う。各 OS 向けのビルド済みのものを使うため、ビルドしない
+  '@parcel/watcher': false
