@@ -82,10 +82,26 @@ describe('ValkeyJobStore', () => {
     expect((await store.claim(1, job.jobId, 60)).state).toBe('claimed');
   });
 
+  it('受付のままなら、失敗にする（SQS に送れなかったとき）', async () => {
+    await store.create(job);
+    expect(await store.failQueued(job, 'analysis_failed')).toBe(true);
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'failed', failure: 'analysis_failed' });
+    expect(await client.exists(`job:1:${job.jobId}:lock`)).toBe(0);
+  });
+
+  it('送れたのに応答だけが失われ、ワーカーが実行中・完了済みなら、失敗にしない', async () => {
+    await store.create(job);
+    const running = await claim();
+    expect(await store.failQueued(job, 'analysis_failed')).toBe(false);
+    await store.finish(running, { status: 'completed', result: { detected_items: [] } });
+    expect(await store.failQueued(job, 'analysis_failed')).toBe(false);
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'completed', result: { detected_items: [] } });
+  });
+
   it('保持期間が過ぎたジョブは、失敗にしても作り直さない', async () => {
     await store.create(job);
     await client.del(`job:1:${job.jobId}`);
-    await store.failQueued(job, 'analysis_failed');
+    expect(await store.failQueued(job, 'analysis_failed')).toBe(false);
     expect(await store.get(1, job.jobId)).toBeNull();
   });
 

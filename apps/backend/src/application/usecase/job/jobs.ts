@@ -31,9 +31,12 @@ export async function enqueueJob(
     await deps.queue.send(message);
   } catch (error) {
     // 送れなかったジョブは実行されないため、問い合わせても待ち続けないよう失敗にしておく
-    await deps.store.failQueued(job, JOB_FAILURE_CODES[job.type]).catch((failError: unknown) => {
+    // 送れたのに応答だけが失われたときは、ワーカーが実行中・実行済みのため、書き換えない（failQueued が確かめる）
+    const failed = await deps.store.failQueued(job, JOB_FAILURE_CODES[job.type]).catch((failError: unknown) => {
       deps.logger.warn('job_fail_after_enqueue_error', { job_id: job.jobId, error: failError });
+      return false;
     });
+    if (!failed) deps.logger.warn('job_enqueue_error_job_kept', { job_id: job.jobId });
     throw error;
   }
   deps.logger.info('job_enqueued', { job_id: job.jobId, job_type: job.type });

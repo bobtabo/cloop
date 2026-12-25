@@ -26,8 +26,12 @@ export interface JobStore {
   finish(claim: JobClaim, change: JobFinish): Promise<boolean>;
   /** 権利を返す（再試行のとき。次の配信で取り直す）。 */
   release(claim: JobClaim): Promise<void>;
-  /** 受付のジョブを失敗にする（SQS に送れなかったとき。まだ誰も実行していない）。 */
-  failQueued(job: Job, failure: JobFailureCode): Promise<void>;
+  /**
+   * 受付のままのジョブを失敗にする（SQS に送れなかったとき）。
+   * 送れたのに応答だけが失われ、ワーカーが実行中・実行済みのことがあるため、受付のまま・実行中でないときだけ書き換える。
+   * 書き換えたら true。
+   */
+  failQueued(job: Job, failure: JobFailureCode): Promise<boolean>;
 }
 
 /** ジョブのキュー（#13。実装は SQS）。 */

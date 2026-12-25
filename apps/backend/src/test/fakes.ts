@@ -80,9 +80,12 @@ export class MemoryJobStore implements JobStore {
     return Promise.resolve();
   }
 
-  failQueued(job: Job, failure: JobFailureCode): Promise<void> {
-    this.jobs.set(this.key(job.userId, job.jobId), { ...job, status: 'failed', failure });
-    return Promise.resolve();
+  failQueued(job: Job, failure: JobFailureCode): Promise<boolean> {
+    const key = this.key(job.userId, job.jobId);
+    const current = this.jobs.get(key);
+    if (!current || current.status !== 'queued' || this.locks.has(key)) return Promise.resolve(false);
+    this.jobs.set(key, { ...current, status: 'failed', failure });
+    return Promise.resolve(true);
   }
 }
 

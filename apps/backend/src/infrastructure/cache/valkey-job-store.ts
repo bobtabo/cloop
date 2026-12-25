@@ -110,12 +110,30 @@ export class ValkeyJobStore implements JobStore {
     }
   }
 
-  async failQueued(job: Job, failure: JobFailureCode): Promise<void> {
-    const failed: Job = { ...job, status: 'failed', failure, updatedAt: this.now().toISOString() };
+  async failQueued(job: Job, failure: JobFailureCode): Promise<boolean> {
+    // ワーカーと同じ権利を取ってから確かめる（取っている間は、ワーカーは書き換えない）
+    const claimed = await this.claimIf(job.userId, job.jobId, 30, (current) => current.status === 'queued');
+    if (!claimed) return false;
+    return this.finish(claimed, { status: 'failed', failure });
+  }
+
+  /** 権利を取り、条件に合わなければ返す。 */
+  private async claimIf(
+    userId: number,
+    jobId: string,
+    leaseSeconds: number,
+    condition: (job: Job) => boolean,
+  ): Promise<JobClaim | null> {
+    const keys = this.keys(userId, jobId);
+    const token = this.createToken();
     try {
-      await this.client.set(this.keys(job.userId, job.jobId).job, JSON.stringify(failed), 'KEEPTTL', 'XX');
+      if ((await this.client.set(keys.lock, token, 'EX', leaseSeconds, 'NX')) !== 'OK') return null;
+      const job = await this.get(userId, jobId);
+      if (job && condition(job)) return { job, token };
+      await this.client.eval(RELEASE_SCRIPT, 1, keys.lock, token);
+      return null;
     } catch (error) {
-      throw valkeyError(error);
+      throw error instanceof ExternalServiceError ? error : valkeyError(error);
     }
   }
 }

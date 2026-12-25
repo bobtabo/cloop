@@ -98,4 +98,18 @@ describe('enqueueJob', () => {
     const [job] = [...deps.store.jobs.values()];
     expect(job).toMatchObject({ status: 'failed', failure: 'suggestion_failed' });
   });
+
+  it('送れたのに応答だけが失われ、ワーカーが完了にしていたら、失敗にしない', async () => {
+    const deps = setup();
+    deps.queue.send = async (message) => {
+      // SQS は受け取り、ワーカーが完了にしたが、応答が失われた
+      const job = await deps.store.get(message.userId, message.jobId);
+      deps.store.jobs.set(`${message.userId}:${message.jobId}`, { ...job!, status: 'completed', result: {} });
+      throw new ExternalServiceError('sqs');
+    };
+    await expect(enqueueJob(deps, { userId: 1, type: 'suggestion', payload: {} })).rejects.toBeInstanceOf(
+      ExternalServiceError,
+    );
+    expect([...deps.store.jobs.values()][0]).toMatchObject({ status: 'completed' });
+  });
 });
