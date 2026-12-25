@@ -28,15 +28,21 @@ Issue・コミット・PR の書式は issue-and-pr-workflow Skill が正。
 - release / hotfix ブランチは使わない。
 - `main` への反映は `develop` → `main` の PR で行う。`feature` から `main` への PR は作らない。
 - `develop` / `main` への直接 push は禁止。
-- `feature/issue-<N>` へのコミット・push は、ユーザーに確認せずに行ってよい。PR の作成はユーザーに確認してから行う。
+- `feature/issue-<N>` へのコミット・push と PR の作成は、ユーザーに確認せずに行ってよい。行ったことは報告する。
 - Issue 番号を含まないブランチ名（`feature/add-skill` 等）は作らない。Issue が無い場合は先に Issue を作る。
 - 作業完了後の `feature` ブランチは削除を基本とする。
 
 ## マージの担当
 
-- **AI は PR の承認・マージを行わない**。`feature` → `develop`、`develop` → `main` のどちらも人がマージする。
-- `develop` → `main` の PR 作成も、ユーザーの明示的な指示があるときだけ行う（反映のタイミングは人が判断する）。
-- 複数の `feature` に依存関係がある場合は、下位から順にマージしてもらい、後続ブランチは `develop` を取り込んでから進める。
+| マージ | 担当 |
+| --- | --- |
+| `feature` → `develop` | AI。CI が成功し、cubic のレビューが収束したら（3.4）、ユーザーに確認せずにマージしてよい |
+| `develop` → `main` | PR の作成は AI が確認せずに行ってよい。**マージはユーザーに確認してから行う** |
+
+- AI は PR を承認（Approve）しない。
+- `feature` → `develop` は `gh pr merge <PR> --merge --delete-branch` でマージする。`develop` → `main` では `--delete-branch` を付けない。
+- 複数の `feature` に依存関係がある場合は、下位から順にマージし、後続ブランチは `develop` を取り込んでから進める。
+- 後続の PR が土台の `feature` ブランチをマージ先にしている場合は、土台をマージする前に後続の PR のマージ先を `develop` に変える（`gh pr edit <PR> --base develop`）。土台のブランチを削除すると、後続の PR が自動で閉じるため。
 
 ## 1. feature ブランチの作成
 
@@ -58,7 +64,7 @@ git checkout -b "feature/issue-${NUM}"
 | 流れ | base | head |
 | --- | --- | --- |
 | 通常の作業 | `develop` | `feature/issue-<N>` |
-| main への反映（指示があるときだけ） | `main` | `develop` |
+| main への反映 | `main` | `develop` |
 
 タイトル・本文の書式と `gh pr create` の実行例は issue-and-pr-workflow Skill「3. PR」を参照。
 
@@ -171,14 +177,16 @@ gh pr comment "$PR" --repo "$REPO" --body "@cubic-dev-ai review this PR"
 - `gh pr view <PR> --json mergeable,mergeStateStatus` が `MERGEABLE` / `CLEAN`（`UNKNOWN` は計算中なので再取得する）
 
 5 ラウンド前後で収束しない場合は打ち切り、未解決点を添えてユーザーに判断を仰ぐ。
-収束したら、最終状態（CI の結果、対応した指摘の要約、PR のリンク）を報告して人のマージを待つ。
+収束したら、`develop` 向けの PR はマージし、最終状態（CI の結果、対応した指摘の要約、PR のリンク）を報告する。
+`main` 向けの PR は cubic のレビューの対象外のため、CI が実行された場合は成功を確かめ、チェックが無い場合は CI の対象外であることを報告してから、ユーザーにマージの可否を確認する。
 マージ後の Issue クローズは issue-and-pr-workflow Skill「4. Issue クローズ」を参照。
 
 ## 禁止事項
 
 - `develop` / `main` への直接 push
-- PR の承認・マージ
-- 指示のない `develop` → `main` の PR 作成
+- PR の承認（Approve）
+- ユーザーに確認しない `main` へのマージ
+- 収束していない（CI の失敗・未返信の cubic の指摘が残る）PR のマージ
 - 無許可の破壊的操作（`git reset --hard` / force push / `git branch -D` / `git clean -f`）
 - `git add -A` / `git add .` による一括ステージ
 

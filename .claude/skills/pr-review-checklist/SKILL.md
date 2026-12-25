@@ -126,4 +126,4 @@ git log --oneline --follow -5 "$REV" -- "$FILE"
 - 他の PR をレビューする場合は、該当行へのレビューコメントとして残す。
 - 自分の PR の自己点検結果は、PR 本文の「テスト」に追記する。
 - スコープ外の不具合を見つけた場合は、その PR で直させず別 Issue 化を提案する。
-- AI は PR を承認（Approve）・マージしない。最終判断は人が行う。
+- AI は PR を承認（Approve）しない。マージの担当は git-branch-strategy Skill「マージの担当」に従う（`develop` へは収束後に AI がマージし、`main` へはユーザーに確認する）。
