@@ -43,10 +43,12 @@ const REJECTED_STATUSES = new Set([400, 401, 403]);
 /** JWT を付けない操作（ログイン・リフレッシュ）。 */
 const PUBLIC_PATHS = new Set(['/auth/login', '/auth/refresh']);
 
-type TokenPair = { access_token: string; refresh_token?: string | null };
+type TokenPair = { access_token: string; refresh_token?: unknown };
+
+const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
 const isTokenPair = (value: unknown): value is TokenPair =>
-  !!value && typeof value === 'object' && typeof (value as TokenPair).access_token === 'string';
+  !!value && typeof value === 'object' && isNonEmptyString((value as TokenPair).access_token);
 
 /**
  * API クライアントを作る（#28・#33）。
@@ -87,12 +89,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         return REJECTED_STATUSES.has(response.status) ? 'rejected' : 'transient';
       }
       const body: unknown = await response.json().catch(() => null);
-      if (!isTokenPair(body)) {
+      // 形の誤った応答は、保存しているトークンを上書きせずに一時的な失敗とする。
+      // スマホはリフレッシュトークンも置き換わるため、空でない文字列が無ければ受け付けない（Web はクッキーで持つ）
+      if (!isTokenPair(body) || (options.platform === 'native' && !isNonEmptyString(body.refresh_token))) {
         return 'transient';
       }
       const tokens: Tokens = {
         accessToken: body.access_token,
-        refreshToken: options.platform === 'native' ? (body.refresh_token ?? null) : null,
+        refreshToken: options.platform === 'native' ? (body.refresh_token as string) : null,
       };
       await options.tokenStore.save(tokens);
       return 'refreshed';

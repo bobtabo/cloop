@@ -179,6 +179,9 @@ describe('createApiClient', () => {
     ['429', () => json(429, { message: 'too_many_requests' })],
     ['503', () => json(503, { message: 'service_unavailable' })],
     ['応答の形の誤り', () => new Response('<html>', { status: 200 })],
+    ['リフレッシュトークンの欠落', () => json(200, { access_token: 'jwt-2' })],
+    ['リフレッシュトークンの型の誤り', () => json(200, { access_token: 'jwt-2', refresh_token: 123 })],
+    ['空の JWT', () => json(200, { access_token: '', refresh_token: 'refresh-2' })],
   ])('自動のリフレッシュが一時的に失敗（%s）しても、ログアウトにしない', async (_, refreshResponse) => {
     const { fetch } = mockFetch((request) =>
       request.url.endsWith('/auth/refresh') ? refreshResponse() : json(401, { message: 'unauthenticated' }),
