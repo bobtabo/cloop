@@ -163,14 +163,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
-      # 結合テスト（test:integration）は #128・#129 で作る。無いうちは飛ばす
+      # マイグレーションがスキーマ（DBML から生成）と一致し、マイグレーション同士が矛盾しないこと（#22）
+      - name: Check migrations
+        run: pnpm --filter @cloop/backend run db:check
+
+      # 結合テストは、空の DB に全マイグレーションを適用してから動く（src/test/integration/global-setup.ts）
       - name: Integration test
-        run: |
-          if jq -e '.scripts["test:integration"]' apps/backend/package.json > /dev/null; then
-            pnpm --filter @cloop/backend run test:integration
-          else
-            echo "::notice::apps/backend に test:integration が無いため、結合テストを飛ばしました"
-          fi
+        run: pnpm --filter @cloop/backend run test:integration
 
   e2e:
     name: E2E テスト（Web）
