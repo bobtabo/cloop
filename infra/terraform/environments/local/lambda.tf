@@ -33,6 +33,10 @@ locals {
     # ジョブの実行する権利の期限。ワーカーのタイムアウトより長く、可視性タイムアウト（タイムアウトの 6 倍）より短くする
     JOB_LEASE_SECONDS = tostring(var.worker_timeout_seconds * 2)
     AUTH_SERVER_URL   = var.auth_server_url
+    # 空ならワーカーは画像解析の偽物（スタブ）を使う
+    GEMINI_API_KEY    = var.gemini_api_key
+    GEMINI_MODEL      = var.gemini_model
+    GEMINI_TIMEOUT_MS = var.gemini_timeout_ms
   }
   # ワーカーのビルド結果（API と同じ親のディレクトリの worker）
   worker_dist_dir = "${dirname(var.lambda_dist_dir)}/worker"

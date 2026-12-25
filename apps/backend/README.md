@@ -80,19 +80,21 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・uploads.ts・jobs.ts など）
+│   ├── route/                  # ルート（health.ts・uploads.ts・item-analyses.ts・jobs.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・画像・ジョブ等）
-│   ├── usecase/                # ユースケース（アップロード・ジョブ・画像など）
+│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・画像・ジョブ・AI 等）
+│   ├── usecase/                # ユースケース（アップロード・ジョブ・画像・画像解析など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）
 ├── domain/
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）
+│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
 │   └── job/                    # ジョブの種類・状態
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
-    ├── image/                  # JPEG のメタデータ（EXIF など）の除去
+    ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
+    ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
@@ -198,10 +200,25 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。画像解析は [#133](https://github.com/bobtabo/cloop/issues/133)、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
+
+### AI（Gemini API）
+
+- AI の呼び出しは用途ごとのインタフェース（`application/port/ai.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
+- AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
+- プロンプトは用途ごとのファイル（`infrastructure/ai/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）
+- `GEMINI_API_KEY` が無いとき（ローカル・テスト）は、外部に画像を送らない偽物（スタブ）で解析します。画像ごとに中央のアイテムを 1 つ検出したことにします
+
+### AI 画像解析
+
+1. `POST /item-analyses/store` に、アップロードした画像のキー（本人の一時領域。1〜10 枚）を渡すと、ジョブを登録して `202` を返します。回数はユーザーごとに 1 時間あたり 20 回までです
+2. ジョブは、画像の EXIF を除き、向きを画素に反映します。AI には長辺 1536 画素に縮めた画像をまとめて 1 回で送り、服の検出・同じ服のまとめ・属性の判定をさせます
+3. 服が写っている場所ごとに、元の大きさの画像から余白（矩形の幅・高さの 5%）を足して切り出し、一時領域に保存します。代表（いちばんよく写っている場所）が先頭です。検出 0 件は空の結果で完了します
+4. `GET /jobs/{job_id}` の結果には、切り出した画像のキーと、表示用の署名付き URL（有効期限 1 時間。問い合わせのたびに作る）を入れます。登録を確定したら、キーを保存領域に移します（`promoteUploadedImage`）
 
 ### 設定
 
@@ -220,6 +237,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `@aws-sdk/client-s3`・`@aws-sdk/s3-presigned-post`・`@aws-sdk/s3-request-presigner` | 画像の保存・アップロード用の署名付き URL（POST）・表示用の署名付き URL（ローカル） |
 | `@aws-sdk/cloudfront-signer` | 画像の表示用の CloudFront の署名付き URL（AWS） |
 | `@aws-sdk/client-sqs` | ジョブのキュー |
+| `jpeg-js` | JPEG のデコード・エンコード（向きの反映・縮小・切り出し。ネイティブのライブラリに頼らず Lambda で動く） |
 | `esbuild` | Lambda 用のビルド |
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
@@ -228,7 +246,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `ioredis` | Valkey（Redis 互換）のクライアント |
 | `vitest` | テスト |
 
-Gemini API の SDK は [#133](https://github.com/bobtabo/cloop/issues/133) で追加します。
+Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/fetch.ts`）で呼びます。
 
 ## :rocket: セットアップ
 
@@ -249,7 +267,9 @@ pnpm install
 cp apps/backend/.env.example apps/backend/.env
 ```
 
-認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。
+認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。<br/>
+Gemini API を使うときは、`GEMINI_API_KEY` と `GEMINI_MODEL` を書きます。書かなければ、画像解析は偽物（スタブ）で動きます。LocalStack の Lambda には `pnpm local deploy` で渡します。<br/>
+無料の枠では、送ったデータ（画像など）が Google のサービスの改善に使われます。送ってよい画像（自分の服の写真など）だけを使ってください。
 
 ### 3. データベースの準備
 
