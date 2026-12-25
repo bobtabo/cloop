@@ -81,13 +81,13 @@ API の URL は `http://localhost:4567/restapis/cloop/local/_user_request_/api` 
 | リソース | 名前 |
 |---|---|
 | API Gateway（REST） | `cloop-api`（ステージ `local`） |
-| Lambda | `cloop-api`（Node.js 24） |
-| S3 | `cloop-images`（非公開） |
+| Lambda | `cloop-api`（API）、`cloop-worker`（ジョブのワーカー。SQS から受け取る）（Node.js 24） |
+| S3 | `cloop-images`（非公開。一時領域 `uploads/` は 1 日で消える） |
 | SQS | `cloop-jobs`、デッドレターキュー `cloop-jobs-dlq` |
 
 ### Lambda にコードの変更を反映する
 
-Lambda はビルド結果のディレクトリ（`apps/backend/dist/lambda`）をそのまま読み込みます（LocalStack のホットリロード）。<br/>
+Lambda はビルド結果のディレクトリ（API は `apps/backend/dist/lambda`、ワーカーは `apps/backend/dist/worker`）をそのまま読み込みます（LocalStack のホットリロード）。<br/>
 ビルドを監視しておけば、ソースを保存するたびに Lambda に反映され、デプロイし直す必要はありません。
 
 ```bash

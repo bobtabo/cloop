@@ -5,6 +5,9 @@ resource "aws_sqs_queue" "jobs_dlq" {
 
 resource "aws_sqs_queue" "jobs" {
   name = "${local.name}-jobs"
+  # ワーカーの Lambda のタイムアウトより長くする（AWS の推奨はタイムアウトの 6 倍）。
+  # 再試行の間隔は、ワーカーがメッセージごとに短く変える（ChangeMessageVisibility）
+  visibility_timeout_seconds = var.worker_timeout_seconds * 6
 
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.jobs_dlq.arn
