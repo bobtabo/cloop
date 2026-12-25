@@ -56,7 +56,7 @@
 | クラウド構成（設計のみ） | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
 | ローカル開発 | Docker / LocalStack |
 | インフラ設計 | Terraform |
-| テスト | Vitest / Playwright |
+| テスト | Vitest / Playwright（Web）/ Jest・Testing Library（スマホ） |
 | プロジェクト管理 | GitHub Projects |
 
 > [!IMPORTANT]
