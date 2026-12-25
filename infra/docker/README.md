@@ -144,7 +144,8 @@ ngrok http 4567
 API の URL は `https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api` になります。<br/>
 S3 の署名付き URL を ngrok 経由で使う設定（署名に使う URL を ngrok に合わせる）は、アップロードを作る [#131](https://github.com/bobtabo/cloop/issues/131) で追加します。いまは API だけが ngrok 経由で届きます。<br/>
 ngrok の URL は公開されるため、使い終わったら止めます。
-ngrok の無料プランは、ブラウザからのアクセスに警告ページを挟みます。アプリから API を呼ぶときは、リクエストヘッダー `ngrok-skip-browser-warning` を付けます。
+ngrok の無料プランは、ブラウザからのアクセスに警告ページを挟みます。アプリから API を呼ぶときは、リクエストヘッダー `ngrok-skip-browser-warning` を付けます（スマホアプリは、接続先が ngrok の URL のとき自動で付けます）。<br/>
+スマホアプリの接続先の設定（`EXPO_PUBLIC_API_BASE_URL`）は [apps/mobile/README.md](../../apps/mobile/README.md) を参照してください。
 
 ## :fire: 注意
 
