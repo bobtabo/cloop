@@ -25,7 +25,7 @@ import {
 } from '../../domain/item';
 import type { AppEnv, BodyOf } from '../http/env';
 import { type Authenticator, requireUserId } from '../middleware/authenticate';
-import { idempotency } from '../middleware/idempotency';
+import { DEFAULT_IDEMPOTENCY, idempotency } from '../middleware/idempotency';
 import { validate } from '../middleware/validate';
 
 /** 画像の表示用の署名付き URL の有効期限（秒。#24）。問い合わせのたびに作る。 */
@@ -118,8 +118,26 @@ export function itemsRoute(
   const itemDeps = (logger: AppEnv['Variables']['logger']): ItemDeps => ({ ...deps, logger });
   const itemId = (path: Record<string, unknown>) => path.id as number;
 
+  // 署名付き URL は 1 時間で切れるため、同じ冪等キーの再送には、登録したアイテムを読み直して返す
+  // （その後に削除されたアイテムは含めない。編集されていれば編集後の値）
+  const createIdempotency = idempotency(deps.idempotencyStore, {
+    ...DEFAULT_IDEMPOTENCY,
+    refreshReplay: async (body, c) => {
+      const ids = ((body as { data?: { id: number }[] }).data ?? []).map((item) => item.id);
+      const userId = requireUserId(c);
+      const current = await Promise.all(ids.map((id) => deps.items.findById(userId, id)));
+      return {
+        data: await Promise.all(
+          current
+            .filter((item): item is ItemDetail => item !== null)
+            .map((item) => toItemResponse(item, deps.imageUrlSigner)),
+        ),
+      };
+    },
+  });
+
   return new Hono<AppEnv>()
-    .post('/items/store', deps.authenticate, validate('createItems'), idempotency(deps.idempotencyStore), async (c) => {
+    .post('/items/store', deps.authenticate, validate('createItems'), createIdempotency, async (c) => {
       const body = c.get('input').body as BodyOf<'createItems'>;
       const created = await createItems(
         itemDeps(c.get('logger')),

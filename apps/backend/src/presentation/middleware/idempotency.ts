@@ -1,4 +1,5 @@
 import { routePath } from 'hono/route';
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
 import type { IdempotencyStore } from '../../application/port/idempotency-store';
@@ -16,6 +17,11 @@ export type IdempotencyOptions = {
   ttlSeconds: number;
   /** 処理中として扱う期間（秒）。処理が止まっても、この後は同じキーで再試行できる。 */
   lockSeconds: number;
+  /**
+   * 保持した結果（JSON）を返す前に作り直す（任意）。有効期限のある値（画像の署名付き URL など）を含む応答は、
+   * 保持した期間の途中で期限が切れるため、ここで最新の値にする。
+   */
+  refreshReplay?: (body: unknown, c: Context<AppEnv>) => Promise<unknown>;
 };
 
 export const DEFAULT_IDEMPOTENCY: IdempotencyOptions = { ttlSeconds: 24 * 60 * 60, lockSeconds: 60 };
@@ -52,8 +58,11 @@ export const idempotency = (store: IdempotencyStore, options: IdempotencyOptions
       throw new ConflictError('duplicated_request');
     }
     if (begun?.state === 'completed') {
-      const { status, contentType, body } = begun.response;
+      const { status, contentType, body: stored } = begun.response;
       logger.info('idempotent_replayed', { status });
+      const body = options.refreshReplay
+        ? JSON.stringify(await options.refreshReplay(JSON.parse(stored) as unknown, c))
+        : stored;
       return new Response(body, {
         status,
         headers: { ...(contentType ? { 'Content-Type': contentType } : {}), [IDEMPOTENT_REPLAYED_HEADER]: 'true' },

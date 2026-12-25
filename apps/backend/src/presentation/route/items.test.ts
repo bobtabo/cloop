@@ -140,6 +140,12 @@ describe('POST /api/items/store', () => {
     expect(again.headers.get('Idempotent-Replayed')).toBe('true');
     expect(await again.json()).toEqual(await first.json());
     expect(items.rows).toHaveLength(1);
+
+    // 再送の応答は、保持した URL ではなく、登録したアイテムを読み直して作る（署名付き URL の期限切れを避ける）
+    items.rows[0]!.name = '編集後';
+    const later = (await (await app.request('/api/items/store', store(body))).json()) as { data: ItemJson[] };
+    expect(later.data[0]).toMatchObject({ id: 1, name: '編集後' });
+    expect(items.rows).toHaveLength(1);
   });
 });
 
