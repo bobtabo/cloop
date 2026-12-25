@@ -101,8 +101,14 @@ CODEX='chatgpt-codex-connector[bot]'
 # cubic：PR レビュー、または skipping 以外の cubic のチェック（skipping は cubic が止まっていることを表す）
 CUBIC_REVIEWS=$(gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
   | jq --arg b "$CUBIC" '[.[][] | select(.user.login==$b)] | length')
-CUBIC_CHECK=$(gh pr checks "$PR" --repo "$REPO" --json name,bucket \
-  --jq '[.[] | select(.name | startswith("cubic"))] | first | .bucket // "none"')
+# gh pr checks はチェックが pending だと終了コード 8 を返すため、チェックの API から直接取る
+HEAD_SHA=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
+CUBIC_CHECK=$(gh api "repos/${REPO}/commits/${HEAD_SHA}/check-runs" --paginate --slurp \
+  | jq -r '[.[].check_runs[] | select(.name | startswith("cubic"))] | first
+           | if . == null then "none"
+             elif .status != "completed" then "pending"
+             elif (.conclusion == "neutral" or .conclusion == "skipped") then "skipping"
+             else .conclusion end')
 
 # Codex：PR レビュー、サマリのコメント、PR の本文やコメントへのリアクション
 CODEX_REVIEWS=$(gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
@@ -123,10 +129,10 @@ echo "codex: reviews=${CODEX_REVIEWS} comments=${CODEX_COMMENTS} reactions=${COD
 
 | 結果 | 担当 |
 | --- | --- |
-| cubic のレビューがある、またはチェックが `pending` / `pass` / `fail` | cubic |
+| cubic のレビューがある、またはチェックが `none`・`skipping` 以外（`pending`・`success`・`failure` など） | cubic |
 | Codex のレビュー・コメント・リアクションのどれかがある | Codex |
 | どちらも無く、cubic のチェックが `skipping` | Codex（cubic が止まっている）。`@codex review` とコメントして頼む |
-| どちらも無く、cubic のチェックも無い | まだ決まらない。CI を待ってから調べ直す |
+| どちらも無く、cubic のチェックも無い（`none`） | まだ決まらない。しばらく待ってから調べ直す |
 
 人のレビュアーの承認を待つ・催促するのは対象外。
 
