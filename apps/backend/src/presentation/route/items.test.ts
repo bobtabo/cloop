@@ -101,6 +101,35 @@ describe('POST /api/items/store', () => {
     expect([...storage.objects.keys()].some((key) => key.startsWith('items/'))).toBe(false);
   });
 
+  it('同じアイテムの途中の画像が無ければ、それまでに移した画像も消す（登録・編集）', async () => {
+    const { app, upload, items, storage } = setup();
+    await upload(1, 2, 3);
+    const response = await app.request(
+      '/api/items/store',
+      store([{ name: 'a', category: 'tops', image_keys: [uploadKey(1), uploadKey(9)] }]),
+    );
+    expect(response.status).toBe(400);
+    expect(items.rows).toHaveLength(0);
+    expect([...storage.objects.keys()].some((key) => key.startsWith('items/'))).toBe(false);
+
+    await app.request(
+      '/api/items/store',
+      store([{ name: 'a', category: 'tops', image_keys: [uploadKey(1)] }], 'idem-2'),
+    );
+    const before = [...storage.objects.keys()].filter((key) => key.startsWith('items/'));
+    const update = await app.request(
+      '/api/items/1/update',
+      request('PUT', {
+        name: 'a',
+        category: 'tops',
+        images: [{ image_key: uploadKey(2) }, { image_key: uploadKey(8) }],
+        version: 0,
+      }),
+    );
+    expect(update.status).toBe(400);
+    expect([...storage.objects.keys()].filter((key) => key.startsWith('items/'))).toEqual(before);
+  });
+
   it('冪等キーが要り、同じキーには最初の結果を返す', async () => {
     const { app, upload, items } = setup();
     await upload(1);

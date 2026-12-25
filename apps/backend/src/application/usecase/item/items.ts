@@ -31,13 +31,32 @@ function assertPurchaseDate(attributes: ItemAttributes, field: string, now: Date
   }
 }
 
-/** 一時領域の画像を、保存領域に移す（EXIF を除いて保存する。#24）。 */
-async function promoteAll(deps: ItemDeps, userId: number, imageKeys: readonly string[]): Promise<string[]> {
+/**
+ * 一時領域の画像を、保存領域に移す（EXIF を除いて保存する。#24）。
+ * 移した画像のキーは、1 枚ごとに promoted に足す（途中の画像で失敗しても、それまでに移した画像を消せるように）。
+ */
+async function promoteAll(
+  deps: ItemDeps,
+  userId: number,
+  imageKeys: readonly string[],
+  promoted: string[],
+): Promise<string[]> {
   const keys: string[] = [];
   for (const imageKey of imageKeys) {
-    keys.push(await promoteUploadedImage(deps, { userId, imageKey }));
+    const key = await promoteUploadedImage(deps, { userId, imageKey });
+    promoted.push(key);
+    keys.push(key);
   }
   return keys;
+}
+
+/** 使われなくなった（登録・更新に失敗した）、保存領域に移した画像を消す。失敗はログだけにする。 */
+async function discardPromoted(deps: ItemDeps, promoted: readonly string[]): Promise<void> {
+  await deps.storage
+    .delete(promoted)
+    .catch((cleanupError: unknown) =>
+      deps.logger.warn('item_image_cleanup_failed', { count: promoted.length, error: cleanupError }),
+    );
 }
 
 /** 保存領域の画像を消す。着用履歴から参照されている画像は残す（#24）。失敗はログだけにする（登録・更新は確定済み）。 */
@@ -76,26 +95,25 @@ export async function createItems(
   });
 
   const promoted: string[] = [];
+  let created: ItemDetail[];
   try {
     const prepared: (ItemAttributes & { imageKeys: string[] })[] = [];
     for (const input of inputs) {
-      const storageKeys = await promoteAll(deps, userId, input.imageKeys);
-      promoted.push(...storageKeys);
-      prepared.push({ ...input, imageKeys: storageKeys });
+      prepared.push({ ...input, imageKeys: await promoteAll(deps, userId, input.imageKeys, promoted) });
     }
-    const ids = await deps.transactions.run(() => deps.items.create(userId, prepared, now));
-    deps.logger.info('items_created', { count: ids.length, image_count: promoted.length });
-    const created = await Promise.all(ids.map((id) => deps.items.findById(userId, id)));
-    return created.filter((item): item is ItemDetail => item !== null);
+    // 応答に使う詳細もトランザクションの中で読む（確定した後に失敗して、使われている画像を消さないため）
+    created = await deps.transactions.run(async () => {
+      const ids = await deps.items.create(userId, prepared, now);
+      const details = await Promise.all(ids.map((id) => deps.items.findById(userId, id)));
+      return details.filter((item): item is ItemDetail => item !== null);
+    });
   } catch (error) {
     // 登録できなかったら、保存領域に移した画像は使われないため消す
-    await deps.storage
-      .delete(promoted)
-      .catch((cleanupError: unknown) =>
-        deps.logger.warn('item_image_cleanup_failed', { count: promoted.length, error: cleanupError }),
-      );
+    await discardPromoted(deps, promoted);
     throw error;
   }
+  deps.logger.info('items_created', { count: created.length, image_count: promoted.length });
+  return created;
 }
 
 /** アイテムの一覧・検索（#32・#41）。論理削除済みは含めない。 */
@@ -140,26 +158,22 @@ export async function updateItem(
   await getItem(deps, userId, itemId);
 
   const newKeys = input.images.flatMap((image) => ('imageKey' in image ? [image.imageKey] : []));
-  const promoted = await promoteAll(deps, userId, newKeys);
-  const byUploadKey = new Map(newKeys.map((key, index) => [key, promoted[index]!]));
-  const plan: ItemImagePlan = input.images.map((image) =>
-    'imageId' in image
-      ? { kind: 'existing', id: image.imageId }
-      : { kind: 'new', storageKey: byUploadKey.get(image.imageKey)! },
-  );
-
+  const promoted: string[] = [];
   let removedKeys: string[];
   try {
+    const storageKeys = await promoteAll(deps, userId, newKeys, promoted);
+    const byUploadKey = new Map(newKeys.map((key, index) => [key, storageKeys[index]!]));
+    const plan: ItemImagePlan = input.images.map((image) =>
+      'imageId' in image
+        ? { kind: 'existing', id: image.imageId }
+        : { kind: 'new', storageKey: byUploadKey.get(image.imageKey)! },
+    );
     const result = await deps.transactions.run(() =>
       deps.items.update(userId, itemId, { attributes: input.attributes, images: plan, version: input.version }, now),
     );
     removedKeys = result.removedKeys;
   } catch (error) {
-    await deps.storage
-      .delete(promoted)
-      .catch((cleanupError: unknown) =>
-        deps.logger.warn('item_image_cleanup_failed', { count: promoted.length, error: cleanupError }),
-      );
+    await discardPromoted(deps, promoted);
     throw error;
   }
   await deleteUnreferencedImages(deps, userId, removedKeys);
