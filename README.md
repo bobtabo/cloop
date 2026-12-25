@@ -139,9 +139,19 @@ cloop/
 
 ## 🚀 開発環境
 
-開発環境の構築手順は、実装が進んだ段階で追記します。
+Node.js 24（`.nvmrc`）・pnpm・Docker・Terraform を使います。コマンドはリポジトリのルートで実行します。
 
-現時点ではアプリケーションのセットアップ手順や動作保証は提供していません。
+```bash
+pnpm install
+pnpm local env     # .env を作る
+pnpm local up      # MySQL・Valkey・LocalStack を起動し、API Gateway・Lambda・S3・SQS を作る
+pnpm local check   # API の動作を確かめる
+```
+
+詳しい手順（停止・破棄、認可サーバーとの接続、スマホの実機からの接続）は [`infra/docker/`](./infra/docker/README.md) を参照してください。<br/>
+各アプリの起動は、それぞれの README を参照してください。
+
+現時点では雛形だけで、業務機能はまだ実装していません。
 
 ## 📄 ライセンス
 

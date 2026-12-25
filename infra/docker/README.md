@@ -16,76 +16,137 @@
 </p>
 
 ローカル開発環境を **Docker Compose** で構築するための定義です。<br/>
-MySQL、Valkey、LocalStack（AWS エミュレーター）などをコンテナで起動する予定です。<br/>
-Valkey のバージョンは、ElastiCache が対応する最新のメジャーバージョンに合わせます（[#23](https://github.com/bobtabo/cloop/issues/23)）。
-
-> [!NOTE]
-> 現在は要件定義・設計段階のため、実装はまだありません。<br/>
-> 記載のバージョンは採用予定のもので、実装時に確定します。
+MySQL・Valkey・LocalStack（AWS エミュレーター）をコンテナで起動し、LocalStack の上に API Gateway・Lambda・S3・SQS を Terraform（[`infra/terraform/environments/local`](../terraform/README.md)）で作ります。
 
 ## :file_folder: ディレクトリ構成
 
 ```text
 docker/
-└── local/          # ローカル開発環境
+├── bin/
+│   ├── docker-local.sh              # ローカル開発環境の起動・停止・破棄
+│   └── setup-auth-server-url.sh     # 認可サーバーの URL を apps/backend/.env に書き込む
+└── local/
+    ├── docker-compose.yml
+    ├── .env.example                 # コンテナの設定（ポート・パスワード）
+    └── mysql/
+        ├── my.cnf
+        └── init/                    # 初回起動時に実行する SQL（テスト用のデータベース）
 ```
 
 ## :white_check_mark: 前提
 
-検討中です。
+| ツール | 用途 |
+|---|---|
+| Docker（Docker Desktop） | コンテナの実行 |
+| Terraform | LocalStack にリソースを作る |
+| Node.js 24・pnpm | Lambda のビルド |
+| AWS CLI | 認可サーバーの API Gateway の ID を取る（`pnpm local:auth`） |
+| ngrok | スマホの実機から接続する |
 
-## :whale: 共通コンテナ操作
+コンテナとポートは次のとおりです。認可サーバーのコンテナ（MySQL 3306・Redis 6379・LocalStack 4566）と同時に動かせるよう、ホスト側のポートをずらしています。値は `local/.env` で変えられます。
 
-検討中です。
+| コンテナ | イメージ | ホストのポート |
+|---|---|---|
+| `cloop-mysql` | `mysql:8.4` | 3307 |
+| `cloop-valkey` | `valkey/valkey:9.2`（ElastiCache が対応する最新のメジャーバージョン。[#23](https://github.com/bobtabo/cloop/issues/23)） | 6380 |
+| `cloop-localstack` | `localstack/localstack:4.14.0` | 4567 |
+
+LocalStack は、認証トークンなしで動く最後の版（4.14.0）に固定しています。2026.03 以降のイメージは認証トークンが必要です。
+
+## :whale: コンテナ操作
+
+コマンドはリポジトリのルートで実行します。`pnpm local <コマンド>` は `infra/docker/bin/docker-local.sh <コマンド>` と同じです。
 
 ### 事前準備
 
-検討中です。
+`.env.example` から `infra/docker/local/.env` と `apps/backend/.env` を作ります（既にあれば上書きしません）。
 
-### コンテナを起動する
+```bash
+pnpm install
+pnpm local env
+```
 
-検討中です。
+### 起動する
 
-### コンテナを停止する
+コンテナを起動し、Lambda をビルドして、LocalStack に API Gateway・Lambda・S3・SQS を作ります。
 
-検討中です。
+```bash
+pnpm local up
+pnpm local check   # API Gateway → Lambda を通してヘルスチェックを呼ぶ
+```
 
-### コンテナを再開する
+API の URL は `http://localhost:4567/restapis/cloop/local/_user_request_/api` です（API Gateway の ID を `cloop` に固定しています）。
 
-検討中です。
+| リソース | 名前 |
+|---|---|
+| API Gateway（REST） | `cloop-api`（ステージ `local`） |
+| Lambda | `cloop-api`（Node.js 24） |
+| S3 | `cloop-images`（非公開） |
+| SQS | `cloop-jobs`、デッドレターキュー `cloop-jobs-dlq` |
 
-### コンテナを破棄する
+### Lambda にコードの変更を反映する
 
-検討中です。
+Lambda はビルド結果のディレクトリ（`apps/backend/dist/lambda`）をそのまま読み込みます（LocalStack のホットリロード）。<br/>
+ビルドを監視しておけば、ソースを保存するたびに Lambda に反映され、デプロイし直す必要はありません。
 
-## :gear: アプリコンテナ操作
+```bash
+pnpm --filter @cloop/backend dev:lambda
+```
 
-検討中です。
+環境変数や Terraform の定義を変えたときは、リソースを作り直します。
 
-### コンテナを起動する
+```bash
+pnpm local deploy
+```
 
-検討中です。
+### 停止する・再開する
 
-### コンテナに入る
+```bash
+pnpm local stop    # データは残る
+pnpm local start   # LocalStack のリソースを作り直す
+pnpm local status  # コンテナの状態と API の URL
+```
 
-検討中です。
+LocalStack は再起動するとリソースが消えるため、`start` のたびに Terraform で作り直します。S3 の画像・SQS のメッセージも消えます。
 
-### コンテナを破棄する
+### 破棄する
 
-検討中です。
+```bash
+pnpm local down
+```
 
-### 全コンテナを一括起動する
+## :key: 認可サーバーとの接続
 
-検討中です。
+認可サーバー（[authorization](https://github.com/bobtabo/authorization)）は、自分の LocalStack（ホストの 4566）の API Gateway の上で動きます。<br/>
+認可サーバーを起動してから、API Gateway の ID を取って `apps/backend/.env` の `AUTH_SERVER_URL` に書き込み、Lambda に反映します。
 
-### 全コンテナを一括破棄する
+```bash
+pnpm local:auth    # AWS CLI のプロファイル localstack を使う（--profile で変更可）
+pnpm local deploy
+```
 
-検討中です。
+| 動かす場所 | `AUTH_SERVER_URL` |
+|---|---|
+| ホスト（`pnpm backend`） | `http://localhost:4566/restapis/{api-id}/local/_user_request_` |
+| LocalStack の Lambda | `http://host.docker.internal:4566/restapis/{api-id}/local/_user_request_`（`deploy` が置き換える） |
+
+認可サーバーを作り直すと ID が変わるため、そのたびに実行し直します。
+
+## :iphone: スマホの実機から接続する
+
+ngrok で LocalStack（4567）を公開し、ngrok の URL に同じパスを付けて接続します。
+
+```bash
+ngrok http 4567
+```
+
+API の URL は `https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api` になります。<br/>
+S3 の署名付き URL も同じ ngrok の URL を経由します（[#24](https://github.com/bobtabo/cloop/issues/24)）。<br/>
+ngrok の URL は公開されるため、使い終わったら止めます。
+ngrok の無料プランは、ブラウザからのアクセスに警告ページを挟みます。アプリから API を呼ぶときは、リクエストヘッダー `ngrok-skip-browser-warning` を付けます。
 
 ## :fire: 注意
 
-検討中です。
-
-## :bulb: 各ツール
-
-検討中です。
+- `pnpm local down` は MySQL・Valkey のデータも消します。
+- `.env` のパスワードは開発用の値です。ほかの環境で使わないでください。
+- MySQL の `mysql/init/` の SQL は、データが空のとき（初回起動時・`down` の後）だけ実行されます。テスト用のデータベース `cloop_test` を作ります。

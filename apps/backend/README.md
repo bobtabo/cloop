@@ -91,6 +91,7 @@ apps/backend/
 | `hono` | HTTP フレームワーク |
 | `@hono/aws-lambda` | AWS Lambda のアダプター（Hono 5 から別パッケージ） |
 | `@hono/node-server` | ローカルで Lambda を介さずに動かすためのサーバー |
+| `esbuild` | Lambda 用のビルド |
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
 | `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
@@ -110,15 +111,40 @@ pnpm install
 
 ### 2. 環境変数の設定
 
-検討中です（ローカル開発環境の Issue で決めます）。
+`.env.example` を `.env` にコピーします（`pnpm local env` でも作られます）。`.env` はコミットしません。<br/>
+`.env` の値は、ホストで動かすとき（`pnpm backend`・テスト）に使います。LocalStack の Lambda には、Terraform がコンテナから見た値に置き換えて渡します。
+
+```bash
+cp apps/backend/.env.example apps/backend/.env
+```
+
+認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。
 
 ### 3. 起動
 
-リポジトリのルートで実行します。`http://localhost:8787/api/health` で動作を確かめられます。
+ホストで直接動かす方法と、LocalStack の API Gateway・Lambda で動かす方法があります。
+
+#### ホストで直接動かす
+
+リポジトリのルートで実行します。`.env` を読み込み、`http://localhost:8787/api/health` で動作を確かめられます。
 
 ```bash
 pnpm backend
 ```
+
+#### LocalStack の Lambda で動かす
+
+[`infra/docker/`](../../infra/docker/README.md) の手順でローカル開発環境を起動すると、Lambda にデプロイされます。<br/>
+ソースの変更をそのまま Lambda に反映する（ホットリロード）には、ビルドを監視します。
+
+```bash
+pnpm --filter @cloop/backend dev:lambda
+```
+
+| スクリプト | 内容 |
+|---|---|
+| `build:lambda` | Lambda 用に `dist/lambda/index.mjs` へまとめる（esbuild） |
+| `dev:lambda` | `build:lambda` をソースの変更ごとに繰り返す |
 
 ### 4. テスト・型チェック
 
@@ -129,4 +155,4 @@ pnpm --filter @cloop/backend typecheck
 
 ## :whale: Docker
 
-検討中です。
+バックエンドはコンテナでは動かさず、LocalStack の Lambda として動かします。MySQL・Valkey・LocalStack の起動は [`infra/docker/`](../../infra/docker/README.md) を参照してください。
