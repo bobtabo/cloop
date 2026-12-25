@@ -1,1 +1,135 @@
 @import 'tailwindcss';
+
+/*
+ * デザインのトークン（#41）。スマホアプリのテーマ（apps/mobile/src/shared/theme）の値を写したもの。
+ * 値を変えるときは、スマホアプリのテーマも合わせる。
+ * - 余白：Tailwind の既定（1 = 4px）がスマホの spacing（4 の倍数）と同じため、既定のまま使う
+ *   （xxs 2px = 0.5、xs 4px = 1、sm 8px = 2、md 12px = 3、lg 16px = 4、xl 24px = 6、xxl 32px = 8）
+ * - 文字の大きさ：OS・ブラウザの文字の大きさの設定に従うよう rem で持つ（16px = 1rem）
+ */
+@theme {
+  --font-sans: var(--font-noto-sans-jp), 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+
+  /* 文字 */
+  --color-text: #0b1e42;
+  --color-text-muted: #4d5460;
+  --color-text-on-primary: #ffffff;
+  --color-danger: #a91526;
+
+  /* 背景・面 */
+  --color-background: #fbf7f1;
+  --color-surface: #fcf9f5;
+  --color-surface-bright: #fffdfa;
+  --color-surface-muted: #edf0f2;
+  --color-input-background: #ffffff;
+  --color-photo-background: #f3ede6;
+  --color-wardrobe-tile: #f5efe8;
+
+  /* 線 */
+  --color-border: #e4ded7;
+  --color-border-soft: #ede9e4;
+  --color-border-control: #b4c0cc;
+
+  /* ブランド */
+  --color-primary: #0b345a;
+  --color-primary-gradient-start: #0e416a;
+  --color-primary-gradient-end: #08254b;
+  --color-primary-soft: #e0edf7;
+  --color-primary-soft-border: #b9d3ea;
+
+  /* 補助の面 */
+  --color-green-soft: #e9f3e6;
+  --color-green-soft-border: #c6dfbd;
+  --color-green: #2f6b3a;
+
+  /* 暖色の面（天気の補足・ショートカット・空状態） */
+  --color-warm-start: #faf3e9;
+  --color-warm-end: #f8eedf;
+  --color-warm-border: #eee5d9;
+  --color-tag: #faedd7;
+
+  /* 状態 */
+  --color-badge: #ebedf0;
+  --color-connected-text: #17601c;
+  --color-connected-background: #e5f3d3;
+  --color-unread: #e8316b;
+  --color-favorite: #d34163;
+  --color-dot-inactive: #a2a5aa;
+
+  /* アクセント */
+  --color-sun: #ffb300;
+  --color-sparkle: #ffd041;
+  --color-sky: #dfecf9;
+
+  /* 天気・評価（着用履歴） */
+  --color-cloud: #7d8a99;
+  --color-rain: #1f6fb5;
+  --color-snow: #5a9fd4;
+  --color-feeling-good: #2e8540;
+  --color-feeling-bad: #a91526;
+  --color-star: #b07800;
+  --color-star-empty: #868b93;
+
+  /* カレンダー */
+  --color-sunday: #c62f2f;
+  --color-saturday: #1f5fb8;
+  --color-calendar-outside: #6f747c;
+
+  /* オーバーレイ */
+  --color-toast: #10294b;
+  --color-backdrop: rgb(8 24 49 / 0.5);
+
+  /* 角丸 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  /* 文字の大きさ */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-xxl: 1.375rem;
+  --text-title: 1.5rem;
+  --text-display: 2rem;
+
+  /* 影 */
+  --shadow-card: 0 2px 6px rgb(23 38 61 / 0.08);
+  --shadow-overlay: 0 14px 27px rgb(23 38 61 / 0.23);
+
+  /* 画面の最大幅（PC では 1 カラムを中央に置く） */
+  --container-app: 30rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-text);
+  }
+
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* キーボードで操作したときのフォーカスを見えるようにする */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* 動きを減らす設定のときは、回転などの動きを止める */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
