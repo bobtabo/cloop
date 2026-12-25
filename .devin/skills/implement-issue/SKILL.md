@@ -15,7 +15,7 @@ bobtabo/cloop の Issue を実装し、`develop` への PR を作成するまで
 
 ## 大前提
 
-- AI は PR の承認・マージを行わない。マージは人が行う。
+- AI は PR を承認（Approve）しない。`develop` へのマージは、CI と AI レビューが収束したら handle-pr-feedback の手順で行う（ユーザーへの確認は不要）。`main` への PR の作成・マージは行わない。
 - Issue の要件・設計にない変更を独断で行わない。必要な場合は作業を止め、理由を添えて判断を求める。
 - `develop` / `main` に直接 push しない。
 - 秘密情報、ローカル専用設定（`.env`、`.claude/settings.local.json` 等）、不要な生成物をコミットしない。
@@ -121,7 +121,7 @@ PR を作ったら、handle-pr-feedback の手順で CI とレビューを監視
 
 ## やってはいけないこと
 
-- PR の承認・マージ
+- PR の承認（Approve）、収束していない PR のマージ
 - `develop` / `main` への直接 push、`main` への PR 作成
 - Issue にない変更、無関係なリファクタリング
 - 自動クローズの記法を使う
