@@ -141,3 +141,13 @@ export class ExternalServiceError extends AppError {
     this.kind = options.rateLimited ? 'rate_limited' : 'external_service';
   }
 }
+
+/**
+ * AI の応答が決めた形になっていない（スキーマ・区分値・矩形の範囲の違反。#35「AI 入出力制御」）。
+ * 生成し直せば通ることがあるため、外部サービスの一時的な失敗として扱い、ジョブを再試行する。
+ */
+export class InvalidAiOutputError extends ExternalServiceError {
+  constructor(reason: string) {
+    super('ai', { message: `invalid_ai_output: ${reason}` });
+  }
+}
