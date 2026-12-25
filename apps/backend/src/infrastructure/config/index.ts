@@ -1,0 +1,150 @@
+import type { LogLevel } from '../../application/port/logger';
+
+/** 動かす環境（Terraform の環境と揃える。test はテスト用）。 */
+export const APP_ENVS = ['local', 'develop', 'staging', 'production', 'test'] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
+
+/** バックエンドの設定。読み込みは loadConfig。 */
+export type Config = {
+  appEnv: AppEnv;
+  logLevel: LogLevel;
+  /** Web アプリのオリジン（CORS で受け付けるオリジン。#29）。 */
+  webOrigins: readonly string[];
+  db: { host: string; port: number; name: string; user: string; password: string };
+  valkey: { host: string; port: number };
+  aws: { region: string; endpointUrl: string | null; imagesBucket: string; jobsQueueUrl: string };
+  authServerUrl: string | null;
+};
+
+/** スキーム・ホスト・ポートだけの URL か。 */
+const isOrigin = (value: string): boolean => {
+  try {
+    return new URL(value).origin === value;
+  } catch {
+    return false;
+  }
+};
+
+/** 環境変数の値（process.env と Secrets Manager の値を重ねたもの）。 */
+export type EnvSource = Readonly<Record<string, string | undefined>>;
+
+/** 設定の誤り。起動時に投げ、足りない名前をまとめて知らせる。 */
+export class ConfigError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`設定に誤りがあります: ${problems.join(', ')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/**
+ * 環境変数から設定を作る（#14・#29）。足りない値・誤った値は、まとめて ConfigError にする。
+ * ローカルは `.env`（tsx の --env-file・Terraform の Lambda の環境変数）、AWS は Secrets Manager の値を重ねて渡す（loadConfig）。
+ */
+export function parseConfig(env: EnvSource): Config {
+  const problems: string[] = [];
+
+  const text = (name: string, fallback?: string): string => {
+    const value = env[name]?.trim();
+    if (value) return value;
+    if (fallback !== undefined) return fallback;
+    problems.push(`${name} がありません`);
+    return '';
+  };
+  const optional = (name: string): string | null => env[name]?.trim() || null;
+  const port = (name: string, fallback?: number): number => {
+    const raw = env[name]?.trim();
+    if (!raw) {
+      if (fallback !== undefined) return fallback;
+      problems.push(`${name} がありません`);
+      return 0;
+    }
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1 || value > 65535) {
+      problems.push(`${name} はポート番号（1〜65535）にしてください`);
+    }
+    return value;
+  };
+  const oneOf = <T extends string>(name: string, values: readonly T[], fallback: T): T => {
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    if ((values as readonly string[]).includes(raw)) return raw as T;
+    problems.push(`${name} は ${values.join('・')} のどれかにしてください`);
+    return fallback;
+  };
+
+  const appEnv = oneOf('APP_ENV', APP_ENVS, 'local');
+  // 出力するレベルは、ローカル・テストは debug、AWS の各環境は info を既定にする（#49）
+  const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS, appEnv === 'local' || appEnv === 'test' ? 'debug' : 'info');
+
+  const webOrigins = (env.WEB_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin !== '');
+  for (const origin of webOrigins) {
+    // オリジンはスキーム・ホスト・ポートだけ（末尾の / やパスを含めない）。* は使わない（#29）
+    if (!isOrigin(origin)) problems.push(`WEB_ORIGINS の ${origin} はオリジン（例：https://cloop.com）にしてください`);
+  }
+
+  const config: Config = {
+    appEnv,
+    logLevel,
+    webOrigins,
+    db: {
+      host: text('DB_HOST'),
+      port: port('DB_PORT', 3306),
+      name: text('DB_NAME'),
+      user: text('DB_USER'),
+      password: text('DB_PASSWORD'),
+    },
+    valkey: { host: text('VALKEY_HOST'), port: port('VALKEY_PORT', 6379) },
+    aws: {
+      region: text('AWS_REGION', 'ap-northeast-1'),
+      endpointUrl: optional('AWS_ENDPOINT_URL'),
+      imagesBucket: text('S3_IMAGES_BUCKET'),
+      jobsQueueUrl: text('SQS_JOBS_URL'),
+    },
+    authServerUrl: optional('AUTH_SERVER_URL'),
+  };
+
+  if (problems.length > 0) {
+    throw new ConfigError(problems);
+  }
+  return config;
+}
+
+/** Secrets Manager の秘密情報を読む関数（テストで差し替える）。値は「環境変数の名前 → 値」の JSON。 */
+export type SecretReader = (secretId: string, region: string | undefined) => Promise<Record<string, string>>;
+
+/** Secrets Manager から秘密情報を読む（AWS だけ。SDK は必要なときだけ読み込む）。 */
+export const readSecretsManager: SecretReader = async (secretId, region) => {
+  const { SecretsManagerClient, GetSecretValueCommand } = await import('@aws-sdk/client-secrets-manager');
+  const client = new SecretsManagerClient(region ? { region } : {});
+  const result = await client.send(new GetSecretValueCommand({ SecretId: secretId }));
+  if (!result.SecretString) {
+    throw new ConfigError([`秘密情報 ${secretId} に文字列の値がありません`]);
+  }
+  const parsed: unknown = JSON.parse(result.SecretString);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ConfigError([`秘密情報 ${secretId} は「環境変数の名前 → 値」の JSON にしてください`]);
+  }
+  return Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, String(value)]));
+};
+
+/**
+ * 設定を読み込む。
+ * - `SECRETS_ID` があれば（AWS）、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねる（#14・#29）
+ * - ローカルは `.env` の値だけを使う（`SECRETS_ID` は置かない）
+ */
+export async function loadConfig(
+  env: EnvSource = process.env,
+  readSecret: SecretReader = readSecretsManager,
+): Promise<Config> {
+  const secretId = env.SECRETS_ID?.trim();
+  if (!secretId) {
+    return parseConfig(env);
+  }
+  const secrets = await readSecret(secretId, env.AWS_REGION);
+  return parseConfig({ ...env, ...secrets });
+}
