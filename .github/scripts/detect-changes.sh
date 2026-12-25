@@ -20,11 +20,12 @@ else
 fi
 
 matches() {
-    [ -n "${files}" ] && printf '%s\n' "${files}" | grep -qE "$1"
+    # here-string で渡す（パイプだと grep -q が早く閉じ、pipefail で一致が失敗に見えることがある）
+    [ -n "${files}" ] && grep -qE "$1" <<< "${files}"
 }
 
 # 共通パッケージ・ルートの設定・ワークフローの変更は、すべてのジョブを動かす
-if matches '^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$|eslint\.config\.mjs$|\.prettierrc\.json$|\.prettierignore$|\.nvmrc$|\.github/workflows/ci\.yml$|\.github/scripts/)'; then
+if matches '^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$|eslint\.config\.mjs$|\.prettierrc\.json$|\.prettierignore$|\.nvmrc$|\.github/workflows/ci\.yml$|\.github/actions/|\.github/scripts/)'; then
     all=true
 fi
 

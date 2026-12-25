@@ -203,10 +203,24 @@ jobs:
 
       # 各パッケージの generate（OpenAPI の型・クライアント、DBML の Drizzle のスキーマ）を作り直し、
       # コミットされた生成物と差分が無いことを確かめる。区分値と OpenAPI の enum の照合は check:enums で行う
+      # generate・check:enums を持つパッケージが無いうちは、飛ばしたことを知らせる
+      - name: Find scripts
+        id: scripts
+        run: |
+          shopt -s nullglob
+          manifests=(apps/*/package.json packages/*/package.json)
+          has() { jq -se --arg s "$1" 'map(.scripts[$s] // empty) | length > 0' "${manifests[@]}" > /dev/null; }
+          for s in generate check:enums; do
+            key="${s//:/_}"
+            if has "${s}"; then echo "${key}=true" >> "${GITHUB_OUTPUT}"; else echo "${key}=false" >> "${GITHUB_OUTPUT}"; echo "::notice::${s} を持つパッケージが無いため、飛ばしました"; fi
+          done
+
       - name: Regenerate
+        if: steps.scripts.outputs.generate == 'true'
         run: pnpm -r --if-present run generate
 
       - name: Check generated files are up to date
+        if: steps.scripts.outputs.generate == 'true'
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             git status --porcelain
@@ -216,6 +230,7 @@ jobs:
           fi
 
       - name: Check enums
+        if: steps.scripts.outputs.check_enums == 'true'
         run: pnpm -r --if-present run check:enums
 
   ci-success:
