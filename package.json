@@ -9,6 +9,8 @@
     "frontend": "pnpm --filter @cloop/frontend dev",
     "backend": "pnpm --filter @cloop/backend dev",
     "mobile": "pnpm --filter @cloop/mobile start",
+    "local": "bash infra/docker/bin/docker-local.sh",
+    "local:auth": "bash infra/docker/bin/setup-auth-server-url.sh",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

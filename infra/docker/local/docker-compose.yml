@@ -1,0 +1,76 @@
+# cloop のローカル開発環境（MySQL・Valkey・LocalStack）
+# 認可サーバーのコンテナ（MySQL :3306・Redis :6379・LocalStack :4566）と同時に動かせるよう、
+# ホスト側のポートをずらしている。値は .env で変えられる。
+name: cloop
+
+networks:
+  cloop:
+    name: cloop
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ${MYSQL_CONTAINER}
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - '${MYSQL_PORT}:3306'
+    volumes:
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - cloop
+
+  # ElastiCache が対応する最新のメジャーバージョンに合わせる（#23）
+  valkey:
+    image: valkey/valkey:9.2
+    container_name: ${VALKEY_CONTAINER}
+    command: valkey-server --appendonly yes
+    ports:
+      - '${VALKEY_PORT}:6379'
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - cloop
+
+  # 2026.03 以降のイメージは認証トークンが必須のため、トークン無しで動く最後の版に固定する
+  localstack:
+    image: localstack/localstack:4.14.0
+    container_name: ${LOCALSTACK_CONTAINER}
+    ports:
+      - '${LOCALSTACK_PORT}:4566'
+    environment:
+      - SERVICES=apigateway,lambda,iam,logs,s3,sqs,sts
+      # 戻り値の URL（SQS のキューなど）を、ホストから届くアドレスにする
+      - LOCALSTACK_HOST=localhost:${LOCALSTACK_PORT}
+      - SQS_ENDPOINT_STRATEGY=off
+      - LAMBDA_DOCKER_NETWORK=cloop
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - DEBUG=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://localhost:4566/_localstack/health']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - cloop
+
+volumes:
+  mysql-data:
+  valkey-data:
