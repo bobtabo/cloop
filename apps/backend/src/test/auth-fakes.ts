@@ -1,5 +1,15 @@
 import type { Provider } from '@cloop/shared';
 
+import type { AccountCleanupQueue } from '../application/port/account-cleanup';
+import type {
+  AccountCleanupMessage,
+  ProviderLinkRecord,
+  SettingsChange,
+  SettingsRepository,
+  UnlinkResult,
+  UserSettings,
+} from '../domain/account';
+
 import type { AccessTokenIssuer, AccessTokenVerifier, SocialAuthVerifier } from '../application/port/auth';
 import type { TransactionRunner } from '../application/port/transaction';
 import {
@@ -10,16 +20,16 @@ import {
   type SocialAuthorization,
   type SocialIdentity,
 } from '../domain/auth';
-import { BusinessRuleError, UnauthenticatedError } from '../domain/error';
+import { BusinessRuleError, ConflictError, NotFoundError, UnauthenticatedError } from '../domain/error';
 import { refreshTokenGenerator } from '../infrastructure/auth/refresh-token';
 
 /** 連携（テスト用）。 */
-export type MemoryProviderLink = SocialIdentity & { userId: number; lastLoginAt: Date | null };
+export type MemoryProviderLink = SocialIdentity & { userId: number; lastLoginAt: Date | null; linkedAt: Date };
 
 /** メモリーのアカウント（テスト用）。 */
 export class MemoryAccountRepository implements AccountRepository {
   readonly links: MemoryProviderLink[] = [];
-  readonly settings = new Map<number, { temperatureTendency: string }>();
+  readonly settings = new Map<number, UserSettings>();
   private nextUserId = 1;
 
   findUserIdByProvider(provider: Provider, providerUserId: string): Promise<number | null> {
@@ -32,8 +42,8 @@ export class MemoryAccountRepository implements AccountRepository {
       return Promise.reject(new AccountAlreadyExistsError());
     }
     const userId = this.nextUserId++;
-    this.links.push({ ...identity, userId, lastLoginAt: now });
-    this.settings.set(userId, { temperatureTendency: 'normal' });
+    this.links.push({ ...identity, userId, lastLoginAt: now, linkedAt: now });
+    this.settings.set(userId, { region: null, temperatureTendency: 'normal', lifestyle: null, version: 0 });
     return Promise.resolve(userId);
   }
 
@@ -46,6 +56,72 @@ export class MemoryAccountRepository implements AccountRepository {
   findAvatarUrl(userId: number, provider: Provider): Promise<string | null | undefined> {
     const link = this.links.find((l) => l.userId === userId && l.provider === provider);
     return Promise.resolve(link ? link.avatarUrl : undefined);
+  }
+
+  exists(userId: number): Promise<boolean> {
+    return Promise.resolve(this.settings.has(userId));
+  }
+
+  listProviders(userId: number): Promise<ProviderLinkRecord[]> {
+    return Promise.resolve(
+      this.links.filter((l) => l.userId === userId).map((l) => ({ provider: l.provider, linkedAt: l.linkedAt })),
+    );
+  }
+
+  link(userId: number, identity: SocialIdentity, now: Date): Promise<void> {
+    const duplicated = this.links.some(
+      (l) =>
+        (l.provider === identity.provider && l.providerUserId === identity.providerUserId) ||
+        (l.userId === userId && l.provider === identity.provider),
+    );
+    if (duplicated) return Promise.reject(new AccountAlreadyExistsError());
+    this.links.push({ ...identity, userId, lastLoginAt: null, linkedAt: now });
+    return Promise.resolve();
+  }
+
+  unlink(userId: number, provider: Provider): Promise<UnlinkResult> {
+    const own = this.links.filter((l) => l.userId === userId);
+    const target = own.find((l) => l.provider === provider);
+    if (!target) return Promise.resolve('not_linked');
+    if (own.length <= 1) return Promise.resolve('last_provider');
+    this.links.splice(this.links.indexOf(target), 1);
+    return Promise.resolve('unlinked');
+  }
+
+  delete(userId: number): Promise<void> {
+    for (let i = this.links.length - 1; i >= 0; i--) if (this.links[i]!.userId === userId) this.links.splice(i, 1);
+    this.settings.delete(userId);
+    return Promise.resolve();
+  }
+}
+
+/** メモリーの利用設定（アカウントの偽物と同じ値を使う。テスト用）。 */
+export class MemorySettingsRepository implements SettingsRepository {
+  constructor(private readonly accounts: MemoryAccountRepository) {}
+
+  find(userId: number): Promise<UserSettings | null> {
+    const settings = this.accounts.settings.get(userId);
+    return Promise.resolve(settings ? { ...settings } : null);
+  }
+
+  update(userId: number, change: SettingsChange, version: number): Promise<void> {
+    const current = this.accounts.settings.get(userId);
+    if (!current) return Promise.reject(new NotFoundError());
+    if (current.version !== version) return Promise.reject(new ConflictError('version_conflict'));
+    this.accounts.settings.set(userId, { ...change, version: version + 1 });
+    return Promise.resolve();
+  }
+}
+
+/** 退会の後片付けのキュー（送ったメッセージを持つ。テスト用）。 */
+export class MemoryAccountCleanupQueue implements AccountCleanupQueue {
+  readonly messages: AccountCleanupMessage[] = [];
+  failure: Error | null = null;
+
+  sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    this.messages.push(message);
+    return Promise.resolve();
   }
 }
 
@@ -124,12 +200,15 @@ export const fakeSocialAuthVerifier: SocialAuthVerifier = {
 
 /** testApp の auth の偽物一式。 */
 export function fakeAuthDeps() {
+  const accounts = new MemoryAccountRepository();
   return {
     verifier: fakeSocialAuthVerifier,
     issuer: fakeAuthServer,
     tokens: refreshTokenGenerator,
-    accounts: new MemoryAccountRepository(),
+    accounts,
+    settings: new MemorySettingsRepository(accounts),
     refreshTokens: new MemoryRefreshTokenRepository(),
     transactions: immediateTransactions,
+    cleanupQueue: new MemoryAccountCleanupQueue(),
   };
 }

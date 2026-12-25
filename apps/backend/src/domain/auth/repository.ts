@@ -1,5 +1,6 @@
 import type { Provider } from '@cloop/shared';
 
+import type { ProviderLinkRecord, UnlinkResult } from '../account';
 import type { SocialIdentity } from './index';
 
 /** 同じプロバイダーのアカウントが、同時に初回登録された（一意の制約の違反。#27）。 */
@@ -23,6 +24,22 @@ export interface AccountRepository {
   recordLogin(userId: number, identity: SocialIdentity, now: Date): Promise<void>;
   /** 連携のアバター URL（連携が無ければ undefined。連携はあるがアバターが無ければ null）。 */
   findAvatarUrl(userId: number, provider: Provider): Promise<string | null | undefined>;
+  /** ユーザーがいるか（退会済みの JWT・退会後の後片付けの確認）。 */
+  exists(userId: number): Promise<boolean>;
+  /** 連携しているプロバイダー（連携した順）。 */
+  listProviders(userId: number): Promise<ProviderLinkRecord[]>;
+  /**
+   * プロバイダーを追加する（#27）。同じプロバイダーのアカウント・同じ種類のプロバイダーがすでにあれば
+   * AccountAlreadyExistsError（一意の制約の違反）。
+   */
+  link(userId: number, identity: SocialIdentity, now: Date): Promise<void>;
+  /**
+   * プロバイダーを解除する（#27）。トランザクションの中で呼ぶ。
+   * ユーザーの行をロックしてから件数を確かめる（2 つを同時に解除して 0 件になるのを防ぐ）。
+   */
+  unlink(userId: number, provider: Provider): Promise<UnlinkResult>;
+  /** ユーザーを物理削除する（関連データは ON DELETE CASCADE で消える。#20・#30）。 */
+  delete(userId: number): Promise<void>;
 }
 
 /** リフレッシュトークン（値はハッシュだけを持つ。#28）。 */

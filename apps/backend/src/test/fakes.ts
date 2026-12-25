@@ -32,6 +32,11 @@ export class MemoryImageStorage implements ImageStorage {
     for (const key of keys) this.objects.delete(key);
     return Promise.resolve();
   }
+  deletePrefix(prefix: string): Promise<number> {
+    const keys = [...this.objects.keys()].filter((key) => key.startsWith(prefix));
+    for (const key of keys) this.objects.delete(key);
+    return Promise.resolve(keys.length);
+  }
 }
 
 /** 署名の代わりに、キーを URL にする（テスト用）。 */
