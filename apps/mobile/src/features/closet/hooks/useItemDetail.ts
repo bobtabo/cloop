@@ -27,7 +27,12 @@ export function useItemDetail(id: string) {
     };
   }, []);
 
-  useEffect(() => setPhotoIndex(0), [id]);
+  // 別のアイテムに移ったら、写真を 1 枚目に戻す（描画の中で戻し、effect での描画のやり直しを避ける）
+  const [photoItemId, setPhotoItemId] = useState(id);
+  if (photoItemId !== id) {
+    setPhotoItemId(id);
+    setPhotoIndex(0);
+  }
 
   const item = items.find((entry) => entry.id === id);
   const photos = item?.detailImages ?? (item?.image ? [{ source: item.image }] : []);

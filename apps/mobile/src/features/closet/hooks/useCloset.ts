@@ -14,15 +14,21 @@ export function useCloset(initialCategory?: string) {
   const [filter, setFilter] = useState<CategoryFilter>('すべて');
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
-    const category = categoryFilters.find((value) => value === initialCategory);
+  // 遷移元から渡されたカテゴリは、変わったときに描画の中で適用する（effect で状態を変えると描画がやり直しになる）
+  const [appliedCategory, setAppliedCategory] = useState<string | undefined>(undefined);
+  const category = categoryFilters.find((value) => value === initialCategory);
+  if (initialCategory !== appliedCategory) {
+    setAppliedCategory(initialCategory);
     if (category) {
       setFilter(category);
       setQuery('');
-      // 適用したら URL から外す。同じカテゴリで再び遷移したときも、改めて適用されるようにする
-      router.setParams({ category: undefined });
     }
-  }, [initialCategory]);
+  }
+
+  useEffect(() => {
+    // 適用したら URL から外す。同じカテゴリで再び遷移したときも、改めて適用されるようにする
+    if (category) router.setParams({ category: undefined });
+  }, [category]);
 
   const visibleItems = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('ja');

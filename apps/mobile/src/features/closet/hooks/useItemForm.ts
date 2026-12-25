@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { daysInMonth, today } from '@/features/history/types/date';
 
@@ -34,9 +34,12 @@ const parsePurchaseDate = (value: string): string | null | undefined => {
 export function useItemForm(visible: boolean, item: Item) {
   const [input, setInput] = useState<FormInput>(() => toInput(item));
 
-  useEffect(() => {
+  // 開いたとき・開いたままアイテムが変わったときに、描画の中で入力値を戻す（effect での描画のやり直しを避ける）
+  const [source, setSource] = useState({ visible, item });
+  if (source.visible !== visible || source.item !== item) {
+    setSource({ visible, item });
     if (visible) setInput(toInput(item));
-  }, [visible, item]);
+  }
 
   const purchaseDate = parsePurchaseDate(input.purchaseDate);
   const dateError = purchaseDate === undefined;
