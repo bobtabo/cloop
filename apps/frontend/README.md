@@ -26,16 +26,15 @@
 cloop の **Web フロントエンド** 実装です。
 
 手持ちの服の管理（クローゼット管理）、AI によるコーディネート提案、着用履歴の管理、ユーザー管理などの画面を提供します。<br/>
-バックエンドとの通信方式、API 仕様の参照先は検討中です。
+画面の構成・見た目はスマホアプリ（`apps/mobile`）と同じにします（[#41](https://github.com/bobtabo/cloop/issues/41)）。
 
 > [!NOTE]
-> 現在は雛形だけで、業務機能はまだ実装していません。<br/>
-> 記載のバージョンは採用予定のもので、実装時に確定します。
+> 現在は土台（デザイン・共通の部品・レイアウト・API 接続・ログインの状態）だけで、各機能の画面はまだ実装していません。
 
 ## :building_construction: アーキテクチャ
 
-**Feature-Based ＋ Custom Hooks** 構成とする予定です。<br/>
-詳細なレイヤー構成やバックエンドとの通信経路は検討中です。
+**Feature-Based ＋ Custom Hooks** 構成です（[#16](https://github.com/bobtabo/cloop/issues/16)）。<br/>
+静的エクスポートした Client Components が、ブラウザから直接バックエンドの API を呼びます。
 
 ```text
 ブラウザ
@@ -50,27 +49,91 @@ Component
 Custom Hook
     │  状態管理・副作用
     ▼
-API クライアント
-    │  HTTP リクエスト（検討中）
+API クライアント（@cloop/api）
+    │  JWT を付けて送り、401 なら取り直す
     ▼
 バックエンド API
 ```
 
 ## :file_folder: ディレクトリ構成
 
-検討中です。
+```text
+apps/frontend/
+├── src/
+│   ├── app/                    # ルーティング（App Router）
+│   │   ├── layout.tsx          # 文字（Noto Sans JP）・全体の状態（providers.tsx）
+│   │   ├── globals.css         # デザインのトークン（Tailwind CSS の @theme）
+│   │   ├── login/              # ログイン
+│   │   └── (tabs)/             # ログイン後のタブの画面（ホーム・クローゼット・着用履歴・マイページ）
+│   ├── features/               # 機能ごとのコード（components・hooks・types・api）
+│   │   └── auth/               # ログインの状態
+│   ├── shared/                 # アプリ内の共通処理
+│   │   ├── components/         # 画面の部品
+│   │   ├── hooks/              # 共通の Hooks（通信の状態など）
+│   │   ├── api/                # API の URL・エラーの表示・参照の再試行
+│   │   └── lib/                # 小さな関数
+│   └── test/                   # 単体テストの準備
+├── e2e/                        # E2E テスト（Playwright）
+└── scripts/
+    └── serve-static.mjs        # 静的エクスポートの配信（E2E 用）
+```
+
+| ディレクトリ | 責務 |
+|---|---|
+| `src/app`・`features/*/components` | 画面（Presentation） |
+| `features/*/hooks` | 状態管理・画面のロジック（Application） |
+| `features/*/types` | 型（Domain） |
+| `features/*/api`・`shared/api` | API の呼び出し（Infrastructure） |
+
+### デザイン
+
+色・文字・余白・角丸・影は、スマホアプリのテーマ（`apps/mobile/src/shared/theme`）の値を `src/app/globals.css` の `@theme` に写しています（[#41](https://github.com/bobtabo/cloop/issues/41)）。<br/>
+値を変えるときは、スマホアプリのテーマも合わせてください。
+
+| トークン | Tailwind のクラスの例 | 補足 |
+|---|---|---|
+| 色 | `bg-background`・`text-primary`・`border-border-soft` | スマホの `colors` の名前をケバブケースにしたもの |
+| 文字の大きさ | `text-xs`〜`text-xl`・`text-xxl`・`text-title`・`text-display` | `rem` で持ち、ブラウザの文字の大きさの設定に従う |
+| 余白 | `p-1`（4px）・`gap-2`（8px）・`px-4`（16px） | Tailwind の既定（1 = 4px）のまま |
+| 角丸 | `rounded-sm`（8px）〜`rounded-2xl`（24px）・`rounded-full` | |
+| 影 | `shadow-card`・`shadow-overlay` | |
+| 画面の最大幅 | `max-w-app` | PC では 1 カラムを中央に置く |
+
+### 共通の部品
+
+スマホアプリの共通の部品と、見た目・動きを揃えています。仕組みが違うため、部品そのものは共有しません（[#19](https://github.com/bobtabo/cloop/issues/19)）。
+
+| 部品 | 使う場面（[#41](https://github.com/bobtabo/cloop/issues/41)） |
+|---|---|
+| `Button`・`IconButton` | ボタン。送信中（`busy`）は押せない。`submit` を付けると、オフラインのあいだ押せない |
+| `Dialog`・`ConfirmDialog` | ダイアログ・取り消せない操作の確認 |
+| `LoadingOverlay` | 同期の処理（保存など）の読み込みの表示 |
+| `AiProgress` | 非同期のジョブ（画像解析・提案）の進み具合 |
+| `ToastProvider`・`useToast` | 成功の短い通知 |
+| `TextField` | 入力欄（形式の検証のエラーを入力欄の下に出す） |
+| `EmptyState`・`ErrorState`・`OfflineBanner` | 空の表示・エラーと再試行・オフラインの表示 |
+| `AppShell`・`TabBar` | 画面の土台と下部のナビゲーション |
+
+### API とログインの状態
+
+- API クライアントは `@cloop/api` を使い、`useApi()` で取り出します。JWT はメモリだけに持ち、リフレッシュトークンは HttpOnly のクッキーで持ちます（[#28](https://github.com/bobtabo/cloop/issues/28)）。
+- ページを開いたら、クッキーで JWT を取り直してログインの状態を戻します。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
+- API が `401` を返し、取り直しも拒否されたら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
+- ログインが必要な画面は `RequireAuth` で囲みます（`(tabs)/layout.tsx`）。
+- エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry` を使います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
 
 ## :package: 主要パッケージ
 
 | パッケージ | 用途 |
 |---|---|
-| `next` | フレームワーク（App Router） |
+| `next` | フレームワーク（App Router・静的エクスポート） |
 | `react` | UI ライブラリ |
 | `tailwindcss` | ユーティリティファースト CSS |
-| `vitest` | 単体テスト |
+| `@cloop/api`・`@cloop/shared` | API の型・API クライアント・エラーの文言・区分値・日付（共通パッケージ） |
+| `vitest`・`@testing-library/react` | 単体テスト |
 | `@playwright/test` | E2E テスト |
 
-HTTP クライアント、状態管理などのその他のパッケージは検討中です。
+状態管理のライブラリは使わず、React の Context と Hooks で持ちます。
 
 ## :rocket: セットアップ
 
@@ -84,7 +147,18 @@ pnpm install
 
 ### 2. 環境変数の設定
 
-検討中です（Web アプリの基盤の Issue で決めます）。
+ローカルのバックエンド（`http://localhost:8787/api`）につなぐときは不要です。ほかの API につなぐときは、`.env.example` をコピーして `.env.local` を作ります。
+
+```bash
+cp apps/frontend/.env.example apps/frontend/.env.local
+```
+
+| 変数 | 内容 |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | API の URL（末尾の `/api` まで）。ビルドした JavaScript に埋め込まれるため、秘密の値は入れない |
+
+リフレッシュトークンのクッキーを送るため、Web アプリと API は同じサイトに置きます（ローカルは `localhost` どうし）。<br/>
+バックエンドの `WEB_ORIGINS` に Web アプリのオリジン（`http://localhost:3000`）を入れてください。
 
 ### 3. 起動
 
@@ -98,8 +172,17 @@ pnpm frontend
 
 ## :test_tube: テスト
 
-単体テストに Vitest、E2E テストに Playwright を利用する予定です。<br/>
-実行方法は検討中です。
+単体テスト（画面の部品・Hooks）は Vitest と Testing Library、E2E テストは Playwright で動かします（[#52](https://github.com/bobtabo/cloop/issues/52)）。
+
+```bash
+pnpm --filter @cloop/frontend test       # 単体テスト
+pnpm --filter @cloop/frontend test:e2e   # E2E テスト（ビルドしてから動かす）
+```
+
+- E2E テストは、ビルドした静的エクスポートに対して、スマホ（Pixel 7）と PC（Chrome）の幅で動かします。初めて動かすときは `pnpm --filter @cloop/frontend exec playwright install chromium` でブラウザを入れます。
+- バックエンドは起動しません。API は Playwright の通信の差し替え（`e2e/support/api.ts`）で、OpenAPI に沿った決まった応答を返します。
+- ログインはソーシャルログインの画面を通らず、ログイン済みの状態（リフレッシュが成功する）から始めます。
+- E2E のビルドは API の URL を E2E のオリジン（`http://127.0.0.1:3100/api`）にするため、`out/` を上書きします。
 
 ## :movie_camera: デモ動画（GIF）の生成
 
