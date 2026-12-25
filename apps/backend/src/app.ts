@@ -1,6 +1,45 @@
 import { Hono } from 'hono';
 
-/** API のアプリ。ルートは各実装 Issue で足す（パスはすべて /api から始める。#31）。 */
-export const app = new Hono().basePath('/api');
+import type { IdempotencyStore } from './application/port/idempotency-store';
+import type { Logger } from './application/port/logger';
+import type { RateLimitStore } from './application/port/rate-limit-store';
+import type { Config } from './infrastructure/config';
+import type { AppEnv } from './presentation/http/env';
+import { accessLog } from './presentation/middleware/access-log';
+import { corsPolicy } from './presentation/middleware/cors';
+import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
+import { requestContext } from './presentation/middleware/request-context';
+import { securityHeaders } from './presentation/middleware/security-headers';
+import { healthRoute } from './presentation/route/health';
 
-app.get('/health', (c) => c.json({ status: 'ok' }));
+/** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
+export type AppDependencies = {
+  config: Pick<Config, 'webOrigins'>;
+  logger: Logger;
+  rateLimitStore: RateLimitStore;
+  idempotencyStore: IdempotencyStore;
+  /** リクエスト ID の作り方（Lambda を介さないとき）。 */
+  createRequestId?: () => string;
+};
+
+/**
+ * API のアプリを作る（#15・#31）。パスはすべて /api から始める。
+ * ミドルウェアの順：リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルート。
+ * 各機能のルートは、各実装 Issue でここに足す（認証・回数制限・冪等キー・形式の検証はルートごとに付ける）。
+ */
+export function createApp(deps: AppDependencies) {
+  const app = new Hono<AppEnv>().basePath('/api');
+
+  app.use('*', requestContext(deps.logger, deps.createRequestId));
+  app.use('*', accessLog());
+  app.use('*', securityHeaders());
+  app.use('*', corsPolicy(deps.config.webOrigins));
+
+  app.route('/', healthRoute);
+
+  app.onError(errorHandler);
+  app.notFound(notFoundHandler);
+  return app;
+}
+
+export type App = ReturnType<typeof createApp>;

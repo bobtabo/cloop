@@ -1,0 +1,32 @@
+import type { OperationId, ValidatedRequest } from '@cloop/api';
+import type { operations } from '@cloop/api';
+
+import type { Logger } from '../../application/port/logger';
+
+/** Lambda から渡される値（@hono/aws-lambda の c.env）。ローカルの Node.js では無い。 */
+export type LambdaBindings = {
+  requestContext?: { requestId?: string };
+};
+
+/** ハンドラー・ミドルウェアの共通の型。 */
+export type AppEnv = {
+  Bindings: LambdaBindings;
+  Variables: {
+    /** リクエスト ID（API Gateway のリクエスト ID。#49）。 */
+    requestId: string;
+    logger: Logger;
+    /** ログイン中のユーザー ID（認証のミドルウェアが JWT の検証で設定する。#29・#130）。 */
+    userId?: number;
+    /** 形式の検証を通って整えた値（validate のミドルウェアが設定する）。 */
+    input: ValidatedRequest;
+  };
+};
+
+type JsonBody<Op extends OperationId> = operations[Op] extends {
+  requestBody?: { content: { 'application/json': infer Body } };
+}
+  ? Body
+  : never;
+
+/** validate(operationId) を通った本文の型（OpenAPI から生成した型）。 */
+export type BodyOf<Op extends OperationId> = JsonBody<Op>;
