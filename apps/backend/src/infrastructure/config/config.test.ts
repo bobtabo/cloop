@@ -32,7 +32,7 @@ describe('parseConfig', () => {
       valkey: { host: '127.0.0.1', port: 6380, db: 0 },
       aws: { region: 'ap-northeast-1', endpointUrl: null, publicEndpointUrl: null, imagesBucket: 'cloop-images' },
       cloudFront: null,
-      jobs: { maxReceiveCount: 3 },
+      jobs: { maxReceiveCount: 3, leaseSeconds: 300 },
       authServerUrl: null,
     });
   });

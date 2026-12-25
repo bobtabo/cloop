@@ -30,7 +30,9 @@ locals {
     S3_IMAGES_BUCKET        = aws_s3_bucket.images.bucket
     SQS_JOBS_URL            = "http://localstack:4566/000000000000/${aws_sqs_queue.jobs.name}"
     SQS_MAX_RECEIVE_COUNT   = tostring(var.sqs_max_receive_count)
-    AUTH_SERVER_URL         = var.auth_server_url
+    # ジョブの実行する権利の期限。ワーカーのタイムアウトより長く、可視性タイムアウト（タイムアウトの 6 倍）より短くする
+    JOB_LEASE_SECONDS = tostring(var.worker_timeout_seconds * 2)
+    AUTH_SERVER_URL   = var.auth_server_url
   }
   # ワーカーのビルド結果（API と同じ親のディレクトリの worker）
   worker_dist_dir = "${dirname(var.lambda_dist_dir)}/worker"

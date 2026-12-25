@@ -57,9 +57,10 @@ export function createJobWorker(
       return { action: 'done' };
     }
     if (claimed.state === 'busy') {
-      // 同じジョブの重複配信を、ほかのワーカーが実行している。そちらが落ちたら、そちらのメッセージの再配信で取り直す
-      logger.info('job_already_running', { job_type: message.type });
-      return { action: 'done' };
+      // ほかのワーカーが実行している（重複配信）か、実行中に落ちたワーカーの権利が残っている。
+      // メッセージは消さず、権利の期限の後にもう一度確かめる（終わっていれば消し、落ちていれば取り直して実行する）
+      logger.info('job_already_running', { job_type: message.type, receive_count: receiveCount });
+      return { action: 'retry', delaySeconds: leaseSeconds };
     }
 
     const { claim } = claimed;

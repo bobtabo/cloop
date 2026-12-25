@@ -29,8 +29,11 @@ export type Config = {
   };
   /** 画像の配信（#24）。AWS の各環境は CloudFront の署名付き URL、ローカル・テストは S3 の署名付き URL（null）。 */
   cloudFront: { domain: string; keyPairId: string; privateKey: string } | null;
-  /** 非同期ジョブ（#13）。maxReceiveCount はデッドレターキューに移すまでの受信回数（SQS の設定と合わせる）。 */
-  jobs: { maxReceiveCount: number };
+  /**
+   * 非同期ジョブ（#13）。maxReceiveCount はデッドレターキューに移すまでの受信回数（SQS の設定と合わせる）。
+   * leaseSeconds は実行する権利の期限（ワーカーのタイムアウトより長く、可視性タイムアウトより短くする）。
+   */
+  jobs: { maxReceiveCount: number; leaseSeconds: number };
   authServerUrl: string | null;
 };
 
@@ -170,7 +173,11 @@ export function parseConfig(env: EnvSource): Config {
       publicEndpointUrl: optional('AWS_PUBLIC_ENDPOINT_URL'),
     },
     cloudFront: cloudFront(),
-    jobs: { maxReceiveCount: positiveInt('SQS_MAX_RECEIVE_COUNT', 3) },
+    // 実行する権利の期限は、ワーカーの Lambda のタイムアウトより長く、キューの可視性タイムアウトより短くする
+    jobs: {
+      maxReceiveCount: positiveInt('SQS_MAX_RECEIVE_COUNT', 3),
+      leaseSeconds: positiveInt('JOB_LEASE_SECONDS', 300),
+    },
     authServerUrl: optional('AUTH_SERVER_URL'),
   };
 

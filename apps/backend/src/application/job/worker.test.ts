@@ -68,10 +68,23 @@ describe('createJobWorker', () => {
     const { process } = worker(handler);
     const first = process(message, 1);
     await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(1));
-    expect(await process(message, 1)).toEqual({ action: 'done' });
+    // 消さずに、権利の期限の後にもう一度確かめる
+    expect(await process(message, 1)).toEqual({ action: 'retry', delaySeconds: 300 });
     finishFirst({ detected_items: [] });
     expect(await first).toEqual({ action: 'done' });
     expect(handler).toHaveBeenCalledTimes(1);
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'completed' });
+    // 期限の後の配信では、終わっているので消す
+    expect(await process(message, 2)).toEqual({ action: 'done' });
+  });
+
+  it('落ちたワーカーの権利が残っていたら、期限の後に取り直して実行する（メッセージを捨てない）', async () => {
+    const handler = vi.fn(() => Promise.resolve({ detected_items: [] }));
+    const { process } = worker(handler);
+    store.locks.set(`1:${job.jobId}`, 'abandoned');
+    expect(await process(message, 1)).toEqual({ action: 'retry', delaySeconds: 300 });
+    store.locks.delete(`1:${job.jobId}`); // 権利の期限が切れた
+    expect(await process(message, 2)).toEqual({ action: 'done' });
     expect(await store.get(1, job.jobId)).toMatchObject({ status: 'completed' });
   });
 

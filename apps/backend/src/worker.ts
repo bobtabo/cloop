@@ -11,7 +11,7 @@ const infra = await bootstrapInfrastructure();
 export const handler = createSqsHandler({
   processJob: createJobWorker(
     { store: infra.jobStore, handlers, logger: infra.logger },
-    { maxReceiveCount: infra.config.jobs.maxReceiveCount },
+    { maxReceiveCount: infra.config.jobs.maxReceiveCount, leaseSeconds: infra.config.jobs.leaseSeconds },
   ),
   queue: infra.jobQueue,
   logger: infra.logger,
