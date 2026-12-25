@@ -110,6 +110,15 @@ describe('sanitizeJpeg', () => {
     expect([...output]).toEqual([...jpeg(dqt, sof, sos, scan, sos, scan, eoi)]);
   });
 
+  it('JFIF のサムネイル・JFXX（サムネイルの拡張）を除き、JFIF のヘッダーは残す', () => {
+    const thumbnail = [...exif(6), ...ascii('GPS thumbnail')];
+    const jfifWithThumbnail = segment(0xe0, [...ascii('JFIF\0'), 1, 1, 0, 0, 1, 0, 1, 2, 1, ...thumbnail, 0, 0]);
+    const jfxx = segment(0xe0, [...ascii('JFXX\0'), 0x10, 0xff, 0xd8, ...exif(3), 0xff, 0xd9]);
+    const output = sanitizeJpeg(jpeg(jfifWithThumbnail, jfxx, dqt, sof, sos, scan, eoi));
+    expect(has(output, 'GPS')).toBe(false);
+    expect([...output]).toEqual([...jpeg(jfif, dqt, sof, sos, scan, eoi)]);
+  });
+
   it.each([
     ['JPEG でない（PNG）', Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
     ['空', new Uint8Array()],
@@ -117,6 +126,16 @@ describe('sanitizeJpeg', () => {
     ['画像のデータが無い', jpeg(jfif, eoi)],
     ['EOI が無い', jpeg(dqt, sof, sos, scan)],
     ['セグメントの長さが壊れている', Uint8Array.from([0xff, 0xd8, 0xff, 0xdb, 0xff, 0xff, 0x00])],
+    [
+      'フレーム・スキャンのヘッダーが空',
+      Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x02, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]),
+    ],
+    ['大きさが 0', jpeg(dqt, segment(0xc0, [8, 0, 0, 0, 1, 1, 1, 0x11, 0]), sos, scan, eoi)],
+    ['成分の数とヘッダーの長さが合わない', jpeg(dqt, segment(0xc0, [8, 0, 1, 0, 1, 3, 1, 0x11, 0]), sos, scan, eoi)],
+    ['スキャンの成分がフレームにない', jpeg(dqt, sof, segment(0xda, [1, 2, 0, 0, 63, 0]), scan, eoi)],
+    ['スキャンがフレームより前', jpeg(dqt, sos, scan, sof, eoi)],
+    ['量子化テーブルが無い', jpeg(sof, sos, scan, eoi)],
+    ['スキャンのデータが空', jpeg(dqt, sof, sos, eoi)],
   ])('受け付けない: %s', (_, data) => {
     expect(() => sanitizeJpeg(data)).toThrow(InvalidImageError);
   });
