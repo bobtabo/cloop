@@ -1,3 +1,4 @@
+import { WeatherCondition } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, ItemCollage } from '@/shared/components';
@@ -13,7 +14,8 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
   const summary = [
     formatDate(record.date),
     record.items.map((item) => item.name).join('、'),
-    weather && `${weather.condition}、最高${weather.highCelsius}度、最低${weather.lowCelsius}度`,
+    weather &&
+      `${WeatherCondition.label(weather.condition)}、最高${weather.highCelsius}度、最低${weather.lowCelsius}度`,
     feeling ?? '評価なし',
   ]
     .filter(Boolean)
@@ -37,7 +39,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
             <WeatherIcon condition={weather.condition} />
             <View>
               <AppText size="sm" weight="semibold">
-                {weather.condition}
+                {WeatherCondition.label(weather.condition)}
               </AppText>
               <AppText size="sm" color={colors.textMuted}>
                 {weather.highCelsius}°C / {weather.lowCelsius}°C

@@ -1,3 +1,4 @@
+import { Provider } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -55,7 +56,7 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
     const { provider } = dialog;
     if (provider === myPage.loggedInWith) {
       return (
-        <Dialog visible title={provider} onClose={closeDialog}>
+        <Dialog visible title={Provider.label(provider)} onClose={closeDialog}>
           <DialogMessage>デモでログイン中のプロバイダーです。</DialogMessage>
         </Dialog>
       );
@@ -64,7 +65,7 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
     return (
       <Dialog
         visible
-        title={provider}
+        title={Provider.label(provider)}
         onClose={closeDialog}
         submit={{ label: linked ? '連携を解除' : '連携する', onPress: () => myPage.toggleProviderLink(provider) }}
       >
@@ -75,11 +76,12 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
 
   if (dialog.type === 'setting') {
     const { setting } = dialog;
-    const { title, options } = myPage.settingOptions[setting];
+    const { title, options, labelOf } = myPage.settingOptions[setting];
     return (
       <Dialog visible title={title} onClose={closeDialog}>
         <OptionList
           options={options}
+          labelOf={labelOf}
           selected={myPage.settings[setting]}
           onSelect={(value) => myPage.selectSetting(setting, value)}
         />

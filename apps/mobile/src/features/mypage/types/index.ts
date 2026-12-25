@@ -1,11 +1,21 @@
-export const regions = ['東京都', '神奈川県', '大阪府', '北海道', '福岡県'] as const;
-export type Region = (typeof regions)[number];
+import {
+  Lifestyle as LifestyleEnum,
+  Region as RegionEnum,
+  TemperatureTendency as TemperatureTendencyEnum,
+  type CodeOf,
+} from '@cloop/shared';
 
-export const temperatureTendencies = ['暑がり', '普通', '寒がり'] as const;
-export type TemperatureTendency = (typeof temperatureTendencies)[number];
+/** 活動地域（47 都道府県。区分値のコード。表示名は Region.label で取る） */
+export const regions = RegionEnum.codes;
+export type Region = CodeOf<typeof RegionEnum>;
 
-export const lifestyles = ['デスクワーク中心', '外出が多い', '在宅中心'] as const;
-export type Lifestyle = (typeof lifestyles)[number];
+/** 体感の傾向（表示名は TemperatureTendency.label で取る） */
+export const temperatureTendencies = TemperatureTendencyEnum.codes;
+export type TemperatureTendency = CodeOf<typeof TemperatureTendencyEnum>;
+
+/** ライフスタイル（表示名は Lifestyle.label で取る） */
+export const lifestyles = LifestyleEnum.codes;
+export type Lifestyle = CodeOf<typeof LifestyleEnum>;
 
 /** コーディネート提案に使う利用設定。 */
 export type UserSettings = {

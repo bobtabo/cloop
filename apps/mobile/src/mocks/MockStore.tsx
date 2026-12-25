@@ -47,7 +47,7 @@ const initialState: MockState = {
   items: mockItems,
   favoriteItemIds: [],
   wearHistory: mockWearHistory,
-  loggedInWith: 'Google',
+  loggedInWith: 'google',
   linkedProviders: mockLinkedProviders,
   settings: mockSettings,
   hasUnreadNotification: true,

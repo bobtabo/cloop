@@ -1,3 +1,4 @@
+import { Category, Color } from '@cloop/shared';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, Dialog, ToggleChip } from '@/shared/components';
@@ -16,7 +17,6 @@ type ItemFormDialogProps = {
 
 const textFields = [
   ['name', 'アイテム名'],
-  ['color', 'カラー'],
   ['material', '素材'],
   ['brand', 'ブランド'],
 ] as const;
@@ -94,9 +94,26 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
               {form.categories.map((category) => (
                 <ToggleChip
                   key={category}
-                  label={category}
+                  label={Category.label(category)}
                   selected={form.input.category === category}
                   onPress={() => form.setField('category', category)}
+                  role="radio"
+                  style={styles.category}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={styles.field}>
+            <AppText size="sm" style={styles.label}>
+              カラー
+            </AppText>
+            <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カラー">
+              {form.colors.map((color) => (
+                <ToggleChip
+                  key={color}
+                  label={Color.label(color)}
+                  selected={form.input.color === color}
+                  onPress={() => form.setField('color', color)}
                   role="radio"
                   style={styles.category}
                 />

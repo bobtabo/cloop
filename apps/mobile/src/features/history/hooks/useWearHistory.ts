@@ -1,3 +1,4 @@
+import { Category, Feeling, Scene, WeatherCondition } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
@@ -32,10 +33,10 @@ const searchableText = (record: WearRecord) =>
   [
     formatDate(record.date),
     record.date,
-    ...record.items.flatMap((item) => [item.name, item.category]),
-    record.scene,
-    record.weather?.condition,
-    record.feeling,
+    ...record.items.flatMap((item) => [item.name, Category.label(item.category)]),
+    record.scene && Scene.label(record.scene),
+    record.weather && WeatherCondition.label(record.weather.condition),
+    record.feeling && Feeling.label(record.feeling),
     record.satisfaction && `満足度${record.satisfaction}`,
     record.memo,
   ]

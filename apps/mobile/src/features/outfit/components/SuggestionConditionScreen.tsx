@@ -1,3 +1,4 @@
+import { Region, Scene } from '@cloop/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -65,13 +66,17 @@ export function SuggestionConditionScreen() {
       </Field>
 
       <Field icon="pin" label="活動地域">
-        <SelectField accessibilityLabel="活動地域" value={conditions.area} onPress={() => form.openDialog('area')} />
+        <SelectField
+          accessibilityLabel="活動地域"
+          value={Region.label(conditions.area)}
+          onPress={() => form.openDialog('area')}
+        />
       </Field>
 
       <Field icon="temperature" label="着用シーン（TPO）">
         <SelectField
           accessibilityLabel="着用シーン"
-          value={conditions.scene}
+          value={Scene.label(conditions.scene)}
           onPress={() => form.openDialog('scene')}
         />
       </Field>
@@ -99,6 +104,7 @@ export function SuggestionConditionScreen() {
       <Dialog visible={form.dialog === 'area'} title="活動地域" onClose={form.closeDialog}>
         <OptionList
           options={form.areas}
+          labelOf={Region.label}
           selected={conditions.area}
           onSelect={(value) => {
             form.setCondition('area', value);
@@ -109,6 +115,7 @@ export function SuggestionConditionScreen() {
       <Dialog visible={form.dialog === 'scene'} title="着用シーン" onClose={form.closeDialog}>
         <OptionList
           options={form.scenes}
+          labelOf={Scene.label}
           selected={conditions.scene}
           onSelect={(value) => {
             form.setCondition('scene', value);

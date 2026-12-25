@@ -1,3 +1,4 @@
+import { Provider } from '@cloop/shared';
 import { authProviders, ProviderIcon, type AuthProvider } from '@/features/auth';
 import { Panel, Tag } from '@/shared/components';
 
@@ -19,7 +20,7 @@ export function ProviderPanel({ isLinked, onSelect }: ProviderPanelProps) {
             key={provider}
             first={index === 0}
             leading={<ProviderIcon provider={provider} size={24} />}
-            label={provider}
+            label={Provider.label(provider)}
             value={<Tag label={linked ? '連携中' : '未連携'} tone={linked ? 'success' : 'neutral'} />}
             onPress={() => onSelect(provider)}
           />

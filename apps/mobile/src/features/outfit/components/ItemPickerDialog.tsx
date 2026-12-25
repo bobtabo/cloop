@@ -1,3 +1,4 @@
+import { Category } from '@cloop/shared';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import type { Item } from '@/features/closet/types';
@@ -40,7 +41,7 @@ export function ItemPickerDialog({
               key={item.id}
               onPress={() => onToggle(item.id)}
               accessibilityRole="checkbox"
-              accessibilityLabel={`${item.name}、${item.category}`}
+              accessibilityLabel={`${item.name}、${Category.label(item.category)}`}
               accessibilityState={{ checked: selected }}
               style={[styles.row, selected && styles.selected]}
             >

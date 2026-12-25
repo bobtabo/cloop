@@ -1,9 +1,14 @@
+import { Feeling, Scene } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Dialog, ToggleChip } from '@/shared/components';
 import { colors, spacing } from '@/shared/theme';
 
 import type { WearFilter } from '../hooks/useWearHistory';
+
+/** 絞り込みの選択肢の表示名（着用シーン・体感評価は区分値のコードを表示名にする）。 */
+const filterLabel = (value: string) =>
+  Scene.is(value) ? Scene.label(value) : Feeling.is(value) ? Feeling.label(value) : value;
 
 type WearFilterDialogProps = {
   visible: boolean;
@@ -34,7 +39,7 @@ export function WearFilterDialog({ visible, filter, options, onChange, onReset, 
               {group.values.map((value) => (
                 <ToggleChip
                   key={value}
-                  label={value}
+                  label={filterLabel(value)}
                   role="radio"
                   selected={filter[group.key] === value}
                   // 選択肢は WearFilter の各項目の値の一覧から作っている

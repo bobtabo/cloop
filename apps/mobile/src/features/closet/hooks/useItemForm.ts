@@ -1,3 +1,4 @@
+import { Color } from '@cloop/shared';
 import { useState } from 'react';
 
 import { daysInMonth, today } from '@/features/history/types/date';
@@ -47,6 +48,7 @@ export function useItemForm(visible: boolean, item: Item) {
   return {
     input,
     categories: itemCategories,
+    colors: Color.codes,
     setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) =>
       setInput((current) => ({ ...current, [key]: value })),
     /** 購入価格は数字だけ受け付ける */

@@ -1,18 +1,26 @@
+import { Category, type CodeOf, type Color, type ExternalService } from '@cloop/shared';
 import type { ImageSourcePropType } from 'react-native';
 
-export const itemCategories = ['トップス', 'ボトムス', 'アウター', 'シューズ', '小物'] as const;
-export type ItemCategory = (typeof itemCategories)[number];
+/** カテゴリー（区分値のコード。表示名は Category.label で取る）。 */
+export type ItemCategory = CodeOf<typeof Category>;
+export const itemCategories = Category.codes;
 
-/** クローゼットの一覧で使う絞り込み。 */
-export const categoryFilters = ['すべて', 'トップス', 'ボトムス', 'アウター'] as const;
-export type CategoryFilter = (typeof categoryFilters)[number];
+/** カラー（区分値のコード。表示名・見本の色は Color で取る）。 */
+export type ItemColor = CodeOf<typeof Color>;
+
+/** クローゼットの一覧で使う絞り込み（all はすべて）。 */
+export type CategoryFilter = 'all' | ItemCategory;
+export const categoryFilters: readonly CategoryFilter[] = ['all', 'tops', 'bottoms', 'outer'];
+
+/** 絞り込みの表示名。 */
+export const categoryFilterLabel = (filter: CategoryFilter) => (filter === 'all' ? 'すべて' : Category.label(filter));
 
 /** 服（アイテム）。 */
 export type Item = {
   id: string;
   name: string;
   category: ItemCategory;
-  color: string;
+  color: ItemColor;
   material: string;
   brand: string;
   /** 購入価格（円）。ユーザーが入力する（外部サービスの販売価格とは別） */
@@ -29,7 +37,7 @@ export type Item = {
 
 /** 外部サービス（楽天市場・Yahoo!ショッピング）の商品検索 API で取得できる商品情報。 */
 export type ProductInfo = {
-  service: '楽天市場' | 'Yahoo!ショッピング';
+  service: CodeOf<typeof ExternalService>;
   /** 販売価格（円）。取得時点の価格で、購入価格とは限らない（#5 §4） */
   price: number;
   shopName: string;

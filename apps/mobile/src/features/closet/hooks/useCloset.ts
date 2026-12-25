@@ -1,3 +1,4 @@
+import { Category, Color } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -11,7 +12,7 @@ import { categoryFilters, type CategoryFilter } from '../types';
  */
 export function useCloset(initialCategory?: string) {
   const { items } = useMockStore();
-  const [filter, setFilter] = useState<CategoryFilter>('すべて');
+  const [filter, setFilter] = useState<CategoryFilter>('all');
   const [query, setQuery] = useState('');
 
   // 遷移元から渡されたカテゴリは、変わったときに描画の中で適用する（effect で状態を変えると描画がやり直しになる）
@@ -34,8 +35,10 @@ export function useCloset(initialCategory?: string) {
     const normalized = query.trim().toLocaleLowerCase('ja');
     return items.filter(
       (item) =>
-        (filter === 'すべて' || item.category === filter) &&
-        [item.name, item.color, item.category].some((value) => value.toLocaleLowerCase('ja').includes(normalized)),
+        (filter === 'all' || item.category === filter) &&
+        [item.name, Color.label(item.color), Category.label(item.category)].some((value) =>
+          value.toLocaleLowerCase('ja').includes(normalized),
+        ),
     );
   }, [items, filter, query]);
 

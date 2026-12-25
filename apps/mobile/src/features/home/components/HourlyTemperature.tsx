@@ -1,3 +1,4 @@
+import { WeatherCondition } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { WeatherIcon } from '@/features/history';
@@ -19,7 +20,7 @@ export function HourlyTemperature({ forecasts }: { forecasts: HourlyForecast[] }
             key={forecast.label}
             style={styles.cell}
             accessible
-            accessibilityLabel={`${forecast.label} ${forecast.hour}時 ${forecast.condition} ${forecast.celsius}度 降水確率${forecast.precipitation}パーセント`}
+            accessibilityLabel={`${forecast.label} ${forecast.hour}時 ${WeatherCondition.label(forecast.condition)} ${forecast.celsius}度 降水確率${forecast.precipitation}パーセント`}
           >
             <AppText size="sm" weight="bold">
               {forecast.label}

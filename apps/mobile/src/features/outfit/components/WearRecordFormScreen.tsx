@@ -1,3 +1,4 @@
+import { Feeling, Region, Scene } from '@cloop/shared';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { FeelingIcon } from '@/features/history';
@@ -32,8 +33,8 @@ export function WearRecordFormScreen() {
         <ItemCollage items={form.items} style={styles.collage} />
         <View style={styles.info}>
           <InfoRow icon="calendar" text={formatDate(form.date)} />
-          <InfoRow icon="pin" text={form.area} />
-          <InfoRow icon="temperature" text={form.scene} />
+          <InfoRow icon="pin" text={Region.label(form.area)} />
+          <InfoRow icon="temperature" text={Scene.label(form.scene)} />
         </View>
       </View>
 
@@ -52,12 +53,12 @@ export function WearRecordFormScreen() {
               onPress={() => form.toggleFeeling(feeling)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel={feeling}
+              accessibilityLabel={Feeling.label(feeling)}
               style={[styles.feeling, selected && styles.selected]}
             >
               <FeelingIcon feeling={feeling} size={26} />
               <AppText size="xs" weight={selected ? 'bold' : 'regular'} align="center">
-                {feeling}
+                {Feeling.label(feeling)}
               </AppText>
             </Pressable>
           );

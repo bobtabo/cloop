@@ -1,3 +1,4 @@
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, Panel, ToggleChip } from '@/shared/components';
@@ -25,7 +26,7 @@ export function SettingsPanel({
         first
         leading={<Icon name="pin" />}
         label="活動地域"
-        value={settings.region}
+        value={Region.label(settings.region)}
         onPress={onSelectRegion}
       />
       <MyPageRow
@@ -36,7 +37,7 @@ export function SettingsPanel({
             {temperatureTendencies.map((value) => (
               <ToggleChip
                 key={value}
-                label={value}
+                label={TemperatureTendency.label(value)}
                 selected={settings.temperatureTendency === value}
                 onPress={() => onChangeTemperature(value)}
                 role="radio"
@@ -49,7 +50,7 @@ export function SettingsPanel({
       <MyPageRow
         leading={<Icon name="bell" />}
         label="ライフスタイル"
-        value={settings.lifestyle}
+        value={Lifestyle.label(settings.lifestyle)}
         onPress={onSelectLifestyle}
       />
     </Panel>

@@ -1,3 +1,4 @@
+import { Provider } from '@cloop/shared';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -63,7 +64,7 @@ function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress
         <ProviderIcon provider={provider} />
       </View>
       <AppText size="md" weight="extrabold" align="center" style={styles.providerLabel}>
-        {`${provider}でログイン`}
+        {`${Provider.label(provider)}でログイン`}
       </AppText>
       <View style={styles.providerIcon} />
     </Pressable>

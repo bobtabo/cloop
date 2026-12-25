@@ -4,7 +4,7 @@ import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar, WarmSurf
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useCloset } from '../hooks/useCloset';
-import type { Item } from '../types';
+import { categoryFilterLabel, type Item } from '../types';
 
 const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
@@ -49,7 +49,7 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
                   {closet.filters.map((filter) => (
                     <ToggleChip
                       key={filter}
-                      label={filter}
+                      label={categoryFilterLabel(filter)}
                       selected={closet.filter === filter}
                       onPress={() => closet.setFilter(filter)}
                       style={styles.filter}

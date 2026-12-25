@@ -1,3 +1,4 @@
+import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -94,11 +95,11 @@ export function SuggestionProposalScreen() {
         <View key={group.category} style={styles.group}>
           <View style={styles.groupHeading}>
             <AppText size="md" weight="extrabold">
-              {group.category}
+              {Category.label(group.category)}
             </AppText>
             <IconButton
               icon="refresh"
-              label={`${group.category}の候補を出し直す`}
+              label={`${Category.label(group.category)}の候補を出し直す`}
               size={20}
               onPress={() => screen.reshuffle(group.category)}
             />
@@ -111,7 +112,7 @@ export function SuggestionProposalScreen() {
                   key={item.id}
                   onPress={() => screen.toggleCandidate(item)}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={`${group.category}：${item.name}`}
+                  accessibilityLabel={`${Category.label(group.category)}：${item.name}`}
                   accessibilityState={{ checked: selected }}
                   style={styles.cell}
                 >

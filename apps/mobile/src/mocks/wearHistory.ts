@@ -76,7 +76,7 @@ function buildMockWearHistory(): WearRecord[] {
 
       const roll = random();
       const condition: WeatherCondition =
-        month <= 2 && roll < 0.05 ? '雪' : roll < 0.55 ? '晴れ' : roll < 0.85 ? 'くもり' : '雨';
+        month <= 2 && roll < 0.05 ? 'snowy' : roll < 0.55 ? 'sunny' : roll < 0.85 ? 'cloudy' : 'rainy';
 
       // 体感評価は「ちょうど良かった」を中心に、夏は暑い側・冬は寒い側に寄せる
       const lean = kind === 'hot' ? -1 : kind === 'cold' ? 1 : 0;
@@ -91,8 +91,8 @@ function buildMockWearHistory(): WearRecord[] {
           const item = itemsById.get(id);
           return item ? [toWornItem(item)] : [];
         }),
-        area: '東京都',
-        scene: weekday === 0 || weekday === 6 ? pick(['休日', '外出'] as const) : '通勤・仕事',
+        area: 'tokyo',
+        scene: weekday === 0 || weekday === 6 ? pick(['holiday', 'outing'] as const) : 'work',
         weather: { condition, highCelsius: high, lowCelsius: Math.min(low, high - 3) },
         feeling,
         satisfaction: pick([3, 4, 5] as const),
