@@ -2,9 +2,12 @@ import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 
+import type { AccountCleanupQueue } from '../../application/port/account-cleanup';
 import type { SocialAuthVerifier } from '../../application/port/auth';
+import { deleteAccount } from '../../application/usecase/account/accounts';
 import { getMe, login, logout, refreshSession, type SessionDeps } from '../../application/usecase/auth/sessions';
-import { REFRESH_TOKEN_TTL_DAYS } from '../../domain/auth';
+import type { SettingsRepository } from '../../domain/account';
+import { REFRESH_TOKEN_TTL_DAYS, type SocialAuthorization } from '../../domain/auth';
 import { ForbiddenError, UnauthenticatedError } from '../../domain/error';
 import type { AppEnv, BodyOf } from '../http/env';
 import { type Authenticator, requireUserId } from '../middleware/authenticate';
@@ -37,6 +40,16 @@ const assertWebRequest = (c: Context<AppEnv>, webOrigins: ReadonlySet<string>) =
   if (!origin || !webOrigins.has(origin)) throw new ForbiddenError('origin_not_allowed');
 };
 
+/** ソーシャルログインの認証結果（ログイン・プロバイダーの追加・退会の再認証で同じ形）。 */
+export const toSocialAuthorization = (body: BodyOf<'login'>): SocialAuthorization => ({
+  provider: body.provider,
+  platform: body.platform,
+  code: body.code,
+  codeVerifier: body.code_verifier,
+  redirectUri: body.redirect_uri,
+  nonce: body.nonce ?? null,
+});
+
 /** 本文のリフレッシュトークン（スマホアプリ）。無ければ null。 */
 const bodyRefreshToken = (body: { refresh_token?: string } | undefined): string | null =>
   body?.refresh_token ? body.refresh_token : null;
@@ -50,6 +63,8 @@ export function authRoute(
   deps: Omit<SessionDeps, 'logger'> & {
     authenticate: Authenticator;
     verifier: SocialAuthVerifier;
+    settings: SettingsRepository;
+    cleanupQueue: AccountCleanupQueue;
     webOrigins: readonly string[];
   },
 ) {
@@ -59,14 +74,7 @@ export function authRoute(
   return new Hono<AppEnv>()
     .post('/auth/login', validate('login'), async (c) => {
       const body = c.get('input').body as BodyOf<'login'>;
-      const result = await login(sessionDeps(c), {
-        provider: body.provider,
-        platform: body.platform,
-        code: body.code,
-        codeVerifier: body.code_verifier,
-        redirectUri: body.redirect_uri,
-        nonce: body.nonce ?? null,
-      });
+      const result = await login(sessionDeps(c), toSocialAuthorization(body));
       if (body.platform === 'web') {
         setRefreshCookie(c, result.refreshToken);
         return c.json({ access_token: result.accessToken, is_new_user: result.isNewUser });
@@ -106,5 +114,12 @@ export function authRoute(
     .get('/auth/me', deps.authenticate, async (c) => {
       const me = await getMe(sessionDeps(c), requireUserId(c));
       return c.json({ login_provider: me.loginProvider, avatar_url: me.avatarUrl });
+    })
+    .delete('/auth/me/delete', deps.authenticate, validate('deleteMe'), async (c) => {
+      const body = c.get('input').body as BodyOf<'deleteMe'>;
+      await deleteAccount(sessionDeps(c), requireUserId(c), toSocialAuthorization(body), c.get('requestId'));
+      // Web アプリは、リフレッシュトークンのクッキーを消す（トークンは DB の削除で使えなくなっている）
+      if (body.platform === 'web') clearRefreshCookie(c);
+      return c.json({ message: 'SUCCESS' });
     });
 }

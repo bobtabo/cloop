@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import type { AccountCleanupQueue } from './application/port/account-cleanup';
 import type { AccessTokenIssuer, RefreshTokenGenerator, SocialAuthVerifier } from './application/port/auth';
 import type { IdempotencyStore } from './application/port/idempotency-store';
 import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
@@ -7,6 +8,7 @@ import type { JobQueue, JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { TransactionRunner } from './application/port/transaction';
+import type { SettingsRepository } from './domain/account';
 import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
 import type { ItemRepository } from './domain/item';
 import type { Config } from './infrastructure/config';
@@ -17,6 +19,7 @@ import { errorHandler, notFoundHandler } from './presentation/middleware/error-h
 import { requestContext } from './presentation/middleware/request-context';
 import type { Authenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
+import { accountRoute } from './presentation/route/account';
 import { authRoute } from './presentation/route/auth';
 import { healthRoute } from './presentation/route/health';
 import { itemAnalysesRoute } from './presentation/route/item-analyses';
@@ -40,6 +43,10 @@ export type AppDependencies = {
     accounts: AccountRepository;
     refreshTokens: RefreshTokenRepository;
     transactions: TransactionRunner;
+    /** 利用設定（#132）。 */
+    settings: SettingsRepository;
+    /** 退会の後片付けのキュー（#30）。 */
+    cleanupQueue: AccountCleanupQueue;
   };
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
@@ -82,6 +89,7 @@ export function createApp(deps: AppDependencies) {
       now: deps.now ?? (() => new Date()),
     }),
   );
+  app.route('/', accountRoute({ ...deps.auth, authenticate: deps.authenticate, now: deps.now ?? (() => new Date()) }));
   app.route(
     '/',
     uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),
