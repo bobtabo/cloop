@@ -306,7 +306,9 @@ export const schemas: Record<string, SchemaRule> = {
       { $ref: 'ItemAttributes' },
       {
         type: 'object',
-        properties: { image_keys: { type: 'array', minItems: 1, uniqueItems: true, items: { type: 'string' } } },
+        properties: {
+          image_keys: { type: 'array', minItems: 1, maxItems: 10, uniqueItems: true, items: { type: 'string' } },
+        },
         required: ['image_keys'],
       },
     ],
@@ -320,6 +322,8 @@ export const schemas: Record<string, SchemaRule> = {
           images: {
             type: 'array',
             minItems: 1,
+            maxItems: 10,
+            uniqueItems: true,
             items: {
               oneOf: [
                 {
@@ -892,7 +896,7 @@ export const operations = {
       required: true,
       schema: {
         type: 'object',
-        properties: { items: { type: 'array', minItems: 1, items: { $ref: 'ItemCreate' } } },
+        properties: { items: { type: 'array', minItems: 1, maxItems: 10, items: { $ref: 'ItemCreate' } } },
         required: ['items'],
       },
     },
