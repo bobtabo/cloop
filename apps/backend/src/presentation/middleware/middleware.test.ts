@@ -14,11 +14,12 @@ const json = (body: unknown, headers: Record<string, string> = {}) => ({
 });
 
 describe('validate', () => {
+  // 実際のルート（/items）と重ならないパスに、検証だけのルートを置く
   it('クエリを型に直して確かめ、整えた値を input に置く', async () => {
     const { app } = testApp();
-    app.get('/items', validate('listItems'), (c) => c.json(c.get('input').query));
+    app.get('/validate-test/items', validate('listItems'), (c) => c.json(c.get('input').query));
     const res = await app.request(
-      '/api/items?limit=20&categories=tops&categories=outer&keyword=%20%E3%83%8B%E3%83%83%E3%83%88%20',
+      '/api/validate-test/items?limit=20&categories=tops&categories=outer&keyword=%20%E3%83%8B%E3%83%83%E3%83%88%20',
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ limit: 20, categories: ['tops', 'outer'], keyword: 'ニット' });
@@ -69,9 +70,9 @@ describe('validate', () => {
 
   it('パスのパラメーターを確かめる', async () => {
     const { app } = testApp();
-    app.get('/items/:id', validate('getItem'), (c) => c.json(c.get('input').path));
-    expect(await (await app.request('/api/items/12')).json()).toEqual({ id: 12 });
-    const res = await app.request('/api/items/abc');
+    app.get('/validate-test/items/:id', validate('getItem'), (c) => c.json(c.get('input').path));
+    expect(await (await app.request('/api/validate-test/items/12')).json()).toEqual({ id: 12 });
+    const res = await app.request('/api/validate-test/items/abc');
     expect(await res.json()).toEqual({
       message: 'validation_error',
       errors: [{ field: 'id', code: 'invalid_format' }],

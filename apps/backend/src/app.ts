@@ -2,12 +2,13 @@ import { Hono } from 'hono';
 
 import type { AccessTokenIssuer, RefreshTokenGenerator, SocialAuthVerifier } from './application/port/auth';
 import type { IdempotencyStore } from './application/port/idempotency-store';
-import type { ImageStorage, ImageUrlSigner } from './application/port/image-storage';
+import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
 import type { JobQueue, JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { TransactionRunner } from './application/port/transaction';
 import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
+import type { ItemRepository } from './domain/item';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
 import { accessLog } from './presentation/middleware/access-log';
@@ -19,6 +20,7 @@ import { securityHeaders } from './presentation/middleware/security-headers';
 import { authRoute } from './presentation/route/auth';
 import { healthRoute } from './presentation/route/health';
 import { itemAnalysesRoute } from './presentation/route/item-analyses';
+import { itemsRoute } from './presentation/route/items';
 import { jobsRoute } from './presentation/route/jobs';
 import { uploadsRoute } from './presentation/route/uploads';
 
@@ -40,6 +42,10 @@ export type AppDependencies = {
     transactions: TransactionRunner;
   };
   imageStorage: ImageStorage;
+  /** 画像の EXIF の除去・形式の確認（#24）。 */
+  imageSanitizer: ImageSanitizer;
+  /** アイテム（#134）。 */
+  items: ItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
@@ -79,6 +85,20 @@ export function createApp(deps: AppDependencies) {
   app.route(
     '/',
     uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),
+  );
+  app.route(
+    '/',
+    itemsRoute({
+      authenticate: deps.authenticate,
+      idempotencyStore: deps.idempotencyStore,
+      imageUrlSigner: deps.imageUrlSigner,
+      items: deps.items,
+      transactions: deps.auth.transactions,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+      now: deps.now ?? (() => new Date()),
+    }),
   );
   app.route(
     '/',

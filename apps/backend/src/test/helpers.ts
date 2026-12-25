@@ -6,7 +6,9 @@ import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { setUserId } from '../presentation/middleware/request-context';
+import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
 import { fakeAuthDeps } from './auth-fakes';
+import { MemoryItemRepository } from './item-fakes';
 import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from './fakes';
 
 /** 決まった順の UUID を返す（テスト用）。 */
@@ -41,6 +43,8 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     authenticate: fakeAuth,
     auth: fakeAuthDeps(),
     imageStorage: new MemoryImageStorage(),
+    imageSanitizer: new JpegSanitizer(),
+    items: new MemoryItemRepository(),
     imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
     jobQueue: new MemoryJobQueue(),
