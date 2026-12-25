@@ -153,7 +153,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
         visible={detail.dialog === 'confirmRemove'}
         title="アイテムを削除"
         onClose={detail.closeDialog}
-        submit={{ label: '削除する', onPress: detail.remove, variant: 'danger' }}
+        submit={{ label: '削除する', onPress: detail.remove, variant: 'danger', network: true }}
       >
         <DialogMessage>このアイテムをクローゼットから削除しますか？</DialogMessage>
       </Dialog>

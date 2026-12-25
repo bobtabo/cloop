@@ -67,7 +67,11 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
         visible
         title={Provider.label(provider)}
         onClose={closeDialog}
-        submit={{ label: linked ? '連携を解除' : '連携する', onPress: () => myPage.toggleProviderLink(provider) }}
+        submit={{
+          label: linked ? '連携を解除' : '連携する',
+          onPress: () => myPage.toggleProviderLink(provider),
+          network: true,
+        }}
       >
         <DialogMessage>{`デモの連携を${linked ? '解除' : '有効化'}します。`}</DialogMessage>
       </Dialog>
@@ -103,7 +107,7 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
         visible
         title="退会"
         onClose={closeDialog}
-        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger' }}
+        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger', network: true }}
       >
         <DialogMessage>
           このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。

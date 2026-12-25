@@ -19,6 +19,8 @@ type DialogProps = {
     variant?: 'primary' | 'danger';
     disabled?: boolean;
     busy?: boolean;
+    /** サーバーに送る操作。オフラインのあいだは押せないようにする（#41） */
+    network?: boolean;
   };
 };
 
@@ -44,7 +46,7 @@ export function Dialog({ visible, title, onClose, children, submit }: DialogProp
               icon={submit.variant === 'danger' ? 'trash' : undefined}
               disabled={submit.disabled}
               busy={submit.busy}
-              submit
+              submit={submit.network}
               style={styles.submit}
             />
           )}

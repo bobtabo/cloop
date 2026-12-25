@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useOnline } from '@/shared/hooks/useOnline';
 
+import { Dialog } from './Dialog';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { OfflineBanner } from './OfflineBanner';
@@ -85,5 +86,33 @@ describe('OfflineBanner', () => {
     setOnline(true);
     await view.rerender(<OfflineBanner />);
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Dialog', () => {
+  it('サーバーに送る操作だけ、オフラインのあいだ押せない', async () => {
+    setOnline(false);
+    await render(
+      <>
+        <Dialog
+          visible
+          title="絞り込み"
+          onClose={() => undefined}
+          submit={{ label: '条件をクリア', onPress: () => undefined }}
+        >
+          {null}
+        </Dialog>
+        <Dialog
+          visible
+          title="アイテムを編集"
+          onClose={() => undefined}
+          submit={{ label: '保存する', onPress: () => undefined, network: true }}
+        >
+          {null}
+        </Dialog>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: '条件をクリア' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '保存する' })).toBeDisabled();
   });
 });

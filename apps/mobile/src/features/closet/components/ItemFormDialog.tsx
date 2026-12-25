@@ -30,7 +30,12 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
       visible={visible}
       title="アイテムを編集"
       onClose={onClose}
-      submit={{ label: '保存する', onPress: () => onSubmit(form.toEditInput()), disabled: !form.canSubmit }}
+      submit={{
+        label: '保存する',
+        onPress: () => onSubmit(form.toEditInput()),
+        disabled: !form.canSubmit,
+        network: true,
+      }}
     >
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.fields}>

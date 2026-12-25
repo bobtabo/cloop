@@ -94,7 +94,7 @@ export function SuggestionResultScreen() {
         isSelected={screen.isTarget}
         onToggle={screen.toggleTarget}
         onClose={screen.closeDialog}
-        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog }}
+        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog, network: true }}
       />
     </Screen>
   );
