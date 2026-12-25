@@ -178,7 +178,7 @@ gh pr comment "$PR" --repo "$REPO" --body "@cubic-dev-ai review this PR"
 
 5 ラウンド前後で収束しない場合は打ち切り、未解決点を添えてユーザーに判断を仰ぐ。
 収束したら、`develop` 向けの PR はマージし、最終状態（CI の結果、対応した指摘の要約、PR のリンク）を報告する。
-`main` 向けの PR は cubic のレビューの対象外のため、CI の成功を確かめてからユーザーにマージの可否を確認する。
+`main` 向けの PR は cubic のレビューの対象外のため、CI が実行された場合は成功を確かめ、チェックが無い場合は CI の対象外であることを報告してから、ユーザーにマージの可否を確認する。
 マージ後の Issue クローズは issue-and-pr-workflow Skill「4. Issue クローズ」を参照。
 
 ## 禁止事項
