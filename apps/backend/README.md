@@ -199,7 +199,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
 - ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。画像解析は [#133](https://github.com/bobtabo/cloop/issues/133)、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します
-- 終わったジョブは、もう一度届いても実行しません（SQS の重複配信）
+- 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
 

@@ -43,7 +43,7 @@ describe('createJobWorker', () => {
   });
 
   it('終わったジョブは、もう一度届いても実行しない（SQS の重複配信）', async () => {
-    await store.complete(job, { detected_items: [] });
+    store.jobs.set(`1:${job.jobId}`, { ...job, status: 'completed', result: { detected_items: [] } });
     const handler = vi.fn();
     expect(await worker(handler).process(message, 2)).toEqual({ action: 'done' });
     expect(handler).not.toHaveBeenCalled();
@@ -57,11 +57,42 @@ describe('createJobWorker', () => {
     expect(lines.some((line) => line.message === 'job_not_found')).toBe(true);
   });
 
+  it('同じジョブの重複配信が重なったら、後のほうは実行しない（先の結果を上書きしない）', async () => {
+    let finishFirst: (value: unknown) => void = () => undefined;
+    const handler = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        }),
+    );
+    const { process } = worker(handler);
+    const first = process(message, 1);
+    await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(1));
+    expect(await process(message, 1)).toEqual({ action: 'done' });
+    finishFirst({ detected_items: [] });
+    expect(await first).toEqual({ action: 'done' });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(await store.get(1, job.jobId)).toMatchObject({ status: 'completed' });
+  });
+
+  it('権利を失っていたら（期限切れでほかが取り直した）、結果を書かない', async () => {
+    const { process, lines } = worker(() => {
+      // 実行中に権利の期限が切れ、ほかのワーカーが取り直した
+      store.locks.set(`1:${job.jobId}`, 'other');
+      return Promise.resolve({ detected_items: [] });
+    });
+    expect(await process(message, 1)).toEqual({ action: 'done' });
+    expect((await store.get(1, job.jobId))?.status).toBe('processing');
+    expect(lines.some((line) => line.message === 'job_lease_lost')).toBe(true);
+  });
+
   it('一時的な失敗は、回数の上限まで間を空けて再試行する', async () => {
     const { process } = worker(() => Promise.reject(new ExternalServiceError('gemini')));
     expect(await process(message, 1)).toEqual({ action: 'retry', delaySeconds: 10 });
     expect(await process(message, 2)).toEqual({ action: 'retry', delaySeconds: 20 });
     expect((await store.get(1, job.jobId))?.status).toBe('processing');
+    // 次の配信で取り直せるよう、権利を返す
+    expect(store.locks.size).toBe(0);
   });
 
   it('上限に達したら、失敗にしてデッドレターキューに移す', async () => {

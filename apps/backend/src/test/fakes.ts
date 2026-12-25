@@ -1,6 +1,6 @@
 import type { ImageStorage, ImageUrlSigner, UploadPost } from '../application/port/image-storage';
-import type { JobQueue, JobStore } from '../application/port/job';
-import type { Job, JobFailureCode, JobMessage } from '../domain/job';
+import type { ClaimResult, JobClaim, JobFinish, JobQueue, JobStore } from '../application/port/job';
+import { isFinished, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
 
 /** メモリーの画像の保存先（テスト用）。 */
 export class MemoryImageStorage implements ImageStorage {
@@ -34,9 +34,11 @@ export const fakeUrlSigner: ImageUrlSigner = {
   sign: (key, expiresInSeconds) => Promise.resolve(`https://images.example.test/${key}?expires=${expiresInSeconds}`),
 };
 
-/** メモリーのジョブの保持先（テスト用）。 */
+/** メモリーのジョブの保持先（テスト用）。権利の期限は扱わない。 */
 export class MemoryJobStore implements JobStore {
   readonly jobs = new Map<string, Job>();
+  readonly locks = new Map<string, string>();
+  private tokens = 0;
 
   private key(userId: number, jobId: string) {
     return `${userId}:${jobId}`;
@@ -51,22 +53,36 @@ export class MemoryJobStore implements JobStore {
     return Promise.resolve(this.jobs.get(this.key(userId, jobId)) ?? null);
   }
 
-  private update(job: Job, changes: Partial<Job>): Promise<Job> {
-    const updated = { ...job, ...changes };
-    this.jobs.set(this.key(job.userId, job.jobId), updated);
-    return Promise.resolve(updated);
+  claim(userId: number, jobId: string): Promise<ClaimResult> {
+    const key = this.key(userId, jobId);
+    const job = this.jobs.get(key);
+    if (!job) return Promise.resolve({ state: 'missing' });
+    if (isFinished(job)) return Promise.resolve({ state: 'finished', job });
+    if (this.locks.has(key)) return Promise.resolve({ state: 'busy' });
+    const token = `token-${(this.tokens += 1)}`;
+    this.locks.set(key, token);
+    const processing: Job = { ...job, status: 'processing' };
+    this.jobs.set(key, processing);
+    return Promise.resolve({ state: 'claimed', claim: { job: processing, token } });
   }
 
-  markProcessing(job: Job) {
-    return this.update(job, { status: 'processing' });
+  finish(claim: JobClaim, change: JobFinish): Promise<boolean> {
+    const key = this.key(claim.job.userId, claim.job.jobId);
+    if (this.locks.get(key) !== claim.token) return Promise.resolve(false);
+    this.jobs.set(key, { ...claim.job, ...change });
+    this.locks.delete(key);
+    return Promise.resolve(true);
   }
 
-  complete(job: Job, result: unknown) {
-    return this.update(job, { status: 'completed', result });
+  release(claim: JobClaim): Promise<void> {
+    const key = this.key(claim.job.userId, claim.job.jobId);
+    if (this.locks.get(key) === claim.token) this.locks.delete(key);
+    return Promise.resolve();
   }
 
-  fail(job: Job, failure: JobFailureCode) {
-    return this.update(job, { status: 'failed', failure });
+  failQueued(job: Job, failure: JobFailureCode): Promise<void> {
+    this.jobs.set(this.key(job.userId, job.jobId), { ...job, status: 'failed', failure });
+    return Promise.resolve();
   }
 }
 

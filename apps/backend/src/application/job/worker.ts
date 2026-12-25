@@ -1,6 +1,6 @@
 import { ExternalServiceError } from '../../domain/error';
-import { isFinished, type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../domain/job';
-import type { JobStore } from '../port/job';
+import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../domain/job';
+import type { JobFinish, JobStore } from '../port/job';
 import type { Logger } from '../port/logger';
 
 /** ジョブの種類ごとの処理。結果を返す（ジョブの状態に保持する）。 */
@@ -13,6 +13,11 @@ export type JobOutcome = { action: 'done' } | { action: 'retry'; delaySeconds: n
 export type JobWorkerOptions = {
   /** デッドレターキューに移すまでの受信回数（SQS の maxReceiveCount と合わせる）。 */
   maxReceiveCount: number;
+  /**
+   * 実行する権利の期限（秒）。ワーカーの Lambda のタイムアウトより長く、キューの可視性タイムアウトより短くする
+   * （実行中に落ちたら、期限の後の再配信で取り直せるように）。
+   */
+  leaseSeconds?: number;
   /** 再試行の間隔（秒）。回数ごとに延ばす。 */
   retryDelaySeconds?: (receiveCount: number) => number;
 };
@@ -20,11 +25,14 @@ export type JobWorkerOptions = {
 /** 一時的な失敗か（外部 API のタイムアウト・レート制限など。SQS の再配信で再試行する。#13）。 */
 const isTransient = (error: unknown): boolean => error instanceof ExternalServiceError;
 
+/** ワーカーのタイムアウト（ローカルは 120 秒）より長く、可視性タイムアウト（その 6 倍）より短い。 */
+const DEFAULT_LEASE_SECONDS = 300;
+
 const defaultRetryDelay = (receiveCount: number) => Math.min(10 * 2 ** (receiveCount - 1), 300);
 
 /**
  * ジョブを実行する（#13）。
- * - SQS は同じメッセージを複数回届けることがあるため、終わったジョブは実行しない
+ * - SQS は同じメッセージを複数回届けることがあるため、終わったジョブ・ほかで実行中のジョブは実行しない（実行する権利を取る）
  * - 一時的な失敗は、回数の上限まで再試行する。上限に達したら、ジョブを失敗にしてデッドレターキューに移す
  * - それ以外の失敗（受け付けられない画像など）は、再試行しても変わらないため、すぐにジョブを失敗にする
  */
@@ -34,40 +42,56 @@ export function createJobWorker(
 ) {
   const retryDelay = options.retryDelaySeconds ?? defaultRetryDelay;
 
+  const leaseSeconds = options.leaseSeconds ?? DEFAULT_LEASE_SECONDS;
+
   return async function processJob(message: JobMessage, receiveCount: number): Promise<JobOutcome> {
     const { logger } = deps;
-    const job = await deps.store.get(message.userId, message.jobId);
-    if (!job) {
+    const claimed = await deps.store.claim(message.userId, message.jobId, leaseSeconds);
+    if (claimed.state === 'missing') {
       // 保持期間が過ぎた（問い合わせても 404 になる）ジョブは実行しない
       logger.warn('job_not_found', { job_type: message.type });
       return { action: 'done' };
     }
-    if (isFinished(job)) {
-      logger.info('job_already_finished', { job_status: job.status });
+    if (claimed.state === 'finished') {
+      logger.info('job_already_finished', { job_status: claimed.job.status });
       return { action: 'done' };
     }
+    if (claimed.state === 'busy') {
+      // 同じジョブの重複配信を、ほかのワーカーが実行している。そちらが落ちたら、そちらのメッセージの再配信で取り直す
+      logger.info('job_already_running', { job_type: message.type });
+      return { action: 'done' };
+    }
+
+    const { claim } = claimed;
+    const { job } = claim;
+    const finish = async (change: JobFinish) => {
+      if (!(await deps.store.finish(claim, change))) {
+        // 権利の期限が切れた（ほかのワーカーが取り直した）。そちらの結果を上書きしない
+        logger.warn('job_lease_lost', { job_type: job.type, job_status: change.status });
+      }
+    };
     const handler = deps.handlers[job.type];
     if (!handler) {
       logger.error('job_handler_not_found', { job_type: job.type });
-      await deps.store.fail(job, JOB_FAILURE_CODES[job.type]);
+      await finish({ status: 'failed', failure: JOB_FAILURE_CODES[job.type] });
       return { action: 'done' };
     }
 
     const started = Date.now();
-    const processing = await deps.store.markProcessing(job);
     logger.info('job_started', { job_type: job.type, receive_count: receiveCount });
     try {
-      const result = await handler(processing);
-      await deps.store.complete(processing, result);
+      const result = await handler(job);
+      await finish({ status: 'completed', result });
       logger.info('job_completed', { job_type: job.type, duration_ms: Date.now() - started });
       return { action: 'done' };
     } catch (error) {
       const fields = { job_type: job.type, receive_count: receiveCount, duration_ms: Date.now() - started, error };
       if (isTransient(error) && receiveCount < options.maxReceiveCount) {
         logger.warn('job_retry', fields);
+        await deps.store.release(claim);
         return { action: 'retry', delaySeconds: retryDelay(receiveCount) };
       }
-      await deps.store.fail(processing, JOB_FAILURE_CODES[job.type]);
+      await finish({ status: 'failed', failure: JOB_FAILURE_CODES[job.type] });
       if (isTransient(error)) {
         // 再試行の上限に達した。メッセージはデッドレターキューに移す（監視で検知する。#50）
         logger.error('job_failed', { ...fields, dead_letter: true });
