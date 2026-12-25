@@ -40,6 +40,10 @@ gh pr checks "$PR" --repo bobtabo/cloop --watch --interval 15
 AI レビューは cubic（`cubic-dev-ai[bot]`）が主担当で、Claude Code も併用する（#11・#65）。
 cubic がレビューの上限に達している間は、Codex（`chatgpt-codex-connector[bot]`）が担当する。
 担当は、その PR に最初にレビューした AI で決める（PR を作ると、有効な方が自動でレビューする）。
+
+- cubic：PR レビューがある、または `cubic · AI code reviewer` のチェックが skipping 以外。
+- Codex：PR レビュー、サマリのコメント（`codex-review-state`）、PR や `@codex review` のコメントへのリアクションのどれかがある。Codex は指摘が無いと、PR レビューを残さずに 👍 だけを付けることがある。
+- どちらも無く、cubic のチェックが skipping（cubic が止まっている）なら、Codex が担当。PR に `@codex review` とコメントして頼む（Codex は作成時の自動レビューが走らないこともある）。
 cubic の指摘には `P0`〜`P3`、Codex の指摘には `P1`〜`P3` の重要度が付く。人のレビュー指摘も同じ手順で扱う。
 
 指摘ごとに次のどれかを判断する。

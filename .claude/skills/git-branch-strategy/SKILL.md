@@ -77,11 +77,13 @@ PR を作ったら、CI と AI レビューが収束するまで監視する（I
 AI レビューは cubic（`cubic-dev-ai[bot]`、Issue #65）が主担当。
 cubic がレビューの上限に達している間は、Codex（`chatgpt-codex-connector[bot]`）が担当する。
 **担当は、その PR に最初にレビューした AI で決める**（PR を作ると、有効な方が自動でレビューする）。
+Codex は指摘が無いと、PR レビューを残さずに 👍 のリアクションだけを付けることがあるため、
+担当はレビュー・サマリのコメント・リアクション・cubic のチェックを合わせて判断する（下のコマンド）。
 
 | | cubic | Codex |
 | --- | --- | --- |
 | bot | `cubic-dev-ai[bot]` | `chatgpt-codex-connector[bot]` |
-| 初回のレビュー | PR の作成時に自動 | PR の作成時に自動 |
+| 初回のレビュー | PR の作成時に自動 | PR の作成時に自動（走らないこともある。そのときは `@codex review` とコメントする） |
 | push 後の再レビュー | 自動。走らなければ `@cubic-dev-ai review this PR` | **自動では走らない。push のたびに `@codex review` とコメントする** |
 | レビュー中の表示 | `cubic · AI code reviewer` のチェックが pending | 頼んだコメントに 👀 のリアクション |
 | レビューの結果 | PR レビュー（サマリ）とインラインコメント。`P0`〜`P3` | PR レビューとインラインコメント（`P1`〜`P3`）、サマリのコメントの `codex-review-state` |
@@ -93,10 +95,39 @@ REPO=bobtabo/cloop
 BRANCH=feature/issue-59   # 必須: 対象ブランチに置き換える
 PR=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')
 
-# 最初にレビューした AI（cubic-dev-ai[bot] / chatgpt-codex-connector[bot]）。空ならまだレビューされていない
-gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
-  | jq -r '[.[][] | select(.user.login=="cubic-dev-ai[bot]" or .user.login=="chatgpt-codex-connector[bot]")] | first | .user.login // empty'
+CUBIC='cubic-dev-ai[bot]'
+CODEX='chatgpt-codex-connector[bot]'
+
+# cubic：PR レビュー、または skipping 以外の cubic のチェック（skipping は cubic が止まっていることを表す）
+CUBIC_REVIEWS=$(gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
+  | jq --arg b "$CUBIC" '[.[][] | select(.user.login==$b)] | length')
+CUBIC_CHECK=$(gh pr checks "$PR" --repo "$REPO" --json name,bucket \
+  --jq '[.[] | select(.name | startswith("cubic"))] | first | .bucket // "none"')
+
+# Codex：PR レビュー、サマリのコメント、PR の本文やコメントへのリアクション
+CODEX_REVIEWS=$(gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate --slurp \
+  | jq --arg b "$CODEX" '[.[][] | select(.user.login==$b)] | length')
+CODEX_COMMENTS=$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate --slurp \
+  | jq --arg b "$CODEX" '[.[][] | select(.user.login==$b)] | length')
+CODEX_REACTIONS=$( { gh api "repos/${REPO}/issues/${PR}/reactions" --paginate --slurp
+  gh api "repos/${REPO}/issues/${PR}/comments" --paginate --slurp \
+    | jq -r '.[][] | select(.body | test("^@codex review")) | .id' \
+    | while read -r id; do gh api "repos/${REPO}/issues/comments/${id}/reactions" --paginate --slurp; done
+} | jq -s --arg b "$CODEX" '[.[][][] | select(.user.login==$b)] | length')
+
+echo "cubic: reviews=${CUBIC_REVIEWS} check=${CUBIC_CHECK}"
+echo "codex: reviews=${CODEX_REVIEWS} comments=${CODEX_COMMENTS} reactions=${CODEX_REACTIONS}"
 ```
+
+結果の読み方:
+
+| 結果 | 担当 |
+| --- | --- |
+| cubic のレビューがある、またはチェックが `pending` / `pass` / `fail` | cubic |
+| Codex のレビュー・コメント・リアクションのどれかがある | Codex |
+| どちらも無く、cubic のチェックが `skipping` | Codex（cubic が止まっている）。`@codex review` とコメントして頼む |
+| どちらも無く、cubic のチェックも無い | まだ決まらない。CI を待ってから調べ直す |
+
 人のレビュアーの承認を待つ・催促するのは対象外。
 
 CI は `.github/workflows/ci.yml`（設計は Issue #56）。変更されたパスに応じてジョブを選び、結果を `ci-success` にまとめる。
