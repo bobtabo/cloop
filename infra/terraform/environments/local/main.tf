@@ -8,7 +8,7 @@ terraform {
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      # 6.56 以降は REST API の作成後に状態（AVAILABLE）を待つが、LocalStack 4.14 は状態を返さず失敗するため固定する
+      # 6.58 以降は REST API の作成後に状態（AVAILABLE）を待つが、LocalStack 4.14 は状態を返さず失敗するため固定する
       version = "~> 6.55.0"
     }
   }

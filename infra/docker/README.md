@@ -30,7 +30,7 @@ docker/
     ├── .env.example                 # コンテナの設定（ポート・パスワード）
     └── mysql/
         ├── my.cnf
-        └── init/                    # 初回起動時に実行する SQL（テスト用のデータベース）
+        └── init/                    # 初回起動時に実行するスクリプト（テスト用のデータベース）
 ```
 
 ## :white_check_mark: 前提
@@ -43,7 +43,8 @@ docker/
 | AWS CLI | 認可サーバーの API Gateway の ID を取る（`pnpm local:auth`） |
 | ngrok | スマホの実機から接続する |
 
-コンテナとポートは次のとおりです。認可サーバーのコンテナ（MySQL 3306・Redis 6379・LocalStack 4566）と同時に動かせるよう、ホスト側のポートをずらしています。値は `local/.env` で変えられます。
+コンテナとポートは次のとおりです。認可サーバーのコンテナ（MySQL 3306・Redis 6379・LocalStack 4566）と同時に動かせるよう、ホスト側のポートをずらしています。値は `local/.env` で変えられます。<br/>
+ポートはホストの `127.0.0.1` にだけ開き、LAN のほかの端末からは届きません（スマホの実機は ngrok を使います）。
 
 | コンテナ | イメージ | ホストのポート |
 |---|---|---|
@@ -141,7 +142,7 @@ ngrok http 4567
 ```
 
 API の URL は `https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api` になります。<br/>
-S3 の署名付き URL も同じ ngrok の URL を経由します（[#24](https://github.com/bobtabo/cloop/issues/24)）。<br/>
+S3 の署名付き URL を ngrok 経由で使う設定（署名に使う URL を ngrok に合わせる）は、アップロードを作る [#131](https://github.com/bobtabo/cloop/issues/131) で追加します。いまは API だけが ngrok 経由で届きます。<br/>
 ngrok の URL は公開されるため、使い終わったら止めます。
 ngrok の無料プランは、ブラウザからのアクセスに警告ページを挟みます。アプリから API を呼ぶときは、リクエストヘッダー `ngrok-skip-browser-warning` を付けます。
 
@@ -149,4 +150,4 @@ ngrok の無料プランは、ブラウザからのアクセスに警告ペー�
 
 - `pnpm local down` は MySQL・Valkey のデータも消します。
 - `.env` のパスワードは開発用の値です。ほかの環境で使わないでください。
-- MySQL の `mysql/init/` の SQL は、データが空のとき（初回起動時・`down` の後）だけ実行されます。テスト用のデータベース `cloop_test` を作ります。
+- MySQL の `mysql/init/` のスクリプトは、データが空のとき（初回起動時・`down` の後）だけ実行されます。テスト用のデータベース `cloop_test` を作り、`MYSQL_USER` に権限を与えます。

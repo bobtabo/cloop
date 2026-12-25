@@ -112,7 +112,7 @@ pnpm install
 ### 2. 環境変数の設定
 
 `.env.example` を `.env` にコピーします（`pnpm local env` でも作られます）。`.env` はコミットしません。<br/>
-`.env` の値は、ホストで動かすとき（`pnpm backend`・テスト）に使います。LocalStack の Lambda には、Terraform がコンテナから見た値に置き換えて渡します。
+`.env` の値は、ホストで動かすとき（`pnpm backend`）に使います。テストはまだ `.env` を読みません（必要になったら #52 の方針で設定します）。LocalStack の Lambda には、Terraform がコンテナから見た値に置き換えて渡します。
 
 ```bash
 cp apps/backend/.env.example apps/backend/.env

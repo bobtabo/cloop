@@ -34,11 +34,11 @@ resource "aws_api_gateway_deployment" "api" {
   rest_api_id = aws_api_gateway_rest_api.api.id
 
   triggers = {
-    redeployment = sha1(jsonencode([
-      aws_api_gateway_resource.proxy.id,
-      aws_api_gateway_method.proxy.id,
-      aws_api_gateway_integration.proxy.id,
-    ]))
+    redeployment = sha1(jsonencode({
+      resource    = [aws_api_gateway_resource.proxy.id, aws_api_gateway_resource.proxy.path_part]
+      method      = [aws_api_gateway_method.proxy.id, aws_api_gateway_method.proxy.http_method, aws_api_gateway_method.proxy.authorization]
+      integration = [aws_api_gateway_integration.proxy.id, aws_api_gateway_integration.proxy.integration_http_method, aws_api_gateway_integration.proxy.type, aws_api_gateway_integration.proxy.uri]
+    }))
   }
 
   lifecycle {

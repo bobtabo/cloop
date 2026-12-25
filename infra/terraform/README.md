@@ -66,4 +66,4 @@ LocalStack は再起動でリソースが消えるため、`pnpm local up`・`st
 ## :white_check_mark: 前提
 
 - Terraform 1.9 以上
-- AWS プロバイダーは 6.55 系に固定しています。6.56 以降は REST API の作成後に状態を待つ処理が入り、LocalStack 4.14 では失敗するためです。
+- AWS プロバイダーは 6.55 系に固定しています。6.58 以降は REST API の作成後に状態を待つ処理が入り、LocalStack 4.14 では失敗するためです。
