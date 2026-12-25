@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 
 import type { IdempotencyStore } from './application/port/idempotency-store';
+import type { ImageStorage } from './application/port/image-storage';
+import type { JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { Config } from './infrastructure/config';
@@ -9,8 +11,11 @@ import { accessLog } from './presentation/middleware/access-log';
 import { corsPolicy } from './presentation/middleware/cors';
 import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
 import { requestContext } from './presentation/middleware/request-context';
+import type { Authenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { healthRoute } from './presentation/route/health';
+import { jobsRoute } from './presentation/route/jobs';
+import { uploadsRoute } from './presentation/route/uploads';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -18,6 +23,12 @@ export type AppDependencies = {
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
+  /** 認証（JWT の検証は #130）。 */
+  authenticate: Authenticator;
+  imageStorage: ImageStorage;
+  jobStore: JobStore;
+  /** ID（画像のキー・ジョブ ID）の作り方。 */
+  createId: () => string;
   /** リクエスト ID の作り方（Lambda を介さないとき）。 */
   createRequestId?: () => string;
 };
@@ -36,6 +47,11 @@ export function createApp(deps: AppDependencies) {
   app.use('*', corsPolicy(deps.config.webOrigins));
 
   app.route('/', healthRoute);
+  app.route(
+    '/',
+    uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),
+  );
+  app.route('/', jobsRoute({ authenticate: deps.authenticate, store: deps.jobStore }));
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
