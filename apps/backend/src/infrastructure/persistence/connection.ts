@@ -50,6 +50,7 @@ export function connectionConfigFromEnv(env: NodeJS.ProcessEnv): DbConnectionCon
     name: env.DB_NAME ?? '',
     user: env.DB_USER ?? '',
     password: env.DB_PASSWORD ?? '',
-    tls: env.DB_TLS === 'true',
+    // アプリ（parseConfig）と同じく、AWS の各環境は TLS を既定にする（ローカル・テストは TLS なし）
+    tls: env.DB_TLS ? env.DB_TLS.trim() === 'true' : !['local', 'test'].includes(env.APP_ENV ?? 'local'),
   };
 }
