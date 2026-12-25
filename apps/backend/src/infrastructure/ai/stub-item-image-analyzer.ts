@@ -1,0 +1,28 @@
+import type { ItemImageAnalyzer } from '../../application/port/ai';
+import type { Logger } from '../../application/port/logger';
+
+/**
+ * 画像解析の偽物（ローカル・テスト用。Gemini API のキーが無いときに使う。#35）。
+ * 外部に画像を送らず、画像ごとに中央のアイテムを 1 つ検出したことにする（決まった結果を返す）。
+ */
+export class StubItemImageAnalyzer implements ItemImageAnalyzer {
+  constructor(private readonly logger?: Logger) {}
+
+  analyze(images: readonly Uint8Array[]): Promise<unknown> {
+    this.logger?.info('ai_stub', { purpose: 'item_analysis', image_count: images.length });
+    return Promise.resolve({
+      items: images.map((_, index) => ({
+        name: `アイテム ${index + 1}（解析の偽物）`,
+        category: 'tops',
+        color: null,
+        pattern: null,
+        material: null,
+        thickness: null,
+        size: null,
+        brand: null,
+        appearances: [{ image: index, box_2d: [100, 100, 900, 900] }],
+        best: 0,
+      })),
+    });
+  }
+}

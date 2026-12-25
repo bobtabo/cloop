@@ -45,6 +45,25 @@ variable "auth_server_url" {
   default     = ""
 }
 
+variable "gemini_api_key" {
+  description = "Gemini API のキー（apps/backend/.env の GEMINI_API_KEY。空ならワーカーは画像解析の偽物を使う）"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "gemini_model" {
+  description = "Gemini API のモデル名（apps/backend/.env の GEMINI_MODEL）"
+  type        = string
+  default     = ""
+}
+
+variable "gemini_timeout_ms" {
+  description = "Gemini API の 1 回の呼び出しのタイムアウト（ミリ秒。空なら既定の値）"
+  type        = string
+  default     = ""
+}
+
 variable "web_origins" {
   description = "CORS で受け付ける Web アプリのオリジン（カンマ区切り）"
   type        = string

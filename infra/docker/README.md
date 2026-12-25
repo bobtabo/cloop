@@ -94,7 +94,9 @@ Lambda はビルド結果のディレクトリ（API は `apps/backend/dist/lamb
 pnpm --filter @cloop/backend dev:lambda
 ```
 
-環境変数や Terraform の定義を変えたときは、リソースを作り直します。
+環境変数や Terraform の定義を変えたときは、リソースを作り直します。<br/>
+Lambda の環境変数は、`apps/backend/.env` の値（`AUTH_SERVER_URL`・`WEB_ORIGINS`・`GEMINI_API_KEY`・`GEMINI_MODEL`・`GEMINI_TIMEOUT_MS`）を `deploy` が渡します。`GEMINI_API_KEY` が無ければ、ワーカーは画像解析の偽物（スタブ）を使います。<br/>
+Terraform の状態のファイル（`terraform.tfstate`。コミットしない）には、渡した API キーがそのまま残ります。
 
 ```bash
 pnpm local deploy

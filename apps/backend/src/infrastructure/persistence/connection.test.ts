@@ -30,6 +30,8 @@ describe('connectionConfigFromEnv', () => {
       CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
       CLOUDFRONT_KEY_PAIR_ID: 'K123',
       CLOUDFRONT_PRIVATE_KEY: 'key',
+      GEMINI_API_KEY: 'gemini-key',
+      GEMINI_MODEL: 'gemini-test-flash',
     };
     for (const APP_ENV of ['local', 'test', 'develop', 'staging', 'production']) {
       for (const DB_TLS of [undefined, 'true', 'false']) {

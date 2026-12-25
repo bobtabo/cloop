@@ -6,7 +6,7 @@ import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { setUserId } from '../presentation/middleware/request-context';
-import { MemoryImageStorage, MemoryJobStore } from './fakes';
+import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from './fakes';
 
 /** 決まった順の UUID を返す（テスト用）。 */
 export function sequentialIds(): () => string {
@@ -39,7 +39,9 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     idempotencyStore: store,
     authenticate: fakeAuth,
     imageStorage: new MemoryImageStorage(),
+    imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
+    jobQueue: new MemoryJobQueue(),
     createId: sequentialIds(),
     createRequestId: () => 'req-test',
     ...overrides,

@@ -35,6 +35,11 @@ export type Config = {
    */
   jobs: { maxReceiveCount: number; leaseSeconds: number };
   authServerUrl: string | null;
+  /**
+   * Gemini API（#35）。AWS の各環境は必須。ローカル・テストでキーが無ければ null にし、画像解析の偽物（スタブ）を使う。
+   * timeoutMs は 1 回の呼び出しのタイムアウト。画像の処理の時間を足しても、ワーカーの Lambda のタイムアウトに収まるようにする。
+   */
+  gemini: { apiKey: string; model: string; timeoutMs: number } | null;
 };
 
 /** スキーム・ホスト・ポートだけの URL か。 */
@@ -139,6 +144,15 @@ export function parseConfig(env: EnvSource): Config {
     // Secrets Manager・環境変数では改行を \n で書くことがあるため、実際の改行に直す
     return { domain, keyPairId, privateKey: privateKey.replace(/\\n/g, '\n') };
   };
+  const gemini = (): Config['gemini'] => {
+    const apiKey = optional('GEMINI_API_KEY');
+    if (!apiKey) {
+      if (appEnv !== 'local' && appEnv !== 'test') problems.push('GEMINI_API_KEY がありません');
+      return null;
+    }
+    // モデルの世代交代が速いため、モデル名はコードに書かず必ず指定してもらう
+    return { apiKey, model: text('GEMINI_MODEL'), timeoutMs: positiveInt('GEMINI_TIMEOUT_MS', 60_000) };
+  };
   // 出力するレベルは、ローカル・テストは debug、AWS の各環境は info を既定にする（#49）
   const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS, appEnv === 'local' || appEnv === 'test' ? 'debug' : 'info');
 
@@ -179,6 +193,7 @@ export function parseConfig(env: EnvSource): Config {
       leaseSeconds: positiveInt('JOB_LEASE_SECONDS', 300),
     },
     authServerUrl: optional('AUTH_SERVER_URL'),
+    gemini: gemini(),
   };
 
   if (problems.length > 0) {
