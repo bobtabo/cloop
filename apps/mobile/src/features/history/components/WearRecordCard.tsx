@@ -1,4 +1,4 @@
-import { WeatherCondition } from '@cloop/shared';
+import { Feeling, WeatherCondition } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, ItemCollage } from '@/shared/components';
@@ -16,7 +16,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
     record.items.map((item) => item.name).join('、'),
     weather &&
       `${WeatherCondition.label(weather.condition)}、最高${weather.highCelsius}度、最低${weather.lowCelsius}度`,
-    feeling ?? '評価なし',
+    feeling ? Feeling.label(feeling) : '評価なし',
   ]
     .filter(Boolean)
     .join('。');
@@ -50,7 +50,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
         <View style={styles.row}>
           {feeling ? <FeelingIcon feeling={feeling} /> : <Icon name="neutral" size={22} color={colors.dotInactive} />}
           <AppText size="sm" weight="semibold" color={feeling ? colors.text : colors.textMuted}>
-            {feeling ?? '評価なし'}
+            {feeling ? Feeling.label(feeling) : '評価なし'}
           </AppText>
         </View>
       </View>
