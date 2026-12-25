@@ -27,13 +27,13 @@ AWS Lambda（`@hono/aws-lambda`）とローカル環境の両方で動作させ�
 API 仕様の参照先は検討中です。
 
 > [!NOTE]
-> 現在は雛形だけで、業務機能はまだ実装していません。<br/>
-> 記載のバージョンは採用予定のもので、実装時に確定します。
+> 現在は共通の仕組み（設定・ログ・エラー・検証・回数制限・冪等キー・CORS・セキュリティヘッダー・ヘルスチェック）だけで、業務機能はまだ実装していません。<br/>
+> 記載のバージョンのうち、Drizzle ORM・Gemini API は採用予定のもので、実装時に確定します。
 
 ## :building_construction: アーキテクチャ
 
-DDD + クリーンアーキテクチャを採用する予定です。<br/>
-各レイヤーの詳細な責務は検討中です。
+DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
+依存の向きは Presentation → Application → Domain、Infrastructure → Domain（Application のポートの実装）です。
 
 ```text
 HTTP Request
@@ -68,7 +68,30 @@ MySQL / Valkey / Gemini API / 外部 API
 
 ## :file_folder: ディレクトリ構成
 
-全体の構成は検討中です。データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
+レイヤー → 業務（ドメイン）単位 → 技術要素の順で分けます（[#15](https://github.com/bobtabo/cloop/issues/15)）。業務ごとのディレクトリは、各機能の実装で足します。
+
+```text
+apps/backend/src/
+├── app.ts                      # アプリの組み立て（共通のミドルウェア・ルート・エラーハンドラー）
+├── bootstrap.ts                # 設定の読み込みと部品の組み立て（Lambda・Node.js の共通の入口）
+├── lambda.ts                   # API Gateway → Lambda の入口
+├── server.ts                   # ローカルで Lambda を介さずに動かす入口
+├── presentation/
+│   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
+│   ├── middleware/             # 共通のミドルウェア（下記）
+│   └── route/                  # ルート（health.ts など）
+├── application/
+│   └── port/                   # Infrastructure が実装するインタフェース（ロガー・回数制限・冪等キー）
+├── domain/
+│   └── error/                  # エラーの種類（HTTP を知らない。#33）
+└── infrastructure/
+    ├── config/                 # 設定の読み込み（.env・Secrets Manager）
+    ├── logging/                # 構造化ログ（JSON 1 行）
+    ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
+    └── cache/                  # 回数制限・冪等キーの保持先（Valkey の実装は #129）
+```
+
+データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
 
 ```text
 apps/backend/
@@ -84,6 +107,63 @@ apps/backend/
 
 データベース設計の正本は [`docs/database/`](../../docs/database/README.md) の DBML です。スキーマとマイグレーションは DBML から生成します。
 
+## :gear: 共通の仕組み
+
+### ミドルウェア
+
+すべてのリクエストに付けるもの（`app.ts`）と、ルートごとに付けるものがあります。
+
+| ミドルウェア | 付け方 | 内容 |
+|---|---|---|
+| `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
+| `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
+| `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付ける。クッキーの送信はリフレッシュの API だけ（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
+| `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
+
+ルートの書き方の例です。認証のミドルウェア（`setUserId` でユーザー ID を設定する）は [#130](https://github.com/bobtabo/cloop/issues/130) で作ります。
+
+```ts
+app.post(
+  '/wear-records/store',
+  authenticate, // #130
+  validate('createWearRecord'),
+  idempotency(deps.idempotencyStore),
+  async (c) => {
+    const { body } = c.get('input');
+    // usecase を呼ぶ
+  },
+);
+```
+
+### エラー
+
+Domain・Application は、`domain/error` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+
+| エラー | HTTP | ログのレベル |
+|---|---|---|
+| `ValidationError`（`errors` 付き）・`BadRequestError`・`BusinessRuleError` | 400 | info |
+| `UnauthenticatedError` | 401 | warn |
+| `ForbiddenError` | 403 | warn |
+| `NotFoundError` | 404 | info |
+| `ConflictError` | 409 | info |
+| `RateLimitError`・`ExternalServiceError`（外部のレート制限） | 429 | warn |
+| `ExternalServiceError` | 503 | warn |
+| そのほか（想定外のエラー） | 500（内部の情報は返さない） | error（スタックトレース付き） |
+
+### ログ
+
+JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloop/issues/49)）。共通の項目は、日時・レベル・メッセージ・環境・リクエスト ID・ユーザー ID（ログイン中）・ジョブ ID（ジョブの中）です。<br/>
+出力するレベルは `LOG_LEVEL` で切り替えます（既定はローカル・テストが `debug`、AWS の各環境が `info`）。<br/>
+外部 API は `createExternalFetch` で呼び、呼び出し先・ステータス・処理時間・再試行の回数を出します。API キーなどの秘密情報のクエリパラメーターは伏せます。
+
+### 設定
+
+環境変数から読みます（`infrastructure/config`）。足りない値・誤った値は、起動時にまとめて知らせます。<br/>
+AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねます。ローカルは `.env` だけを使います。
+
 ## :package: 主要パッケージ
 
 | パッケージ | 用途 |
@@ -91,13 +171,15 @@ apps/backend/
 | `hono` | HTTP フレームワーク |
 | `@hono/aws-lambda` | AWS Lambda のアダプター（Hono 5 から別パッケージ） |
 | `@hono/node-server` | ローカルで Lambda を介さずに動かすためのサーバー |
+| `@cloop/api` | API の型・入力の検証（OpenAPI から生成） |
+| `@aws-sdk/client-secrets-manager` | 秘密情報の読み込み（AWS だけ。Lambda の実行環境の SDK を使うため、ビルドにはまとめない） |
 | `esbuild` | Lambda 用のビルド |
 | `drizzle-orm` | ORM |
 | `drizzle-kit` | マイグレーションの生成・適用 |
 | `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
 | `vitest` | テスト |
 
-MySQL ドライバー、Valkey（Redis 互換）のクライアント、Gemini API の SDK などのその他のパッケージは検討中です。
+MySQL ドライバー、Valkey（Redis 互換）のクライアントは [#129](https://github.com/bobtabo/cloop/issues/129)、Gemini API の SDK は [#133](https://github.com/bobtabo/cloop/issues/133) で追加します。
 
 ## :rocket: セットアップ
 

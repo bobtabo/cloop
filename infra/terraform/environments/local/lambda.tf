@@ -29,6 +29,8 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = {
       APP_ENV          = "local"
+      LOG_LEVEL        = "debug"
+      WEB_ORIGINS      = var.web_origins
       DB_HOST          = "mysql"
       DB_PORT          = "3306"
       DB_NAME          = var.db_name
