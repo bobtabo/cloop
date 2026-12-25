@@ -1,4 +1,12 @@
-import { DeleteObjectsCommand, GetObjectCommand, NoSuchKey, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectVersionsCommand,
+  NoSuchKey,
+  type ObjectIdentifier,
+  PutObjectCommand,
+  type S3Client,
+} from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getSignedUrl as getCloudFrontSignedUrl } from '@aws-sdk/cloudfront-signer';
@@ -62,20 +70,55 @@ export class S3ImageStorage implements ImageStorage {
   async delete(keys: readonly string[]): Promise<void> {
     // DeleteObjects は 1 回で 1,000 件まで
     for (let start = 0; start < keys.length; start += 1000) {
-      const chunk = keys.slice(start, start + 1000);
+      await this.deleteObjects(keys.slice(start, start + 1000).map((Key) => ({ Key })));
+    }
+  }
+
+  async deletePrefix(prefix: string): Promise<number> {
+    if (!prefix.endsWith('/')) throw new Error(`接頭辞は / で終えてください: ${prefix}`);
+    let deleted = 0;
+    let keyMarker: string | undefined;
+    let versionIdMarker: string | undefined;
+    // バージョンを使っていなくても、ListObjectVersions は今のオブジェクトを返す（VersionId は null）
+    for (;;) {
+      let page;
       try {
-        const result = await this.clients.s3.send(
-          new DeleteObjectsCommand({
+        page = await this.clients.s3.send(
+          new ListObjectVersionsCommand({
             Bucket: this.bucket,
-            Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true },
+            Prefix: prefix,
+            KeyMarker: keyMarker,
+            VersionIdMarker: versionIdMarker,
           }),
         );
-        if (result.Errors && result.Errors.length > 0) {
-          throw new Error(`DeleteObjects failed: ${result.Errors.map((e) => e.Code).join(',')}`);
-        }
       } catch (error) {
         throw s3Error(error);
       }
+      const objects: ObjectIdentifier[] = [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].flatMap((v) =>
+        v.Key ? [{ Key: v.Key, VersionId: v.VersionId }] : [],
+      );
+      // 1 ページは 1,000 件まで（DeleteObjects の上限と同じ）。バージョンと削除マーカーを合わせると超えることがある
+      for (let start = 0; start < objects.length; start += 1000) {
+        await this.deleteObjects(objects.slice(start, start + 1000));
+      }
+      deleted += objects.length;
+      if (!page.IsTruncated) return deleted;
+      keyMarker = page.NextKeyMarker;
+      versionIdMarker = page.NextVersionIdMarker;
+    }
+  }
+
+  private async deleteObjects(objects: ObjectIdentifier[]): Promise<void> {
+    if (objects.length === 0) return;
+    try {
+      const result = await this.clients.s3.send(
+        new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: objects, Quiet: true } }),
+      );
+      if (result.Errors && result.Errors.length > 0) {
+        throw new Error(`DeleteObjects failed: ${result.Errors.map((e) => e.Code).join(',')}`);
+      }
+    } catch (error) {
+      throw s3Error(error);
     }
   }
 }
