@@ -39,7 +39,7 @@ export function urlForLog(input: string | URL, secretQueryParams: readonly strin
  * - 呼び出し先・メソッド・URL・ステータス・処理時間・再試行の回数をログに出す（成功は info、失敗は warn）
  * - 通信の失敗・タイムアウト・5xx は、再試行の回数を超えたら ExternalServiceError（503）にする
  * - 429 は ExternalServiceError（429）にする（再試行しない）
- * - そのほかの応答（2xx・4xx）は、そのまま返す
+ * - そのほかの応答（2xx・4xx）は、本文をタイムアウトの中で読み切ってから返す（呼び出し側の json()・text() は止まらない）
  */
 export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = globalThis.fetch): ExternalFetch {
   return async (input, init, options) => {
@@ -65,8 +65,18 @@ export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = gl
           lastError = new Error(`${options.service} responded ${response.status}`);
           continue;
         }
-        logger.info('external_api', { ...fields, status: response.status, duration_ms: durationMs });
-        return response;
+        // 本文もタイムアウトの中で読み切る（本文の途中で止まる応答も、タイムアウト・再試行・503 の対象にする）
+        const body = await response.arrayBuffer();
+        logger.info('external_api', {
+          ...fields,
+          status: response.status,
+          duration_ms: Math.round(performance.now() - started),
+        });
+        return new Response(body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        });
       } catch (error) {
         if (error instanceof ExternalServiceError) throw error;
         const durationMs = Math.round(performance.now() - started);

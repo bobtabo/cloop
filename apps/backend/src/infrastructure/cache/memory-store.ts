@@ -14,10 +14,34 @@ type Entry<T> = { value: T; expiresAt: number };
 export class MemoryStore implements RateLimitStore, IdempotencyStore {
   private readonly counters = new Map<string, Entry<number>>();
   private readonly idempotency = new Map<string, Entry<{ state: 'processing' } | StoredResponse>>();
+  private lastSweep: number;
 
-  constructor(private readonly now: () => number = Date.now) {}
+  /** sweepIntervalMs ごとに、期限の切れた項目をまとめて消す（同じキーが二度と使われなくても、メモリを返す）。 */
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly sweepIntervalMs = 60_000,
+  ) {
+    this.lastSweep = now();
+  }
+
+  /** 保持している項目の数（テスト用）。 */
+  get size(): number {
+    return this.counters.size + this.idempotency.size;
+  }
+
+  private sweep(): void {
+    const now = this.now();
+    if (now - this.lastSweep < this.sweepIntervalMs) return;
+    this.lastSweep = now;
+    for (const map of [this.counters, this.idempotency] as Map<string, Entry<unknown>>[]) {
+      for (const [key, entry] of map) {
+        if (entry.expiresAt <= now) map.delete(key);
+      }
+    }
+  }
 
   private alive<T>(map: Map<string, Entry<T>>, key: string): Entry<T> | undefined {
+    this.sweep();
     const entry = map.get(key);
     if (entry && entry.expiresAt <= this.now()) {
       map.delete(key);

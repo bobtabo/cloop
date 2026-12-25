@@ -97,6 +97,47 @@ describe('createExternalFetch', () => {
   });
 });
 
+describe('本文の読み込み', () => {
+  it('本文の途中で止まる応答も、タイムアウト・再試行の対象にし、最後は ExternalServiceError（503）', async () => {
+    const { logger, lines } = captureLogger();
+    const stalled = (signal?: AbortSignal | null) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"partial":'));
+            signal?.addEventListener('abort', () => controller.error(signal.reason));
+          },
+        }),
+        { status: 200 },
+      );
+    const fetchImpl = vi.fn((_input: string | URL | Request, init?: RequestInit) =>
+      Promise.resolve(stalled(init?.signal)),
+    );
+    const error = await createExternalFetch(logger, fetchImpl)(
+      'https://api.example.test/',
+      {},
+      { ...options, timeoutMs: 10, retries: 1 },
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ExternalServiceError);
+    expect((error as ExternalServiceError).code).toBe('service_unavailable');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(lines.map((line) => [line.level, line.failure])).toEqual([
+      ['warn', 'timeout'],
+      ['warn', 'timeout'],
+    ]);
+  });
+
+  it('読み切った本文を、呼び出し側でそのまま読める', async () => {
+    const { logger } = captureLogger();
+    const fetchImpl = vi.fn(() =>
+      Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } })),
+    );
+    const res = await createExternalFetch(logger, fetchImpl)('https://api.example.test/', {}, options);
+    expect(res.headers.get('Content-Type')).toBe('application/json');
+    expect(await res.json()).toEqual({ ok: true });
+  });
+});
+
 describe('urlForLog', () => {
   it('秘密情報のクエリパラメーターを伏せる（トークンはそのまま）', () => {
     expect(

@@ -26,6 +26,19 @@ describe('MemoryStore', () => {
     expect(await store.begin('k', 10)).toEqual({ state: 'started' });
   });
 
+  it('同じキーが二度と使われなくても、期限の切れた項目を消す', async () => {
+    let now = 0;
+    const store = new MemoryStore(() => now, 1000);
+    for (let index = 0; index < 1000; index += 1) {
+      await store.begin(`k-${index}`, 10);
+      await store.hit(`c-${index}`, 10);
+    }
+    expect(store.size).toBe(2000);
+    now = 10_000;
+    await store.hit('other', 10);
+    expect(store.size).toBe(1);
+  });
+
   it('処理中のまま止まっても、ロックの期間を過ぎたら再試行できる', async () => {
     let now = 0;
     const store = new MemoryStore(() => now);
