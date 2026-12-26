@@ -1,0 +1,155 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { ConflictError, NotFoundError } from '../../domain/error';
+import { ItemCondition } from '../../domain/item/condition/item-condition';
+import { Item, type ItemAttributes } from '../../domain/item/entity/item';
+import { ItemCursor, type ItemSort, type SortType } from '../../domain/item/valueobject/item-cursor';
+import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
+import { users, wearRecordItems, wearRecords } from '../model';
+import { DrizzleTransactionRunner } from './database';
+import { DrizzleItemRepository } from './drizzle-item-repository';
+
+const database = connectTestDatabase();
+const { db } = database;
+const transactions = new DrizzleTransactionRunner(db);
+const repository = new DrizzleItemRepository(transactions);
+
+afterAll(() => database.close());
+beforeEach(async () => {
+  await truncateAll(database.pool);
+  await db.insert(users).values([{ id: 1 }, { id: 2 }]);
+});
+
+const attributes = (overrides: Partial<ItemAttributes> = {}): ItemAttributes => ({
+  name: 'ニット',
+  category: 'tops',
+  color: null,
+  pattern: null,
+  material: null,
+  thickness: null,
+  size: null,
+  brand: null,
+  purchasePrice: null,
+  purchaseDate: null,
+  purchaseShop: null,
+  memo: null,
+  ...overrides,
+});
+const now = new Date('2026-12-26T10:00:00+09:00');
+
+const create = (overrides: Partial<ItemAttributes> = {}, userId = 1) =>
+  repository.create(Item.create(userId, attributes(overrides), now));
+
+const condition = (overrides: Partial<ItemCondition> = {}) =>
+  new ItemCondition(
+    overrides.userId ?? 1,
+    overrides.keyword ?? null,
+    overrides.categories ?? [],
+    overrides.favoritesOnly ?? false,
+    overrides.sort ?? 'created_at',
+    overrides.sortType ?? 'desc',
+    overrides.limit ?? 10,
+    overrides.after ?? null,
+  );
+
+/** 着用履歴を入れる（最終着用日の並び替えの確認用）。 */
+async function wear(itemId: number, wornOn: string) {
+  const [record] = await db.insert(wearRecords).values({ userId: 1, wornOn, region: 'tokyo' });
+  await db
+    .insert(wearRecordItems)
+    .values({ wearRecordId: record.insertId, itemId, userId: 1, itemName: 'n', itemCategory: 'tops' });
+}
+
+/** すべてのページをカーソルでたどる（カーソルの値は ItemCursor で作る）。 */
+async function allPages(sort: ItemSort, sortType: SortType, lastWornOn: Map<number, string> = new Map()) {
+  const limit = 2;
+  const ids: number[] = [];
+  let after: ItemCursor | null = null;
+  for (;;) {
+    const rows = await repository.findByCondition(condition({ sort, sortType, limit, after }));
+    const page = rows.slice(0, limit);
+    ids.push(...page.map((row) => row.requiredId));
+    if (rows.length <= limit) return ids;
+    const last = page.at(-1)!;
+    after = ItemCursor.of(sort, sortType, last, lastWornOn.get(last.requiredId) ?? null);
+  }
+}
+
+describe('DrizzleItemRepository', () => {
+  it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {
+    const item = await create({ color: 'blue', purchaseDate: '2026-12-01', purchasePrice: 3990, memo: '1行目\n2行目' });
+    expect(await repository.findById(1, item.requiredId)).toMatchObject({
+      name: 'ニット',
+      color: 'blue',
+      purchaseDate: '2026-12-01',
+      purchasePrice: 3990,
+      memo: '1行目\n2行目',
+      isFavorite: false,
+      version: 0,
+      createdAt: now,
+      deletedAt: null,
+    });
+    expect(await repository.findById(2, item.requiredId)).toBeNull();
+  });
+
+  it('キーセット方式で、並び替えの値が同じ行も漏れなく・重ならずに読む（カーソルの値は DB の並び替えと同じ）', async () => {
+    const ids: number[] = [];
+    for (const name of ['b', 'a', 'c', 'a', 'b']) ids.push((await create({ name })).requiredId);
+    await wear(ids[0]!, '2026-12-01');
+    await wear(ids[2]!, '2026-12-05');
+    const lastWornOn = new Map([
+      [ids[0]!, '2026-12-01'],
+      [ids[2]!, '2026-12-05'],
+    ]);
+
+    expect(await allPages('created_at', 'desc')).toEqual([5, 4, 3, 2, 1]);
+    expect(await allPages('name', 'asc')).toEqual([2, 4, 1, 5, 3]);
+    expect(await allPages('name', 'desc')).toEqual([3, 5, 1, 4, 2]);
+    // 未着用は、昇順で先・降順で後
+    expect(await allPages('last_worn_on', 'desc', lastWornOn)).toEqual([3, 1, 5, 4, 2]);
+    expect(await allPages('last_worn_on', 'asc', lastWornOn)).toEqual([2, 4, 5, 1, 3]);
+  });
+
+  it('キーワードは名前・ブランド・素材・メモの部分一致で、% と _ はそのままの文字として探す', async () => {
+    await create({ name: 'ブルーのニット' });
+    await create({ name: 'デニム', brand: 'ACME_JEANS' });
+    await create({ name: 'シャツ', memo: '綿 100%' });
+    await create({ name: 'コート', material: 'ウール', category: 'outer' });
+    await create({ name: '100円の靴下', category: 'accessories' });
+    const names = async (overrides: Partial<ItemCondition>) =>
+      (await repository.findByCondition(condition({ sort: 'name', sortType: 'asc', ...overrides }))).map(
+        (row) => row.name,
+      );
+    expect(await names({ keyword: 'ニット' })).toEqual(['ブルーのニット']);
+    expect(await names({ keyword: 'acme_' })).toEqual(['デニム']);
+    expect(await names({ keyword: '_' })).toEqual(['デニム']);
+    expect(await names({ keyword: '100%' })).toEqual(['シャツ']);
+    expect(await names({ keyword: 'ウール' })).toEqual(['コート']);
+    expect(await names({ categories: ['outer', 'accessories'] })).toEqual(['100円の靴下', 'コート']);
+  });
+
+  it('属性を楽観排他ロックで保存し、ほかのユーザーのアイテムは 404', async () => {
+    const item = await create();
+    item.changeAttributes(attributes({ name: '新しい名前' }), now);
+    await repository.update(item, 0);
+    expect(await repository.findById(1, item.requiredId)).toMatchObject({ name: '新しい名前', version: 1 });
+    await expect(repository.update(item, 0)).rejects.toBeInstanceOf(ConflictError);
+    const foreign = new Item({ ...item, userId: 2 });
+    await expect(repository.update(foreign, 1)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('お気に入りは version を変えず、論理削除後は見つからない', async () => {
+    const item = await create();
+    item.isFavorite = true;
+    await repository.updateFavorite(item);
+    expect(await repository.findById(1, item.requiredId)).toMatchObject({ isFavorite: true, version: 0 });
+    expect(await repository.findByCondition(condition({ favoritesOnly: true }))).toHaveLength(1);
+
+    item.softDelete(now);
+    await expect(repository.update(item, 5)).rejects.toBeInstanceOf(ConflictError);
+    await repository.update(item, 0);
+    expect(await repository.findById(1, item.requiredId)).toBeNull();
+    expect(await repository.findByCondition(condition())).toHaveLength(0);
+    await expect(repository.update(item, 1)).rejects.toBeInstanceOf(NotFoundError);
+  });
+});

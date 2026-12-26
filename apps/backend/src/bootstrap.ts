@@ -24,7 +24,10 @@ import { createExternalFetch } from './infrastructure/external/fetch';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
 import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
-import { DrizzleItemRepository } from './infrastructure/persistence/item-repository';
+import { DrizzleItemImageRepository } from './infrastructure/persistence/drizzle-item-image-repository';
+import { DrizzleItemProductRepository } from './infrastructure/persistence/drizzle-item-product-repository';
+import { DrizzleItemRepository } from './infrastructure/persistence/drizzle-item-repository';
+import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/drizzle-wear-record-item-repository';
 import { DrizzleSettingsRepository } from './infrastructure/persistence/settings-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
 import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
@@ -122,6 +125,9 @@ export async function bootstrap() {
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,
     items: new DrizzleItemRepository(transactions),
+    itemImages: new DrizzleItemImageRepository(transactions),
+    itemProducts: new DrizzleItemProductRepository(transactions),
+    wearRecordItems: new DrizzleWearRecordItemRepository(transactions),
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,
     jobQueue: infra.jobQueue,

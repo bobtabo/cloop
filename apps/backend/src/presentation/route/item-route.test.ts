@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { MemoryImageStorage } from '../../test/fakes';
 import { testApp } from '../../test/helpers';
-import { MemoryItemRepository, tinyJpeg } from '../../test/item-fakes';
+import { memoryItemRepositories, tinyJpeg } from '../../test/item-fakes';
 
 const uploadKey = (n: number, user = 1) => `uploads/${user}/0f8e3c2a-1b2c-4d3e-8f90-${String(n).padStart(12, '0')}.jpg`;
 
 function setup() {
   const storage = new MemoryImageStorage();
-  const items = new MemoryItemRepository();
+  const repositories = memoryItemRepositories();
   const now = new Date('2026-12-26T10:00:00+09:00');
-  const { app } = testApp({ imageStorage: storage, items, now: () => now });
+  const { app } = testApp({ imageStorage: storage, ...repositories, now: () => now });
   const upload = async (...ns: number[]) => {
     for (const n of ns) await storage.write(uploadKey(n), tinyJpeg, 'image/jpeg');
   };
-  return { app, storage, items, upload };
+  return { app, storage, ...repositories, upload };
 }
 
 const request = (method: string, body?: unknown, headers: Record<string, string> = {}) => ({
@@ -132,10 +132,9 @@ describe('POST /api/items/store', () => {
 
   it('署名付き URL を作れなければ、登録を取り消して画像も消す（再送で二重に登録しない）', async () => {
     const storage = new MemoryImageStorage();
-    const items = new MemoryItemRepository();
     const { app } = testApp({
       imageStorage: storage,
-      items,
+      ...memoryItemRepositories(),
       imageUrlSigner: { sign: () => Promise.reject(new Error('signing failed')) },
     });
     await storage.write(uploadKey(1), tinyJpeg, 'image/jpeg');
@@ -237,11 +236,10 @@ describe('アイテムの詳細・編集・お気に入り・削除', () => {
   };
 
   it('画像の並び替え・追加・削除をし、着用履歴から参照されていない画像のファイルを消す', async () => {
-    const { app, item, storage, items } = await seedOne();
+    const { app, item, storage, itemImages, wearRecordItems } = await seedOne();
     const [first, second] = item.images;
-    const firstKey = items.rows[0]!.images[0]!.storageKey;
-    const secondKey = items.rows[0]!.images[1]!.storageKey;
-    items.referencedKeys.add(secondKey);
+    const [firstKey, secondKey] = itemImages.keysOf(item.id);
+    wearRecordItems.referencedKeys.add(secondKey!);
 
     // 1 枚目を消し、新しい画像を先頭に、2 枚目をその後ろに
     const response = await app.request(
@@ -261,13 +259,13 @@ describe('アイテムの詳細・編集・お気に入り・削除', () => {
     expect(detail).toMatchObject({ name: 'グレーのニット', color: 'gray', version: 1 });
     expect(detail.images.map((image) => image.id)).toEqual([expect.any(Number), second!.id]);
     expect(detail.images[0]!.id).not.toBe(first!.id);
-    expect(storage.objects.has(firstKey)).toBe(false);
+    expect(storage.objects.has(firstKey!)).toBe(false);
     // 着用履歴から参照されている画像は、アイテムから外してもファイルを残す
     await app.request(
       `/api/items/${item.id}/update`,
       request('PUT', { name: 'n', category: 'tops', images: [{ image_id: detail.images[0]!.id }], version: 1 }),
     );
-    expect(storage.objects.has(secondKey)).toBe(true);
+    expect(storage.objects.has(secondKey!)).toBe(true);
   });
 
   it('version の違いは 409、ほかのアイテムの画像の ID は 400、ほかのユーザーのアイテムは 404', async () => {
