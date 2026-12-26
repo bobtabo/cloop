@@ -80,7 +80,7 @@ describe('プロバイダーの追加・解除と退会', () => {
     const userId = await transactions.run(() => accounts.register(identity('google', 'g1'), now));
     expect(await transactions.run(() => accounts.unlink(userId, 'google'))).toBe('last_provider');
     expect(await transactions.run(() => accounts.unlink(userId, 'line'))).toBe('not_linked');
-    expect(await transactions.run(() => accounts.unlink(999, 'google'))).toBe('not_linked');
+    expect(await transactions.run(() => accounts.unlink(999, 'google'))).toBe('user_not_found');
 
     await accounts.link(userId, identity('line', 'l1'), now);
     const results = await Promise.all([

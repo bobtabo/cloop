@@ -80,6 +80,7 @@ export class MemoryAccountRepository implements AccountRepository {
   }
 
   unlink(userId: number, provider: Provider): Promise<UnlinkResult> {
+    if (!this.settings.has(userId)) return Promise.resolve('user_not_found');
     const own = this.links.filter((l) => l.userId === userId);
     const target = own.find((l) => l.provider === provider);
     if (!target) return Promise.resolve('not_linked');

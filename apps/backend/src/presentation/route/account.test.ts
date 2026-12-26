@@ -129,6 +129,7 @@ describe('DELETE /api/auth/me/delete', () => {
     // 残った JWT では使えない
     expect((await call('/api/settings')).status).toBe(401);
     expect((await call('/api/providers')).status).toBe(401);
+    expect((await call('/api/providers/google/delete', 'DELETE')).status).toBe(401);
     expect((await call('/api/auth/me/delete', 'DELETE', authorization('google', 'code-g1'))).status).toBe(401);
   });
 

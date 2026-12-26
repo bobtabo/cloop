@@ -124,6 +124,7 @@ export async function removeProvider(
   provider: Provider,
 ): Promise<void> {
   const result = await deps.transactions.run(() => deps.accounts.unlink(userId, provider));
+  if (result === 'user_not_found') throw userGone();
   if (result === 'not_linked') throw new NotFoundError();
   if (result === 'last_provider') throw new ConflictError('last_provider');
   deps.logger.info('provider_unlinked', { user_id: userId, provider });

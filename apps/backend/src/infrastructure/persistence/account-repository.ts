@@ -112,7 +112,7 @@ export class DrizzleAccountRepository implements AccountRepository {
     const db = this.transactions.executor();
     // ユーザーの行をロックし、同じユーザーの解除を順に並べる（2 つを同時に解除して 0 件にしない。#27）
     const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
-    if (!user) return 'not_linked';
+    if (!user) return 'user_not_found';
     const [linked] = await db.select({ total: count() }).from(userProviders).where(eq(userProviders.userId, userId));
     const [target] = await db
       .select({ id: userProviders.id })
