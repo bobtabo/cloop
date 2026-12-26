@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 
+import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
+
 import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
@@ -37,6 +39,7 @@ import { jobRoute } from './presentation/route/job-route';
 import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
 import { uploadRoute } from './presentation/route/upload-route';
+import { weatherRoute } from './presentation/route/weather-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -74,6 +77,10 @@ export type AppDependencies = {
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
   jobQueue: JobQueue;
+  /** 気象の取得（#35）。 */
+  weather: WeatherProvider;
+  /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
+  sharedCache: Cache;
   /** ID（画像のキー・ジョブ ID）の作り方。 */
   createId: () => string;
   /** 現在の時刻（テストで固定する）。 */
@@ -138,6 +145,17 @@ export function createApp(deps: AppDependencies) {
       queue: deps.jobQueue,
       imageUrlSigner: deps.imageUrlSigner,
       createId: deps.createId,
+      now,
+    }),
+  );
+
+  app.route(
+    '/',
+    weatherRoute({
+      authenticate,
+      weather: deps.weather,
+      cache: deps.sharedCache,
+      userSettings: deps.auth.userSettings,
       now,
     }),
   );

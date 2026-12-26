@@ -1,3 +1,8 @@
+import type { DateString, Region } from '@cloop/shared';
+
+import type { WeatherProvider } from '../domain/weather/gateway/weather-provider';
+import { WeatherForecastVo } from '../domain/weather/valueobject/weather-forecast-vo';
+import { WeatherObservationVo } from '../domain/weather/valueobject/weather-observation-vo';
 import type { ImageStorage, UploadPost } from '../domain/image/gateway/image-storage';
 import type { ImageUrlSigner } from '../domain/image/gateway/image-url-signer';
 import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../domain/job/gateway/job-store';
@@ -110,5 +115,44 @@ export class MemoryJobQueue implements JobQueue {
     if (this.failWith) return Promise.reject(this.failWith);
     this.messages.push(message);
     return Promise.resolve();
+  }
+}
+
+/** 決まった値を返す気象の取得。failure を入れると、その例外を投げる。 */
+export class FakeWeatherProvider implements WeatherProvider {
+  readonly calls: { kind: 'forecast' | 'observe'; region: Region; date: DateString }[] = [];
+  failure: Error | null = null;
+
+  forecast(region: Region, date: DateString): Promise<WeatherForecastVo> {
+    this.calls.push({ kind: 'forecast', region, date });
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve(
+      new WeatherForecastVo({
+        region,
+        date,
+        weatherCondition: 'sunny',
+        highCelsius: 12.5,
+        lowCelsius: 3.1,
+        precipitationProbability: 10,
+        humidityPercent: 55,
+        windSpeedMps: 2.4,
+      }),
+    );
+  }
+
+  observe(region: Region, date: DateString): Promise<WeatherObservationVo> {
+    this.calls.push({ kind: 'observe', region, date });
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve(
+      new WeatherObservationVo({
+        weatherCondition: 'rainy',
+        highCelsius: 10,
+        lowCelsius: 4,
+        precipitationMm: 8.5,
+        humidityPercent: 80,
+        windSpeedMps: 3,
+        observedAt: new Date('2026-12-26T00:00:00Z'),
+      }),
+    );
   }
 }

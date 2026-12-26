@@ -125,7 +125,8 @@ apps/backend/src/
 │       ├── image/              # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
-│       └── account/            # 退会の後片付け（AccountCleanup）
+│       ├── account/            # 退会の後片付け（AccountCleanup）
+│       └── weather/            # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
 ├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
 │   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
 │   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）
@@ -141,7 +142,8 @@ apps/backend/src/
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
 │   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
-│   └── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
+│   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
+│   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
     ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/。プロバイダーごとのクラスと、振り分けの SocialLoginVerifier）
@@ -150,6 +152,7 @@ apps/backend/src/
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
+    ├── weather/                # 気象のクライアント（OpenMeteoWeatherProvider）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
@@ -282,9 +285,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 編集（`PUT /items/{id}/update`）は楽観排他ロックで、画像は既存の画像の ID と新しい画像のキーを並び順のとおりに受け取ります。お気に入りは `version` を確かめも上げもしません。削除は論理削除です
 - ほかのユーザーの・論理削除済みのアイテムは `404` にします（[#29](https://github.com/bobtabo/cloop/issues/29)）
 
+### 気象（Open-Meteo）
+
+- 気象は Open-Meteo から取得します。API キーは要りません（非商用の無料枠。[#35](https://github.com/bobtabo/cloop/issues/35)）。活動地域は、都道府県庁の所在地の緯度・経度（`@cloop/shared` の `Region`）で問い合わせます
+- 天候（晴れ・くもり・雨・雪）は、WMO の天気コードから対応付けます。気温・降水量・降水確率・湿度・風速は日の値をそのまま使います（日本時間・風速は m/s）
+- 天気予報（`GET /weather/forecast`）は、今日・明日だけを返します。活動地域を省略すると利用設定の活動地域を使います（どちらもなければ `region_not_set`）。地域・日付をキーに、全ユーザーで共有して 1 時間キャッシュします（`weather-forecast:{地域}:{日付}`。Valkey が使えなければキャッシュなしで続けます）。取得できないときは `503` です
+- 着用日の気象（`WeatherService.observe`）は、予報モデルの解析値（Historical Forecast API）を使い、その期間より前の日付は再解析値（Historical Weather API）で取り直します。取得できなかったときは `null` を返し、着用履歴の保存は続けます
+- 出典（Open-Meteo）は画面に表示します（CC BY 4.0）
+
 ### 非同期ジョブ（SQS）
 
-- `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
+- `JobService.enqueue` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
 - ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を `JobRun` で動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします

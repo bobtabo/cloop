@@ -11,7 +11,9 @@ import { S3ImageStorage } from './infrastructure/aws/s3-image-storage';
 import { S3ImageUrlSigner } from './infrastructure/aws/s3-image-url-signer';
 import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
 import { createValkeyClient } from './infrastructure/cache/valkey-client';
+import { optionalCache } from './infrastructure/cache/optional-cache';
 import { ValkeyCache } from './infrastructure/cache/valkey-cache';
+import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo-weather-provider';
 import { ValkeyIdempotencyStore } from './infrastructure/cache/valkey-idempotency-store';
 import { ValkeyRateLimitStore } from './infrastructure/cache/valkey-rate-limit-store';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
@@ -126,6 +128,8 @@ export async function bootstrap() {
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,
     jobQueue: infra.jobQueue,
+    weather: new OpenMeteoWeatherProvider({ fetch: externalFetch, now: () => new Date() }),
+    sharedCache: optionalCache(new ValkeyCache(infra.valkey), infra.logger),
     createId: infra.createId,
   });
   return { app, ...infra };

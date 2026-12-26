@@ -8,9 +8,9 @@ import type { AppEnv } from '../presentation/http/env';
 import { LoginSession } from '../presentation/http/login-session';
 import { setUserId } from '../presentation/middleware/request-context';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
-import { fakeAuthDeps } from './auth-fakes';
+import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';
-import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from './fakes';
+import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
 
 /** 決まった順の UUID を返す（テスト用）。 */
 export function sequentialIds(): () => string {
@@ -49,6 +49,8 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
     jobQueue: new MemoryJobQueue(),
+    weather: new FakeWeatherProvider(),
+    sharedCache: new MemoryCache(),
     createId: sequentialIds(),
     createRequestId: () => 'req-test',
     ...overrides,
