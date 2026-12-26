@@ -211,6 +211,16 @@ export class MemoryItemProductRepository implements ItemProductRepository {
   findById(condition: ItemProductCondition): Promise<ItemProduct | null> {
     return Promise.resolve([...this.rows.values()].find((row) => matches(row, condition)) ?? null);
   }
+
+  save(product: ItemProduct): Promise<void> {
+    this.rows.set(product.itemId, product);
+    return Promise.resolve();
+  }
+
+  deleteByCondition(condition: ItemProductCondition): Promise<void> {
+    for (const [key, row] of this.rows) if (matches(row, condition)) this.rows.delete(key);
+    return Promise.resolve();
+  }
 }
 
 /** アイテムの機能の偽物一式（着用の集計を、一覧の並び替えと共有する）。 */

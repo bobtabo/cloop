@@ -45,8 +45,8 @@ variable "auth_server_url" {
   default     = ""
 }
 
-variable "auth_settings" {
-  description = "認証の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー。環境変数の名前 → 値。apps/backend/.env から渡す）"
+variable "secret_settings" {
+  description = "認証・商品検索の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー・楽天市場・Yahoo!ショッピング。環境変数の名前 → 値。apps/backend/.env から渡す）"
   type        = map(string)
   default     = {}
   sensitive   = true

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
 
 import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
@@ -39,6 +40,7 @@ import { jobRoute } from './presentation/route/job-route';
 import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
 import { uploadRoute } from './presentation/route/upload-route';
+import { productRoute } from './presentation/route/product-route';
 import { weatherRoute } from './presentation/route/weather-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
@@ -77,6 +79,8 @@ export type AppDependencies = {
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
   jobQueue: JobQueue;
+  /** 商品検索（検索する順。楽天市場 → Yahoo!ショッピング。#35）。 */
+  productSearchers: readonly ProductSearcher[];
   /** 気象の取得（#35）。 */
   weather: WeatherProvider;
   /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
@@ -133,6 +137,23 @@ export function createApp(deps: AppDependencies) {
       storage: deps.imageStorage,
       sanitizer: deps.imageSanitizer,
       createId: deps.createId,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    productRoute({
+      authenticate,
+      imageUrlSigner: deps.imageUrlSigner,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      itemProducts: deps.itemProducts,
+      wearRecordItems: deps.wearRecordItems,
+      transactions: deps.auth.transactions,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+      productSearchers: deps.productSearchers,
       now,
     }),
   );
