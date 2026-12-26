@@ -10,7 +10,7 @@ import { UserSetting } from '../../domain/user/entity/user-setting';
 import type { SocialIdentity } from '../../domain/user/valueobject/social-identity';
 import { ConflictError, NotFoundError } from '../../domain/error';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { DrizzleTransactionRunner } from './database';
+import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { DrizzleUserProviderRepository } from './drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './drizzle-user-repository';
 import { DrizzleUserSettingRepository } from './drizzle-user-setting-repository';

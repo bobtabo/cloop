@@ -8,7 +8,11 @@ import { idempotency } from '../../presentation/middleware/idempotency';
 import { LoginSession } from '../../presentation/http/login-session';
 import { LOGIN_SESSION_TTL_SECONDS, LoginSessionStore } from '../../presentation/http/login-session-store';
 import { userKey } from './keys';
-import { createValkeyClient, optionalCache, ValkeyCache, ValkeyIdempotencyStore, ValkeyRateLimitStore } from './valkey';
+import { createValkeyClient } from './valkey-client';
+import { optionalCache } from './optional-cache';
+import { ValkeyCache } from './valkey-cache';
+import { ValkeyIdempotencyStore } from './valkey-idempotency-store';
+import { ValkeyRateLimitStore } from './valkey-rate-limit-store';
 
 const client = connectTestValkey();
 const cache = new ValkeyCache(client);

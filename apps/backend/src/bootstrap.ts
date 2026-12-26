@@ -4,20 +4,20 @@ import { createApp } from './app';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
 import { AuthorizationServerClient } from './infrastructure/auth/authorization-server-client';
-import { createSocialAuthVerifier } from './infrastructure/auth/social';
+import { SocialLoginVerifier } from './infrastructure/auth/social/social-login-verifier';
 import { createAwsClients } from './infrastructure/aws/clients';
-import { CloudFrontImageUrlSigner, S3ImageStorage, S3ImageUrlSigner } from './infrastructure/aws/s3-image-storage';
+import { CloudFrontImageUrlSigner } from './infrastructure/aws/cloud-front-image-url-signer';
+import { S3ImageStorage } from './infrastructure/aws/s3-image-storage';
+import { S3ImageUrlSigner } from './infrastructure/aws/s3-image-url-signer';
 import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
-import {
-  createValkeyClient,
-  ValkeyCache,
-  ValkeyIdempotencyStore,
-  ValkeyRateLimitStore,
-} from './infrastructure/cache/valkey';
+import { createValkeyClient } from './infrastructure/cache/valkey-client';
+import { ValkeyCache } from './infrastructure/cache/valkey-cache';
+import { ValkeyIdempotencyStore } from './infrastructure/cache/valkey-idempotency-store';
+import { ValkeyRateLimitStore } from './infrastructure/cache/valkey-rate-limit-store';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
 import { ExternalServiceError } from './domain/error';
-import { createExternalFetch } from './infrastructure/external/fetch';
+import { createExternalFetch } from './infrastructure/external/external-fetch';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
 import { DrizzleItemImageRepository } from './infrastructure/persistence/drizzle-item-image-repository';
@@ -27,7 +27,8 @@ import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/dr
 import { DrizzleUserProviderRepository } from './infrastructure/persistence/drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
 import { DrizzleUserSettingRepository } from './infrastructure/persistence/drizzle-user-setting-repository';
-import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
+import { createDatabase } from './infrastructure/persistence/database';
+import { DrizzleTransactionRunner } from './infrastructure/persistence/drizzle-transaction-runner';
 
 /** Valkey の接続のエラーを、ログに出しすぎないための間隔（ミリ秒）。 */
 const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
@@ -107,7 +108,7 @@ export async function bootstrap() {
     rateLimitStore: new ValkeyRateLimitStore(infra.valkey),
     idempotencyStore: new ValkeyIdempotencyStore(infra.valkey),
     auth: {
-      verifier: createSocialAuthVerifier({ fetch: externalFetch, logger: infra.logger }, infra.config.socialLogin),
+      verifier: new SocialLoginVerifier({ fetch: externalFetch, logger: infra.logger }, infra.config.socialLogin),
       authorizationServer: authServer ?? unconfiguredAuthorizationServer,
       users: new DrizzleUserRepository(transactions),
       userProviders: new DrizzleUserProviderRepository(transactions),

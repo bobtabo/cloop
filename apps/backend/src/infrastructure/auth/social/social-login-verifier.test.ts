@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import { BusinessRuleError, ExternalServiceError } from '../../../domain/error';
 import { captureLogger } from '../../../test/helpers';
-import type { ExternalFetch } from '../../external/fetch';
-import { createSocialAuthVerifier, type SocialLoginOptions } from '.';
+import type { ExternalFetch } from '../../external/external-fetch';
+import { type SocialLoginOptions, SocialLoginVerifier } from './social-login-verifier';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -38,7 +38,7 @@ function setup(routes: Record<string, (init: RequestInit) => Response>, override
     if (!route) throw new Error(`unexpected ${String(input)}`);
     return Promise.resolve(route(init));
   });
-  const verifier = createSocialAuthVerifier({ fetch, logger }, { ...options, ...overrides });
+  const verifier = new SocialLoginVerifier({ fetch, logger }, { ...options, ...overrides });
   return { verifier, fetch, lines };
 }
 

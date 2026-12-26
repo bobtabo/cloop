@@ -6,7 +6,7 @@ import type { ItemImageRepository } from '../../domain/item/repository/item-imag
 import { itemImages } from '../model';
 import { columnValues } from '../../support/repositories/column-values';
 import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
 const SORT_ORDER_SHIFT = 100;

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ExternalServiceError } from '../../domain/error';
 import { captureLogger } from '../../test/helpers';
-import { createExternalFetch, urlForLog } from './fetch';
+import { createExternalFetch, urlForLog } from './external-fetch';
 
 const options = { service: 'open_meteo', timeoutMs: 1000, retryDelayMs: 1 };
 

@@ -6,7 +6,7 @@ import { Item, type ItemAttributes } from '../../domain/item/entity/item';
 import { ItemCursor, type ItemSort, type SortType } from '../../domain/item/valueobject/item-cursor';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
 import { users, wearRecordItems, wearRecords } from '../model';
-import { DrizzleTransactionRunner } from './database';
+import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { DrizzleItemRepository } from './drizzle-item-repository';
 
 const database = connectTestDatabase();

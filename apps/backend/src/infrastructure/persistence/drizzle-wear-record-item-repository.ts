@@ -5,7 +5,7 @@ import type { WearRecordItemRepository } from '../../domain/wear-record/reposito
 import { WearStatsVo } from '../../domain/wear-record/valueobject/wear-stats-vo';
 import { wearRecordItems, wearRecords } from '../model';
 import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 
 /** 配列の項目は「いずれか」。 */
 const whereOf = (condition: WearRecordItemCondition) =>

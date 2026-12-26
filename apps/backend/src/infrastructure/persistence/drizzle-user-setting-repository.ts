@@ -7,7 +7,7 @@ import type { UserSettingRepository } from '../../domain/user/repository/user-se
 import { userSettings } from '../model';
 import { columnValues } from '../../support/repositories/column-values';
 import { conditionWhere } from '../../support/repositories/condition-where';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
 import { updateWithVersion } from './optimistic-lock';
 

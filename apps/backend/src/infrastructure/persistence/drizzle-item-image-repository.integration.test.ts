@@ -7,7 +7,7 @@ import { Item } from '../../domain/item/entity/item';
 import { ItemImage } from '../../domain/item/entity/item-image';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
 import { itemImages, itemProducts, users } from '../model';
-import { DrizzleTransactionRunner } from './database';
+import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { DrizzleItemImageRepository } from './drizzle-item-image-repository';
 import { DrizzleItemProductRepository } from './drizzle-item-product-repository';
 import { DrizzleItemRepository } from './drizzle-item-repository';

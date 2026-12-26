@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ExternalServiceError } from '../../domain/error';
 import { captureLogger } from '../../test/helpers';
-import { createExternalFetch } from '../external/fetch';
+import { createExternalFetch } from '../external/external-fetch';
 import { AuthorizationServerClient } from './authorization-server-client';
 
 const { AUTH_SERVER_URL, AUTH_CLIENT_IDENTIFIER, AUTH_CLIENT_TOKEN } = process.env;

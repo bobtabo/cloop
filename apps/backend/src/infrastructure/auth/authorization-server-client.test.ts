@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ExternalServiceError } from '../../domain/error';
 import { captureLogger } from '../../test/helpers';
-import type { ExternalFetch } from '../external/fetch';
+import type { ExternalFetch } from '../external/external-fetch';
 import { AuthorizationServerClient } from './authorization-server-client';
 
 const json = (status: number, body: unknown) =>

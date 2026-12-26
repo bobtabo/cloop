@@ -1,3 +1,4 @@
+import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
 import {
@@ -7,7 +8,7 @@ import {
   type ProviderDeps,
   providerMisconfigured,
   stringOrNull,
-} from './common';
+} from './social-auth-helpers';
 
 const TOKEN_URL = 'https://api.amazon.com/auth/o2/token';
 const PROFILE_URL = 'https://api.amazon.com/user/profile';
@@ -19,8 +20,14 @@ export type AmazonOptions = { clientId: string; clientSecret: string };
  * Amazon（OAuth 2.0。OIDC ではない）の認証結果の検証。
  * 交換で得たアクセストークンでプロフィール API を呼び、user_id を得る（#25）。アバターは取得できない。
  */
-export function createAmazonVerifier(deps: ProviderDeps, options: AmazonOptions) {
-  return async (authorization: SocialAuthorization): Promise<SocialIdentity> => {
+export class AmazonAuthVerifier implements SocialAuthVerifier {
+  constructor(
+    private readonly deps: ProviderDeps,
+    private readonly options: AmazonOptions,
+  ) {}
+
+  async verify(authorization: SocialAuthorization): Promise<SocialIdentity> {
+    const { deps, options } = this;
     const tokens = await exchangeCode(deps, 'amazon', TOKEN_URL, {
       code: authorization.code,
       code_verifier: authorization.codeVerifier,
@@ -51,5 +58,5 @@ export function createAmazonVerifier(deps: ProviderDeps, options: AmazonOptions)
       email: stringOrNull(profile.email),
       avatarUrl: null,
     };
-  };
+  }
 }

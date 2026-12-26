@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import type { RowDataPacket } from 'mysql2/promise';
 
-import { createValkeyClient } from '../../infrastructure/cache/valkey';
+import { createValkeyClient } from '../../infrastructure/cache/valkey-client';
 import { connectionConfigFromEnv } from '../../infrastructure/persistence/connection';
 import { createDatabase } from '../../infrastructure/persistence/database';
 

@@ -6,7 +6,7 @@ import type { UserRepository } from '../../domain/user/repository/user-repositor
 import { users } from '../model';
 import { columnValues } from '../../support/repositories/column-values';
 import { conditionWhere } from '../../support/repositories/condition-where';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 
 type Row = typeof users.$inferSelect;
 

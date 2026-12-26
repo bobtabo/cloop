@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, NotFoundError } from '../../domain/error';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
 import { items, userProviders, users, wearRecordItems, wearRecords } from '../model';
-import { DrizzleTransactionRunner } from './database';
+import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { isDuplicateEntry, isForeignKeyViolation } from './errors';
 import { updateWithVersion } from './optimistic-lock';
 

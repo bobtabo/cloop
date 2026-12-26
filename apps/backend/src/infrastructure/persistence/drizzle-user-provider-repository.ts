@@ -8,7 +8,7 @@ import type { UserProviderRepository } from '../../domain/user/repository/user-p
 import { userProviders } from '../model';
 import { columnValues } from '../../support/repositories/column-values';
 import { conditionWhere } from '../../support/repositories/condition-where';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { enumOf } from '../../support/enums/enum-guard';
 import { isDuplicateEntry } from './errors';
 
