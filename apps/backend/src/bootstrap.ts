@@ -28,6 +28,7 @@ import { DrizzleItemRepository } from './infrastructure/persistence/item-reposit
 import { DrizzleSettingsRepository } from './infrastructure/persistence/settings-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
 import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
+import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo';
 import { jwtAuthenticator, rejectAllAuthenticator } from './presentation/middleware/authenticate';
 
 /** Valkey の接続のエラーを、ログに出しすぎないための間隔（ミリ秒）。 */
@@ -125,6 +126,8 @@ export async function bootstrap() {
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,
     jobQueue: infra.jobQueue,
+    weather: new OpenMeteoWeatherProvider({ fetch: externalFetch, now: () => new Date() }),
+    sharedCache: optionalCache(new ValkeyCache(infra.valkey), infra.logger),
     createId: infra.createId,
   });
   return { app, ...infra };

@@ -432,7 +432,9 @@ export interface paths {
     };
     /**
      * 天気予報
-     * @description 活動地域・日付の予報を返します（ホーム・提案条件の画面）
+     * @description 活動地域・日付の予報を返します（ホーム・提案条件の画面）。
+     *     日付が今日・明日でないときは 400（`date_out_of_range`）、活動地域が指定も利用設定もないときは 400（`region_not_set`）を返します。
+     *     気象情報を取得できないときは 503 を返します。
      */
     get: operations['getWeatherForecast'];
     put?: never;

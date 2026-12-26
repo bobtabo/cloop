@@ -2,12 +2,14 @@ import { Hono } from 'hono';
 
 import type { AccountCleanupQueue } from './application/port/account-cleanup';
 import type { AccessTokenIssuer, RefreshTokenGenerator, SocialAuthVerifier } from './application/port/auth';
+import type { Cache } from './application/port/cache';
 import type { IdempotencyStore } from './application/port/idempotency-store';
 import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
 import type { JobQueue, JobStore } from './application/port/job';
 import type { Logger } from './application/port/logger';
 import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { TransactionRunner } from './application/port/transaction';
+import type { WeatherProvider } from './application/port/weather';
 import type { SettingsRepository } from './domain/account';
 import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
 import type { ItemRepository } from './domain/item';
@@ -26,6 +28,7 @@ import { itemAnalysesRoute } from './presentation/route/item-analyses';
 import { itemsRoute } from './presentation/route/items';
 import { jobsRoute } from './presentation/route/jobs';
 import { uploadsRoute } from './presentation/route/uploads';
+import { weatherRoute } from './presentation/route/weather';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -57,6 +60,10 @@ export type AppDependencies = {
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
   jobQueue: JobQueue;
+  /** 気象の取得（#35）。 */
+  weather: WeatherProvider;
+  /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
+  sharedCache: Cache;
   /** ID（画像のキー・ジョブ ID）の作り方。 */
   createId: () => string;
   /** 現在の時刻（テストで固定する）。 */
@@ -122,6 +129,16 @@ export function createApp(deps: AppDependencies) {
   app.route(
     '/',
     jobsRoute({ authenticate: deps.authenticate, store: deps.jobStore, imageUrlSigner: deps.imageUrlSigner }),
+  );
+  app.route(
+    '/',
+    weatherRoute({
+      authenticate: deps.authenticate,
+      settings: deps.auth.settings,
+      weather: deps.weather,
+      cache: deps.sharedCache,
+      now: deps.now ?? (() => new Date()),
+    }),
   );
 
   app.onError(errorHandler);
