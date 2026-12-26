@@ -64,16 +64,10 @@ export const schemas: Record<string, SchemaRule> = {
     },
     required: ['provider', 'platform', 'code', 'code_verifier', 'redirect_uri'],
   },
-  TokenPair: {
-    type: 'object',
-    properties: { access_token: { type: 'string' }, refresh_token: { type: 'string' } },
-    required: ['access_token'],
-  },
   LoginResult: {
-    allOf: [
-      { $ref: 'TokenPair' },
-      { type: 'object', properties: { is_new_user: { type: 'boolean' } }, required: ['is_new_user'] },
-    ],
+    type: 'object',
+    properties: { access_token: { type: 'string' }, is_new_user: { type: 'boolean' } },
+    required: ['is_new_user'],
   },
   AuthMe: {
     type: 'object',
@@ -837,14 +831,7 @@ export const schemas: Record<string, SchemaRule> = {
 /** operationId ごとのパラメーター・本文の検証のルール。 */
 export const operations = {
   login: { parameters: [], body: { required: true, schema: { $ref: 'SocialAuthorization' } } },
-  refreshToken: {
-    parameters: [{ name: 'X-Requested-With', in: 'header', required: false, schema: { type: 'string' } }],
-    body: { required: false, schema: { type: 'object', properties: { refresh_token: { type: 'string' } } } },
-  },
-  logout: {
-    parameters: [],
-    body: { required: false, schema: { type: 'object', properties: { refresh_token: { type: 'string' } } } },
-  },
+  logout: { parameters: [] },
   getMe: { parameters: [] },
   deleteMe: { parameters: [], body: { required: true, schema: { $ref: 'SocialAuthorization' } } },
   getSettings: { parameters: [] },

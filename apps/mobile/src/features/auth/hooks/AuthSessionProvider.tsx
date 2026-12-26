@@ -1,4 +1,4 @@
-import { createSession, type ApiClient, type Session, type Tokens, type TokenStore } from '@cloop/api';
+import { createSession, type ApiClient, type Session, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { apiBaseUrl, createApiFetch } from '@/shared/api/config';
@@ -7,7 +7,7 @@ import { createSecureTokenStore } from '../api/secureTokenStore';
 
 /**
  * ログインの状態（#28）。
- * - restoring：起動したときに、保存したリフレッシュトークンで JWT を取り直している
+ * - restoring：起動したときに、保存した JWT のログイン状態を確かめている
  * - authenticated：ログイン中
  * - unauthenticated：ログインしていない、またはログインが切れた
  * - unavailable：通信の失敗などで、ログインしているかを確かめられなかった（再試行できる）
@@ -23,9 +23,9 @@ export type AuthContextValue = {
   notice: string | null;
   clearNotice: () => void;
   api: ApiClient;
-  /** ログインの API（POST /auth/login）が返したトークンを保存し、ログイン中にする */
-  signIn: (tokens: Tokens) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、端末のトークンは消す（#28） */
+  /** ログインの API（POST /auth/login）が返した JWT を保存し、ログイン中にする */
+  signIn: (accessToken: string) => Promise<void>;
+  /** ログアウトする。API の失敗にかかわらず、端末の JWT は消す（#28） */
   signOut: () => Promise<void>;
   /** ログインの状態を確かめ直す（unavailable からの再試行） */
   restore: () => Promise<void>;
@@ -43,7 +43,8 @@ type AuthSessionProviderProps = {
 
 /**
  * API クライアントとログインの状態を持つ（#17・#28）。
- * JWT とリフレッシュトークンは端末の安全な保存領域に持ち、起動したら取り直してログインの状態を戻す。
+ * JWT は端末の安全な保存領域に持ち、起動したらログイン状態を確かめて戻す。
+ * API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出す。
  */
 export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthSessionProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
@@ -67,19 +68,19 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
     [session],
   );
 
-  // 起動したときは、はじめから restoring のため、状態を変えずに取り直す
+  // 起動したときは、はじめから restoring のため、状態を変えずに確かめる
   useEffect(() => {
-    void refreshOrUnavailable(session).then(setStatus);
+    void restoreOrUnavailable(session).then(setStatus);
   }, [session]);
 
   const restore = useCallback(async () => {
     setStatus('restoring');
-    setStatus(await refreshOrUnavailable(session));
+    setStatus(await restoreOrUnavailable(session));
   }, [session]);
 
   const signIn = useCallback(
-    async (tokens: Tokens) => {
-      await session.signIn(tokens);
+    async (accessToken: string) => {
+      await session.signIn(accessToken);
       setNotice(null);
       setStatus('authenticated');
     },
@@ -100,9 +101,9 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** 取り直す。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にする。 */
-const refreshOrUnavailable = (session: Session): Promise<AuthStatus> =>
-  session.refresh().catch(() => 'unavailable' as const);
+/** 確かめる。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にする。 */
+const restoreOrUnavailable = (session: Session): Promise<AuthStatus> =>
+  session.restore().catch(() => 'unavailable' as const);
 
 /** ログインの状態と API クライアント。AuthSessionProvider の中で使う。 */
 export function useAuth(): AuthContextValue {
@@ -111,7 +112,7 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
-/** API クライアント（JWT の付与と取り直しを含む）。 */
+/** API クライアント（保存した JWT を付ける）。 */
 export function useApi(): ApiClient {
   return useAuth().api;
 }
