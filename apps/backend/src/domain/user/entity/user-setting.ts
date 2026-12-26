@@ -1,4 +1,5 @@
 import type { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
+import { assign } from '../../../support/assign';
 
 /** 利用設定の変更（活動地域は必須）。 */
 export type UserSettingChange = {
@@ -23,20 +24,15 @@ const INITIAL_TEMPERATURE_TENDENCY: TemperatureTendency = 'normal';
 
 /** 利用設定（user_settings の 1 行。ユーザーと 1 対 1）。 */
 export class UserSetting {
-  userId: number;
-  region: Region | null;
-  temperatureTendency: TemperatureTendency;
-  lifestyle: Lifestyle | null;
-  version: number;
-  updatedAt: Date;
+  userId!: number;
+  region!: Region | null;
+  temperatureTendency!: TemperatureTendency;
+  lifestyle!: Lifestyle | null;
+  version!: number;
+  updatedAt!: Date;
 
   constructor(fields: UserSettingFields) {
-    this.userId = fields.userId;
-    this.region = fields.region;
-    this.temperatureTendency = fields.temperatureTendency;
-    this.lifestyle = fields.lifestyle;
-    this.version = fields.version;
-    this.updatedAt = fields.updatedAt;
+    assign(this, fields);
   }
 
   /** 初回登録の利用設定（体感の傾向は「普通」。活動地域・ライフスタイルは未設定）。 */

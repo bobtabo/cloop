@@ -4,19 +4,12 @@ import type { WearRecordItemCondition } from '../../domain/wear-record/condition
 import type { WearRecordItemRepository } from '../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../domain/wear-record/valueobject/wear-stats-vo';
 import { wearRecordItems, wearRecords } from '../model';
-import { type ConditionEntry, conditionWhere, matchesNothing } from './condition-where';
+import { conditionWhere, matchesNothing } from '../../support/persistence/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
-const entriesOf = (condition: WearRecordItemCondition): ConditionEntry[] => [
-  [wearRecordItems.wearRecordId, condition.wearRecordId],
-  [wearRecordItems.itemId, condition.itemId],
-  [wearRecordItems.userId, condition.userId],
-  [wearRecordItems.itemName, condition.itemName],
-  [wearRecordItems.itemCategory, condition.itemCategory],
-  [wearRecordItems.itemImageKey, condition.itemImageKey],
-  [wearRecordItems.itemId, condition.itemIds],
-  [wearRecordItems.itemImageKey, condition.itemImageKeys],
-];
+/** 配列の項目は「いずれか」。 */
+const whereOf = (condition: WearRecordItemCondition) =>
+  conditionWhere(wearRecordItems, condition, { convert: { itemIds: 'itemId', itemImageKeys: 'itemImageKey' } });
 
 /** 着用したアイテム（wear_record_items）の DB のリポジトリ。 */
 export class DrizzleWearRecordItemRepository implements WearRecordItemRepository {
@@ -27,8 +20,7 @@ export class DrizzleWearRecordItemRepository implements WearRecordItemRepository
   }
 
   async findWearStats(condition: WearRecordItemCondition): Promise<WearStatsVo[]> {
-    const entries = entriesOf(condition);
-    if (matchesNothing(entries)) return [];
+    if (matchesNothing(condition)) return [];
     const rows = await this.db
       .select({
         itemId: wearRecordItems.itemId,
@@ -37,18 +29,17 @@ export class DrizzleWearRecordItemRepository implements WearRecordItemRepository
       })
       .from(wearRecordItems)
       .innerJoin(wearRecords, eq(wearRecords.id, wearRecordItems.wearRecordId))
-      .where(conditionWhere(entries))
+      .where(whereOf(condition))
       .groupBy(wearRecordItems.itemId);
     return rows.map((row) => new WearStatsVo(row.itemId, row.lastWornOn, row.count));
   }
 
   async findReferencedImageKeys(condition: WearRecordItemCondition): Promise<Set<string>> {
-    const entries = entriesOf(condition);
-    if (matchesNothing(entries)) return new Set();
+    if (matchesNothing(condition)) return new Set();
     const rows = await this.db
       .selectDistinct({ key: wearRecordItems.itemImageKey })
       .from(wearRecordItems)
-      .where(conditionWhere(entries));
+      .where(whereOf(condition));
     return new Set(rows.flatMap((row) => (row.key ? [row.key] : [])));
   }
 }

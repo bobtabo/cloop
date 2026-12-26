@@ -12,6 +12,7 @@ import type { ItemRepository } from '../../../domain/item/repository/item-reposi
 import { ItemCursor } from '../../../domain/item/valueobject/item-cursor';
 import { ItemDetailVo } from '../../../domain/item/valueobject/item-detail-vo';
 import { ItemListVo } from '../../../domain/item/valueobject/item-list-vo';
+import { ItemProductVo } from '../../../domain/item/valueobject/item-product-vo';
 import { ItemSummaryVo } from '../../../domain/item/valueobject/item-summary-vo';
 import { WearRecordItemCondition } from '../../../domain/wear-record/condition/wear-record-item-condition';
 import type { WearRecordItemRepository } from '../../../domain/wear-record/repository/wear-record-item-repository';
@@ -175,8 +176,8 @@ export class ItemService {
     return new ItemCondition({
       userId: dto.userId,
       keyword: dto.keyword,
-      categories: dto.categories,
-      ...(dto.favoritesOnly ? { isFavorite: true } : {}),
+      categories: dto.categories.length > 0 ? dto.categories : null,
+      ...(dto.isFavorite ? { isFavorite: true } : {}),
       sort: dto.sort,
       sortType: dto.sortType,
       limit: dto.limit,
@@ -194,27 +195,14 @@ export class ItemService {
     ]);
     const wear = stats ?? WearStatsVo.none(itemId);
     return new ItemDetailVo({
+      ...item,
       id: itemId,
-      ...item.attributes(),
-      isFavorite: item.isFavorite,
       images: await Promise.all(
         images.map(async (image) => ({ id: image.requiredId, url: await this.sign(image.storageKey) })),
       ),
-      product: product
-        ? {
-            service: product.service,
-            productName: product.productName,
-            price: product.price,
-            shopName: product.shopName,
-            url: product.url,
-            fetchedAt: product.fetchedAt,
-          }
-        : null,
+      product: product ? new ItemProductVo(product) : null,
       lastWornOn: wear.lastWornOn,
       wearCount: wear.wearCount,
-      version: item.version,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
     });
   }
 
@@ -235,15 +223,7 @@ export class ItemService {
     const summaries = await Promise.all(
       page.map(async (item) => {
         const key = imageOf.get(item.requiredId);
-        return new ItemSummaryVo({
-          id: item.requiredId,
-          name: item.name,
-          category: item.category,
-          color: item.color,
-          brand: item.brand,
-          isFavorite: item.isFavorite,
-          imageUrl: key ? await this.sign(key) : null,
-        });
+        return new ItemSummaryVo({ ...item, id: item.requiredId, imageUrl: key ? await this.sign(key) : null });
       }),
     );
     const last = condition.limit !== null && rows.length > condition.limit ? page.at(-1) : undefined;

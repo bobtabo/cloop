@@ -1,4 +1,5 @@
 import type { Category } from '@cloop/shared';
+import { assign } from '../../../support/assign';
 
 /** 着用したアイテムの列（wear_record_items）。 */
 export type WearRecordItemFields = {
@@ -16,19 +17,14 @@ export type WearRecordItemFields = {
 
 /** 着用したアイテム（wear_record_items の 1 行）。着用履歴の登録・編集は #138 で足す。 */
 export class WearRecordItem {
-  wearRecordId: number;
-  itemId: number;
-  userId: number;
-  itemName: string;
-  itemCategory: Category;
-  itemImageKey: string | null;
+  wearRecordId!: number;
+  itemId!: number;
+  userId!: number;
+  itemName!: string;
+  itemCategory!: Category;
+  itemImageKey!: string | null;
 
   constructor(fields: WearRecordItemFields) {
-    this.wearRecordId = fields.wearRecordId;
-    this.itemId = fields.itemId;
-    this.userId = fields.userId;
-    this.itemName = fields.itemName;
-    this.itemCategory = fields.itemCategory;
-    this.itemImageKey = fields.itemImageKey;
+    assign(this, fields);
   }
 }

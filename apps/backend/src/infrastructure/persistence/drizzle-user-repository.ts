@@ -4,19 +4,15 @@ import type { UserCondition } from '../../domain/user/condition/user-condition';
 import { User } from '../../domain/user/entity/user';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
 import { users } from '../model';
-import { conditionWhere } from './condition-where';
+import { columnValues } from '../../support/persistence/column-values';
+import { conditionWhere } from '../../support/persistence/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 type Row = typeof users.$inferSelect;
 
-const toEntity = (row: Row) => new User({ id: row.id, createdAt: row.createdAt, updatedAt: row.updatedAt });
+const toEntity = (row: Row) => new User(row);
 
-const whereOf = (condition: UserCondition) =>
-  conditionWhere([
-    [users.id, condition.id],
-    [users.createdAt, condition.createdAt],
-    [users.updatedAt, condition.updatedAt],
-  ]);
+const whereOf = (condition: UserCondition) => conditionWhere(users, condition);
 
 /** ユーザー（users）の DB のリポジトリ。 */
 export class DrizzleUserRepository implements UserRepository {
@@ -37,7 +33,7 @@ export class DrizzleUserRepository implements UserRepository {
   }
 
   async create(user: User): Promise<User> {
-    const [result] = await this.db.insert(users).values({ createdAt: user.createdAt, updatedAt: user.updatedAt });
+    const [result] = await this.db.insert(users).values(columnValues(users, user));
     return new User({ ...user, id: result.insertId });
   }
 

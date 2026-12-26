@@ -1,4 +1,5 @@
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
+import { assign, attributes } from '../../../support/assign';
 
 /** アイテムの属性（ユーザーが入力・確認する値。#1・#20）。 */
 export type ItemAttributes = {
@@ -29,48 +30,33 @@ export type ItemFields = ItemAttributes & {
   deletedAt: Date | null;
 };
 
+/** 属性でない列（attributes() で除く）。 */
+const ITEM_COLUMNS_NOT_ATTRIBUTES = ['id', 'userId', 'isFavorite', 'version', 'createdAt', 'updatedAt', 'deletedAt'];
+
 /** アイテム（items の 1 行）。 */
 export class Item {
-  id: number | null;
-  userId: number;
-  name: string;
-  category: Category;
-  color: Color | null;
-  pattern: string | null;
-  material: string | null;
-  thickness: Thickness | null;
-  size: string | null;
-  brand: string | null;
-  purchasePrice: number | null;
-  purchaseDate: DateString | null;
-  purchaseShop: string | null;
-  memo: string | null;
-  isFavorite: boolean;
-  version: number;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
+  id!: number | null;
+  userId!: number;
+  name!: string;
+  category!: Category;
+  color!: Color | null;
+  pattern!: string | null;
+  material!: string | null;
+  thickness!: Thickness | null;
+  size!: string | null;
+  brand!: string | null;
+  purchasePrice!: number | null;
+  purchaseDate!: DateString | null;
+  purchaseShop!: string | null;
+  memo!: string | null;
+  isFavorite!: boolean;
+  version!: number;
+  createdAt!: Date;
+  updatedAt!: Date;
+  deletedAt!: Date | null;
 
   constructor(fields: ItemFields) {
-    this.id = fields.id;
-    this.userId = fields.userId;
-    this.name = fields.name;
-    this.category = fields.category;
-    this.color = fields.color;
-    this.pattern = fields.pattern;
-    this.material = fields.material;
-    this.thickness = fields.thickness;
-    this.size = fields.size;
-    this.brand = fields.brand;
-    this.purchasePrice = fields.purchasePrice;
-    this.purchaseDate = fields.purchaseDate;
-    this.purchaseShop = fields.purchaseShop;
-    this.memo = fields.memo;
-    this.isFavorite = fields.isFavorite;
-    this.version = fields.version;
-    this.createdAt = fields.createdAt;
-    this.updatedAt = fields.updatedAt;
-    this.deletedAt = fields.deletedAt;
+    assign(this, fields);
   }
 
   /** 新しいアイテム（未登録。お気に入りでない・version 0）。 */
@@ -107,19 +93,6 @@ export class Item {
 
   /** 属性だけを取り出す。 */
   attributes(): ItemAttributes {
-    return {
-      name: this.name,
-      category: this.category,
-      color: this.color,
-      pattern: this.pattern,
-      material: this.material,
-      thickness: this.thickness,
-      size: this.size,
-      brand: this.brand,
-      purchasePrice: this.purchasePrice,
-      purchaseDate: this.purchaseDate,
-      purchaseShop: this.purchaseShop,
-      memo: this.memo,
-    };
+    return attributes(this, ITEM_COLUMNS_NOT_ATTRIBUTES) as ItemAttributes;
   }
 }

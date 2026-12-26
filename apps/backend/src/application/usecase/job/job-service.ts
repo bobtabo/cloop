@@ -94,9 +94,7 @@ export class JobService {
           }
         : job.result;
     return new JobDetailVo({
-      jobId: job.jobId,
-      type: job.type,
-      status: job.status,
+      ...job,
       result: completed ? result : undefined,
       failure: job.status === 'failed' ? (job.failure ?? null) : undefined,
     });

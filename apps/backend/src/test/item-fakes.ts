@@ -89,7 +89,7 @@ export class MemoryItemRepository implements ItemRepository {
     const keyword = condition.keyword?.toLowerCase();
     return this.rows
       .filter((row) => row.deletedAt === null && matches(row, condition))
-      .filter((row) => condition.categories.length === 0 || condition.categories.includes(row.category))
+      .filter((row) => condition.categories === null || condition.categories.includes(row.category))
       .filter(
         (row) =>
           !keyword ||

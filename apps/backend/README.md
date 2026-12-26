@@ -34,7 +34,7 @@ API 仕様の参照先は検討中です。
 
 DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
 依存の向きは Presentation → Application → Domain、Infrastructure → Domain です。<br/>
-外部への接続のインタフェースは Domain（`domain/{業務}/gateway/`）に置き、Infrastructure が実装します。ロガー・トランザクション・キャッシュなどの横断的なものは `support/` に置き、どの層からも使います。
+外部への接続のインタフェースは Domain（`domain/{業務}/gateway/`）に置き、Infrastructure が実装します。ユーティリティ（詰め替えなど）と、ロガー・トランザクション・キャッシュなどの横断的なものは `support/` に置き、どの層からも使います。
 
 ```text
 HTTP Request
@@ -81,7 +81,13 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
    - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
 5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
-6. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
+6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/assign.ts`・`support/case.ts`・`support/persistence/`）
+   - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
+   - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
+   - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
+   - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
+   - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
+7. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
 
 ### ドメイン一覧
 
@@ -120,7 +126,8 @@ apps/backend/src/
 │       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
 │       └── account/            # 退会の後片付け（AccountCleanup）
-├── support/                    # 横断的なインタフェース（ロガー・トランザクション・キャッシュ・冪等キー・回数制限）
+├── support/                    # ユーティリティ（詰め替え・名前の変換）・横断的なインタフェース（ロガー・トランザクション・キャッシュ・冪等キー・回数制限）
+│   └── persistence/            # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値・区分値）
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）

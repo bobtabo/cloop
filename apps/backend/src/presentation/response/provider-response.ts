@@ -1,16 +1,12 @@
 import { toJstDateTime } from '@cloop/shared';
 
 import type { ProviderLinkVo } from '../../domain/user/valueobject/provider-link-vo';
+import { toSnakeCase } from '../../support/case';
 
 /** 認証プロバイダーの API の応答。 */
 export class ProviderResponse {
   static link(vo: ProviderLinkVo) {
-    return {
-      provider: vo.provider,
-      linked: vo.linked,
-      is_current: vo.isCurrent,
-      linked_at: vo.linkedAt ? toJstDateTime(vo.linkedAt) : null,
-    };
+    return toSnakeCase(vo, { formatDate: toJstDateTime });
   }
 
   static list(vos: ProviderLinkVo[]) {

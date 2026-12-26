@@ -4,30 +4,18 @@ import type { ItemImageCondition } from '../../domain/item/condition/item-image-
 import { ItemImage } from '../../domain/item/entity/item-image';
 import type { ItemImageRepository } from '../../domain/item/repository/item-image-repository';
 import { itemImages } from '../model';
-import { type ConditionEntry, conditionWhere, matchesNothing } from './condition-where';
+import { columnValues } from '../../support/persistence/column-values';
+import { conditionWhere, matchesNothing } from '../../support/persistence/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
 const SORT_ORDER_SHIFT = 100;
 
-const toEntity = (row: typeof itemImages.$inferSelect): ItemImage =>
-  new ItemImage({
-    id: row.id,
-    itemId: row.itemId,
-    storageKey: row.storageKey,
-    sortOrder: row.sortOrder,
-    createdAt: row.createdAt,
-  });
+const toEntity = (row: typeof itemImages.$inferSelect): ItemImage => new ItemImage(row);
 
-const entriesOf = (condition: ItemImageCondition): ConditionEntry[] => [
-  [itemImages.id, condition.id],
-  [itemImages.itemId, condition.itemId],
-  [itemImages.storageKey, condition.storageKey],
-  [itemImages.sortOrder, condition.sortOrder],
-  [itemImages.createdAt, condition.createdAt],
-  [itemImages.id, condition.ids],
-  [itemImages.itemId, condition.itemIds],
-];
+/** 配列の項目は「いずれか」。 */
+const whereOf = (condition: ItemImageCondition) =>
+  conditionWhere(itemImages, condition, { convert: { ids: 'id', itemIds: 'itemId' } });
 
 /** アイテムの画像（item_images）の DB のリポジトリ。 */
 export class DrizzleItemImageRepository implements ItemImageRepository {
@@ -38,24 +26,22 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
   }
 
   async findByCondition(condition: ItemImageCondition): Promise<ItemImage[]> {
-    const entries = entriesOf(condition);
-    if (matchesNothing(entries)) return [];
+    if (matchesNothing(condition)) return [];
     const rows = await this.db
       .select()
       .from(itemImages)
-      .where(conditionWhere(entries))
+      .where(whereOf(condition))
       .orderBy(asc(itemImages.itemId), asc(itemImages.sortOrder));
     return rows.map(toEntity);
   }
 
   async findRepresentatives(condition: ItemImageCondition): Promise<ItemImage[]> {
-    const entries = entriesOf(condition);
-    if (matchesNothing(entries)) return [];
+    if (matchesNothing(condition)) return [];
     // アイテムごとに表示順が最小の画像
     const firstOrder = this.db
       .select({ itemId: itemImages.itemId, sortOrder: sql<number>`MIN(${itemImages.sortOrder})`.as('first_order') })
       .from(itemImages)
-      .where(conditionWhere(entries))
+      .where(whereOf(condition))
       .groupBy(itemImages.itemId)
       .as('first_images');
     const rows = await this.db
@@ -70,20 +56,12 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
 
   async create(images: readonly ItemImage[]): Promise<void> {
     if (images.length === 0) return;
-    await this.db.insert(itemImages).values(
-      images.map((image) => ({
-        itemId: image.itemId,
-        storageKey: image.storageKey,
-        sortOrder: image.sortOrder,
-        createdAt: image.createdAt,
-      })),
-    );
+    await this.db.insert(itemImages).values(images.map((image) => columnValues(itemImages, image)));
   }
 
   async deleteByCondition(condition: ItemImageCondition): Promise<void> {
-    const entries = entriesOf(condition);
-    if (matchesNothing(entries)) return;
-    await this.db.delete(itemImages).where(conditionWhere(entries));
+    if (matchesNothing(condition)) return;
+    await this.db.delete(itemImages).where(whereOf(condition));
   }
 
   async updateSortOrders(images: readonly ItemImage[]): Promise<void> {

@@ -1,5 +1,6 @@
 import type { JobFailureCode, JobStatus, JobType } from '..';
 import type { ItemAnalysisResult } from '../../item-analysis';
+import { assign } from '../../../support/assign';
 
 /** 画像解析の結果に、表示用の署名付き URL を足したもの。 */
 export type ItemAnalysisResultDetail = {
@@ -8,13 +9,13 @@ export type ItemAnalysisResultDetail = {
 
 /** ジョブの状態・結果（GET /jobs/{job_id}）。 */
 export class JobDetailVo {
-  readonly jobId: string;
-  readonly type: JobType;
-  readonly status: JobStatus;
+  readonly jobId!: string;
+  readonly type!: JobType;
+  readonly status!: JobStatus;
   /** 完了したときだけの結果（画像解析は ItemAnalysisResultDetail）。完了していなければ undefined。 */
-  readonly result: unknown;
+  readonly result!: unknown;
   /** 失敗したときだけの理由。失敗していなければ undefined。 */
-  readonly failure: JobFailureCode | null | undefined;
+  readonly failure!: JobFailureCode | null | undefined;
 
   constructor(fields: {
     jobId: string;
@@ -23,10 +24,6 @@ export class JobDetailVo {
     result: unknown;
     failure: JobFailureCode | null | undefined;
   }) {
-    this.jobId = fields.jobId;
-    this.type = fields.type;
-    this.status = fields.status;
-    this.result = fields.result;
-    this.failure = fields.failure;
+    assign(this, fields);
   }
 }

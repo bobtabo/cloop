@@ -1,23 +1,6 @@
 import type { Job } from '../../domain/job';
 import type { ItemAnalysisResultDetail, JobDetailVo } from '../../domain/job/valueobject/job-detail-vo';
-
-/** 画像解析の結果（OpenAPI の ItemAnalysisResult）。 */
-function itemAnalysis(result: ItemAnalysisResultDetail) {
-  return {
-    detected_items: result.detectedItems.map((item) => ({
-      name: item.name,
-      category: item.category,
-      color: item.color,
-      pattern: item.pattern,
-      material: item.material,
-      thickness: item.thickness,
-      size: item.size,
-      brand: item.brand,
-      image_keys: item.imageKeys,
-      image_urls: item.imageUrls,
-    })),
-  };
-}
+import { toSnakeCase } from '../../support/case';
 
 const isItemAnalysisDetail = (value: unknown): value is ItemAnalysisResultDetail =>
   typeof value === 'object' && value !== null && Array.isArray((value as ItemAnalysisResultDetail).detectedItems);
@@ -31,7 +14,7 @@ export const JobResponse = {
 
   /** ジョブの状態（OpenAPI の Job）。結果は完了したときだけ、理由は失敗したときだけ含める。 */
   detail(vo: JobDetailVo) {
-    const result = vo.type === 'item_analysis' && isItemAnalysisDetail(vo.result) ? itemAnalysis(vo.result) : vo.result;
+    const result = vo.type === 'item_analysis' && isItemAnalysisDetail(vo.result) ? toSnakeCase(vo.result) : vo.result;
     return {
       job_id: vo.jobId,
       type: vo.type,
