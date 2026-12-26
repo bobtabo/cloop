@@ -57,7 +57,7 @@ resource "aws_lambda_function" "api" {
   s3_key    = var.lambda_dist_dir
 
   environment {
-    variables = merge(local.lambda_environment, var.auth_settings)
+    variables = merge(local.lambda_environment, var.secret_settings)
   }
 }
 
@@ -83,7 +83,7 @@ resource "aws_lambda_function" "worker" {
   s3_key    = local.worker_dist_dir
 
   environment {
-    variables = merge(local.lambda_environment, var.auth_settings)
+    variables = merge(local.lambda_environment, var.secret_settings)
   }
 }
 

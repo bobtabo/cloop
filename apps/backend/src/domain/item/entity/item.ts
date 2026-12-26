@@ -33,6 +33,13 @@ export type ItemFields = ItemAttributes & {
 /** 属性でない列（attributes() で除く）。 */
 const ITEM_COLUMNS_NOT_ATTRIBUTES = ['id', 'userId', 'isFavorite', 'version', 'createdAt', 'updatedAt', 'deletedAt'];
 
+/** アイテム名・ブランドの長さの上限（items.name・items.brand）。 */
+export const ITEM_NAME_MAX_LENGTH = 100;
+export const ITEM_BRAND_MAX_LENGTH = 100;
+
+/** 文字（コードポイント）の数で切り詰める。 */
+const truncate = (value: string, max: number): string => [...value].slice(0, max).join('');
+
 /** アイテム（items の 1 行）。 */
 export class Item {
   id!: number | null;
@@ -82,6 +89,23 @@ export class Item {
   /** 属性を変える。 */
   changeAttributes(attributes: ItemAttributes, now: Date): void {
     Object.assign(this, attributes);
+    this.updatedAt = now;
+  }
+
+  /**
+   * 商品情報で、アイテム名・ブランドを上書きする（#35。ブランドは取れたときだけ）。
+   * 外部の値は長さの上限を超えることがあるため、列の長さに切り詰める。
+   */
+  applyProduct(product: { productName: string; brand: string | null }, now: Date): void {
+    this.name = truncate(product.productName, ITEM_NAME_MAX_LENGTH);
+    if (product.brand !== null && product.brand.trim() !== '') {
+      this.brand = truncate(product.brand.trim(), ITEM_BRAND_MAX_LENGTH);
+    }
+    this.updatedAt = now;
+  }
+
+  /** 更新日時だけを進める（関連の行だけを変えたとき）。 */
+  touch(now: Date): void {
     this.updatedAt = now;
   }
 

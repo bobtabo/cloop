@@ -13,13 +13,19 @@ import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
 import { createValkeyClient } from './infrastructure/cache/valkey-client';
 import { optionalCache } from './infrastructure/cache/optional-cache';
 import { ValkeyCache } from './infrastructure/cache/valkey-cache';
+import { ApiCallPacer } from './infrastructure/product/api-call-pacer';
+import { RakutenProductSearcher } from './infrastructure/product/rakuten-product-searcher';
+import { StubProductSearcher } from './infrastructure/product/stub-product-searcher';
+import { YahooProductSearcher } from './infrastructure/product/yahoo-product-searcher';
 import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo-weather-provider';
 import { ValkeyIdempotencyStore } from './infrastructure/cache/valkey-idempotency-store';
 import { ValkeyRateLimitStore } from './infrastructure/cache/valkey-rate-limit-store';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
 import { ExternalServiceError } from './domain/error';
-import { createExternalFetch } from './infrastructure/external/external-fetch';
+import { createExternalFetch, type ExternalFetch } from './infrastructure/external/external-fetch';
+import type { ProductSearcher } from './domain/product/gateway/product-searcher';
+import type { RateLimitStore } from './support/cache/rate-limit-store';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
 import { DrizzleItemImageRepository } from './infrastructure/persistence/drizzle-item-image-repository';
@@ -96,6 +102,26 @@ const unconfiguredAuthorizationServer: AuthorizationServer = {
 };
 
 /** API のアプリを作る（Lambda・ローカルの Node.js の共通の入口）。 */
+/**
+ * 商品検索のサービス（検索する順。楽天市場 → Yahoo!ショッピング。#35）。
+ * キーが無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）にする。
+ */
+function productSearchers(
+  infra: Awaited<ReturnType<typeof bootstrapInfrastructure>>,
+  externalFetch: ExternalFetch,
+  paceStore: RateLimitStore,
+): ProductSearcher[] {
+  const { rakuten, yahoo, timeoutMs } = infra.config.productSearch;
+  const deps = { fetch: externalFetch, pacer: new ApiCallPacer(paceStore, infra.logger) };
+  if (!rakuten || !yahoo) infra.logger.warn('product_search_stub_enabled', { rakuten: !!rakuten, yahoo: !!yahoo });
+  return [
+    rakuten
+      ? new RakutenProductSearcher(deps, { ...rakuten, timeoutMs })
+      : new StubProductSearcher('rakuten', infra.logger),
+    yahoo ? new YahooProductSearcher(deps, { ...yahoo, timeoutMs }) : new StubProductSearcher('yahoo', infra.logger),
+  ];
+}
+
 export async function bootstrap() {
   const infra = await bootstrapInfrastructure();
   const externalFetch = createExternalFetch(infra.logger);
@@ -128,6 +154,7 @@ export async function bootstrap() {
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,
     jobQueue: infra.jobQueue,
+    productSearchers: productSearchers(infra, externalFetch, new ValkeyRateLimitStore(infra.valkey)),
     weather: new OpenMeteoWeatherProvider({ fetch: externalFetch, now: () => new Date() }),
     sharedCache: optionalCache(new ValkeyCache(infra.valkey), infra.logger),
     createId: infra.createId,

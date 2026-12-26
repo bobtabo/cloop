@@ -7,6 +7,7 @@ import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { LoginSession } from '../presentation/http/login-session';
 import { setUserId } from '../presentation/middleware/request-context';
+import { StubProductSearcher } from '../infrastructure/product/stub-product-searcher';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
 import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';
@@ -49,6 +50,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
     jobQueue: new MemoryJobQueue(),
+    productSearchers: [new StubProductSearcher('rakuten'), new StubProductSearcher('yahoo')],
     weather: new FakeWeatherProvider(),
     sharedCache: new MemoryCache(),
     createId: sequentialIds(),

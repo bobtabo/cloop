@@ -126,6 +126,7 @@ apps/backend/src/
 │       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
 │       ├── account/            # 退会の後片付け（AccountCleanup）
+│       ├── product/            # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
 │       └── weather/            # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
 ├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
 │   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
@@ -141,6 +142,7 @@ apps/backend/src/
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
 │   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
+│   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
 │   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
@@ -153,6 +155,7 @@ apps/backend/src/
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
     ├── weather/                # 気象のクライアント（OpenMeteoWeatherProvider）
+    ├── product/                # 商品検索のクライアント（RakutenProductSearcher・YahooProductSearcher）・呼び出しの間隔（ApiCallPacer）・偽物（スタブ）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
@@ -293,6 +296,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 着用日の気象（`WeatherService.observe`）は、予報モデルの解析値（Historical Forecast API）を使い、その期間より前の日付は再解析値（Historical Weather API）で取り直します。取得できなかったときは `null` を返し、着用履歴の保存は続けます
 - 出典（Open-Meteo）は画面に表示します（CC BY 4.0）
 
+### 商品情報連携（楽天市場・Yahoo!ショッピング）
+
+- `POST /items/{id}/product/store` は、アイテムのブランド・アイテム名・カテゴリーの表示名をつなげたキーワードで、楽天市場 → Yahoo!ショッピングの順に検索します。最初に見つかったサービスの 1 件目を紐付け（`item_products`。取得し直すと上書き）、アイテム名とブランドを上書きします。ブランドは構造化された項目で取れたときだけ上書きします（楽天市場はブランドを持たないため、アイテム名だけ）（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- 外部 API はトランザクションの外で呼びます。該当がなければ `404`（`product_not_found`）、タイムアウト・`5xx`・応答の形の違いは `503`、呼び出しの制限の超過は `429` で、どれもアイテムを変更しません。アイテムの変更は楽観排他ロックです
+- `DELETE /items/{id}/product/delete` は紐付けを消します（上書きしたアイテム名・ブランドは元に戻しません）。紐付けていなければ `404` です
+- どちらのサービスも、アプリ ID ごとに 1 秒に 1 回程度の制限があります。Valkey でアプリ ID ごとに間隔を管理し（再試行の呼び出しも数えます）、1 秒の枠にほかの呼び出しがあれば 1 回だけ待ちます。それでも空かなければ `429` にします。Valkey が使えなければ管理せずに呼びます
+- 1 回の呼び出しのタイムアウトは `PRODUCT_SEARCH_TIMEOUT_MS`（既定 6 秒・再試行 1 回）で、2 つのサービスの呼び出しが API Gateway の 29 秒に収まるようにしています
+- 楽天市場は `openapi.rakuten.co.jp` の商品検索 API（version 2026-07-01）を使い、アクセスキーは `accessKey` ヘッダー、アプリの登録で許可した Web サイトは `Origin` ヘッダーで送ります。Yahoo!ショッピングは商品検索 API（v3）を使い、Client ID は `User-Agent` ヘッダー（`Yahoo AppID: …`）で送ります。キーは URL に載せません（楽天市場のアプリ ID はクエリに載るため、ログでは伏せます）
+- 検索の結果はキャッシュしません。商品の画像は保存も表示もしません
+- キーの無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）で検索します。キーワードに「該当なし」を含むと、該当なしになります
+
 ### 非同期ジョブ（SQS）
 
 - `JobService.enqueue` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
@@ -367,7 +381,8 @@ cp apps/backend/.env.example apps/backend/.env
 認可サーバーの URL（`AUTH_SERVER_URL`）は、`pnpm local:auth` で書き込みます（[`infra/docker/`](../../infra/docker/README.md) を参照）。<br/>
 ログインを試すときは、認可サーバーに cloop をクライアントとして登録し、`AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` を書きます。ソーシャルログインのプロバイダーの値（`GOOGLE_*`・`LINE_*`・`AMAZON_*`）は、[#152](https://github.com/bobtabo/cloop/issues/152) の手順で登録して書きます。登録の無いプロバイダーのログインは `400`（`invalid_authorization`）になります。<br/>
 Gemini API を使うときは、`GEMINI_API_KEY` と `GEMINI_MODEL` を書きます。書かなければ、画像解析は偽物（スタブ）で動きます。LocalStack の Lambda には `pnpm local deploy` で渡します。<br/>
-無料の枠では、送ったデータ（画像など）が Google のサービスの改善に使われます。送ってよい画像（自分の服の写真など）だけを使ってください。
+無料の枠では、送ったデータ（画像など）が Google のサービスの改善に使われます。送ってよい画像（自分の服の写真など）だけを使ってください。<br/>
+商品検索を使うときは、楽天市場（`RAKUTEN_APPLICATION_ID`・`RAKUTEN_ACCESS_KEY`・`RAKUTEN_ORIGIN`）と Yahoo!ショッピング（`YAHOO_CLIENT_ID`）の値を書きます。書かないサービスは偽物（スタブ）で動きます。LocalStack の Lambda には `pnpm local deploy` で渡します。
 
 ### 3. データベースの準備
 

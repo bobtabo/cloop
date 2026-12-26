@@ -27,6 +27,10 @@ const aws = {
   AMAZON_CLIENT_SECRET: 'amazon-secret',
   GEMINI_API_KEY: 'gemini-key',
   GEMINI_MODEL: 'gemini-test-flash',
+  RAKUTEN_APPLICATION_ID: 'rakuten-app',
+  RAKUTEN_ACCESS_KEY: 'rakuten-key',
+  RAKUTEN_ORIGIN: 'https://cloop.example.test',
+  YAHOO_CLIENT_ID: 'yahoo-client',
   CLOUDFRONT_DOMAIN: 'images.cloop.example.test',
   CLOUDFRONT_KEY_PAIR_ID: 'K123',
   CLOUDFRONT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----',
@@ -47,6 +51,7 @@ describe('parseConfig', () => {
       authServer: null,
       socialLogin: { google: null, line: null, amazon: null },
       gemini: null,
+      productSearch: { rakuten: null, yahoo: null, timeoutMs: 6_000 },
     });
   });
 
@@ -62,6 +67,22 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ ...base, GEMINI_API_KEY: 'key' })).toThrow('GEMINI_MODEL がありません');
     const { GEMINI_API_KEY: _key, ...withoutKey } = aws;
     expect(() => parseConfig({ ...base, ...withoutKey, APP_ENV: 'production' })).toThrow('GEMINI_API_KEY がありません');
+  });
+
+  it('商品検索はキーがあれば使い、AWS の環境はキーが要る（ローカルはキーが無いサービスに偽物を使う）', () => {
+    const rakuten = { RAKUTEN_APPLICATION_ID: 'app', RAKUTEN_ACCESS_KEY: 'key', RAKUTEN_ORIGIN: 'https://cloop.com' };
+    expect(parseConfig({ ...base, ...rakuten, PRODUCT_SEARCH_TIMEOUT_MS: '5000' }).productSearch).toEqual({
+      rakuten: { applicationId: 'app', accessKey: 'key', origin: 'https://cloop.com' },
+      yahoo: null,
+      timeoutMs: 5_000,
+    });
+    expect(parseConfig({ ...base, YAHOO_CLIENT_ID: 'client' }).productSearch.yahoo).toEqual({ clientId: 'client' });
+    expect(() => parseConfig({ ...base, RAKUTEN_APPLICATION_ID: 'app' })).toThrow('RAKUTEN_ACCESS_KEY');
+    expect(() => parseConfig({ ...base, ...rakuten, RAKUTEN_ORIGIN: 'https://cloop.com/' })).toThrow('RAKUTEN_ORIGIN');
+    const { YAHOO_CLIENT_ID: _yahoo, ...withoutYahoo } = aws;
+    expect(() => parseConfig({ ...base, ...withoutYahoo, APP_ENV: 'production' })).toThrow(
+      'YAHOO_CLIENT_ID がありません',
+    );
   });
 
   it('認可サーバー・ソーシャルログインは、組ごとにすべて指定し、AWS の環境は必須', () => {

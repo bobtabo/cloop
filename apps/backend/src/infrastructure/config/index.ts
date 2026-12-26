@@ -48,6 +48,15 @@ export type Config = {
    * timeoutMs は 1 回の呼び出しのタイムアウト。画像の処理の時間を足しても、ワーカーの Lambda のタイムアウトに収まるようにする。
    */
   gemini: { apiKey: string; model: string; timeoutMs: number } | null;
+  /**
+   * 商品検索（#35）。AWS の各環境は必須。ローカル・テストでキーが無いサービスは null にし、商品検索の偽物（スタブ）を使う。
+   * timeoutMs は 1 回の呼び出しのタイムアウト。2 つのサービスの呼び出し（再試行を含む）が API Gateway の 29 秒に収まるようにする。
+   */
+  productSearch: {
+    rakuten: { applicationId: string; accessKey: string; origin: string } | null;
+    yahoo: { clientId: string } | null;
+    timeoutMs: number;
+  };
 };
 
 /** スキーム・ホスト・ポートだけの URL か。 */
@@ -162,6 +171,25 @@ export function parseConfig(env: EnvSource): Config {
     return { apiKey, model: text('GEMINI_MODEL'), timeoutMs: positiveInt('GEMINI_TIMEOUT_MS', 60_000) };
   };
   const isAws = appEnv !== 'local' && appEnv !== 'test';
+  const productSearch = (): Config['productSearch'] => {
+    const rakuten = group('楽天市場', ['RAKUTEN_APPLICATION_ID', 'RAKUTEN_ACCESS_KEY', 'RAKUTEN_ORIGIN'], isAws);
+    if (rakuten && !isOrigin(rakuten.RAKUTEN_ORIGIN)) {
+      problems.push('RAKUTEN_ORIGIN はオリジン（例：https://cloop.com）にしてください');
+    }
+    const yahooClientId = optional('YAHOO_CLIENT_ID');
+    if (!yahooClientId && isAws) problems.push('YAHOO_CLIENT_ID がありません');
+    return {
+      rakuten: rakuten
+        ? {
+            applicationId: rakuten.RAKUTEN_APPLICATION_ID,
+            accessKey: rakuten.RAKUTEN_ACCESS_KEY,
+            origin: rakuten.RAKUTEN_ORIGIN,
+          }
+        : null,
+      yahoo: yahooClientId ? { clientId: yahooClientId } : null,
+      timeoutMs: positiveInt('PRODUCT_SEARCH_TIMEOUT_MS', 6_000),
+    };
+  };
   /** すべて指定するか、すべて省くかの組。AWS の各環境は必須。 */
   const group = <N extends string>(label: string, names: readonly N[], required: boolean): Record<N, string> | null => {
     const values = names.map((name) => optional(name));
@@ -259,6 +287,7 @@ export function parseConfig(env: EnvSource): Config {
     authServer: authServer(),
     socialLogin: socialLogin(),
     gemini: gemini(),
+    productSearch: productSearch(),
   };
 
   if (problems.length > 0) {

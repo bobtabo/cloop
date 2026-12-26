@@ -13,6 +13,11 @@ export type ExternalFetchOptions = {
   retryDelayMs?: number;
   /** ログで値を伏せるクエリパラメーター（API キーなどの秘密情報。#49）。 */
   secretQueryParams?: readonly string[];
+  /**
+   * 再試行を含む、毎回の呼び出しの前に待つ処理（呼び出しの間隔の管理など）。
+   * 投げた例外（429 など）は、そのまま呼び出し側に返す。
+   */
+  beforeAttempt?: () => Promise<void>;
 };
 
 /** 外部 API の呼び出しの結果。4xx は呼び出し側が判断する（429 を除く）。 */
@@ -54,6 +59,7 @@ export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = gl
     let lastError: unknown;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       if (attempt > 0) await sleep(delay * 2 ** (attempt - 1));
+      await options.beforeAttempt?.();
       const started = performance.now();
       const fields = { service: options.service, method, url, retries: attempt };
       try {
