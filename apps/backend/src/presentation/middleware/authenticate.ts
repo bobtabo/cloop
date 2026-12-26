@@ -1,12 +1,11 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import { AuthAuthenticate } from '../../application/usecase/auth/auth-authenticate';
-import { AuthService, type AuthServiceDeps } from '../../application/usecase/auth/auth-service';
-import { AuthAuthenticateDto } from '../../application/usecase/auth/dto/auth-authenticate-dto';
 import { ForbiddenError, UnauthenticatedError } from '../../domain/error';
 import type { AppEnv } from '../http/env';
-import { clearSessionCookie, getSessionCookie, setSessionCookie } from '../http/session-cookie';
+import type { LoginSession } from '../http/login-session';
+import type { LoginSessionStore } from '../http/login-session-store';
+import { clearSessionCookie, getSessionCookie, hasSessionCookie, setSessionCookie } from '../http/session-cookie';
 import { setUserId } from './request-context';
 
 /**
@@ -15,6 +14,9 @@ import { setUserId } from './request-context';
  */
 export type Authenticator = MiddlewareHandler<AppEnv>;
 
+/** スマホアプリが JWT と一緒に送るユーザー ID のヘッダー。 */
+export const USER_ID_HEADER = 'X-User-Id';
+
 /** 状態を変えないメソッド（CSRF の確認をしない）。 */
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -22,6 +24,13 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 export function bearerToken(header: string | undefined): string | null {
   const match = /^Bearer[ ]+([^\s]+)\s*$/i.exec(header ?? '');
   return match?.[1] ?? null;
+}
+
+/** ユーザー ID（正の整数の文字列だけ。違えば null）。 */
+function parseUserId(value: string | undefined): number | null {
+  if (value === undefined || !/^[1-9][0-9]{0,15}$/.test(value)) return null;
+  const userId = Number(value);
+  return Number.isSafeInteger(userId) ? userId : null;
 }
 
 /**
@@ -35,35 +44,50 @@ function assertWebRequest(c: Context<AppEnv>, webOrigins: ReadonlySet<string>): 
   if (!origin || !webOrigins.has(origin)) throw new ForbiddenError('origin_not_allowed');
 }
 
+/** リクエストのユーザー ID と JWT（スマホはヘッダー、Web はクッキー）。無ければ 401。 */
+function credentialsOf(c: Context<AppEnv>): { userId: number; token: string; cookie: boolean } {
+  const bearer = bearerToken(c.req.header('Authorization'));
+  if (bearer) {
+    const userId = parseUserId(c.req.header(USER_ID_HEADER));
+    if (userId === null) throw new UnauthenticatedError('missing_user_id');
+    return { userId, token: bearer, cookie: false };
+  }
+  const cookie = getSessionCookie(c);
+  if (cookie === null) throw new UnauthenticatedError('missing_access_token');
+  const userId = parseUserId(cookie.userId);
+  if (userId === null) throw new UnauthenticatedError('missing_user_id');
+  return { userId, token: cookie.token, cookie: true };
+}
+
 /**
- * ログイン状態の認証。スマホアプリは `Authorization: Bearer` で、Web アプリはクッキーで JWT を送る。
- * JWT のログイン状態を DB で確かめる（認可サーバーは呼ばない）。
- * - JWT が無い・ログイン状態が無い（ログアウト・退会）・期限切れは 401
- * - Web アプリは、ログイン状態の有効期限を延ばしたら、クッキーの期限も延ばす
+ * ログイン状態の認証。アプリは、ログインで受け取ったユーザー ID と JWT の組を送る
+ * （スマホアプリは `Authorization: Bearer` と X-User-Id、Web アプリはクッキー）。
+ * 組のログイン状態をキャッシュで確かめる（認可サーバーは呼ばず、JWT の中身も読まない）。
+ * - 組が無い・ログイン状態が無い（ログアウト・退会・期限切れ）は 401。キャッシュが使えなければ 503
+ * - Web アプリは、ログイン状態の保持期間を延ばしたら、クッキーの期限も延ばす
  */
-export function sessionAuthenticator(
-  deps: Omit<AuthServiceDeps, 'logger'> & { webOrigins: readonly string[] },
-): Authenticator {
+export function sessionAuthenticator(deps: {
+  sessions: LoginSessionStore;
+  webOrigins: readonly string[];
+}): Authenticator {
   const webOrigins = new Set(deps.webOrigins);
   return createMiddleware<AppEnv>(async (c, next) => {
-    const bearer = bearerToken(c.req.header('Authorization'));
-    const cookie = bearer ? undefined : getSessionCookie(c);
-    const token = bearer ?? cookie;
-    if (!token) throw new UnauthenticatedError('missing_access_token');
-    if (cookie) assertWebRequest(c, webOrigins);
-
-    const service = new AuthService({ ...deps, logger: c.get('logger') });
-    let session;
+    let credentials;
+    let found;
     try {
-      session = await new AuthAuthenticate(service).execute(new AuthAuthenticateDto(token));
+      credentials = credentialsOf(c);
+      if (credentials.cookie) assertWebRequest(c, webOrigins);
+      found = await deps.sessions.find(credentials.userId, credentials.token);
     } catch (error) {
       // 使えないクッキーは消す（ログイン画面に戻った後に、送り続けないため）
-      if (cookie && error instanceof UnauthenticatedError) clearSessionCookie(c);
+      if (error instanceof UnauthenticatedError && hasSessionCookie(c) && !bearerToken(c.req.header('Authorization'))) {
+        clearSessionCookie(c);
+      }
       throw error;
     }
-    if (cookie && session.extended) setSessionCookie(c, cookie);
-    c.set('sessionToken', token);
-    setUserId(c, session.userId);
+    if (credentials.cookie && found.extended) setSessionCookie(c, found.session);
+    c.set('loginSession', found.session);
+    setUserId(c, found.session.userId);
     await next();
   });
 }
@@ -77,11 +101,11 @@ export function requireUserId(c: Context<AppEnv>): number {
   return userId;
 }
 
-/** いまのログイン状態の JWT。認証のミドルウェアを通っていなければ 401。 */
-export function requireSessionToken(c: Context<AppEnv>): string {
-  const token = c.get('sessionToken');
-  if (token === undefined) {
+/** いまのログイン状態。認証のミドルウェアを通っていなければ 401。 */
+export function requireLoginSession(c: Context<AppEnv>): LoginSession {
+  const session = c.get('loginSession');
+  if (session === undefined) {
     throw new UnauthenticatedError('missing_access_token');
   }
-  return token;
+  return session;
 }

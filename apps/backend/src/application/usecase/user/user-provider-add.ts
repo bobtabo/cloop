@@ -1,17 +1,17 @@
 import { AccountAlreadyExistsError } from '../../../domain/user/account-already-exists-error';
 import type { ProviderLinkVo } from '../../../domain/user/valueobject/provider-link-vo';
-import type { ProviderAddDto } from './dto/provider-add-dto';
-import type { ProviderService } from './provider-service';
+import type { UserProviderAddDto } from './dto/user-provider-add-dto';
+import type { UserService } from './user-service';
 
 /**
- * プロバイダーの追加。追加するプロバイダーでの認証を再認証とみなす。
+ * 認証プロバイダーの追加。追加するプロバイダーでの認証を再認証とみなす。
  * - このユーザーに紐付き済み：何もせず成功
  * - 別のユーザーに紐付いている・同じ種類のプロバイダーがある：409
  */
-export class ProviderAdd {
-  constructor(private readonly service: ProviderService) {}
+export class UserProviderAdd {
+  constructor(private readonly service: UserService) {}
 
-  async execute(dto: ProviderAddDto): Promise<ProviderLinkVo> {
+  async execute(dto: UserProviderAddDto): Promise<ProviderLinkVo> {
     if ((await this.service.assertLinkable(dto.userId, dto.identity)) === 'linkable') {
       try {
         await this.service.link(dto.userId, dto.identity);
@@ -22,7 +22,7 @@ export class ProviderAdd {
         if ((await this.service.assertLinkable(dto.userId, dto.identity)) === 'linkable') throw error;
       }
     }
-    const links = await this.service.toLinkVos(dto.userId, dto.token);
+    const links = this.service.toLinkVos(await this.service.findUserProviders(dto.userId), dto.loginProvider);
     return links.find((link) => link.provider === dto.identity.provider)!;
   }
 }

@@ -1,24 +1,24 @@
 import { BusinessRuleError } from '../../../domain/error';
 import type { AccountCleanupQueue } from '../../port/account-cleanup';
-import type { AuthService } from './auth-service';
-import type { AuthDeleteDto } from './dto/auth-delete-dto';
+import type { UserDeleteDto } from './dto/user-delete-dto';
+import type { UserService } from './user-service';
 
 /**
- * 退会。再認証したプロバイダーのアカウントがこのユーザーのものか確かめ、DB のユーザーを物理削除する
- * （ログイン状態も消える）。画像・キャッシュの削除は、非同期の後片付けに任せる（完了は待たない）。
+ * 退会。再認証したプロバイダーのアカウントがこのユーザーのものか確かめ、DB のユーザーを物理削除する。
+ * 画像・キャッシュ（ログイン状態を含む）の削除は、非同期の後片付けに任せる（完了は待たない）。
  * - 後片付けのメッセージを先に送る。送れなければ（503）何も消さず、再試行してもらう
  *   （DB を消した後に送れないと、画像を消す手段がなくなるため）。後片付けは、ユーザーが消えるまで待ってから消す
  * - 再認証したプロバイダーのアカウントが、このユーザーのものでなければ 400（invalid_authorization）
  */
-export class AuthDelete {
+export class UserDelete {
   constructor(
-    private readonly service: AuthService,
+    private readonly service: UserService,
     private readonly cleanupQueue: AccountCleanupQueue,
   ) {}
 
-  async execute(dto: AuthDeleteDto): Promise<void> {
-    await this.service.assertUserExists(dto.userId);
-    const owner = await this.service.findUserProvider(dto.identity);
+  async execute(dto: UserDeleteDto): Promise<void> {
+    const user = await this.service.findUser(dto.userId);
+    const owner = await this.service.findAccount(dto.identity);
     if (owner?.userId !== dto.userId) throw new BusinessRuleError('invalid_authorization');
 
     await this.cleanupQueue.sendAccountCleanup({
@@ -26,7 +26,7 @@ export class AuthDelete {
       userId: dto.userId,
       requestId: dto.requestId,
     });
-    await this.service.deleteUser(dto.userId);
+    await this.service.deleteUser(user);
     this.service.logger.info('account_deleted', { user_id: dto.userId, provider: dto.identity.provider });
   }
 }

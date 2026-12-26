@@ -1,6 +1,6 @@
 import { cors } from 'hono/cors';
 
-const ALLOW_HEADERS = ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Requested-With'];
+const ALLOW_HEADERS = ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Requested-With', 'X-User-Id'];
 const ALLOW_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const EXPOSE_HEADERS = ['X-Request-Id'];
 

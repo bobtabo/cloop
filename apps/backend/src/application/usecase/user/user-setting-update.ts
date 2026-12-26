@@ -1,12 +1,12 @@
 import { NotFoundError } from '../../../domain/error';
-import type { SettingUpdateDto } from './dto/setting-update-dto';
-import { type SettingService, userGone } from './setting-service';
+import type { UserSettingUpdateDto } from './dto/user-setting-update-dto';
+import { type UserService, userGone } from './user-service';
 
 /** 利用設定の保存（楽観排他ロック。version の違いは 409）。 */
-export class SettingUpdate {
-  constructor(private readonly service: SettingService) {}
+export class UserSettingUpdate {
+  constructor(private readonly service: UserService) {}
 
-  async execute(dto: SettingUpdateDto): Promise<void> {
+  async execute(dto: UserSettingUpdateDto): Promise<void> {
     const setting = await this.service.findSetting(dto.userId);
     setting.change(dto.change, this.service.now());
     try {

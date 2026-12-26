@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { USER_SESSION_TTL_DAYS } from '../../domain/user/entity/user-session';
+import { ExternalServiceError } from '../../domain/error';
 import { fakeAuthDeps } from '../../test/auth-fakes';
 import { testApp } from '../../test/helpers';
-import { SESSION_COOKIE_NAME } from '../http/session-cookie';
+import { LOGIN_SESSION_TTL_SECONDS } from '../http/login-session-store';
+import { SESSION_COOKIE_NAME, USER_COOKIE_NAME } from '../http/session-cookie';
 
 const WEB_ORIGIN = 'https://web.example.test';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const TTL_MS = LOGIN_SESSION_TTL_SECONDS * 1000;
+
+/** スマホアプリが送る、ユーザー ID と JWT の組。 */
+const BEARER = { Authorization: 'Bearer jwt-1', 'X-User-Id': '1' };
+/** Web アプリが送るクッキー。 */
+const WEB_COOKIE = { Cookie: `${SESSION_COOKIE_NAME}=jwt-1; ${USER_COOKIE_NAME}=1` };
 
 const loginBody = (platform: 'web' | 'ios', code = 'code-g1') => ({
   provider: 'google',
@@ -25,55 +32,60 @@ const json = (body: unknown, headers: Record<string, string> = {}, method = 'POS
 
 /** ログイン状態の認証で組んだアプリ（時刻は動かせる）。 */
 function setup() {
-  const auth = fakeAuthDeps();
   const clock = { now: new Date('2026-12-26T10:00:00+09:00') };
+  const auth = fakeAuthDeps(() => clock.now);
   const { app, lines } = testApp({ auth, authenticate: undefined, now: () => clock.now });
   return { app, auth, lines, clock };
 }
 
-/** Set-Cookie のログイン状態のクッキーの値と属性。 */
-function sessionCookie(response: Response) {
-  const header = response.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`));
+/** Set-Cookie のクッキーの値と属性。 */
+function setCookie(response: Response, name: string) {
+  const header = response.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
   if (!header) return null;
   const [pair, ...attributes] = header.split(';').map((part) => part.trim());
-  return { value: decodeURIComponent(pair!.slice(SESSION_COOKIE_NAME.length + 1)), attributes };
+  return { value: decodeURIComponent(pair!.slice(name.length + 1)), attributes };
 }
 
 describe('POST /api/auth/login', () => {
-  it('スマホは本文で JWT を返し、ログイン状態を保存する（クッキーは使わない）', async () => {
+  it('スマホは本文で JWT とユーザー ID を返し、ログイン状態をキャッシュに保存する（クッキーは使わない）', async () => {
     const { app, auth, lines } = setup();
     const response = await app.request('/api/auth/login', json(loginBody('ios')));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ access_token: 'jwt-1', is_new_user: true });
-    expect(sessionCookie(response)).toBeNull();
-    expect(auth.store.sessions).toHaveLength(1);
-    expect(auth.store.sessions[0]).toMatchObject({ userId: 1, provider: 'google' });
-    // JWT そのものは保存しない
-    expect(auth.store.sessions[0]!.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(await response.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: true });
+    expect(setCookie(response, SESSION_COOKIE_NAME)).toBeNull();
+    // キーは「session:ユーザー ID:JWT のハッシュ」。JWT そのものは保存しない
+    const keys = auth.sessionCache.liveKeys();
+    expect(keys).toEqual([expect.stringMatching(/^session:1:[0-9a-f]{64}$/)]);
+    expect(JSON.stringify([...auth.sessionCache.entries])).not.toContain('jwt-1');
     expect(lines.find((line) => line.message === 'login')).toMatchObject({ user_id: 1, is_new_user: true });
 
     const again = await app.request('/api/auth/login', json(loginBody('ios')));
-    expect(await again.json()).toEqual({ access_token: 'jwt-1', is_new_user: false });
+    expect(await again.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: false });
     // 認可サーバーが同じ JWT を返したら、ログイン状態は 1 つにまとめる
-    expect(auth.store.sessions).toHaveLength(1);
+    expect(auth.sessionCache.liveKeys()).toEqual(keys);
   });
 
-  it('Web は JWT を HttpOnly のクッキーで返し、本文には含めない', async () => {
+  it('Web は JWT とユーザー ID を HttpOnly のクッキーで返し、本文には含めない', async () => {
     const { app } = setup();
     const response = await app.request('/api/auth/login', json(loginBody('web')));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ is_new_user: true });
-    const cookie = sessionCookie(response);
-    expect(cookie?.value).toBe('jwt-1');
-    expect(cookie?.attributes).toEqual(
-      expect.arrayContaining([
-        `Max-Age=${USER_SESSION_TTL_DAYS * 24 * 60 * 60}`,
-        'Path=/api',
-        'HttpOnly',
-        'Secure',
-        'SameSite=Strict',
-      ]),
-    );
+    for (const [name, value] of [
+      [SESSION_COOKIE_NAME, 'jwt-1'],
+      [USER_COOKIE_NAME, '1'],
+    ] as const) {
+      const cookie = setCookie(response, name);
+      expect(cookie?.value).toBe(value);
+      expect(cookie?.attributes).toEqual(
+        expect.arrayContaining([
+          `Max-Age=${LOGIN_SESSION_TTL_SECONDS}`,
+          'Path=/api',
+          'HttpOnly',
+          'Secure',
+          'SameSite=Strict',
+        ]),
+      );
+    }
   });
 
   it('検証の失敗は 400（invalid_authorization）、形式の誤りは 400（validation_error）', async () => {
@@ -92,83 +104,109 @@ describe('POST /api/auth/login', () => {
       auth.authorizationServer = { ...auth.authorizationServer, issue: () => Promise.resolve(issued) };
       const { app, lines } = testApp({ auth, authenticate: undefined });
       expect((await app.request('/api/auth/login', json(loginBody('ios')))).status).toBe(503);
-      expect(auth.store.sessions).toEqual([]);
+      expect(auth.sessionCache.liveKeys()).toEqual([]);
       if (issued === 'jwt-99') expect(lines.some((line) => line.message === 'auth_server_member_mismatch')).toBe(true);
     }
   });
 });
 
 describe('ログイン状態の認証', () => {
-  it('スマホは Bearer の JWT で、ログイン状態があれば通す（JWT の有効期限は見ない）', async () => {
+  it('スマホは Bearer の JWT と X-User-Id の組で、ログイン状態があれば通す（JWT の有効期限は見ない）', async () => {
     const { app, clock } = setup();
     await app.request('/api/auth/login', json(loginBody('ios')));
-    const bearer = { Authorization: 'Bearer jwt-1' };
-    expect((await app.request('/api/auth/me', { headers: bearer })).status).toBe(200);
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(200);
 
     // JWT の有効期限（30 分）を過ぎても、ログイン状態があれば使える
     clock.now = new Date(clock.now.getTime() + 2 * 60 * 60 * 1000);
-    expect((await app.request('/api/auth/me', { headers: bearer })).status).toBe(200);
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(200);
   });
 
-  it('JWT が無い・ログイン状態が無いなら 401', async () => {
+  it('組が無い・ユーザー ID と JWT の組が違う・ログイン状態が無いなら 401', async () => {
     const { app } = setup();
-    expect((await app.request('/api/auth/me')).status).toBe(401);
-    const forged = await app.request('/api/auth/me', { headers: { Authorization: 'Bearer jwt-1' } });
-    expect(forged.status).toBe(401);
-    expect(await forged.json()).toEqual({ message: 'unauthenticated' });
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(401);
+    await app.request('/api/auth/login', json(loginBody('ios')));
+
+    for (const headers of [
+      {} as Record<string, string>,
+      { Authorization: 'Bearer jwt-1' },
+      { ...BEARER, 'X-User-Id': 'abc' },
+      { ...BEARER, 'X-User-Id': '0' },
+      // ほかのユーザーの ID を送っても、組が一致しないので通らない
+      { ...BEARER, 'X-User-Id': '2' },
+      { ...BEARER, Authorization: 'Bearer jwt-2' },
+    ]) {
+      const response = await app.request('/api/auth/me', { headers });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ message: 'unauthenticated' });
+    }
   });
 
-  it('使うたびに有効期限を延ばし、使わないまま期限を過ぎたら 401', async () => {
+  it('使うたびに保持期間を延ばし、使わないまま期限を過ぎたら 401', async () => {
     const { app, auth, clock } = setup();
     await app.request('/api/auth/login', json(loginBody('ios')));
-    const bearer = { Authorization: 'Bearer jwt-1' };
+    const [key] = auth.sessionCache.liveKeys();
+    const expiresAt = () => auth.sessionCache.entries.get(key!)!.expiresAt;
     const loggedInAt = clock.now.getTime();
 
-    // 前に延ばしてから 1 日たつまでは延ばさない（DB を毎回更新しない）
+    // 前に延ばしてから 1 日たつまでは延ばさない（キャッシュを毎回書き換えない）
     clock.now = new Date(loggedInAt + 12 * 60 * 60 * 1000);
-    await app.request('/api/auth/me', { headers: bearer });
-    expect(auth.store.sessions[0]!.expiresAt.getTime()).toBe(loggedInAt + USER_SESSION_TTL_DAYS * DAY_MS);
+    await app.request('/api/auth/me', { headers: BEARER });
+    expect(expiresAt()).toBe(loggedInAt + TTL_MS);
 
     clock.now = new Date(loggedInAt + 2 * DAY_MS);
-    await app.request('/api/auth/me', { headers: bearer });
-    expect(auth.store.sessions[0]!.expiresAt.getTime()).toBe(clock.now.getTime() + USER_SESSION_TTL_DAYS * DAY_MS);
+    await app.request('/api/auth/me', { headers: BEARER });
+    expect(expiresAt()).toBe(clock.now.getTime() + TTL_MS);
 
-    clock.now = new Date(auth.store.sessions[0]!.expiresAt.getTime());
-    expect((await app.request('/api/auth/me', { headers: bearer })).status).toBe(401);
+    clock.now = new Date(expiresAt());
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(401);
+  });
+
+  it('キャッシュが使えなければ 503', async () => {
+    const { app, auth } = setup();
+    await app.request('/api/auth/login', json(loginBody('ios')));
+    auth.sessionCache.failure = new ExternalServiceError('valkey');
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(503);
   });
 
   it('Web はクッキーで送り、GET 以外は X-Requested-With と Web アプリのオリジンを確かめる', async () => {
     const { app } = setup();
     await app.request('/api/auth/login', json(loginBody('web')));
-    const cookie = { Cookie: `${SESSION_COOKIE_NAME}=jwt-1` };
-    expect((await app.request('/api/auth/me', { headers: cookie })).status).toBe(200);
+    expect((await app.request('/api/auth/me', { headers: WEB_COOKIE })).status).toBe(200);
 
     const body = { region: 'tokyo', temperature_tendency: 'normal', lifestyle: null, version: 0 };
-    const noHeader = await app.request('/api/settings/update', json(body, { ...cookie, Origin: WEB_ORIGIN }, 'PUT'));
+    const noHeader = await app.request(
+      '/api/settings/update',
+      json(body, { ...WEB_COOKIE, Origin: WEB_ORIGIN }, 'PUT'),
+    );
     expect(noHeader.status).toBe(403);
     const otherOrigin = await app.request(
       '/api/settings/update',
-      json(body, { ...cookie, Origin: 'https://evil.example.test', 'X-Requested-With': 'XMLHttpRequest' }, 'PUT'),
+      json(body, { ...WEB_COOKIE, Origin: 'https://evil.example.test', 'X-Requested-With': 'XMLHttpRequest' }, 'PUT'),
     );
     expect(otherOrigin.status).toBe(403);
     const ok = await app.request(
       '/api/settings/update',
-      json(body, { ...cookie, Origin: WEB_ORIGIN, 'X-Requested-With': 'XMLHttpRequest' }, 'PUT'),
+      json(body, { ...WEB_COOKIE, Origin: WEB_ORIGIN, 'X-Requested-With': 'XMLHttpRequest' }, 'PUT'),
     );
     expect(ok.status).toBe(200);
   });
 
-  it('Web の使えないクッキーは 401 にして消し、期限を延ばしたらクッキーの期限も延ばす', async () => {
+  it('Web の使えないクッキーは 401 にして消し、保持期間を延ばしたらクッキーの期限も延ばす', async () => {
     const { app, clock } = setup();
-    const unknown = await app.request('/api/auth/me', { headers: { Cookie: `${SESSION_COOKIE_NAME}=unknown` } });
-    expect(unknown.status).toBe(401);
-    expect(sessionCookie(unknown)?.attributes).toEqual(expect.arrayContaining(['Max-Age=0', 'Path=/api']));
+    for (const cookie of [`${SESSION_COOKIE_NAME}=unknown; ${USER_COOKIE_NAME}=1`, `${SESSION_COOKIE_NAME}=jwt-1`]) {
+      const unusable = await app.request('/api/auth/me', { headers: { Cookie: cookie } });
+      expect(unusable.status).toBe(401);
+      for (const name of [SESSION_COOKIE_NAME, USER_COOKIE_NAME]) {
+        expect(setCookie(unusable, name)?.attributes).toEqual(expect.arrayContaining(['Max-Age=0', 'Path=/api']));
+      }
+    }
 
     await app.request('/api/auth/login', json(loginBody('web')));
-    const cookie = { Cookie: `${SESSION_COOKIE_NAME}=jwt-1` };
-    expect(sessionCookie(await app.request('/api/auth/me', { headers: cookie }))).toBeNull();
+    expect(setCookie(await app.request('/api/auth/me', { headers: WEB_COOKIE }), SESSION_COOKIE_NAME)).toBeNull();
     clock.now = new Date(clock.now.getTime() + 2 * DAY_MS);
-    expect(sessionCookie(await app.request('/api/auth/me', { headers: cookie }))?.value).toBe('jwt-1');
+    const extended = await app.request('/api/auth/me', { headers: WEB_COOKIE });
+    expect(setCookie(extended, SESSION_COOKIE_NAME)?.value).toBe('jwt-1');
+    expect(setCookie(extended, USER_COOKIE_NAME)?.value).toBe('1');
   });
 });
 
@@ -176,16 +214,15 @@ describe('POST /api/auth/logout・GET /api/auth/me', () => {
   it('ログイン中のプロバイダーとアバターを返し、ログアウトでログイン状態を消す', async () => {
     const { app, auth } = setup();
     await app.request('/api/auth/login', json(loginBody('ios')));
-    const bearer = { Authorization: 'Bearer jwt-1' };
 
-    const me = await app.request('/api/auth/me', { headers: bearer });
+    const me = await app.request('/api/auth/me', { headers: BEARER });
     expect(await me.json()).toEqual({ login_provider: 'google', avatar_url: 'https://avatar.example.test/g1.png' });
 
-    const logout = await app.request('/api/auth/logout', { method: 'POST', headers: bearer });
+    const logout = await app.request('/api/auth/logout', { method: 'POST', headers: BEARER });
     expect(logout.status).toBe(200);
     expect(await logout.json()).toEqual({ message: 'SUCCESS' });
-    expect(auth.store.sessions).toEqual([]);
-    expect((await app.request('/api/auth/me', { headers: bearer })).status).toBe(401);
+    expect(auth.sessionCache.liveKeys()).toEqual([]);
+    expect((await app.request('/api/auth/me', { headers: BEARER })).status).toBe(401);
   });
 
   it('Web のログアウトはクッキーを消す', async () => {
@@ -193,9 +230,11 @@ describe('POST /api/auth/logout・GET /api/auth/me', () => {
     await app.request('/api/auth/login', json(loginBody('web')));
     const logout = await app.request('/api/auth/logout', {
       method: 'POST',
-      headers: { Cookie: `${SESSION_COOKIE_NAME}=jwt-1`, Origin: WEB_ORIGIN, 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { ...WEB_COOKIE, Origin: WEB_ORIGIN, 'X-Requested-With': 'XMLHttpRequest' },
     });
     expect(logout.status).toBe(200);
-    expect(sessionCookie(logout)?.attributes).toEqual(expect.arrayContaining(['Max-Age=0', 'Path=/api']));
+    for (const name of [SESSION_COOKIE_NAME, USER_COOKIE_NAME]) {
+      expect(setCookie(logout, name)?.attributes).toEqual(expect.arrayContaining(['Max-Age=0', 'Path=/api']));
+    }
   });
 });

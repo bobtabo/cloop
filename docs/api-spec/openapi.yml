@@ -22,7 +22,9 @@ servers:
 
 security:
   - bearerAuth: []
+    userIdHeader: []
   - cookieAuth: []
+    userIdCookie: []
 
 paths:
   #
@@ -35,7 +37,8 @@ paths:
       description: |
         ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します。
         認可サーバーが発行した JWT を、ログイン状態として保存して返します。ログイン状態は、ログアウト・退会まで続きます（一定の期間使わなければ切れます）。
-        スマホアプリには本文で JWT を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+        スマホアプリには本文で JWT とユーザー ID を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+        以降の API には、ユーザー ID と JWT の組を送ります。
       tags:
         - auth
       security: []
@@ -50,7 +53,7 @@ paths:
           description: 正常応答
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、JWT のクッキー（HttpOnly・Secure・SameSite=Strict）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキー（HttpOnly・Secure・SameSite=Strict）
               schema:
                 type: string
           content:
@@ -80,7 +83,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、JWT のクッキーを削除する（同じ属性で有効期限を過去にする）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -131,7 +134,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、JWT のクッキーを削除する（同じ属性で有効期限を過去にする）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -1177,7 +1180,7 @@ components:
               - field: items[0].name
                 code: too_long
     Unauthenticated:
-      description: 未認証・JWT が無効または期限切れ
+      description: 未認証（ログイン状態がない）
       content:
         application/json:
           schema:
@@ -1275,7 +1278,7 @@ components:
             - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
             - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
             - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-            - unauthenticated: JWT がない・ログイン状態がない（ログアウト・退会・期限切れ）
+            - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
             - forbidden: CSRF 対策の不合格
             - not_found: リソースがない
             - product_not_found: 該当する商品がない
@@ -1402,6 +1405,10 @@ components:
         access_token:
           type: string
           description: 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー）
+        user_id:
+          type: integer
+          format: int64
+          description: ユーザー ID（スマホアプリのときだけ返す。JWT と組で送る）
         is_new_user:
           type: boolean
           description: 初回登録のときは true（利用設定への案内に使う）
@@ -2252,14 +2259,24 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: スマホアプリ。ログインで受け取った JWT を送る
+      description: スマホアプリ。ログインで受け取った JWT を送る（X-User-Id と組で送る）
     cookieAuth:
       type: apiKey
       in: cookie
       name: cloop_session
       description: |
-        Web アプリ。ログインで受け取ったクッキーを送る。
+        Web アプリ。ログインで受け取った JWT のクッキーを送る（cloop_user と組で送る）。
         GET 以外のリクエストでは、`X-Requested-With` ヘッダーを必須とし、`Origin` が Web アプリのオリジンであることを確かめる（CSRF 対策）。
+    userIdHeader:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: スマホアプリ。ログインで受け取ったユーザー ID を送る（JWT と組で送る）
+    userIdCookie:
+      type: apiKey
+      in: cookie
+      name: cloop_user
+      description: Web アプリ。ログインで受け取ったユーザー ID のクッキーを送る（JWT のクッキーと組で送る）
 
 tags:
   - name: auth

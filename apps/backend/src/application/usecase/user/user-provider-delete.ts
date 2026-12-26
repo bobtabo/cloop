@@ -1,20 +1,20 @@
 import { ConflictError, NotFoundError } from '../../../domain/error';
 import type { TransactionRunner } from '../../port/transaction';
-import type { ProviderDeleteDto } from './dto/provider-delete-dto';
-import type { ProviderService } from './provider-service';
+import type { UserProviderDeleteDto } from './dto/user-provider-delete-dto';
+import type { UserService } from './user-service';
 
 /**
- * プロバイダーの解除。最後の 1 つは解除できない（409）。連携していなければ 404。
+ * 認証プロバイダーの解除。最後の 1 つは解除できない（409）。連携していなければ 404。
  * ログイン中のプロバイダーも解除できる（ログイン状態は続く。再認証は求めない）。
  * ユーザーの行をロックしてから件数を確かめる（2 つを同時に解除して 0 件にしない）。
  */
-export class ProviderDelete {
+export class UserProviderDelete {
   constructor(
-    private readonly service: ProviderService,
+    private readonly service: UserService,
     private readonly transactions: TransactionRunner,
   ) {}
 
-  async execute(dto: ProviderDeleteDto): Promise<void> {
+  async execute(dto: UserProviderDeleteDto): Promise<void> {
     await this.transactions.run(async () => {
       await this.service.lockUser(dto.userId);
       const links = await this.service.findUserProviders(dto.userId);

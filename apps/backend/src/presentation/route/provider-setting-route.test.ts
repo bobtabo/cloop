@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeAuthDeps } from '../../test/auth-fakes';
 import { testApp } from '../../test/helpers';
-import { SESSION_COOKIE_NAME } from '../http/session-cookie';
+import { SESSION_COOKIE_NAME, USER_COOKIE_NAME } from '../http/session-cookie';
 
 const authorization = (provider: string, code: string, platform = 'ios') => ({
   provider,
@@ -15,16 +15,16 @@ const authorization = (provider: string, code: string, platform = 'ios') => ({
 
 /** ログイン状態の認証で組み、Google でログインしたユーザー（ID 1）を用意する。 */
 async function setup() {
-  const auth = fakeAuthDeps();
-  const { app, lines, deps } = testApp({
-    auth,
-    authenticate: undefined,
-    now: () => new Date('2026-12-26T10:00:00+09:00'),
-  });
+  const now = () => new Date('2026-12-26T10:00:00+09:00');
+  const auth = fakeAuthDeps(now);
+  const { app, lines, deps } = testApp({ auth, authenticate: undefined, now });
   const login = await app.request('/api/auth/login', send('POST', authorization('google', 'code-g1')));
-  const { access_token: token } = (await login.json()) as { access_token: string };
+  const { access_token: token, user_id: userId } = (await login.json()) as { access_token: string; user_id: number };
   const call = (path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}) =>
-    app.request(path, send(method, body, { Authorization: `Bearer ${token}`, ...headers }));
+    app.request(
+      path,
+      send(method, body, { Authorization: `Bearer ${token}`, 'X-User-Id': String(userId), ...headers }),
+    );
   return { app, auth, lines, deps, call };
 }
 
@@ -124,7 +124,8 @@ describe('DELETE /api/auth/me/delete', () => {
     expect(await response.json()).toEqual({ message: 'SUCCESS' });
     expect(auth.cleanupQueue.messages).toEqual([{ kind: 'account_cleanup', userId: 1, requestId: 'req-test' }]);
     expect(auth.store.providers).toEqual([]);
-    expect(auth.store.sessions).toEqual([]);
+    // いまのログイン状態は、その場で消す（ほかの端末のログイン状態は、後片付けで消える）
+    expect(auth.sessionCache.liveKeys()).toEqual([]);
     expect(lines.some((line) => line.message === 'account_deleted')).toBe(true);
     // ログイン状態も消えるため、同じ JWT では使えない
     expect((await call('/api/settings')).status).toBe(401);
@@ -151,14 +152,16 @@ describe('DELETE /api/auth/me/delete', () => {
     const response = await app.request(
       '/api/auth/me/delete',
       send('DELETE', authorization('google', 'code-g1', 'web'), {
-        Cookie: `${SESSION_COOKIE_NAME}=jwt-1`,
+        Cookie: `${SESSION_COOKIE_NAME}=jwt-1; ${USER_COOKIE_NAME}=1`,
         Origin: 'https://web.example.test',
         'X-Requested-With': 'XMLHttpRequest',
       }),
     );
     expect(response.status).toBe(200);
-    const cookie = response.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`));
-    expect(cookie).toContain('Max-Age=0');
-    expect(cookie).toContain('Path=/api');
+    for (const name of [SESSION_COOKIE_NAME, USER_COOKIE_NAME]) {
+      const cookie = response.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
+      expect(cookie).toContain('Max-Age=0');
+      expect(cookie).toContain('Path=/api');
+    }
   });
 });

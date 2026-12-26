@@ -3,55 +3,54 @@ import type { Context } from 'hono';
 import type { AccountCleanupQueue } from '../../application/port/account-cleanup';
 import type { AuthorizationServer, SocialAuthVerifier } from '../../application/port/auth';
 import type { TransactionRunner } from '../../application/port/transaction';
-import { AuthDelete } from '../../application/usecase/auth/auth-delete';
-import { AuthIdentify } from '../../application/usecase/auth/auth-identify';
-import { AuthLogin } from '../../application/usecase/auth/auth-login';
-import { AuthLogout } from '../../application/usecase/auth/auth-logout';
-import { AuthMe } from '../../application/usecase/auth/auth-me';
-import { AuthService, type AuthServiceDeps } from '../../application/usecase/auth/auth-service';
-import { AuthDeleteDto } from '../../application/usecase/auth/dto/auth-delete-dto';
-import { AuthIdentifyDto } from '../../application/usecase/auth/dto/auth-identify-dto';
-import { AuthLoginDto } from '../../application/usecase/auth/dto/auth-login-dto';
-import { AuthLogoutDto } from '../../application/usecase/auth/dto/auth-logout-dto';
-import { AuthMeDto } from '../../application/usecase/auth/dto/auth-me-dto';
+import { UserDeleteDto } from '../../application/usecase/user/dto/user-delete-dto';
+import { UserLoginDto } from '../../application/usecase/user/dto/user-login-dto';
+import { UserMeDto } from '../../application/usecase/user/dto/user-me-dto';
+import { UserDelete } from '../../application/usecase/user/user-delete';
+import { UserLogin } from '../../application/usecase/user/user-login';
+import { UserMe } from '../../application/usecase/user/user-me';
+import { UserService, type UserServiceDeps } from '../../application/usecase/user/user-service';
 import { ExternalServiceError } from '../../domain/error';
 import type { AppEnv, BodyOf } from '../http/env';
-import { clearSessionCookie, getSessionCookie, setSessionCookie } from '../http/session-cookie';
-import { requireSessionToken, requireUserId } from '../middleware/authenticate';
+import { LoginSession } from '../http/login-session';
+import type { LoginSessionStore } from '../http/login-session-store';
+import { clearSessionCookie, hasSessionCookie, setSessionCookie } from '../http/session-cookie';
+import { requireLoginSession, requireUserId } from '../middleware/authenticate';
 import { AuthResponse } from '../response/auth-response';
 import { toSocialAuthorization } from './social-authorization-request';
 
-export type AuthControllerDeps = Omit<AuthServiceDeps, 'logger'> & {
+export type AuthControllerDeps = Omit<UserServiceDeps, 'logger'> & {
   transactions: TransactionRunner;
   /** ソーシャルログイン（Google・LINE・Amazon）の認証結果の検証。 */
   verifier: SocialAuthVerifier;
   /** 認可サーバー（ログインのときだけ呼ぶ）。 */
   authorizationServer: AuthorizationServer;
   cleanupQueue: AccountCleanupQueue;
+  /** ログイン状態の置き場所。 */
+  sessions: LoginSessionStore;
 };
 
 /**
  * 認証の API。外部の API（ソーシャルログイン・認可サーバー）はここで呼び、結果を DTO にしてユースケースに渡す。
- * - Web アプリには JWT を HttpOnly のクッキーで返し、本文には含めない
+ * - Web アプリには JWT とユーザー ID を HttpOnly のクッキーで返し、本文には含めない
  * - スマホアプリには本文で返す
  */
 export class AuthController {
   constructor(private readonly deps: AuthControllerDeps) {}
 
   /** リクエストのロガーを使う Service。 */
-  private service(c: Context<AppEnv>): AuthService {
-    return new AuthService({ ...this.deps, logger: c.get('logger') });
+  private service(c: Context<AppEnv>): UserService {
+    return new UserService({ ...this.deps, logger: c.get('logger') });
   }
 
   /**
    * ユーザー登録・ログイン。ソーシャルログインの結果でユーザーを特定（または登録）し、
-   * 認可サーバーで JWT を発行・検証して、ログイン状態として保存する。
+   * 認可サーバーで JWT を発行・検証して、ユーザー ID と組でログイン状態として保存する。
    */
   async login(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'login'>;
     const identity = await this.deps.verifier.verify(toSocialAuthorization(body));
-    const service = this.service(c);
-    const login = await new AuthIdentify(service, this.deps.transactions).execute(new AuthIdentifyDto(identity));
+    const login = await new UserLogin(this.service(c), this.deps.transactions).execute(new UserLoginDto(identity));
 
     const token = await this.deps.authorizationServer.issue(login.userId);
     const { memberId } = await this.deps.authorizationServer.verify(token);
@@ -59,36 +58,43 @@ export class AuthController {
       c.get('logger').error('auth_server_member_mismatch', { user_id: login.userId });
       throw new ExternalServiceError('auth_server', { message: 'member_mismatch' });
     }
-    await new AuthLogin(service).execute(new AuthLoginDto(login.userId, token, identity.provider, login.isNewUser));
+    const session = new LoginSession(login.userId, token, identity.provider);
+    await this.deps.sessions.start(session);
+    c.get('logger').info('login', { user_id: login.userId, provider: identity.provider, is_new_user: login.isNewUser });
 
     if (body.platform === 'web') {
-      setSessionCookie(c, token);
+      setSessionCookie(c, session);
       return c.json(AuthResponse.login(null, login.isNewUser));
     }
-    return c.json(AuthResponse.login(token, login.isNewUser));
+    return c.json(AuthResponse.login(session, login.isNewUser));
   }
 
   /** ログアウト。そのログイン状態を消す（Web アプリはクッキーも消す）。 */
   async logout(c: Context<AppEnv>) {
-    await new AuthLogout(this.service(c)).execute(new AuthLogoutDto(requireSessionToken(c)));
-    if (getSessionCookie(c)) clearSessionCookie(c);
+    await this.deps.sessions.end(requireLoginSession(c));
+    if (hasSessionCookie(c)) clearSessionCookie(c);
     return c.json({ message: 'SUCCESS' });
   }
 
   async me(c: Context<AppEnv>) {
-    const vo = await new AuthMe(this.service(c)).execute(new AuthMeDto(requireUserId(c), requireSessionToken(c)));
+    const session = requireLoginSession(c);
+    const vo = await new UserMe(this.service(c)).execute(new UserMeDto(session.userId, session.provider));
     return c.json(AuthResponse.me(vo));
   }
 
-  /** 退会。ソーシャルログインで再認証してから消す。 */
+  /**
+   * 退会。ソーシャルログインで再認証してから消す。いまのログイン状態はここで消し、
+   * ほかの端末のログイン状態は、後片付けでまとめて消える。
+   */
   async delete(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'deleteMe'>;
-    const userId = requireUserId(c);
+    const session = requireLoginSession(c);
     const identity = await this.deps.verifier.verify(toSocialAuthorization(body));
-    await new AuthDelete(this.service(c), this.deps.cleanupQueue).execute(
-      new AuthDeleteDto(userId, identity, c.get('requestId')),
+    await new UserDelete(this.service(c), this.deps.cleanupQueue).execute(
+      new UserDeleteDto(requireUserId(c), identity, c.get('requestId')),
     );
-    if (getSessionCookie(c)) clearSessionCookie(c);
+    await this.deps.sessions.end(session);
+    if (hasSessionCookie(c)) clearSessionCookie(c);
     return c.json({ message: 'SUCCESS' });
   }
 }

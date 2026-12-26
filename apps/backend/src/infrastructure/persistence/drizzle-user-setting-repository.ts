@@ -1,6 +1,7 @@
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { eq } from 'drizzle-orm';
 
+import type { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
 import { UserSetting } from '../../domain/user/entity/user-setting';
 import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
 import { userSettings } from '../model';
@@ -28,8 +29,8 @@ export class DrizzleUserSettingRepository implements UserSettingRepository {
     return this.transactions.executor();
   }
 
-  async findByUserId(userId: number): Promise<UserSetting | null> {
-    const [row] = await this.db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
+  async find(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const [row] = await this.db.select().from(userSettings).where(eq(userSettings.userId, condition.userId)).limit(1);
     return row ? toEntity(row) : null;
   }
 

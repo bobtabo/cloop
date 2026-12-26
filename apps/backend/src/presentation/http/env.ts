@@ -2,6 +2,7 @@ import type { OperationId, ValidatedRequest } from '@cloop/api';
 import type { operations } from '@cloop/api';
 
 import type { Logger } from '../../application/port/logger';
+import type { LoginSession } from './login-session';
 
 /** Lambda から渡される値（@hono/aws-lambda の c.env）。ローカルの Node.js では無い。 */
 export type LambdaBindings = {
@@ -17,8 +18,8 @@ export type AppEnv = {
     logger: Logger;
     /** ログイン中のユーザー ID（認証のミドルウェアが、ログイン状態を確かめて設定する）。 */
     userId?: number;
-    /** いまのログイン状態の JWT（認証のミドルウェアが設定する）。 */
-    sessionToken?: string;
+    /** いまのログイン状態（認証のミドルウェアが設定する）。 */
+    loginSession?: LoginSession;
     /** 形式の検証を通って整えた値（validate のミドルウェアが設定する）。 */
     input: ValidatedRequest;
   };

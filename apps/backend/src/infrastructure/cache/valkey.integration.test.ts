@@ -5,6 +5,8 @@ import { captureLogger, fakeAuth, testApp } from '../../test/helpers';
 import { connectTestValkey } from '../../test/integration/helpers';
 import { validate } from '../../presentation/middleware/validate';
 import { idempotency } from '../../presentation/middleware/idempotency';
+import { LoginSession } from '../../presentation/http/login-session';
+import { LOGIN_SESSION_TTL_SECONDS, LoginSessionStore } from '../../presentation/http/login-session-store';
 import { userKey } from './keys';
 import { createValkeyClient, optionalCache, ValkeyCache, ValkeyIdempotencyStore, ValkeyRateLimitStore } from './valkey';
 
@@ -39,6 +41,26 @@ describe('ValkeyCache', () => {
     await cache.set(userKey('rate-limit', 21, 'x:1:y'), 1, 60);
     expect(await cache.deleteUserKeys(1)).toBe(2);
     expect((await client.keys('*')).sort()).toEqual(['idempotency:11:POST:/api/items/store:a', 'rate-limit:21:x:1:y']);
+  });
+});
+
+describe('ログイン状態（LoginSessionStore）', () => {
+  it('ユーザー ID と JWT の組で保存・確認・削除し、退会の後片付けでも消える', async () => {
+    const sessions = new LoginSessionStore(cache, () => new Date());
+    await sessions.start(new LoginSession(1, 'jwt-1', 'google'));
+    await sessions.start(new LoginSession(1, 'jwt-other-device', 'line'));
+    const [key] = await client.keys('session:1:*');
+    expect(key).toMatch(/^session:1:[0-9a-f]{64}$/);
+    expect(await client.ttl(key!)).toBeGreaterThan(LOGIN_SESSION_TTL_SECONDS - 10);
+    expect(await client.get(key!)).not.toContain('jwt-1');
+
+    expect((await sessions.find(1, 'jwt-1')).session).toMatchObject({ userId: 1, provider: 'google' });
+    await expect(sessions.find(2, 'jwt-1')).rejects.toMatchObject({ reason: 'session_not_found' });
+
+    await sessions.end(new LoginSession(1, 'jwt-1', 'google'));
+    await expect(sessions.find(1, 'jwt-1')).rejects.toMatchObject({ reason: 'session_not_found' });
+    expect(await cache.deleteUserKeys(1)).toBe(1);
+    await expect(sessions.find(1, 'jwt-other-device')).rejects.toMatchObject({ reason: 'session_not_found' });
   });
 });
 

@@ -12,7 +12,7 @@ function setup(options: { exists?: boolean; failStorage?: boolean } = {}) {
   if (options.failStorage) storage.deletePrefix = () => Promise.reject(new Error('s3 down'));
   const cleanup = createAccountCleanupWorker(
     {
-      users: { findById: () => Promise.resolve(options.exists ? User.create(new Date()) : null) },
+      users: { find: () => Promise.resolve(options.exists ? User.create(new Date()) : null) },
       storage,
       keys: {
         deleteUserKeys: (userId) => {
