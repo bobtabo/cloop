@@ -11,6 +11,7 @@ import { UserLogin } from '../../application/usecase/user/user-login';
 import { UserMe } from '../../application/usecase/user/user-me';
 import { UserService, type UserServiceDeps } from '../../application/usecase/user/user-service';
 import { ExternalServiceError } from '../../domain/error';
+import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv, BodyOf } from '../http/env';
 import { LoginSession } from '../http/login-session';
 import type { LoginSessionStore } from '../http/login-session-store';
@@ -83,17 +84,21 @@ export class AuthController {
   }
 
   /**
-   * 退会。ソーシャルログインで再認証してから消す。いまのログイン状態はここで消し、
-   * ほかの端末のログイン状態は、後片付けでまとめて消える。
+   * 退会。ソーシャルログインで再認証してから消す。消したら、すべての端末のログイン状態をその場で消す
+   * （消せなくても退会は済んでいるため成功とし、後片付けで消える）。
    */
   async delete(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'deleteMe'>;
-    const session = requireLoginSession(c);
+    const userId = requireUserId(c);
     const identity = await this.deps.verifier.verify(toSocialAuthorization(body));
     await new UserDelete(this.service(c), this.deps.cleanupQueue).execute(
-      new UserDeleteDto(requireUserId(c), identity, c.get('requestId')),
+      new UserDeleteDto(userId, identity, c.get('requestId')),
     );
-    await this.deps.sessions.end(session);
+    try {
+      await this.deps.sessions.endAll(userId);
+    } catch (error) {
+      c.get('logger').error('login_sessions_not_ended', { user_id: userId, error: serializeError(error) });
+    }
     if (hasSessionCookie(c)) clearSessionCookie(c);
     return c.json({ message: 'SUCCESS' });
   }

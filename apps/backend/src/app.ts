@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 
 import type { AccountCleanupQueue } from './application/port/account-cleanup';
 import type { AuthorizationServer, SocialAuthVerifier } from './application/port/auth';
-import type { Cache } from './application/port/cache';
+import type { Cache, UserCacheCleaner } from './application/port/cache';
 import type { IdempotencyStore } from './application/port/idempotency-store';
 import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
 import type { JobQueue, JobStore } from './application/port/job';
@@ -53,7 +53,7 @@ export type AppDependencies = {
     userSettings: UserSettingRepository;
     transactions: TransactionRunner;
     /** ログイン状態の置き場所（キャッシュ）。 */
-    sessionCache: Cache;
+    sessionCache: Cache & UserCacheCleaner;
     /** 退会の後片付けのキュー。 */
     cleanupQueue: AccountCleanupQueue;
   };

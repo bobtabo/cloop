@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { Provider } from '@cloop/shared';
 
-import type { Cache } from '../../application/port/cache';
+import type { Cache, UserCacheCleaner } from '../../application/port/cache';
 import { UnauthenticatedError } from '../../domain/error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { LoginSession } from './login-session';
@@ -18,11 +18,11 @@ type StoredSession = { provider: Provider; extendedAt: string };
 /**
  * ログイン状態の置き場所（キャッシュ。消えてもログインし直せば戻るため）。
  * キーは「session:ユーザー ID:JWT のハッシュ」。JWT はハッシュにしてキーにだけ使い、値には持たない。
- * 退会したユーザーのログイン状態は、後片付け（deleteUserKeys）でまとめて消える。
+ * 退会したら、そのユーザーのログイン状態をすべて消す（endAll。失敗しても、後片付けの deleteUserKeys で消える）。
  */
 export class LoginSessionStore {
   constructor(
-    private readonly cache: Cache,
+    private readonly cache: Cache & UserCacheCleaner,
     private readonly now: () => Date,
   ) {}
 
@@ -49,7 +49,10 @@ export class LoginSessionStore {
     const extended = now.getTime() - new Date(stored.extendedAt).getTime() >= EXTEND_INTERVAL_MS;
     if (extended) {
       const value: StoredSession = { provider: stored.provider, extendedAt: now.toISOString() };
-      await this.cache.set(key, value, LOGIN_SESSION_TTL_SECONDS);
+      // 読んだ後にログアウトされていたら、作り直さない
+      if (!(await this.cache.replace(key, value, LOGIN_SESSION_TTL_SECONDS))) {
+        throw new UnauthenticatedError('session_not_found');
+      }
     }
     return { session: new LoginSession(userId, token, stored.provider), extended };
   }
@@ -57,5 +60,10 @@ export class LoginSessionStore {
   /** ログイン状態を消す（無くても成功とする）。 */
   async end(session: LoginSession): Promise<void> {
     await this.cache.delete(LoginSessionStore.key(session.userId, session.token));
+  }
+
+  /** ユーザーのログイン状態を、すべての端末の分を消す（退会）。 */
+  async endAll(userId: number): Promise<void> {
+    await this.cache.deleteUserKeys(userId, ['session']);
   }
 }

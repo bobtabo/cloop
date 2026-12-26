@@ -222,7 +222,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - ログイン（`POST /auth/login`）は、クライアントが受け取った認可コード・PKCE の値・`nonce` をプロバイダーのトークンに交換し、ID トークン（Google）・検証 API（LINE）・プロフィール API（Amazon）で確かめます。プロバイダーのトークンは保存しません（[#25](https://github.com/bobtabo/cloop/issues/25)）
 - アカウントはプロバイダーとユーザー識別子の組で探し、いなければ登録します（ユーザー・連携・利用設定の初期値）。メールアドレスでは紐付けません（[#27](https://github.com/bobtabo/cloop/issues/27)）
 - ユーザーを特定したら、認可サーバーで JWT を発行・検証し（会員 ID には cloop のユーザー ID を渡す）、ユーザー ID と JWT の組をログイン状態として Valkey に保存します。認可サーバーを呼ぶのはログインのときだけです。外部の API（ソーシャルログイン・認可サーバー）は Controller が呼び、ユースケースは DB の処理だけをします（[#26](https://github.com/bobtabo/cloop/issues/26)）
-- ログイン状態は、消えてもログインし直せば戻るデータのため、DB ではなくキャッシュに置きます。キーは `session:{ユーザー ID}:{JWT のハッシュ}` で、JWT そのものは保存しません。JWT の中身・有効期限は使いません。保持期間は 30 日で、使うたびに延ばします（毎回書き換えないよう、前に延ばしてから 1 日たったら）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- ログイン状態は、消えてもログインし直せば戻るデータのため、DB ではなくキャッシュに置きます。キーは `session:{ユーザー ID}:{JWT のハッシュ}` で、JWT そのものは保存しません。JWT の中身・有効期限は使いません。保持期間は 30 日で、使うたびに延ばします（毎回書き換えないよう、前に延ばしてから 1 日たったら。キーが残っているときだけ置き換え、ログアウトと重なっても作り直さない）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
 - 認可サーバーは同じ会員に一定時間は同じ JWT を返すため、続けてログインした端末は同じログイン状態を使います（片方でログアウトすると、もう片方もログアウトされます）
 - Web アプリには、JWT とユーザー ID を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`cloop_user`。`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` と `X-User-Id` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
 - ログアウトは、そのログイン状態を消します。以降、同じ JWT では API を呼べません
@@ -237,7 +237,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 画像（S3 の `uploads/{ユーザー ID}/`・`items/{ユーザー ID}/`。過去のバージョンも含む）とキャッシュ（`USER_KEY_PURPOSES` のキー）は、後片付けのメッセージを SQS に送り、ワーカーが非同期で消します。完了は待ちません
   - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
-- 退会したら、いまのログイン状態はその場で消します。ほかの端末のログイン状態は、後片付け（`USER_KEY_PURPOSES` の `session`）で消えます。それまでに呼ばれても、ユーザーがいないため `401` にします
+- 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
 
 ### キャッシュ（Valkey）
 

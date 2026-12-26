@@ -29,6 +29,15 @@ describe('ValkeyCache', () => {
     expect(await cache.get('job:abc')).toBeNull();
   });
 
+  it('replace は、キーが残っているときだけ置き換える（消したキーを作り直さない）', async () => {
+    expect(await cache.replace('session:1:x', { a: 1 }, 60)).toBe(false);
+    expect(await client.exists('session:1:x')).toBe(0);
+    await cache.set('session:1:x', { a: 1 }, 10);
+    expect(await cache.replace('session:1:x', { a: 2 }, 60)).toBe(true);
+    expect(await cache.get('session:1:x')).toEqual({ a: 2 });
+    expect(await client.ttl('session:1:x')).toBeGreaterThan(10);
+  });
+
   it('保持期間のないキーは作らない', async () => {
     await expect(cache.set('k', 1, 0)).rejects.toThrow('保持期間');
     expect(await client.exists('k')).toBe(0);
@@ -59,7 +68,7 @@ describe('ログイン状態（LoginSessionStore）', () => {
 
     await sessions.end(new LoginSession(1, 'jwt-1', 'google'));
     await expect(sessions.find(1, 'jwt-1')).rejects.toMatchObject({ reason: 'session_not_found' });
-    expect(await cache.deleteUserKeys(1)).toBe(1);
+    await sessions.endAll(1);
     await expect(sessions.find(1, 'jwt-other-device')).rejects.toMatchObject({ reason: 'session_not_found' });
   });
 });

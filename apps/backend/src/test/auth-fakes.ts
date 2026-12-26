@@ -1,10 +1,11 @@
 import type { AccountCleanupQueue } from '../application/port/account-cleanup';
-import type { Cache } from '../application/port/cache';
+import type { Cache, UserCacheCleaner } from '../application/port/cache';
 import type { AuthorizationServer, SocialAuthVerifier } from '../application/port/auth';
 import type { TransactionRunner } from '../application/port/transaction';
 import type { AccountCleanupMessage } from '../domain/account';
 import { BusinessRuleError, ConflictError, ExternalServiceError, NotFoundError } from '../domain/error';
 import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';
+import { USER_KEY_PURPOSES } from '../infrastructure/cache/keys';
 import type { UserCondition } from '../domain/user/condition/user-condition';
 import type { UserProviderCondition } from '../domain/user/condition/user-provider-condition';
 import type { UserSettingCondition } from '../domain/user/condition/user-setting-condition';
@@ -60,7 +61,12 @@ export class MemoryUserRepository implements UserRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
   find(condition: UserCondition): Promise<User | null> {
-    const user = this.store.users.get(condition.id);
+    const user = [...this.store.users.values()].find(
+      (u) =>
+        (condition.id === null || u.id === condition.id) &&
+        (condition.createdAt === null || u.createdAt.getTime() === condition.createdAt.getTime()) &&
+        (condition.updatedAt === null || u.updatedAt.getTime() === condition.updatedAt.getTime()),
+    );
     return Promise.resolve(user ? copy(user) : null);
   }
 
@@ -116,7 +122,7 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
   find(condition: UserSettingCondition): Promise<UserSetting | null> {
-    const setting = this.store.settings.get(condition.userId);
+    const setting = condition.userId === null ? undefined : this.store.settings.get(condition.userId);
     return Promise.resolve(setting ? copy(setting) : null);
   }
 
@@ -138,7 +144,7 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
  * メモリーのキャッシュ（テスト用）。保持期間は、渡した時計で切れる。
  * 使えないときの確かめに、failure を入れると例外を投げる。
  */
-export class MemoryCache implements Cache {
+export class MemoryCache implements Cache, UserCacheCleaner {
   readonly entries = new Map<string, { value: string; expiresAt: number }>();
   failure: Error | null = null;
 
@@ -157,10 +163,23 @@ export class MemoryCache implements Cache {
     return Promise.resolve();
   }
 
+  async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    if ((await this.get(key)) === null) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
   delete(...keys: string[]): Promise<void> {
     if (this.failure) return Promise.reject(this.failure);
     for (const key of keys) this.entries.delete(key);
     return Promise.resolve();
+  }
+
+  deleteUserKeys(userId: number, purposes: readonly string[] = USER_KEY_PURPOSES) {
+    if (this.failure) return Promise.reject(this.failure);
+    const keys = [...this.entries.keys()].filter((key) => purposes.some((p) => key.startsWith(`${p}:${userId}:`)));
+    for (const key of keys) this.entries.delete(key);
+    return Promise.resolve(keys.length);
   }
 
   /** 保持期間が切れていないキー。 */

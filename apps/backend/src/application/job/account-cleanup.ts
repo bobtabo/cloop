@@ -37,7 +37,7 @@ export function createAccountCleanupWorker(deps: AccountCleanupDeps, options: Ac
     const fields = { user_id: message.userId, receive_count: receiveCount };
     const giveUp = receiveCount >= options.maxReceiveCount;
     try {
-      if ((await deps.users.find(new UserCondition(message.userId))) !== null) {
+      if ((await deps.users.find(new UserCondition({ id: message.userId }))) !== null) {
         if (giveUp) {
           // 退会の DB の削除に失敗した（退会は完了していない）。消さずにデッドレターキューに移す
           logger.error('account_cleanup_user_exists', { ...fields, dead_letter: true });

@@ -37,15 +37,15 @@ const identity = (overrides: Partial<SocialIdentity> = {}): SocialIdentity => ({
 
 const createUser = async () => (await users.create(User.create(now))).requiredId;
 const deleteUser = (id: number) => users.delete(new User({ id, createdAt: now, updatedAt: now }));
-const providersOf = (userId: number) => userProviders.findByCondition(UserProviderCondition.ofUser(userId));
+const providersOf = (userId: number) => userProviders.findByCondition(new UserProviderCondition({ userId }));
 const account = async (provider: 'google' | 'line', providerUserId: string) =>
-  (await userProviders.findByCondition(UserProviderCondition.ofAccount(provider, providerUserId)))[0] ?? null;
-const settingOf = (userId: number) => userSettings.find(new UserSettingCondition(userId));
+  (await userProviders.findByCondition(new UserProviderCondition({ provider, providerUserId })))[0] ?? null;
+const settingOf = (userId: number) => userSettings.find(new UserSettingCondition({ userId }));
 
 describe('ユーザーのリポジトリ（users）', () => {
   it('登録して ID を返し、ID で探す・ロックする・消す', async () => {
     const userId = await createUser();
-    const condition = new UserCondition(userId);
+    const condition = new UserCondition({ id: userId });
     expect((await users.find(condition))?.createdAt).toEqual(now);
     expect(await transactions.run(() => users.lock(condition))).not.toBeNull();
     await deleteUser(userId);

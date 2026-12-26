@@ -1,11 +1,12 @@
 import { Provider } from '@cloop/shared';
-import { and, asc, eq, type SQL } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { AccountAlreadyExistsError } from '../../domain/user/account-already-exists-error';
 import type { UserProviderCondition } from '../../domain/user/condition/user-provider-condition';
 import { UserProvider } from '../../domain/user/entity/user-provider';
 import type { UserProviderRepository } from '../../domain/user/repository/user-provider-repository';
 import { userProviders } from '../model';
+import { conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf } from './enum';
 import { isDuplicateEntry } from './errors';
@@ -24,15 +25,22 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
   }
 
   async findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
-    const filters: SQL[] = [];
-    if (condition.userId !== null) filters.push(eq(userProviders.userId, condition.userId));
-    if (condition.provider !== null) filters.push(eq(userProviders.provider, condition.provider));
-    if (condition.providerUserId !== null) filters.push(eq(userProviders.providerUserId, condition.providerUserId));
-    if (filters.length === 0) throw new Error('連携の検索条件がありません');
     const rows = await this.db
       .select()
       .from(userProviders)
-      .where(and(...filters))
+      .where(
+        conditionWhere([
+          [userProviders.id, condition.id],
+          [userProviders.userId, condition.userId],
+          [userProviders.provider, condition.provider],
+          [userProviders.providerUserId, condition.providerUserId],
+          [userProviders.email, condition.email],
+          [userProviders.avatarUrl, condition.avatarUrl],
+          [userProviders.lastLoginAt, condition.lastLoginAt],
+          [userProviders.createdAt, condition.createdAt],
+          [userProviders.updatedAt, condition.updatedAt],
+        ]),
+      )
       .orderBy(asc(userProviders.createdAt), asc(userProviders.id));
     return rows.map(toEntity);
   }

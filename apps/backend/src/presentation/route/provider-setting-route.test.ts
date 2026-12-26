@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeAuthDeps } from '../../test/auth-fakes';
 import { testApp } from '../../test/helpers';
+import { LoginSession } from '../http/login-session';
+import { LoginSessionStore } from '../http/login-session-store';
 import { SESSION_COOKIE_NAME, USER_COOKIE_NAME } from '../http/session-cookie';
 
 const authorization = (provider: string, code: string, platform = 'ios') => ({
@@ -119,12 +121,14 @@ describe('認証プロバイダー', () => {
 describe('DELETE /api/auth/me/delete', () => {
   it('再認証のうえで DB のユーザーを消し、画像・キャッシュの後片付けを送る', async () => {
     const { call, auth, lines } = await setup();
+    // ほかの端末の、別の JWT のログイン状態
+    await new LoginSessionStore(auth.sessionCache, () => new Date()).start(new LoginSession(1, 'jwt-other', 'google'));
     const response = await call('/api/auth/me/delete', 'DELETE', authorization('google', 'code-g1'));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'SUCCESS' });
     expect(auth.cleanupQueue.messages).toEqual([{ kind: 'account_cleanup', userId: 1, requestId: 'req-test' }]);
     expect(auth.store.providers).toEqual([]);
-    // いまのログイン状態は、その場で消す（ほかの端末のログイン状態は、後片付けで消える）
+    // すべての端末のログイン状態を、その場で消す
     expect(auth.sessionCache.liveKeys()).toEqual([]);
     expect(lines.some((line) => line.message === 'account_deleted')).toBe(true);
     // ログイン状態も消えるため、同じ JWT では使えない
