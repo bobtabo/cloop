@@ -1,7 +1,8 @@
-import { ExternalServiceError } from '../../domain/error';
-import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../domain/job';
-import type { JobFinish, JobStore } from '../../domain/job/gateway/job-store';
-import type { Logger } from '../../support/logger';
+import { ExternalServiceError } from '../../../domain/error';
+import { type Job, JOB_FAILURE_CODES, type JobType } from '../../../domain/job';
+import type { JobFinish, JobStore } from '../../../domain/job/gateway/job-store';
+import type { Logger } from '../../../support/logger';
+import type { JobRunDto } from './dto/job-run-dto';
 
 /** ジョブの種類ごとの処理。結果を返す（ジョブの状態に保持する）。 */
 export type JobHandler = (job: Job) => Promise<unknown>;
@@ -36,16 +37,23 @@ const defaultRetryDelay = (receiveCount: number) => Math.min(10 * 2 ** (receiveC
  * - 一時的な失敗は、回数の上限まで再試行する。上限に達したら、ジョブを失敗にしてデッドレターキューに移す
  * - それ以外の失敗（受け付けられない画像など）は、再試行しても変わらないため、すぐにジョブを失敗にする
  */
-export function createJobWorker(
-  deps: { store: JobStore; handlers: JobHandlers; logger: Logger },
-  options: JobWorkerOptions,
-) {
-  const retryDelay = options.retryDelaySeconds ?? defaultRetryDelay;
+export class JobRun {
+  private readonly retryDelay: (receiveCount: number) => number;
+  private readonly leaseSeconds: number;
 
-  const leaseSeconds = options.leaseSeconds ?? DEFAULT_LEASE_SECONDS;
+  constructor(
+    private readonly deps: { store: JobStore; handlers: JobHandlers; logger: Logger },
+    private readonly options: JobWorkerOptions,
+  ) {
+    this.retryDelay = options.retryDelaySeconds ?? defaultRetryDelay;
+    this.leaseSeconds = options.leaseSeconds ?? DEFAULT_LEASE_SECONDS;
+  }
 
-  return async function processJob(message: JobMessage, receiveCount: number): Promise<JobOutcome> {
+  async execute(dto: JobRunDto): Promise<JobOutcome> {
+    const { deps } = this;
     const { logger } = deps;
+    const { message, receiveCount } = dto;
+    const leaseSeconds = this.leaseSeconds;
     const claimed = await deps.store.claim(message.userId, message.jobId, leaseSeconds);
     if (claimed.state === 'missing') {
       // 保持期間が過ぎた（問い合わせても 404 になる）ジョブは実行しない
@@ -87,10 +95,10 @@ export function createJobWorker(
       return { action: 'done' };
     } catch (error) {
       const fields = { job_type: job.type, receive_count: receiveCount, duration_ms: Date.now() - started, error };
-      if (isTransient(error) && receiveCount < options.maxReceiveCount) {
+      if (isTransient(error) && receiveCount < this.options.maxReceiveCount) {
         logger.warn('job_retry', fields);
         await deps.store.release(claim);
-        return { action: 'retry', delaySeconds: retryDelay(receiveCount) };
+        return { action: 'retry', delaySeconds: this.retryDelay(receiveCount) };
       }
       await finish({ status: 'failed', failure: JOB_FAILURE_CODES[job.type] });
       if (isTransient(error)) {
@@ -101,7 +109,5 @@ export function createJobWorker(
       logger.error('job_failed', fields);
       return { action: 'done' };
     }
-  };
+  }
 }
-
-export type ProcessJob = ReturnType<typeof createJobWorker>;

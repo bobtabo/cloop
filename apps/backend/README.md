@@ -109,13 +109,17 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・setting-route.ts・provider-route.ts など）
+│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・user/・image/ など）
-│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
+│   └── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/）
+│       ├── item/ user/         # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│       ├── image/              # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
+│       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
+│       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
+│       └── account/            # 退会の後片付け（AccountCleanup）
 ├── support/                    # 横断的なインタフェース（ロガー・トランザクション・キャッシュ・冪等キー・回数制限）
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
@@ -269,7 +273,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を `JobRun` で動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）

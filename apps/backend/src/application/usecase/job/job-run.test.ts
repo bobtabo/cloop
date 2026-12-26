@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExternalServiceError } from '../../domain/error';
-import type { Job, JobMessage } from '../../domain/job';
-import { MemoryJobStore } from '../../test/fakes';
-import { captureLogger } from '../../test/helpers';
-import { createJobWorker, type JobHandler } from './worker';
+import { ExternalServiceError } from '../../../domain/error';
+import type { Job, JobMessage } from '../../../domain/job';
+import { MemoryJobStore } from '../../../test/fakes';
+import { captureLogger } from '../../../test/helpers';
+import { JobRunDto } from './dto/job-run-dto';
+import { type JobHandler, JobRun } from './job-run';
 
 const job: Job = {
   jobId: '00000000-0000-4000-8000-000000000001',
@@ -17,7 +18,7 @@ const job: Job = {
 };
 const message: JobMessage = { jobId: job.jobId, userId: 1, type: 'item_analysis', requestId: 'req-1' };
 
-describe('createJobWorker', () => {
+describe('JobRun', () => {
   let store: MemoryJobStore;
   beforeEach(async () => {
     store = new MemoryJobStore();
@@ -25,10 +26,11 @@ describe('createJobWorker', () => {
   });
   const worker = (handler?: JobHandler) => {
     const { logger, lines } = captureLogger();
-    const process = createJobWorker(
+    const run = new JobRun(
       { store, handlers: handler ? { item_analysis: handler } : {}, logger },
       { maxReceiveCount: 3, retryDelaySeconds: (count) => count * 10 },
     );
+    const process = (m: JobMessage, receiveCount: number) => run.execute(new JobRunDto(m, receiveCount));
     return { process, lines };
   };
 

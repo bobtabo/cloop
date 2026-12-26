@@ -1,29 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { User } from '../../domain/user/entity/user';
-import { MemoryImageStorage } from '../../test/fakes';
-import { captureLogger } from '../../test/helpers';
-import { createAccountCleanupWorker } from './account-cleanup';
+import { User } from '../../../domain/user/entity/user';
+import { MemoryImageStorage } from '../../../test/fakes';
+import { captureLogger } from '../../../test/helpers';
+import type { AccountCleanupMessage } from '../../../domain/account';
+import { AccountCleanup } from './account-cleanup';
+import { AccountService } from './account-service';
+import { AccountCleanupDto } from './dto/account-cleanup-dto';
 
 function setup(options: { exists?: boolean; failStorage?: boolean } = {}) {
   const { logger, lines } = captureLogger();
   const storage = new MemoryImageStorage();
   const deletedKeysOf: number[] = [];
   if (options.failStorage) storage.deletePrefix = () => Promise.reject(new Error('s3 down'));
-  const cleanup = createAccountCleanupWorker(
-    {
+  const worker = new AccountCleanup(
+    new AccountService({
       users: { findById: () => Promise.resolve(options.exists ? User.create(new Date()) : null) },
       storage,
-      keys: {
+      cache: {
         deleteUserKeys: (userId) => {
           deletedKeysOf.push(userId);
           return Promise.resolve(3);
         },
       },
-      logger,
-    },
+    }),
+    logger,
     { maxReceiveCount: 3, retryDelaySeconds: () => 30 },
   );
+  const cleanup = (m: AccountCleanupMessage, receiveCount: number) =>
+    worker.execute(new AccountCleanupDto(m, receiveCount));
   return { cleanup, storage, lines, deletedKeysOf };
 }
 

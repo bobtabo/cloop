@@ -9,12 +9,29 @@ import { captureLogger, sequentialIds } from '../../../test/helpers';
 import type { ItemImageAnalyzer } from '../../../domain/item-analysis/gateway/item-image-analyzer';
 import type { ImageProcessor } from '../../../domain/image/gateway/image-processor';
 import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
-import { analyzeItemImages, createItemAnalysis } from './item-analyses';
+import type { Logger } from '../../../support/logger';
+import { JobService, type JobServiceDeps } from '../job/job-service';
+import { ItemAnalysisAddDto } from './dto/item-analysis-add-dto';
+import { ItemAnalysisRunDto } from './dto/item-analysis-run-dto';
+import { ItemAnalysisAdd } from './item-analysis-add';
+import { ItemAnalysisRun } from './item-analysis-run';
+import { ItemAnalysisService, type ItemAnalysisServiceDeps } from './item-analysis-service';
+
+const createItemAnalysis = (
+  deps: Omit<JobServiceDeps, 'imageUrlSigner'>,
+  input: { userId: number; imageKeys: readonly string[]; requestId?: string },
+) =>
+  new ItemAnalysisAdd(new JobService({ ...deps, imageUrlSigner: { sign: (key) => Promise.resolve(key) } })).execute(
+    new ItemAnalysisAddDto(input.userId, input.imageKeys, input.requestId),
+  );
+
+const analyzeItemImages = (deps: ItemAnalysisServiceDeps & { logger: Logger }, job: Job) =>
+  new ItemAnalysisRun(new ItemAnalysisService(deps), deps.logger).execute(new ItemAnalysisRunDto(job));
 
 const KEY_A = 'uploads/1/0f8e3c2a-1b2c-4d3e-8f90-00000000000a.jpg';
 const KEY_B = 'uploads/1/0f8e3c2a-1b2c-4d3e-8f90-00000000000b.jpg';
 
-describe('createItemAnalysis', () => {
+describe('ItemAnalysisAdd', () => {
   const setup = () => {
     const store = new MemoryJobStore();
     const queue = new MemoryJobQueue();
@@ -56,7 +73,7 @@ describe('createItemAnalysis', () => {
   });
 });
 
-describe('analyzeItemImages', () => {
+describe('ItemAnalysisRun', () => {
   /** 画像の中身を確かめない（JPEG の扱いは各実装のテストで確かめる）。 */
   const sanitizer: ImageSanitizer = { sanitize: (image) => Uint8Array.from([...image, 0]) };
   /** 向きの反映・縮小は印を付け（9：向きを反映、8：縮小）、切り出しは矩形を文字にして返す。 */

@@ -31,13 +31,12 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { authRoute } from './presentation/route/auth-route';
-import { healthRoute } from './presentation/route/health';
-import { itemAnalysesRoute } from './presentation/route/item-analyses';
+import { healthRoute } from './presentation/route/health-route';
 import { itemRoute } from './presentation/route/item-route';
-import { jobsRoute } from './presentation/route/jobs';
+import { jobRoute } from './presentation/route/job-route';
 import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
-import { uploadsRoute } from './presentation/route/uploads';
+import { uploadRoute } from './presentation/route/upload-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -104,7 +103,15 @@ export function createApp(deps: AppDependencies) {
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
-  app.route('/', uploadsRoute({ authenticate, storage: deps.imageStorage, createId: deps.createId }));
+  app.route(
+    '/',
+    uploadRoute({
+      authenticate,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+    }),
+  );
   app.route(
     '/',
     itemRoute({
@@ -124,16 +131,16 @@ export function createApp(deps: AppDependencies) {
   );
   app.route(
     '/',
-    itemAnalysesRoute({
+    jobRoute({
       authenticate,
       rateLimitStore: deps.rateLimitStore,
       store: deps.jobStore,
       queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
       createId: deps.createId,
       now,
     }),
   );
-  app.route('/', jobsRoute({ authenticate, store: deps.jobStore, imageUrlSigner: deps.imageUrlSigner }));
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
