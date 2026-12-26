@@ -80,11 +80,11 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・auth.ts・account.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts など）
+│   ├── route/                  # ルート（health.ts・auth.ts・account.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts・weather.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（認証・アカウント・アイテム・アップロード・ジョブ・画像・画像解析など）
+│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI・気象等）
+│   ├── usecase/                # ユースケース（認証・アカウント・アイテム・アップロード・ジョブ・画像・画像解析・気象など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
 ├── domain/
 │   ├── account/                # 利用設定・プロバイダーの連携・退会の後片付けのメッセージと、利用設定のリポジトリのインタフェース
@@ -93,7 +93,8 @@ apps/backend/src/
 │   ├── image/                  # 画像のキー（uploads/・items/）
 │   ├── item/                   # アイテム（属性・一覧の条件とカーソル）とリポジトリのインタフェース
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
-│   └── job/                    # ジョブの種類・状態
+│   ├── job/                    # ジョブの種類・状態
+│   └── weather/                # 天気予報・着用日の気象
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
     ├── auth/                   # 認可サーバーのクライアント・JWT の検証のキャッシュ・ソーシャルログインの検証（social/）・リフレッシュトークンの値
@@ -102,6 +103,7 @@ apps/backend/src/
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
+    ├── weather/                # 気象のクライアント（Open-Meteo）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
@@ -231,6 +233,14 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 未着用のアイテムは、最終着用日の昇順で先、降順で後に並びます。最終着用日・着用回数は着用履歴から集計します
 - 編集（`PUT /items/{id}/update`）は楽観排他ロックで、画像は既存の画像の ID と新しい画像のキーを並び順のとおりに受け取ります。お気に入りは `version` を確かめも上げもしません。削除は論理削除です
 - ほかのユーザーの・論理削除済みのアイテムは `404` にします（[#29](https://github.com/bobtabo/cloop/issues/29)）
+
+### 気象（Open-Meteo）
+
+- 気象は Open-Meteo から取得します。API キーは要りません（非商用の無料枠。[#35](https://github.com/bobtabo/cloop/issues/35)）。活動地域は、都道府県庁の所在地の緯度・経度（`@cloop/shared` の `Region`）で問い合わせます
+- 天候（晴れ・くもり・雨・雪）は、WMO の天気コードから対応付けます。気温・降水量・降水確率・湿度・風速は日の値をそのまま使います（日本時間・風速は m/s）
+- 天気予報（`GET /weather/forecast`）は、今日・明日だけを返します。活動地域を省略すると利用設定の活動地域を使います（どちらもなければ `region_not_set`）。地域・日付をキーに、全ユーザーで共有して 1 時間キャッシュします（`weather-forecast:{地域}:{日付}`）。取得できないときは `503` です
+- 着用日の気象（`observeWeather`）は、予報モデルの解析値（Historical Forecast API）を使い、その期間より前の日付は再解析値（Historical Weather API）で取り直します。取得できなかったときは `null` を返し、着用履歴の保存は続けます
+- 出典（Open-Meteo）は画面に表示します（CC BY 4.0）
 
 ### 非同期ジョブ（SQS）
 
