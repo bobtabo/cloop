@@ -22,6 +22,13 @@
       "when": 1798264333992,
       "tag": "0002_drop_refresh_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1798274103216,
+      "tag": "0003_drop_user_sessions",
+      "breakpoints": true
     }
   ]
 }

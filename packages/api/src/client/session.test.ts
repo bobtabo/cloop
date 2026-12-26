@@ -20,6 +20,7 @@ function fakeFetch(routes: Record<string, Handler>) {
 }
 
 const BASE = 'https://api.example.test/api';
+const CREDENTIALS = { userId: 1, accessToken: 'jwt-1' };
 const ME = { login_provider: 'google', avatar_url: null };
 
 function listen(session: ReturnType<typeof createSession>) {
@@ -67,9 +68,9 @@ describe('createSession', () => {
 
     it('トークンの保存領域を読めなければ、トークンを捨てずに unavailable', async () => {
       const { fetch } = fakeFetch({});
-      const store = createMemoryTokenStore({ accessToken: 'jwt-1' });
+      const store = createMemoryTokenStore(CREDENTIALS);
       const clear = vi.spyOn(store, 'clear');
-      vi.spyOn(store, 'getAccessToken').mockRejectedValue(new Error('User interaction is not allowed.'));
+      vi.spyOn(store, 'get').mockRejectedValue(new Error('User interaction is not allowed.'));
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore: store });
       const events = listen(session);
       expect(await session.restore()).toBe('unavailable');
@@ -97,29 +98,30 @@ describe('createSession', () => {
   });
 
   describe('signIn', () => {
-    it('スマホは JWT を保存する', async () => {
+    it('スマホはユーザー ID と JWT を保存する', async () => {
       const tokenStore = createMemoryTokenStore();
       const session = createSession({ baseUrl: BASE, platform: 'native', tokenStore });
-      await session.signIn('jwt-1');
-      expect(tokenStore.getAccessToken()).toBe('jwt-1');
+      await session.signIn(CREDENTIALS);
+      expect(tokenStore.get()).toEqual(CREDENTIALS);
     });
 
     it('Web は保存しない（クッキーで持つ）', async () => {
       const tokenStore = createMemoryTokenStore();
       const session = createSession({ baseUrl: BASE, platform: 'web', tokenStore });
       await session.signIn(null);
-      expect(tokenStore.getAccessToken()).toBeNull();
+      expect(tokenStore.get()).toBeNull();
     });
   });
 
   describe('signOut', () => {
     it('スマホは JWT を付けてログアウトし、JWT を消す', async () => {
       const { fetch, requests } = fakeFetch({ 'POST /auth/logout': () => json(200, { message: 'SUCCESS' }) });
-      const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+      const tokenStore = createMemoryTokenStore(CREDENTIALS);
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore });
       await session.signOut();
       expect(requests[0]!.headers.get('Authorization')).toBe('Bearer jwt-1');
-      expect(tokenStore.getAccessToken()).toBeNull();
+      expect(requests[0]!.headers.get('X-User-Id')).toBe('1');
+      expect(tokenStore.get()).toBeNull();
     });
 
     it('Web はクッキーを送る', async () => {
@@ -135,11 +137,11 @@ describe('createSession', () => {
           throw new TypeError('Failed to fetch');
         },
       });
-      const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+      const tokenStore = createMemoryTokenStore(CREDENTIALS);
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore });
       const events = listen(session);
       await session.signOut();
-      expect(tokenStore.getAccessToken()).toBeNull();
+      expect(tokenStore.get()).toBeNull();
       expect(events).toEqual([]);
     });
   });

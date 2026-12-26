@@ -63,15 +63,20 @@ export class ValkeyCache implements Cache, UserCacheCleaner {
     await command(() => this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds));
   }
 
+  async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    assertTtl(ttlSeconds);
+    return (await command(() => this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds, 'XX'))) === 'OK';
+  }
+
   async delete(...keys: string[]): Promise<void> {
     if (keys.length === 0) return;
     await command(() => this.client.unlink(...keys));
   }
 
   /** ユーザーに紐づくキーを、用途ごとにすべて削除する（SCAN で探し、UNLINK で消す）。消した数を返す。 */
-  async deleteUserKeys(userId: number): Promise<number> {
+  async deleteUserKeys(userId: number, purposes: readonly string[] = USER_KEY_PURPOSES): Promise<number> {
     let deleted = 0;
-    for (const purpose of USER_KEY_PURPOSES) {
+    for (const purpose of purposes) {
       let cursor = '0';
       do {
         const [next, keys] = await command(() =>
@@ -110,6 +115,15 @@ export function optionalCache(cache: Cache, logger: Logger): Cache {
       } catch (error) {
         if (!(error instanceof ExternalServiceError)) throw error;
         warn('set', error);
+      }
+    },
+    replace: async (key, value, ttlSeconds) => {
+      try {
+        return await cache.replace(key, value, ttlSeconds);
+      } catch (error) {
+        if (!(error instanceof ExternalServiceError)) throw error;
+        warn('replace', error);
+        return false;
       }
     },
     delete: async (...keys) => {

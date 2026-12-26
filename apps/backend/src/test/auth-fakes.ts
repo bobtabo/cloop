@@ -1,33 +1,32 @@
-import type { Provider } from '@cloop/shared';
-
 import type { AccountCleanupQueue } from '../application/port/account-cleanup';
+import type { Cache, UserCacheCleaner } from '../application/port/cache';
 import type { AuthorizationServer, SocialAuthVerifier } from '../application/port/auth';
 import type { TransactionRunner } from '../application/port/transaction';
 import type { AccountCleanupMessage } from '../domain/account';
 import { BusinessRuleError, ConflictError, ExternalServiceError, NotFoundError } from '../domain/error';
 import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';
+import { USER_KEY_PURPOSES } from '../infrastructure/cache/keys';
+import type { UserCondition } from '../domain/user/condition/user-condition';
+import type { UserProviderCondition } from '../domain/user/condition/user-provider-condition';
+import type { UserSettingCondition } from '../domain/user/condition/user-setting-condition';
 import { User } from '../domain/user/entity/user';
 import { UserProvider } from '../domain/user/entity/user-provider';
-import { UserSession } from '../domain/user/entity/user-session';
 import { UserSetting } from '../domain/user/entity/user-setting';
 import type { UserProviderRepository } from '../domain/user/repository/user-provider-repository';
 import type { UserRepository } from '../domain/user/repository/user-repository';
-import type { UserSessionRepository } from '../domain/user/repository/user-session-repository';
 import type { UserSettingRepository } from '../domain/user/repository/user-setting-repository';
 import type { SocialAuthorization } from '../domain/user/valueobject/social-authorization';
 
 /**
- * メモリーのユーザー・連携・利用設定・ログイン状態（テスト用）。
+ * メモリーのユーザー・連携・利用設定（テスト用）。
  * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消す。
  */
 export class MemoryUserStore {
   readonly users = new Map<number, User>();
   readonly providers: UserProvider[] = [];
   readonly settings = new Map<number, UserSetting>();
-  readonly sessions: UserSession[] = [];
   private nextUserId = 1;
   private nextProviderId = 1;
-  private nextSessionId = 1;
 
   createUser(user: User): User {
     const created = new User({ ...user, id: this.nextUserId++ });
@@ -47,50 +46,44 @@ export class MemoryUserStore {
     return created;
   }
 
-  saveSession(session: UserSession): void {
-    const existing = this.sessions.find((s) => s.tokenHash === session.tokenHash);
-    if (existing) {
-      Object.assign(existing, {
-        userId: session.userId,
-        provider: session.provider,
-        expiresAt: session.expiresAt,
-        updatedAt: session.updatedAt,
-      });
-      return;
-    }
-    this.sessions.push(new UserSession({ ...session, id: this.nextSessionId++ }));
-  }
-
   deleteUser(id: number): void {
     this.users.delete(id);
     this.settings.delete(id);
-    for (const rows of [this.providers, this.sessions]) {
-      for (let i = rows.length - 1; i >= 0; i--) if (rows[i]!.userId === id) rows.splice(i, 1);
-    }
+    for (let i = this.providers.length - 1; i >= 0; i--)
+      if (this.providers[i]!.userId === id) this.providers.splice(i, 1);
   }
 }
 
 const copy = <T extends object>(value: T): T =>
   Object.assign(Object.create(Object.getPrototypeOf(value) as object), value) as T;
 
+/** Condition の指定した項目（null 以外）がすべて等しいか（DB のリポジトリと同じ絞り方）。 */
+function matches(row: object, condition: object): boolean {
+  return Object.entries(condition).every(([field, value]) => {
+    if (value === null) return true;
+    const actual = (row as Record<string, unknown>)[field];
+    return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
+  });
+}
+
 export class MemoryUserRepository implements UserRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
-  findById(id: number): Promise<User | null> {
-    const user = this.store.users.get(id);
+  findById(condition: UserCondition): Promise<User | null> {
+    const user = [...this.store.users.values()].find((u) => matches(u, condition));
     return Promise.resolve(user ? copy(user) : null);
   }
 
-  lockById(id: number): Promise<User | null> {
-    return this.findById(id);
+  lockById(condition: UserCondition): Promise<User | null> {
+    return this.findById(condition);
   }
 
   create(user: User): Promise<User> {
     return Promise.resolve(this.store.createUser(user));
   }
 
-  delete(id: number): Promise<void> {
-    this.store.deleteUser(id);
+  delete(user: User): Promise<void> {
+    this.store.deleteUser(user.requiredId);
     return Promise.resolve();
   }
 }
@@ -98,13 +91,13 @@ export class MemoryUserRepository implements UserRepository {
 export class MemoryUserProviderRepository implements UserProviderRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
-  findByProviderUser(provider: Provider, providerUserId: string): Promise<UserProvider | null> {
-    const found = this.store.providers.find((p) => p.provider === provider && p.providerUserId === providerUserId);
+  findById(condition: UserProviderCondition): Promise<UserProvider | null> {
+    const found = this.store.providers.find((p) => matches(p, condition));
     return Promise.resolve(found ? copy(found) : null);
   }
 
-  findByUserId(userId: number): Promise<UserProvider[]> {
-    return Promise.resolve(this.store.providers.filter((p) => p.userId === userId).map(copy));
+  findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
+    return Promise.resolve(this.store.providers.filter((p) => matches(p, condition)).map(copy));
   }
 
   create(userProvider: UserProvider): Promise<UserProvider> {
@@ -121,8 +114,8 @@ export class MemoryUserProviderRepository implements UserProviderRepository {
     return Promise.resolve();
   }
 
-  delete(id: number): Promise<void> {
-    const index = this.store.providers.findIndex((p) => p.id === id);
+  delete(userProvider: UserProvider): Promise<void> {
+    const index = this.store.providers.findIndex((p) => p.id === userProvider.id);
     if (index >= 0) this.store.providers.splice(index, 1);
     return Promise.resolve();
   }
@@ -131,8 +124,8 @@ export class MemoryUserProviderRepository implements UserProviderRepository {
 export class MemoryUserSettingRepository implements UserSettingRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
-  findByUserId(userId: number): Promise<UserSetting | null> {
-    const setting = this.store.settings.get(userId);
+  findById(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
   }
 
@@ -150,29 +143,52 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
   }
 }
 
-export class MemoryUserSessionRepository implements UserSessionRepository {
-  constructor(private readonly store: MemoryUserStore) {}
+/**
+ * メモリーのキャッシュ（テスト用）。保持期間は、渡した時計で切れる。
+ * 使えないときの確かめに、failure を入れると例外を投げる。
+ */
+export class MemoryCache implements Cache, UserCacheCleaner {
+  readonly entries = new Map<string, { value: string; expiresAt: number }>();
+  failure: Error | null = null;
 
-  findByTokenHash(tokenHash: string): Promise<UserSession | null> {
-    const found = this.store.sessions.find((s) => s.tokenHash === tokenHash);
-    return Promise.resolve(found ? copy(found) : null);
+  constructor(private readonly now: () => Date = () => new Date()) {}
+
+  get<T>(key: string): Promise<T | null> {
+    if (this.failure) return Promise.reject(this.failure);
+    const entry = this.entries.get(key);
+    if (!entry || entry.expiresAt <= this.now().getTime()) return Promise.resolve(null);
+    return Promise.resolve(JSON.parse(entry.value) as T);
   }
 
-  save(session: UserSession): Promise<void> {
-    this.store.saveSession(session);
+  set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    this.entries.set(key, { value: JSON.stringify(value), expiresAt: this.now().getTime() + ttlSeconds * 1000 });
     return Promise.resolve();
   }
 
-  update(session: UserSession): Promise<void> {
-    const found = this.store.sessions.find((s) => s.tokenHash === session.tokenHash);
-    if (found) Object.assign(found, { expiresAt: session.expiresAt, updatedAt: session.updatedAt });
+  async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    if ((await this.get(key)) === null) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
+  delete(...keys: string[]): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    for (const key of keys) this.entries.delete(key);
     return Promise.resolve();
   }
 
-  deleteByTokenHash(tokenHash: string): Promise<void> {
-    const index = this.store.sessions.findIndex((s) => s.tokenHash === tokenHash);
-    if (index >= 0) this.store.sessions.splice(index, 1);
-    return Promise.resolve();
+  deleteUserKeys(userId: number, purposes: readonly string[] = USER_KEY_PURPOSES) {
+    if (this.failure) return Promise.reject(this.failure);
+    const keys = [...this.entries.keys()].filter((key) => purposes.some((p) => key.startsWith(`${p}:${userId}:`)));
+    for (const key of keys) this.entries.delete(key);
+    return Promise.resolve(keys.length);
+  }
+
+  /** 保持期間が切れていないキー。 */
+  liveKeys(): string[] {
+    const now = this.now().getTime();
+    return [...this.entries].filter(([, entry]) => entry.expiresAt > now).map(([key]) => key);
   }
 }
 
@@ -221,8 +237,8 @@ export const fakeSocialAuthVerifier: SocialAuthVerifier = {
   },
 };
 
-/** testApp の auth の偽物一式（store で中身を見る）。 */
-export function fakeAuthDeps() {
+/** testApp の auth の偽物一式（store・sessionCache で中身を見る）。時計はログイン状態の保持期間に使う。 */
+export function fakeAuthDeps(now: () => Date = () => new Date()) {
   const store = new MemoryUserStore();
   return {
     store,
@@ -231,36 +247,8 @@ export function fakeAuthDeps() {
     users: new MemoryUserRepository(store),
     userProviders: new MemoryUserProviderRepository(store),
     userSettings: new MemoryUserSettingRepository(store),
-    userSessions: new MemoryUserSessionRepository(store),
     transactions: immediateTransactions,
+    sessionCache: new MemoryCache(now),
     cleanupQueue: new MemoryAccountCleanupQueue(),
   };
-}
-
-/** ユーザーを登録し、ログイン状態を作る（テスト用）。JWT は `jwt-{ユーザー ID}`。 */
-export function seedUser(
-  store: MemoryUserStore,
-  options: { provider?: Provider; providerUserId?: string; now?: Date } = {},
-): { userId: number; token: string } {
-  const now = options.now ?? new Date();
-  const provider = options.provider ?? 'google';
-  const user = store.createUser(User.create(now));
-  const userId = user.requiredId;
-  store.createProvider(
-    UserProvider.create(
-      userId,
-      {
-        provider,
-        providerUserId: options.providerUserId ?? `user-${userId}`,
-        email: null,
-        avatarUrl: provider === 'amazon' ? null : `https://avatar.example.test/user-${userId}.png`,
-      },
-      now,
-      { login: true },
-    ),
-  );
-  store.settings.set(userId, UserSetting.initial(userId, now));
-  const token = `jwt-${userId}`;
-  store.saveSession(UserSession.create(userId, token, provider, now));
-  return { userId, token };
 }

@@ -56,24 +56,26 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 ### コードの決まり
 
-いまはアイテム（クローゼット）だけがこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
+いまはアイテム（クローゼット）とユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
 
-1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ**
+1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
    - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
    - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
    - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
+   - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
    - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
-2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`）
+2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`。処理ごとに分けるのは UseCase だけです）
    - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
    - 入力は DTO（`dto/`）。`execute(dto)` を 1 つ持ちます
    - トランザクションは UseCase が囲みます
-3. **業務ごとの共通の処理は Service**（例：`item-service.ts` の `ItemService`）
+3. **業務ごとの共通の処理は Service**（業務に 1 つ。例：`item-service.ts` の `ItemService`・`user-service.ts` の `UserService`）
    - 行き：DTO → Condition（検索）・Entity（登録・更新）→ Repository
    - 戻り：Entity・コレクション → 値オブジェクト（`domain/{業務}/valueobject/`。例：`ItemDetailVo`・`ItemListVo`）
    - リポジトリを使うのは Service です
 4. **Presentation は Route・Controller・Response**
    - Route（`presentation/route/`）は URL・ミドルウェアと Controller のメソッドの対応付けだけです
-   - Controller（`presentation/controller/`）は入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
+   - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
+   - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
 5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
 6. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
 
@@ -101,7 +103,7 @@ apps/backend/src/
 ├── worker.ts                   # SQS → ジョブのワーカーの Lambda の入口
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── presentation/
-│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態のクッキー（session-cookie.ts）
+│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
 │   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・setting-route.ts・provider-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
@@ -109,7 +111,7 @@ apps/backend/src/
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
 │   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・auth/・setting/・provider/・image/ など）
+│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・user/・image/ など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
 ├── domain/
 │   ├── account/                # 退会の後片付けのメッセージ
@@ -118,7 +120,7 @@ apps/backend/src/
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
 │   ├── job/                    # ジョブの種類・状態
-│   ├── user/                   # ユーザー・連携・利用設定・ログイン状態（entity/・valueobject/・repository/）
+│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）
 │   └── wear-record/            # 着用履歴（repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
@@ -165,7 +167,7 @@ apps/backend/
 | `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
 | `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
 | `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `sessionAuthenticator` | 認証が要る API | `Authorization: Bearer`（スマホ）またはクッキー（Web）の JWT のログイン状態を DB で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `sessionAuthenticator` | 認証が要る API | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
 | `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
@@ -219,10 +221,10 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - ログイン（`POST /auth/login`）は、クライアントが受け取った認可コード・PKCE の値・`nonce` をプロバイダーのトークンに交換し、ID トークン（Google）・検証 API（LINE）・プロフィール API（Amazon）で確かめます。プロバイダーのトークンは保存しません（[#25](https://github.com/bobtabo/cloop/issues/25)）
 - アカウントはプロバイダーとユーザー識別子の組で探し、いなければ登録します（ユーザー・連携・利用設定の初期値）。メールアドレスでは紐付けません（[#27](https://github.com/bobtabo/cloop/issues/27)）
-- ユーザーを特定したら、認可サーバーで JWT を発行・検証し（会員 ID には cloop のユーザー ID を渡す）、ログイン状態として DB（`user_sessions`）に保存します。認可サーバーを呼ぶのはログインのときだけです。外部の API（ソーシャルログイン・認可サーバー）は Controller が呼び、ユースケースは DB の処理だけをします（[#26](https://github.com/bobtabo/cloop/issues/26)）
-- ログイン状態は JWT のハッシュで持ち、JWT の有効期限は使いません。有効期限は 30 日で、使うたびに延ばします（DB を毎回更新しないよう、前に延ばしてから 1 日たったら）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- ユーザーを特定したら、認可サーバーで JWT を発行・検証し（会員 ID には cloop のユーザー ID を渡す）、ユーザー ID と JWT の組をログイン状態として Valkey に保存します。認可サーバーを呼ぶのはログインのときだけです。外部の API（ソーシャルログイン・認可サーバー）は Controller が呼び、ユースケースは DB の処理だけをします（[#26](https://github.com/bobtabo/cloop/issues/26)）
+- ログイン状態は、消えてもログインし直せば戻るデータのため、DB ではなくキャッシュに置きます。キーは `session:{ユーザー ID}:{JWT のハッシュ}` で、JWT そのものは保存しません。JWT の中身・有効期限は使いません。保持期間は 30 日で、使うたびに延ばします（毎回書き換えないよう、前に延ばしてから 1 日たったら。キーが残っているときだけ置き換え、ログアウトと重なっても作り直さない）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
 - 認可サーバーは同じ会員に一定時間は同じ JWT を返すため、続けてログインした端末は同じログイン状態を使います（片方でログアウトすると、もう片方もログアウトされます）
-- Web アプリには、JWT を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
+- Web アプリには、JWT とユーザー ID を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`cloop_user`。`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` と `X-User-Id` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
 - ログアウトは、そのログイン状態を消します。以降、同じ JWT では API を呼べません
 - マイページの「ログイン中のプロバイダー」は、いまのログイン状態のプロバイダーです
 
@@ -235,13 +237,13 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 画像（S3 の `uploads/{ユーザー ID}/`・`items/{ユーザー ID}/`。過去のバージョンも含む）とキャッシュ（`USER_KEY_PURPOSES` のキー）は、後片付けのメッセージを SQS に送り、ワーカーが非同期で消します。完了は待ちません
   - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
-- 退会するとログイン状態も消えるため、同じ JWT で呼ばれたら `401` にします
+- 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
 
 ### キャッシュ（Valkey）
 
-- 用途は、回数制限・冪等キー・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
+- 用途は、回数制限・冪等キー・ログイン状態・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
 - キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/cache/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
-- Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）
+- Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）。ログイン状態は確かめられないため、認証が要る API は 503 になります
 - 接続は最初に使うときに張ります
 
 ### 画像（S3）

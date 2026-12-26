@@ -2,7 +2,6 @@
 export * from './users';
 export * from './user-providers';
 export * from './user-settings';
-export * from './user-sessions';
 export * from './items';
 export * from './item-images';
 export * from './item-products';

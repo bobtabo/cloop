@@ -1,10 +1,12 @@
 import { Provider } from '@cloop/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { AccountAlreadyExistsError } from '../../domain/user/account-already-exists-error';
+import type { UserProviderCondition } from '../../domain/user/condition/user-provider-condition';
 import { UserProvider } from '../../domain/user/entity/user-provider';
 import type { UserProviderRepository } from '../../domain/user/repository/user-provider-repository';
 import { userProviders } from '../model';
+import { conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf } from './enum';
 import { isDuplicateEntry } from './errors';
@@ -14,6 +16,19 @@ type Row = typeof userProviders.$inferSelect;
 const toEntity = (row: Row) =>
   new UserProvider({ ...row, provider: enumOf(Provider, row.provider, 'user_providers.provider') });
 
+const whereOf = (condition: UserProviderCondition) =>
+  conditionWhere([
+    [userProviders.id, condition.id],
+    [userProviders.userId, condition.userId],
+    [userProviders.provider, condition.provider],
+    [userProviders.providerUserId, condition.providerUserId],
+    [userProviders.email, condition.email],
+    [userProviders.avatarUrl, condition.avatarUrl],
+    [userProviders.lastLoginAt, condition.lastLoginAt],
+    [userProviders.createdAt, condition.createdAt],
+    [userProviders.updatedAt, condition.updatedAt],
+  ]);
+
 /** 認証プロバイダーの連携（user_providers）の DB のリポジトリ。 */
 export class DrizzleUserProviderRepository implements UserProviderRepository {
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
@@ -22,20 +37,16 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
     return this.transactions.executor();
   }
 
-  async findByProviderUser(provider: Provider, providerUserId: string): Promise<UserProvider | null> {
-    const [row] = await this.db
-      .select()
-      .from(userProviders)
-      .where(and(eq(userProviders.provider, provider), eq(userProviders.providerUserId, providerUserId)))
-      .limit(1);
+  async findById(condition: UserProviderCondition): Promise<UserProvider | null> {
+    const [row] = await this.db.select().from(userProviders).where(whereOf(condition)).limit(1);
     return row ? toEntity(row) : null;
   }
 
-  async findByUserId(userId: number): Promise<UserProvider[]> {
+  async findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
     const rows = await this.db
       .select()
       .from(userProviders)
-      .where(eq(userProviders.userId, userId))
+      .where(whereOf(condition))
       .orderBy(asc(userProviders.createdAt), asc(userProviders.id));
     return rows.map(toEntity);
   }
@@ -71,7 +82,7 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
       .where(eq(userProviders.id, userProvider.requiredId));
   }
 
-  async delete(id: number): Promise<void> {
-    await this.db.delete(userProviders).where(eq(userProviders.id, id));
+  async delete(userProvider: UserProvider): Promise<void> {
+    await this.db.delete(userProviders).where(eq(userProviders.id, userProvider.requiredId));
   }
 }

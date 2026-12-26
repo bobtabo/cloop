@@ -52,21 +52,6 @@ Table user_settings [note: '利用設定（コーディネート提案に使う�
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 }
 
-Table user_sessions [note: 'ログイン状態（#28）。ログインのときに認可サーバーが発行した JWT を、ハッシュで持つ。ログアウト・退会で削除する'] {
-  id bigint [pk, increment, note: 'ログイン状態ID']
-  user_id bigint [not null, note: 'ユーザーID']
-  token_hash char(64) [not null, note: 'JWT のハッシュ（SHA-256 の 16 進数）。認可サーバーは同じ会員に一定時間は同じ JWT を返すため、同じ JWT のログインは 1 行にまとめる']
-  provider varchar(20) [not null, note: 'ログインに使ったプロバイダー（マイページの「ログイン中のプロバイダー」）。区分値（値は共通パッケージの区分値の定義で定める）']
-  expires_at datetime [not null, note: '有効期限（使うたびに延ばす。JWT の有効期限とは関係しない）']
-  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: 'ログイン日時']
-  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
-
-  indexes {
-    token_hash [unique, name: 'uq_user_sessions_token_hash']
-    user_id [name: 'idx_user_sessions_user']
-  }
-}
-
 //
 // クローゼット管理（#1）・ファッション情報連携（#5）
 //
@@ -171,7 +156,6 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
 
 Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
-Ref fk_user_sessions_user: user_sessions.user_id > users.id [delete: cascade]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
 Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]

@@ -1,5 +1,6 @@
 import type { AccountCleanupMessage } from '../../domain/account';
 import { userImagePrefixes } from '../../domain/image';
+import { UserCondition } from '../../domain/user/condition/user-condition';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
 import type { UserKeyCleaner } from '../port/account-cleanup';
 import type { ImageStorage } from '../port/image-storage';
@@ -36,7 +37,7 @@ export function createAccountCleanupWorker(deps: AccountCleanupDeps, options: Ac
     const fields = { user_id: message.userId, receive_count: receiveCount };
     const giveUp = receiveCount >= options.maxReceiveCount;
     try {
-      if ((await deps.users.findById(message.userId)) !== null) {
+      if ((await deps.users.findById(new UserCondition({ id: message.userId }))) !== null) {
         if (giveUp) {
           // 退会の DB の削除に失敗した（退会は完了していない）。消さずにデッドレターキューに移す
           logger.error('account_cleanup_user_exists', { ...fields, dead_letter: true });

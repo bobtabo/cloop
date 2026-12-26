@@ -106,7 +106,7 @@ export class UnauthenticatedError extends AppError {
   }
 }
 
-/** CSRF 対策の不合格（403 `forbidden`。リフレッシュの API だけ。#31）。 */
+/** CSRF 対策の不合格（403 `forbidden`。Web アプリのクッキーを使うリクエスト。#31）。 */
 export class ForbiddenError extends AppError {
   readonly kind = 'forbidden';
 

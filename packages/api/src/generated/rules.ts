@@ -66,7 +66,11 @@ export const schemas: Record<string, SchemaRule> = {
   },
   LoginResult: {
     type: 'object',
-    properties: { access_token: { type: 'string' }, is_new_user: { type: 'boolean' } },
+    properties: {
+      access_token: { type: 'string' },
+      user_id: { type: 'integer', format: 'int64' },
+      is_new_user: { type: 'boolean' },
+    },
     required: ['is_new_user'],
   },
   AuthMe: {

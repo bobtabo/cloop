@@ -1,4 +1,4 @@
-import { createSession, type ApiClient, type Session, type TokenStore } from '@cloop/api';
+import { createSession, type ApiClient, type Credentials, type Session, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { apiBaseUrl, createApiFetch } from '@/shared/api/config';
@@ -23,9 +23,9 @@ export type AuthContextValue = {
   notice: string | null;
   clearNotice: () => void;
   api: ApiClient;
-  /** ログインの API（POST /auth/login）が返した JWT を保存し、ログイン中にする */
-  signIn: (accessToken: string) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、端末の JWT は消す（#28） */
+  /** ログインの API（POST /auth/login）が返したユーザー ID と JWT を保存し、ログイン中にする */
+  signIn: (credentials: Credentials) => Promise<void>;
+  /** ログアウトする。API の失敗にかかわらず、端末のユーザー ID と JWT は消す（#28） */
   signOut: () => Promise<void>;
   /** ログインの状態を確かめ直す（unavailable からの再試行） */
   restore: () => Promise<void>;
@@ -79,8 +79,8 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
   }, [session]);
 
   const signIn = useCallback(
-    async (accessToken: string) => {
-      await session.signIn(accessToken);
+    async (credentials: Credentials) => {
+      await session.signIn(credentials);
       setNotice(null);
       setStatus('authenticated');
     },

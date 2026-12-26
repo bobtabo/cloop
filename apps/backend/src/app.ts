@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 
 import type { AccountCleanupQueue } from './application/port/account-cleanup';
 import type { AuthorizationServer, SocialAuthVerifier } from './application/port/auth';
+import type { Cache, UserCacheCleaner } from './application/port/cache';
 import type { IdempotencyStore } from './application/port/idempotency-store';
 import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
 import type { JobQueue, JobStore } from './application/port/job';
@@ -13,11 +14,11 @@ import type { ItemProductRepository } from './domain/item/repository/item-produc
 import type { ItemRepository } from './domain/item/repository/item-repository';
 import type { UserProviderRepository } from './domain/user/repository/user-provider-repository';
 import type { UserRepository } from './domain/user/repository/user-repository';
-import type { UserSessionRepository } from './domain/user/repository/user-session-repository';
 import type { UserSettingRepository } from './domain/user/repository/user-setting-repository';
 import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
+import { LoginSessionStore } from './presentation/http/login-session-store';
 import { accessLog } from './presentation/middleware/access-log';
 import { corsPolicy } from './presentation/middleware/cors';
 import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
@@ -50,8 +51,9 @@ export type AppDependencies = {
     users: UserRepository;
     userProviders: UserProviderRepository;
     userSettings: UserSettingRepository;
-    userSessions: UserSessionRepository;
     transactions: TransactionRunner;
+    /** ログイン状態の置き場所（キャッシュ）。 */
+    sessionCache: Cache & UserCacheCleaner;
     /** 退会の後片付けのキュー。 */
     cleanupQueue: AccountCleanupQueue;
   };
@@ -90,11 +92,11 @@ export function createApp(deps: AppDependencies) {
   app.use('*', corsPolicy(deps.config.webOrigins));
 
   const now = deps.now ?? (() => new Date());
-  const authenticate =
-    deps.authenticate ?? sessionAuthenticator({ ...deps.auth, now, webOrigins: deps.config.webOrigins });
+  const sessions = new LoginSessionStore(deps.auth.sessionCache, now);
+  const authenticate = deps.authenticate ?? sessionAuthenticator({ sessions, webOrigins: deps.config.webOrigins });
 
   app.route('/', healthRoute);
-  app.route('/', authRoute({ ...deps.auth, authenticate, now }));
+  app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
   app.route('/', uploadsRoute({ authenticate, storage: deps.imageStorage, createId: deps.createId }));

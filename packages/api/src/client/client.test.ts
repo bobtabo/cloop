@@ -27,35 +27,38 @@ function mockFetch(handler: Handler) {
 }
 
 const BASE = 'https://api.example.test/api';
+const CREDENTIALS = { userId: 1, accessToken: 'jwt-1' };
 
 describe('createApiClient', () => {
-  it('スマホは、保存した JWT を Authorization ヘッダーに付け、クッキーは使わない', async () => {
+  it('スマホは、保存した JWT を Authorization ヘッダーに、ユーザー ID を X-User-Id に付け、クッキーは使わない', async () => {
     const { fetch, requests } = mockFetch(() => json(200, { id: 1 }));
     const client = createApiClient({
       baseUrl: BASE,
       platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
+      tokenStore: createMemoryTokenStore(CREDENTIALS),
       fetch,
     });
     const result = await client.GET('/auth/me');
     expect(result.response.status).toBe(200);
     expect(requests[0]?.url).toBe(`${BASE}/auth/me`);
     expect(requests[0]?.headers.get('Authorization')).toBe('Bearer jwt-1');
+    expect(requests[0]?.headers.get('X-User-Id')).toBe('1');
     expect(requests[0]?.credentials).not.toBe('include');
   });
 
-  it('ログインには JWT を付けない', async () => {
+  it('ログインには JWT・ユーザー ID を付けない', async () => {
     const { fetch, requests } = mockFetch(() => json(200, {}));
     const client = createApiClient({
       baseUrl: BASE,
       platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
+      tokenStore: createMemoryTokenStore(CREDENTIALS),
       fetch,
     });
     await client.POST('/auth/login', {
       body: { provider: 'google', platform: 'ios', code: 'c', redirect_uri: 'cloop://cb' } as never,
     });
     expect(requests[0]?.headers.get('Authorization')).toBeNull();
+    expect(requests[0]?.headers.get('X-User-Id')).toBeNull();
   });
 
   it('Web は、すべてのリクエストでクッキーを送り、X-Requested-With を付ける（JWT は付けない）', async () => {
@@ -67,19 +70,20 @@ describe('createApiClient', () => {
       expect(request.credentials).toBe('include');
       expect(request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
       expect(request.headers.get('Authorization')).toBeNull();
+      expect(request.headers.get('X-User-Id')).toBeNull();
     }
   });
 
   it('401 なら、保存した JWT を消して onUnauthenticated を呼ぶ（送り直さない）', async () => {
     const { fetch, requests } = mockFetch(() => json(401, { message: 'unauthenticated' }));
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+    const tokenStore = createMemoryTokenStore(CREDENTIALS);
     const onUnauthenticated = vi.fn();
     const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
     const result = await client.GET('/auth/me');
     expect(result.response.status).toBe(401);
     expect(apiErrorOf(result).message).toBe('unauthenticated');
     expect(requests).toHaveLength(1);
-    expect(tokenStore.getAccessToken()).toBeNull();
+    expect(tokenStore.get()).toBeNull();
     expect(onUnauthenticated).toHaveBeenCalledTimes(1);
   });
 

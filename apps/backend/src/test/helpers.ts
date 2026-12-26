@@ -5,6 +5,7 @@ import type { Logger } from '../application/port/logger';
 import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
+import { LoginSession } from '../presentation/http/login-session';
 import { setUserId } from '../presentation/middleware/request-context';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
 import { fakeAuthDeps } from './auth-fakes';
@@ -57,11 +58,11 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
 
 /**
  * 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（ログイン状態の認証は auth-route.test.ts で確かめる）。
- * ログイン状態の JWT は `jwt-{ユーザー ID}` とする。
+ * ログイン状態は、JWT が `jwt-{ユーザー ID}`、プロバイダーが Google とする。
  */
 export const fakeAuth = createMiddleware<AppEnv>(async (c, next) => {
   const userId = Number(c.req.header('X-Test-User') ?? '1');
-  c.set('sessionToken', `jwt-${userId}`);
+  c.set('loginSession', new LoginSession(userId, `jwt-${userId}`, 'google'));
   setUserId(c, userId);
   await next();
 });

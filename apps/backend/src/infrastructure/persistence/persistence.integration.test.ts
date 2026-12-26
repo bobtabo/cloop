@@ -36,7 +36,6 @@ describe('マイグレーション', () => {
         'item_products',
         'items',
         'user_providers',
-        'user_sessions',
         'user_settings',
         'users',
         'wear_record_items',

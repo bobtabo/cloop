@@ -8,7 +8,12 @@ import { createSocialAuthVerifier } from './infrastructure/auth/social';
 import { createAwsClients } from './infrastructure/aws/clients';
 import { CloudFrontImageUrlSigner, S3ImageStorage, S3ImageUrlSigner } from './infrastructure/aws/s3-image-storage';
 import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
-import { createValkeyClient, ValkeyIdempotencyStore, ValkeyRateLimitStore } from './infrastructure/cache/valkey';
+import {
+  createValkeyClient,
+  ValkeyCache,
+  ValkeyIdempotencyStore,
+  ValkeyRateLimitStore,
+} from './infrastructure/cache/valkey';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
 import { ExternalServiceError } from './domain/error';
@@ -21,7 +26,6 @@ import { DrizzleItemRepository } from './infrastructure/persistence/drizzle-item
 import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/drizzle-wear-record-item-repository';
 import { DrizzleUserProviderRepository } from './infrastructure/persistence/drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
-import { DrizzleUserSessionRepository } from './infrastructure/persistence/drizzle-user-session-repository';
 import { DrizzleUserSettingRepository } from './infrastructure/persistence/drizzle-user-setting-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
 
@@ -108,8 +112,8 @@ export async function bootstrap() {
       users: new DrizzleUserRepository(transactions),
       userProviders: new DrizzleUserProviderRepository(transactions),
       userSettings: new DrizzleUserSettingRepository(transactions),
-      userSessions: new DrizzleUserSessionRepository(transactions),
       transactions,
+      sessionCache: new ValkeyCache(infra.valkey),
       cleanupQueue: infra.jobQueue,
     },
     imageStorage: infra.imageStorage,

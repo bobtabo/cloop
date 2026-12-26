@@ -1,9 +1,11 @@
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { eq } from 'drizzle-orm';
 
+import type { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
 import { UserSetting } from '../../domain/user/entity/user-setting';
 import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
 import { userSettings } from '../model';
+import { conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf, enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';
@@ -28,8 +30,21 @@ export class DrizzleUserSettingRepository implements UserSettingRepository {
     return this.transactions.executor();
   }
 
-  async findByUserId(userId: number): Promise<UserSetting | null> {
-    const [row] = await this.db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
+  async findById(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const [row] = await this.db
+      .select()
+      .from(userSettings)
+      .where(
+        conditionWhere([
+          [userSettings.userId, condition.userId],
+          [userSettings.region, condition.region],
+          [userSettings.temperatureTendency, condition.temperatureTendency],
+          [userSettings.lifestyle, condition.lifestyle],
+          [userSettings.version, condition.version],
+          [userSettings.updatedAt, condition.updatedAt],
+        ]),
+      )
+      .limit(1);
     return row ? toEntity(row) : null;
   }
 
