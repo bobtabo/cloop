@@ -1,59 +1,30 @@
 import { Category, Color, Thickness } from '@cloop/shared';
-import { and, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, type SQL, sql } from 'drizzle-orm';
 
 import type { ItemCondition } from '../../domain/item/condition/item-condition';
 import { Item } from '../../domain/item/entity/item';
 import type { ItemRepository } from '../../domain/item/repository/item-repository';
 import type { ItemSort } from '../../domain/item/valueobject/item-cursor';
 import { items, wearRecordItems, wearRecords } from '../model';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
+import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
 import type { DrizzleTransactionRunner } from './database';
-import { enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';
 
 type ItemRow = typeof items.$inferSelect;
 
 /** 行をエンティティにする。 */
-function toEntity(row: ItemRow): Item {
-  const category = enumOrNull(Category, row.category, 'items.category');
-  if (category === null) throw new Error('items.category がありません');
-  return new Item({
-    id: row.id,
-    userId: row.userId,
-    name: row.name,
-    category,
+const toEntity = (row: ItemRow): Item =>
+  new Item({
+    ...row,
+    category: enumOf(Category, row.category, 'items.category'),
     color: enumOrNull(Color, row.color, 'items.color'),
-    pattern: row.pattern,
-    material: row.material,
     thickness: enumOrNull(Thickness, row.thickness, 'items.thickness'),
-    size: row.size,
-    brand: row.brand,
-    purchasePrice: row.purchasePrice,
-    purchaseDate: row.purchaseDate,
-    purchaseShop: row.purchaseShop,
-    memo: row.memo,
-    isFavorite: row.isFavorite,
-    version: row.version,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    deletedAt: row.deletedAt,
   });
-}
 
-/** 属性の列。 */
-const attributeColumns = (item: Item) => ({
-  name: item.name,
-  category: item.category,
-  color: item.color,
-  pattern: item.pattern,
-  material: item.material,
-  thickness: item.thickness,
-  size: item.size,
-  brand: item.brand,
-  purchasePrice: item.purchasePrice,
-  purchaseDate: item.purchaseDate,
-  purchaseShop: item.purchaseShop,
-  memo: item.memo,
-});
+/** 保存する属性の列（持ち主・お気に入り・version・日時は、それぞれの保存で扱う）。 */
+const attributeColumns = (item: Item) => columnValues(items, item.attributes(), []);
 
 /**
  * 外側の items の ID（相関副問い合わせ用）。Drizzle は 1 つのテーブルの SELECT で列のテーブル名を省くため、
@@ -81,9 +52,30 @@ const sortValueSql = (sort: ItemSort): SQL<string> => {
   }
 };
 
-/** 本人の、論理削除されていないアイテム。 */
-const ownedActive = (userId: number, id: number) =>
-  and(eq(items.id, id), eq(items.userId, userId), isNull(items.deletedAt))!;
+/** 保存するアイテムの行（本人の、論理削除されていないもの）。 */
+const ownedActive = (item: Item) =>
+  and(eq(items.id, item.requiredId), eq(items.userId, item.userId), isNull(items.deletedAt))!;
+
+/** Condition の項目で絞る（カテゴリーは「いずれか」。論理削除済みは、条件にかかわらず含めない）。 */
+const whereOf = (condition: ItemCondition, extra: readonly SQL[]) =>
+  conditionWhere(items, condition, { convert: { categories: 'category' }, extra: [isNull(items.deletedAt), ...extra] });
+
+/** テーブルの列にない条件（キーワード）。 */
+function searchFilters(condition: ItemCondition): SQL[] {
+  const filters: SQL[] = [];
+  const pattern = condition.keywordPattern();
+  if (pattern !== null) {
+    filters.push(
+      or(
+        sql`${items.name} LIKE ${pattern}`,
+        sql`${items.brand} LIKE ${pattern}`,
+        sql`${items.material} LIKE ${pattern}`,
+        sql`${items.memo} LIKE ${pattern}`,
+      )!,
+    );
+  }
+  return filters;
+}
 
 /** アイテム（items）の DB のリポジトリ。 */
 export class DrizzleItemRepository implements ItemRepository {
@@ -93,28 +85,20 @@ export class DrizzleItemRepository implements ItemRepository {
     return this.transactions.executor();
   }
 
-  async findById(userId: number, id: number): Promise<Item | null> {
-    const [row] = await this.db.select().from(items).where(ownedActive(userId, id)).limit(1);
+  async findById(condition: ItemCondition): Promise<Item | null> {
+    const [row] = await this.db
+      .select()
+      .from(items)
+      .where(whereOf(condition, searchFilters(condition)))
+      .limit(1);
     return row ? toEntity(row) : null;
   }
 
   async findByCondition(condition: ItemCondition): Promise<Item[]> {
+    if (matchesNothing(condition)) return [];
     const sortValue = sortValueSql(condition.sort);
     const descending = condition.sortType === 'desc';
-    const filters: (SQL | undefined)[] = [eq(items.userId, condition.userId), isNull(items.deletedAt)];
-    if (condition.categories.length > 0) filters.push(inArray(items.category, [...condition.categories]));
-    if (condition.favoritesOnly) filters.push(eq(items.isFavorite, true));
-    const pattern = condition.keywordPattern();
-    if (pattern !== null) {
-      filters.push(
-        or(
-          sql`${items.name} LIKE ${pattern}`,
-          sql`${items.brand} LIKE ${pattern}`,
-          sql`${items.material} LIKE ${pattern}`,
-          sql`${items.memo} LIKE ${pattern}`,
-        ),
-      );
-    }
+    const filters = searchFilters(condition);
     if (condition.after) {
       // キーセット方式：前のページの最後の行（並び替えの値・ID）より後ろだけを読む
       const { value, id } = condition.after;
@@ -125,36 +109,30 @@ export class DrizzleItemRepository implements ItemRepository {
       );
     }
     const direction = descending ? sql`DESC` : sql`ASC`;
-    const rows = await this.db
+    const query = this.db
       .select()
       .from(items)
-      .where(and(...filters))
-      .orderBy(sql`${sortValue} ${direction}`, sql`${items.id} ${direction}`)
-      .limit(condition.limit + 1);
+      .where(whereOf(condition, filters))
+      .orderBy(sql`${sortValue} ${direction}`, sql`${items.id} ${direction}`);
+    const rows = condition.limit === null ? await query : await query.limit(condition.limit + 1);
     return rows.map(toEntity);
   }
 
   async create(item: Item): Promise<Item> {
-    const [result] = await this.db.insert(items).values({
-      userId: item.userId,
-      ...attributeColumns(item),
-      isFavorite: item.isFavorite,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    });
+    const [result] = await this.db.insert(items).values(columnValues(items, item));
     return new Item({ ...item, id: result.insertId });
   }
 
   async update(item: Item, version: number): Promise<void> {
     // ほかのユーザーの・論理削除済みは 404、version の違いは 409（updatedAt は updateWithVersion が入れる）
     await updateWithVersion(this.db, items, {
-      where: ownedActive(item.userId, item.requiredId),
+      where: ownedActive(item),
       version,
       set: { ...attributeColumns(item), deletedAt: item.deletedAt },
     });
   }
 
   async updateFavorite(item: Item): Promise<void> {
-    await this.db.update(items).set({ isFavorite: item.isFavorite }).where(ownedActive(item.userId, item.requiredId));
+    await this.db.update(items).set({ isFavorite: item.isFavorite }).where(ownedActive(item));
   }
 }

@@ -13,7 +13,7 @@ import type { UserSettingRepository } from '../../../domain/user/repository/user
 import { ProviderLinkVo } from '../../../domain/user/valueobject/provider-link-vo';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
 import { UserSettingVo } from '../../../domain/user/valueobject/user-setting-vo';
-import type { Logger } from '../../port/logger';
+import type { Logger } from '../../../support/logging/logger';
 
 export type UserServiceDeps = {
   users: UserRepository;

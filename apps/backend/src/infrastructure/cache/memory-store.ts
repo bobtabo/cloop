@@ -1,9 +1,5 @@
-import type {
-  IdempotencyBeginResult,
-  IdempotencyStore,
-  StoredResponse,
-} from '../../application/port/idempotency-store';
-import type { RateLimitStore } from '../../application/port/rate-limit-store';
+import type { IdempotencyBeginResult, IdempotencyStore, StoredResponse } from '../../support/cache/idempotency-store';
+import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 
 type Entry<T> = { value: T; expiresAt: number };
 

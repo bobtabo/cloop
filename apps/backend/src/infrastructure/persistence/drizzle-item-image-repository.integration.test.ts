@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { ItemImageCondition } from '../../domain/item/condition/item-image-condition';
+import { ItemProductCondition } from '../../domain/item/condition/item-product-condition';
 import { Item } from '../../domain/item/entity/item';
 import { ItemImage } from '../../domain/item/entity/item-image';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
@@ -57,12 +59,17 @@ describe('DrizzleItemImageRepository', () => {
     const a = await createItem(3);
     const b = await createItem(1);
     const c = await createItem(0);
-    expect((await images.findByItemId(a)).map((image) => [image.storageKey, image.sortOrder])).toEqual([
+    expect(
+      (await images.findByCondition(new ItemImageCondition({ itemId: a }))).map((image) => [
+        image.storageKey,
+        image.sortOrder,
+      ]),
+    ).toEqual([
       [key(10), 0],
       [key(11), 1],
       [key(12), 2],
     ]);
-    const representatives = await images.findRepresentativesByItemIds([a, b, c]);
+    const representatives = await images.findRepresentatives(new ItemImageCondition({ itemIds: [a, b, c] }));
     expect(representatives.map((image) => [image.itemId, image.storageKey]).sort()).toEqual([
       [a, key(10)],
       [b, key(20)],
@@ -71,13 +78,15 @@ describe('DrizzleItemImageRepository', () => {
 
   it('画像を消し、表示順の一意の制約に当たらずに並べ替える', async () => {
     const id = await createItem(3);
-    const [i1, i2, i3] = await images.findByItemId(id);
-    await images.deleteByIds(id, [i2!.requiredId]);
+    const [i1, i2, i3] = await images.findByCondition(new ItemImageCondition({ itemId: id }));
+    await images.deleteByCondition(new ItemImageCondition({ itemId: id, ids: [i2!.requiredId] }));
     i3!.sortOrder = 0;
     i1!.sortOrder = 2;
-    await images.updateSortOrders(id, [i3!, i1!]);
+    await images.updateSortOrders([i3!, i1!]);
     await images.create([ItemImage.create(id, key(99), 1, now)]);
-    expect((await images.findByItemId(id)).map((image) => image.storageKey)).toEqual([key(12), key(99), key(10)]);
+    expect(
+      (await images.findByCondition(new ItemImageCondition({ itemId: id }))).map((image) => image.storageKey),
+    ).toEqual([key(12), key(99), key(10)]);
     const orders = await db.select({ order: itemImages.sortOrder }).from(itemImages).where(eq(itemImages.itemId, id));
     expect(orders.map((row) => row.order).sort()).toEqual([0, 1, 2]);
   });
@@ -86,7 +95,7 @@ describe('DrizzleItemImageRepository', () => {
 describe('DrizzleItemProductRepository', () => {
   it('紐付けた商品情報を読む（無ければ null）', async () => {
     const id = await createItem(0);
-    expect(await products.findByItemId(id)).toBeNull();
+    expect(await products.findById(new ItemProductCondition({ itemId: id }))).toBeNull();
     await db.insert(itemProducts).values({
       itemId: id,
       service: 'rakuten',
@@ -95,7 +104,7 @@ describe('DrizzleItemProductRepository', () => {
       url: 'https://item.example.test/1',
       fetchedAt: now,
     });
-    expect(await products.findByItemId(id)).toMatchObject({
+    expect(await products.findById(new ItemProductCondition({ itemId: id }))).toMatchObject({
       service: 'rakuten',
       externalId: 'shop:1',
       productName: '商品',

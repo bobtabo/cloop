@@ -5,7 +5,10 @@ import { JpegSanitizer } from '../../infrastructure/image/jpeg-sanitizer';
 import { MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from '../../test/fakes';
 import { captureLogger, sequentialIds } from '../../test/helpers';
 import { ImageService } from './image/image-service';
-import { enqueueJob } from './job/jobs';
+import { JobService, type JobServiceDeps } from './job/job-service';
+
+const enqueueJob = (deps: Omit<JobServiceDeps, 'imageUrlSigner'>, input: Parameters<JobService['enqueue']>[0]) =>
+  new JobService({ ...deps, imageUrlSigner: { sign: (key) => Promise.resolve(key) } }).enqueue(input);
 
 /** 最小の JPEG（コメント付き）。 */
 const segment = (marker: number, payload: number[]) => [0xff, marker, 0, payload.length + 2, ...payload];
@@ -64,7 +67,7 @@ describe('一時領域の画像', () => {
   });
 });
 
-describe('enqueueJob', () => {
+describe('JobService.enqueue', () => {
   const setup = () => {
     const { logger } = captureLogger();
     return {

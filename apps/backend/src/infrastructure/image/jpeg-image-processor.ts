@@ -1,7 +1,7 @@
 import jpeg from 'jpeg-js';
 
-import type { ImageProcessor } from '../../application/port/image-processor';
-import { InvalidImageError } from '../../application/port/image-storage';
+import type { ImageProcessor } from '../../domain/image/gateway/image-processor';
+import { InvalidImageError } from '../../domain/image/gateway/invalid-image-error';
 import type { RatioBox } from '../../domain/item-analysis';
 import { readExifOrientation } from './jpeg-sanitizer';
 

@@ -1,14 +1,19 @@
 import { Hono } from 'hono';
 
-import type { AccountCleanupQueue } from './application/port/account-cleanup';
-import type { AuthorizationServer, SocialAuthVerifier } from './application/port/auth';
-import type { Cache, UserCacheCleaner } from './application/port/cache';
-import type { IdempotencyStore } from './application/port/idempotency-store';
-import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
-import type { JobQueue, JobStore } from './application/port/job';
-import type { Logger } from './application/port/logger';
-import type { RateLimitStore } from './application/port/rate-limit-store';
-import type { TransactionRunner } from './application/port/transaction';
+import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
+import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
+import type { Cache } from './support/cache/cache';
+import type { UserCacheCleaner } from './support/cache/user-cache-cleaner';
+import type { IdempotencyStore } from './support/cache/idempotency-store';
+import type { ImageSanitizer } from './domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from './domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { JobQueue } from './domain/job/gateway/job-queue';
+import type { JobStore } from './domain/job/gateway/job-store';
+import type { Logger } from './support/logging/logger';
+import type { RateLimitStore } from './support/cache/rate-limit-store';
+import type { TransactionRunner } from './support/database/transaction-runner';
 import type { ItemImageRepository } from './domain/item/repository/item-image-repository';
 import type { ItemProductRepository } from './domain/item/repository/item-product-repository';
 import type { ItemRepository } from './domain/item/repository/item-repository';
@@ -26,13 +31,12 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { authRoute } from './presentation/route/auth-route';
-import { healthRoute } from './presentation/route/health';
-import { itemAnalysesRoute } from './presentation/route/item-analyses';
+import { healthRoute } from './presentation/route/health-route';
 import { itemRoute } from './presentation/route/item-route';
-import { jobsRoute } from './presentation/route/jobs';
+import { jobRoute } from './presentation/route/job-route';
 import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
-import { uploadsRoute } from './presentation/route/uploads';
+import { uploadRoute } from './presentation/route/upload-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -99,7 +103,15 @@ export function createApp(deps: AppDependencies) {
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
-  app.route('/', uploadsRoute({ authenticate, storage: deps.imageStorage, createId: deps.createId }));
+  app.route(
+    '/',
+    uploadRoute({
+      authenticate,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+    }),
+  );
   app.route(
     '/',
     itemRoute({
@@ -119,16 +131,16 @@ export function createApp(deps: AppDependencies) {
   );
   app.route(
     '/',
-    itemAnalysesRoute({
+    jobRoute({
       authenticate,
       rateLimitStore: deps.rateLimitStore,
       store: deps.jobStore,
       queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
       createId: deps.createId,
       now,
     }),
   );
-  app.route('/', jobsRoute({ authenticate, store: deps.jobStore, imageUrlSigner: deps.imageUrlSigner }));
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

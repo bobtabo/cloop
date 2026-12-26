@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Redis } from 'ioredis';
 
-import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../../application/port/job';
+import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../../domain/job/gateway/job-store';
 import { ExternalServiceError } from '../../domain/error';
 import { isFinished, type Job, type JobFailureCode } from '../../domain/job';
 import { userKey } from './keys';

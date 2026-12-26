@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { InvalidImageError } from '../../application/port/image-storage';
+import { InvalidImageError } from '../../domain/image/gateway/invalid-image-error';
 import { orientationSegment, readExifOrientation, sanitizeJpeg } from './jpeg-sanitizer';
 
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));

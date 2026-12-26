@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { createApp } from './app';
-import type { AuthorizationServer } from './application/port/auth';
-import type { ImageUrlSigner } from './application/port/image-storage';
+import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
+import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
 import { AuthorizationServerClient } from './infrastructure/auth/authorization-server-client';
 import { createSocialAuthVerifier } from './infrastructure/auth/social';
 import { createAwsClients } from './infrastructure/aws/clients';

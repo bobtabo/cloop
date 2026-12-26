@@ -1,5 +1,5 @@
-import type { AuthorizationServer } from '../../application/port/auth';
-import type { Logger } from '../../application/port/logger';
+import type { AuthorizationServer } from '../../domain/user/gateway/authorization-server';
+import type { Logger } from '../../support/logging/logger';
 import { ExternalServiceError } from '../../domain/error';
 import type { ExternalFetch } from '../external/fetch';
 

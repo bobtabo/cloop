@@ -3,12 +3,13 @@ import type { Item } from '../entity/item';
 
 /**
  * アイテム（items）のリポジトリ。
- * すべてユーザー ID で絞り、ほかのユーザーの・論理削除済みのアイテムは「無い」と同じに扱う（#29）。
+ * 呼ぶ側はユーザー ID で絞り、ほかのユーザーの・論理削除済みのアイテムは「無い」と同じに扱う（#29）。
  */
 export interface ItemRepository {
-  findById(userId: number, id: number): Promise<Item | null>;
+  /** 1 件を特定して取る。 */
+  findById(condition: ItemCondition): Promise<Item | null>;
   /**
-   * 条件に合うアイテムを、条件の並び順で limit + 1 件まで返す（次のページがあるかの判定に使う）。
+   * 条件に合うアイテムを、条件の並び順で返す（limit があれば limit + 1 件まで。次のページがあるかの判定に使う）。
    * 最終着用日の並び替えは、着用履歴を副問い合わせで参照する。
    */
   findByCondition(condition: ItemCondition): Promise<Item[]>;

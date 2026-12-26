@@ -1,8 +1,9 @@
 import type { Context } from 'hono';
 
-import type { AccountCleanupQueue } from '../../application/port/account-cleanup';
-import type { AuthorizationServer, SocialAuthVerifier } from '../../application/port/auth';
-import type { TransactionRunner } from '../../application/port/transaction';
+import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
+import type { AuthorizationServer } from '../../domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from '../../domain/user/gateway/social-auth-verifier';
+import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { UserDeleteDto } from '../../application/usecase/user/dto/user-delete-dto';
 import { UserExistDto } from '../../application/usecase/user/dto/user-exist-dto';
 import { UserLoginDto } from '../../application/usecase/user/dto/user-login-dto';

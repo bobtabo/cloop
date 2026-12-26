@@ -1,7 +1,7 @@
 import { ChangeMessageVisibilityCommand, SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 
-import type { AccountCleanupQueue } from '../../application/port/account-cleanup';
-import type { JobQueue } from '../../application/port/job';
+import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import type { AccountCleanupMessage } from '../../domain/account';
 import { ExternalServiceError } from '../../domain/error';
 import type { JobMessage } from '../../domain/job';

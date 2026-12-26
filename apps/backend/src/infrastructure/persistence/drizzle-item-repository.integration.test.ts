@@ -40,17 +40,8 @@ const now = new Date('2026-12-26T10:00:00+09:00');
 const create = (overrides: Partial<ItemAttributes> = {}, userId = 1) =>
   repository.create(Item.create(userId, attributes(overrides), now));
 
-const condition = (overrides: Partial<ItemCondition> = {}) =>
-  new ItemCondition(
-    overrides.userId ?? 1,
-    overrides.keyword ?? null,
-    overrides.categories ?? [],
-    overrides.favoritesOnly ?? false,
-    overrides.sort ?? 'created_at',
-    overrides.sortType ?? 'desc',
-    overrides.limit ?? 10,
-    overrides.after ?? null,
-  );
+const condition = (overrides: ConstructorParameters<typeof ItemCondition>[0] = {}) =>
+  new ItemCondition({ userId: 1, limit: 10, ...overrides });
 
 /** 着用履歴を入れる（最終着用日の並び替えの確認用）。 */
 async function wear(itemId: number, wornOn: string) {
@@ -78,7 +69,7 @@ async function allPages(sort: ItemSort, sortType: SortType, lastWornOn: Map<numb
 describe('DrizzleItemRepository', () => {
   it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {
     const item = await create({ color: 'blue', purchaseDate: '2026-12-01', purchasePrice: 3990, memo: '1行目\n2行目' });
-    expect(await repository.findById(1, item.requiredId)).toMatchObject({
+    expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({
       name: 'ニット',
       color: 'blue',
       purchaseDate: '2026-12-01',
@@ -89,7 +80,7 @@ describe('DrizzleItemRepository', () => {
       createdAt: now,
       deletedAt: null,
     });
-    expect(await repository.findById(2, item.requiredId)).toBeNull();
+    expect(await repository.findById(new ItemCondition({ userId: 2, id: item.requiredId }))).toBeNull();
   });
 
   it('キーセット方式で、並び替えの値が同じ行も漏れなく・重ならずに読む（カーソルの値は DB の並び替えと同じ）', async () => {
@@ -116,7 +107,7 @@ describe('DrizzleItemRepository', () => {
     await create({ name: 'シャツ', memo: '綿 100%' });
     await create({ name: 'コート', material: 'ウール', category: 'outer' });
     await create({ name: '100円の靴下', category: 'accessories' });
-    const names = async (overrides: Partial<ItemCondition>) =>
+    const names = async (overrides: ConstructorParameters<typeof ItemCondition>[0]) =>
       (await repository.findByCondition(condition({ sort: 'name', sortType: 'asc', ...overrides }))).map(
         (row) => row.name,
       );
@@ -132,7 +123,10 @@ describe('DrizzleItemRepository', () => {
     const item = await create();
     item.changeAttributes(attributes({ name: '新しい名前' }), now);
     await repository.update(item, 0);
-    expect(await repository.findById(1, item.requiredId)).toMatchObject({ name: '新しい名前', version: 1 });
+    expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({
+      name: '新しい名前',
+      version: 1,
+    });
     await expect(repository.update(item, 0)).rejects.toBeInstanceOf(ConflictError);
     const foreign = new Item({ ...item, userId: 2 });
     await expect(repository.update(foreign, 1)).rejects.toBeInstanceOf(NotFoundError);
@@ -142,13 +136,16 @@ describe('DrizzleItemRepository', () => {
     const item = await create();
     item.isFavorite = true;
     await repository.updateFavorite(item);
-    expect(await repository.findById(1, item.requiredId)).toMatchObject({ isFavorite: true, version: 0 });
-    expect(await repository.findByCondition(condition({ favoritesOnly: true }))).toHaveLength(1);
+    expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({
+      isFavorite: true,
+      version: 0,
+    });
+    expect(await repository.findByCondition(condition({ isFavorite: true }))).toHaveLength(1);
 
     item.softDelete(now);
     await expect(repository.update(item, 5)).rejects.toBeInstanceOf(ConflictError);
     await repository.update(item, 0);
-    expect(await repository.findById(1, item.requiredId)).toBeNull();
+    expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toBeNull();
     expect(await repository.findByCondition(condition())).toHaveLength(0);
     await expect(repository.update(item, 1)).rejects.toBeInstanceOf(NotFoundError);
   });

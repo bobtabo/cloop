@@ -1,7 +1,9 @@
-import type { AccountCleanupQueue } from '../application/port/account-cleanup';
-import type { Cache, UserCacheCleaner } from '../application/port/cache';
-import type { AuthorizationServer, SocialAuthVerifier } from '../application/port/auth';
-import type { TransactionRunner } from '../application/port/transaction';
+import type { AccountCleanupQueue } from '../domain/account/gateway/account-cleanup-queue';
+import type { Cache } from '../support/cache/cache';
+import type { UserCacheCleaner } from '../support/cache/user-cache-cleaner';
+import type { AuthorizationServer } from '../domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from '../domain/user/gateway/social-auth-verifier';
+import type { TransactionRunner } from '../support/database/transaction-runner';
 import type { AccountCleanupMessage } from '../domain/account';
 import { BusinessRuleError, ConflictError, ExternalServiceError, NotFoundError } from '../domain/error';
 import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';

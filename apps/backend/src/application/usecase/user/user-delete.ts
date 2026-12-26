@@ -1,5 +1,5 @@
 import { BusinessRuleError } from '../../../domain/error';
-import type { AccountCleanupQueue } from '../../port/account-cleanup';
+import type { AccountCleanupQueue } from '../../../domain/account/gateway/account-cleanup-queue';
 import type { UserDeleteDto } from './dto/user-delete-dto';
 import type { UserService } from './user-service';
 

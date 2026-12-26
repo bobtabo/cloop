@@ -1,6 +1,6 @@
 import type { Provider } from '@cloop/shared';
 
-import type { SocialAuthVerifier } from '../../../application/port/auth';
+import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import { AVATAR_URL_MAX_LENGTH, EMAIL_MAX_LENGTH, fitOrNull } from '../../../domain/user/valueobject/social-identity';
 import { type AmazonOptions, createAmazonVerifier } from './amazon';

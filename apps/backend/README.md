@@ -33,7 +33,8 @@ API 仕様の参照先は検討中です。
 ## :building_construction: アーキテクチャ
 
 DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
-依存の向きは Presentation → Application → Domain、Infrastructure → Domain です（`application/port` は [#171](https://github.com/bobtabo/cloop/issues/171) で Domain・共通の場所に移します）。
+依存の向きは Presentation → Application → Domain、Infrastructure → Domain です。<br/>
+外部への接続のインタフェースは Domain（`domain/{業務}/gateway/`）に置き、Infrastructure が実装します。ユーティリティ（詰め替えなど）と、ロガー・トランザクション・キャッシュなどの横断的なものは `support/` に置き、どの層からも使います。
 
 ```text
 HTTP Request
@@ -56,13 +57,16 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 ### コードの決まり
 
-いまはアイテム（クローゼット）とユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
+いまはアイテム（クローゼット）・着用履歴のアイテムとユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
 
 1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
    - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
    - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
    - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
    - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
+   - リポジトリの検索・削除は、コンディションを 1 つ受け取ります（項目がバラバラの引数にしないため、条件が増えてもインタフェースが変わりません）
+   - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
+   - メソッド名は処理の目的にし、条件の項目を名前に入れません（1 件を特定して取る `findById`、一覧の `findByCondition` など）
    - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
 2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`。処理ごとに分けるのは UseCase だけです）
    - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
@@ -77,7 +81,13 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
    - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
 5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
-6. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
+6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`support/repositories/`）
+   - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
+   - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
+   - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
+   - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
+   - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
+7. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
 
 ### ドメイン一覧
 
@@ -105,23 +115,33 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・setting-route.ts・provider-route.ts など）
+│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・user/・image/ など）
-│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
-├── domain/
-│   ├── account/                # 退会の後片付けのメッセージ
+│   └── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/）
+│       ├── item/ user/         # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│       ├── image/              # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
+│       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
+│       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
+│       └── account/            # 退会の後片付け（AccountCleanup）
+├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
+│   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
+│   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）
+│   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
+│   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
+│   ├── logging/                # ロガーのインタフェース
+│   └── database/               # トランザクションのインタフェース
+├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
+│   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
-│   ├── image/                  # 画像のキー（uploads/・items/）
+│   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
-│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
-│   ├── job/                    # ジョブの種類・状態
-│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）
-│   └── wear-record/            # 着用履歴（repository/・valueobject/）
+│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
+│   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
+│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
+│   └── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
     ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/）
@@ -265,14 +285,14 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を `JobRun` で動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
 
 ### AI（Gemini API）
 
-- AI の呼び出しは用途ごとのインタフェース（`application/port/ai.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- AI の呼び出しは用途ごとのインタフェース（`domain/item-analysis/gateway/item-image-analyzer.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
 - Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
 - AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
 - プロンプトは用途ごとのファイル（`infrastructure/ai/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）

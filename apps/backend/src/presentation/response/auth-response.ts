@@ -1,4 +1,5 @@
 import type { UserMeVo } from '../../domain/user/valueobject/user-me-vo';
+import { toSnakeCase } from '../../support/mappers/case';
 import type { LoginSession } from '../http/login-session';
 
 /** 認証の API の応答。 */
@@ -11,6 +12,6 @@ export class AuthResponse {
   }
 
   static me(vo: UserMeVo) {
-    return { login_provider: vo.loginProvider, avatar_url: vo.avatarUrl };
+    return toSnakeCase(vo);
   }
 }

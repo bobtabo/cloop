@@ -1,8 +1,10 @@
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
-import type { CleanupAccount } from '../../application/job/account-cleanup';
-import type { ProcessJob } from '../../application/job/worker';
-import type { Logger } from '../../application/port/logger';
+import type { AccountCleanup } from '../../application/usecase/account/account-cleanup';
+import { AccountCleanupDto } from '../../application/usecase/account/dto/account-cleanup-dto';
+import { JobRunDto } from '../../application/usecase/job/dto/job-run-dto';
+import type { JobRun } from '../../application/usecase/job/job-run';
+import type { Logger } from '../../support/logging/logger';
 import type { AccountCleanupMessage } from '../../domain/account';
 import { isJobType, type JobMessage } from '../../domain/job';
 import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';
@@ -49,9 +51,9 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
  * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決める。
  */
 export function createSqsHandler(deps: {
-  processJob: ProcessJob;
+  jobRun: Pick<JobRun, 'execute'>;
   /** 退会の後片付け（#30）。 */
-  cleanupAccount: CleanupAccount;
+  accountCleanup: Pick<AccountCleanup, 'execute'>;
   queue: Pick<SqsJobQueue, 'delay'>;
   logger: Logger;
 }) {
@@ -66,7 +68,9 @@ export function createSqsHandler(deps: {
     const cleanup = parseAccountCleanupMessage(record.body);
     if (cleanup) {
       return runWithLogContext({ requestId: cleanup.requestId, userId: cleanup.userId }, async () => {
-        const outcome = await deps.cleanupAccount(cleanup, Number(record.attributes.ApproximateReceiveCount));
+        const outcome = await deps.accountCleanup.execute(
+          new AccountCleanupDto(cleanup, Number(record.attributes.ApproximateReceiveCount)),
+        );
         if (outcome.action === 'done') return true;
         await delay(record, outcome.delaySeconds);
         return false;
@@ -82,7 +86,7 @@ export function createSqsHandler(deps: {
       async () => {
         const receiveCount = Number(record.attributes.ApproximateReceiveCount);
         try {
-          const outcome = await deps.processJob(message, receiveCount);
+          const outcome = await deps.jobRun.execute(new JobRunDto(message, receiveCount));
           if (outcome.action === 'done') return true;
           await delay(record, outcome.delaySeconds);
           return false;

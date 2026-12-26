@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
 
-import type { Category } from '@cloop/shared';
-import type { TransactionRunner } from '../../application/port/transaction';
+import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { ItemAddDto } from '../../application/usecase/item/dto/item-add-dto';
+import { ItemAttributesDto } from '../../application/usecase/item/dto/item-attributes-dto';
 import { ItemDeleteDto } from '../../application/usecase/item/dto/item-delete-dto';
 import { ItemDetailDto } from '../../application/usecase/item/dto/item-detail-dto';
 import { ItemFavoriteDto } from '../../application/usecase/item/dto/item-favorite-dto';
@@ -16,34 +16,13 @@ import { ItemList } from '../../application/usecase/item/item-list';
 import { ItemService, type ItemServiceDeps } from '../../application/usecase/item/item-service';
 import { ItemUpdate } from '../../application/usecase/item/item-update';
 import { NotFoundError } from '../../domain/error';
-import type { ItemAttributes } from '../../domain/item/entity/item';
-import type { ItemSort, SortType } from '../../domain/item/valueobject/item-cursor';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
+import { assign } from '../../support/mappers/assign';
 import { ItemResponse } from '../response/item-response';
 
-/** 一覧の件数の既定（#31）。 */
-const DEFAULT_LIMIT = 10;
-
-type AttributesBody = Omit<BodyOf<'createItems'>['items'][number], 'image_keys'>;
-
 /** 本文の属性（スネークケース。省略は null）を、アイテムの属性にする。 */
-function toAttributes(body: AttributesBody): ItemAttributes {
-  return {
-    name: body.name,
-    category: body.category,
-    color: body.color ?? null,
-    pattern: body.pattern ?? null,
-    material: body.material ?? null,
-    thickness: body.thickness ?? null,
-    size: body.size ?? null,
-    brand: body.brand ?? null,
-    purchasePrice: body.purchase_price ?? null,
-    purchaseDate: body.purchase_date ?? null,
-    purchaseShop: body.purchase_shop ?? null,
-    memo: body.memo ?? null,
-  };
-}
+const toAttributes = (body: object): ItemAttributesDto => assign(new ItemAttributesDto(), body);
 
 export type ItemControllerDeps = Omit<ItemServiceDeps, 'logger'> & { transactions: TransactionRunner };
 
@@ -72,16 +51,11 @@ export class ItemController {
 
   async list(c: Context<AppEnv>) {
     const query = c.get('input').query;
-    const dto = new ItemListDto(
-      requireUserId(c),
-      (query.keyword as string | undefined)?.trim() || null,
-      (query.categories as Category[] | undefined) ?? [],
-      query.is_favorite === true,
-      (query.sort as ItemSort | undefined) ?? 'created_at',
-      (query.sort_type as SortType | undefined) ?? 'desc',
-      (query.limit as number | undefined) ?? DEFAULT_LIMIT,
-      (query.cursor as string | undefined) ?? null,
-    );
+    const dto = assign(new ItemListDto(), {
+      ...query,
+      userId: requireUserId(c),
+      keyword: (query.keyword as string | undefined)?.trim() || null,
+    });
     return c.json(ItemResponse.list(await new ItemList(this.service(c)).execute(dto)));
   }
 

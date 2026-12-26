@@ -1,3 +1,5 @@
+import { assign } from '../../../support/mappers/assign';
+
 /** アイテムの画像の列（item_images）。 */
 export type ItemImageFields = {
   /** 未登録は null。 */
@@ -12,18 +14,14 @@ export type ItemImageFields = {
 
 /** アイテムの画像（item_images の 1 行）。 */
 export class ItemImage {
-  id: number | null;
-  itemId: number;
-  storageKey: string;
-  sortOrder: number;
-  createdAt: Date;
+  id!: number | null;
+  itemId!: number;
+  storageKey!: string;
+  sortOrder!: number;
+  createdAt!: Date;
 
   constructor(fields: ItemImageFields) {
-    this.id = fields.id;
-    this.itemId = fields.itemId;
-    this.storageKey = fields.storageKey;
-    this.sortOrder = fields.sortOrder;
-    this.createdAt = fields.createdAt;
+    assign(this, fields);
   }
 
   /** 新しい画像（未登録）。 */

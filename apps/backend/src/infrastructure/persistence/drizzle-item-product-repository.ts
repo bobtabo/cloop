@@ -1,11 +1,12 @@
 import { ExternalService } from '@cloop/shared';
-import { eq } from 'drizzle-orm';
 
+import type { ItemProductCondition } from '../../domain/item/condition/item-product-condition';
 import { ItemProduct } from '../../domain/item/entity/item-product';
 import type { ItemProductRepository } from '../../domain/item/repository/item-product-repository';
 import { itemProducts } from '../model';
+import { conditionWhere } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
-import { enumOrNull } from './enum';
+import { enumOf } from '../../support/enums/enum-guard';
 
 /** アイテムに紐付けた商品情報（item_products）の DB のリポジトリ。 */
 export class DrizzleItemProductRepository implements ItemProductRepository {
@@ -15,20 +16,10 @@ export class DrizzleItemProductRepository implements ItemProductRepository {
     return this.transactions.executor();
   }
 
-  async findByItemId(itemId: number): Promise<ItemProduct | null> {
-    const [row] = await this.db.select().from(itemProducts).where(eq(itemProducts.itemId, itemId)).limit(1);
-    if (!row) return null;
-    const service = enumOrNull(ExternalService, row.service, 'item_products.service');
-    if (service === null) throw new Error('item_products.service がありません');
-    return new ItemProduct({
-      itemId: row.itemId,
-      service,
-      externalId: row.externalId,
-      productName: row.productName,
-      price: row.price,
-      shopName: row.shopName,
-      url: row.url,
-      fetchedAt: row.fetchedAt,
-    });
+  async findById(condition: ItemProductCondition): Promise<ItemProduct | null> {
+    const [row] = await this.db.select().from(itemProducts).where(conditionWhere(itemProducts, condition)).limit(1);
+    return row
+      ? new ItemProduct({ ...row, service: enumOf(ExternalService, row.service, 'item_products.service') })
+      : null;
   }
 }

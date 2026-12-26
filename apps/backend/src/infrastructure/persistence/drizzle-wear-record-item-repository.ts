@@ -1,11 +1,17 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
+import type { WearRecordItemCondition } from '../../domain/wear-record/condition/wear-record-item-condition';
 import type { WearRecordItemRepository } from '../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../domain/wear-record/valueobject/wear-stats-vo';
 import { wearRecordItems, wearRecords } from '../model';
+import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
-/** 着用履歴のアイテム（wear_record_items）の DB のリポジトリ。 */
+/** 配列の項目は「いずれか」。 */
+const whereOf = (condition: WearRecordItemCondition) =>
+  conditionWhere(wearRecordItems, condition, { convert: { itemIds: 'itemId', itemImageKeys: 'itemImageKey' } });
+
+/** 着用したアイテム（wear_record_items）の DB のリポジトリ。 */
 export class DrizzleWearRecordItemRepository implements WearRecordItemRepository {
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
 
@@ -13,8 +19,8 @@ export class DrizzleWearRecordItemRepository implements WearRecordItemRepository
     return this.transactions.executor();
   }
 
-  async findWearStats(userId: number, itemIds: readonly number[]): Promise<WearStatsVo[]> {
-    if (itemIds.length === 0) return [];
+  async findWearStats(condition: WearRecordItemCondition): Promise<WearStatsVo[]> {
+    if (matchesNothing(condition)) return [];
     const rows = await this.db
       .select({
         itemId: wearRecordItems.itemId,
@@ -23,17 +29,17 @@ export class DrizzleWearRecordItemRepository implements WearRecordItemRepository
       })
       .from(wearRecordItems)
       .innerJoin(wearRecords, eq(wearRecords.id, wearRecordItems.wearRecordId))
-      .where(and(eq(wearRecordItems.userId, userId), inArray(wearRecordItems.itemId, [...itemIds])))
+      .where(whereOf(condition))
       .groupBy(wearRecordItems.itemId);
     return rows.map((row) => new WearStatsVo(row.itemId, row.lastWornOn, row.count));
   }
 
-  async findReferencedImageKeys(userId: number, keys: readonly string[]): Promise<Set<string>> {
-    if (keys.length === 0) return new Set();
+  async findReferencedImageKeys(condition: WearRecordItemCondition): Promise<Set<string>> {
+    if (matchesNothing(condition)) return new Set();
     const rows = await this.db
       .selectDistinct({ key: wearRecordItems.itemImageKey })
       .from(wearRecordItems)
-      .where(and(eq(wearRecordItems.userId, userId), inArray(wearRecordItems.itemImageKey, [...keys])));
+      .where(whereOf(condition));
     return new Set(rows.flatMap((row) => (row.key ? [row.key] : [])));
   }
 }

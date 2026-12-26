@@ -1,3 +1,5 @@
+import { assign } from '../../../support/mappers/assign';
+
 /** ユーザーの列（users）。 */
 export type UserFields = {
   /** 未登録は null。 */
@@ -8,14 +10,12 @@ export type UserFields = {
 
 /** ユーザー（users の 1 行）。メールアドレスなどは連携（UserProvider）に持つ。 */
 export class User {
-  id: number | null;
-  createdAt: Date;
-  updatedAt: Date;
+  id!: number | null;
+  createdAt!: Date;
+  updatedAt!: Date;
 
   constructor(fields: UserFields) {
-    this.id = fields.id;
-    this.createdAt = fields.createdAt;
-    this.updatedAt = fields.updatedAt;
+    assign(this, fields);
   }
 
   /** 新しいユーザー（未登録）。 */

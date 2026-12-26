@@ -1,8 +1,8 @@
 import { ValidationError } from '../../../domain/error';
 import { Item } from '../../../domain/item/entity/item';
 import type { ItemDetailVo } from '../../../domain/item/valueobject/item-detail-vo';
-import type { Logger } from '../../port/logger';
-import type { TransactionRunner } from '../../port/transaction';
+import type { Logger } from '../../../support/logging/logger';
+import type { TransactionRunner } from '../../../support/database/transaction-runner';
 import type { ItemAddDto } from './dto/item-add-dto';
 import type { ItemService } from './item-service';
 

@@ -1,4 +1,4 @@
-import type { Logger } from '../../application/port/logger';
+import type { Logger } from '../../support/logging/logger';
 import { InvalidAiOutputError } from '../../domain/error';
 import type { ExternalFetch } from '../external/fetch';
 
