@@ -12,7 +12,7 @@
     "test": "vitest run --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "generate": "pnpm run db:schema",
-    "db:schema": "node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts && prettier --write --log-level warn src/infrastructure/model/schema.ts",
+    "db:schema": "node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model && prettier --write --log-level warn src/infrastructure/model",
     "db:generate": "pnpm run db:schema && drizzle-kit generate",
     "db:check": "drizzle-kit check && node scripts/check-migrations.mjs",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",

@@ -1,34 +1,45 @@
 import { Hono } from 'hono';
 
-import type { AccountCleanupQueue } from './application/port/account-cleanup';
-import type { AccessTokenIssuer, RefreshTokenGenerator, SocialAuthVerifier } from './application/port/auth';
-import type { Cache } from './application/port/cache';
-import type { IdempotencyStore } from './application/port/idempotency-store';
-import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
-import type { JobQueue, JobStore } from './application/port/job';
-import type { Logger } from './application/port/logger';
-import type { RateLimitStore } from './application/port/rate-limit-store';
-import type { TransactionRunner } from './application/port/transaction';
-import type { WeatherProvider } from './application/port/weather';
-import type { SettingsRepository } from './domain/account';
-import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
-import type { ItemRepository } from './domain/item';
+import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
+
+import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
+import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
+import type { Cache } from './support/cache/cache';
+import type { UserCacheCleaner } from './support/cache/user-cache-cleaner';
+import type { IdempotencyStore } from './support/cache/idempotency-store';
+import type { ImageSanitizer } from './domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from './domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { JobQueue } from './domain/job/gateway/job-queue';
+import type { JobStore } from './domain/job/gateway/job-store';
+import type { Logger } from './support/logging/logger';
+import type { RateLimitStore } from './support/cache/rate-limit-store';
+import type { TransactionRunner } from './support/database/transaction-runner';
+import type { ItemImageRepository } from './domain/item/repository/item-image-repository';
+import type { ItemProductRepository } from './domain/item/repository/item-product-repository';
+import type { ItemRepository } from './domain/item/repository/item-repository';
+import type { UserProviderRepository } from './domain/user/repository/user-provider-repository';
+import type { UserRepository } from './domain/user/repository/user-repository';
+import type { UserSettingRepository } from './domain/user/repository/user-setting-repository';
+import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
+import { LoginSessionStore } from './presentation/http/login-session-store';
 import { accessLog } from './presentation/middleware/access-log';
 import { corsPolicy } from './presentation/middleware/cors';
 import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
 import { requestContext } from './presentation/middleware/request-context';
-import type { Authenticator } from './presentation/middleware/authenticate';
+import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
-import { accountRoute } from './presentation/route/account';
-import { authRoute } from './presentation/route/auth';
-import { healthRoute } from './presentation/route/health';
-import { itemAnalysesRoute } from './presentation/route/item-analyses';
-import { itemsRoute } from './presentation/route/items';
-import { jobsRoute } from './presentation/route/jobs';
-import { uploadsRoute } from './presentation/route/uploads';
-import { weatherRoute } from './presentation/route/weather';
+import { authRoute } from './presentation/route/auth-route';
+import { healthRoute } from './presentation/route/health-route';
+import { itemRoute } from './presentation/route/item-route';
+import { jobRoute } from './presentation/route/job-route';
+import { providerRoute } from './presentation/route/provider-route';
+import { settingRoute } from './presentation/route/setting-route';
+import { uploadRoute } from './presentation/route/upload-route';
+import { weatherRoute } from './presentation/route/weather-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -36,26 +47,32 @@ export type AppDependencies = {
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
-  /** 認証（JWT の検証。#26）。 */
-  authenticate: Authenticator;
-  /** ログイン・リフレッシュ・ログアウト（#25〜#28）。 */
+  /** 認証の差し替え（テスト用）。省略するとログイン状態の認証にする。 */
+  authenticate?: Authenticator;
+  /** 認証・利用設定・プロバイダーの連携・退会。 */
   auth: {
+    /** ソーシャルログイン（Google・LINE・Amazon）の認証結果の検証。 */
     verifier: SocialAuthVerifier;
-    issuer: AccessTokenIssuer;
-    tokens: RefreshTokenGenerator;
-    accounts: AccountRepository;
-    refreshTokens: RefreshTokenRepository;
+    /** 認可サーバー（ログインのときに JWT を発行・検証する）。 */
+    authorizationServer: AuthorizationServer;
+    users: UserRepository;
+    userProviders: UserProviderRepository;
+    userSettings: UserSettingRepository;
     transactions: TransactionRunner;
-    /** 利用設定（#132）。 */
-    settings: SettingsRepository;
-    /** 退会の後片付けのキュー（#30）。 */
+    /** ログイン状態の置き場所（キャッシュ）。 */
+    sessionCache: Cache & UserCacheCleaner;
+    /** 退会の後片付けのキュー。 */
     cleanupQueue: AccountCleanupQueue;
   };
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
-  /** アイテム（#134）。 */
+  /** アイテム（items・item_images・item_products。#134）。 */
   items: ItemRepository;
+  itemImages: ItemImageRepository;
+  itemProducts: ItemProductRepository;
+  /** 着用履歴のアイテム（着用の集計・画像の参照）。 */
+  wearRecordItems: WearRecordItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
@@ -85,59 +102,61 @@ export function createApp(deps: AppDependencies) {
   app.use('*', securityHeaders());
   app.use('*', corsPolicy(deps.config.webOrigins));
 
+  const now = deps.now ?? (() => new Date());
+  const sessions = new LoginSessionStore(deps.auth.sessionCache, now);
+  const authenticate = deps.authenticate ?? sessionAuthenticator({ sessions, webOrigins: deps.config.webOrigins });
+
   app.route('/', healthRoute);
+  app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
+  app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
+  app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
   app.route(
     '/',
-    authRoute({
-      ...deps.auth,
-      authenticate: deps.authenticate,
-      webOrigins: deps.config.webOrigins,
+    uploadRoute({
+      authenticate,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
       createId: deps.createId,
-      now: deps.now ?? (() => new Date()),
     }),
   );
-  app.route('/', accountRoute({ ...deps.auth, authenticate: deps.authenticate, now: deps.now ?? (() => new Date()) }));
   app.route(
     '/',
-    uploadsRoute({ authenticate: deps.authenticate, storage: deps.imageStorage, createId: deps.createId }),
-  );
-  app.route(
-    '/',
-    itemsRoute({
-      authenticate: deps.authenticate,
+    itemRoute({
+      authenticate,
       idempotencyStore: deps.idempotencyStore,
       imageUrlSigner: deps.imageUrlSigner,
       items: deps.items,
+      itemImages: deps.itemImages,
+      itemProducts: deps.itemProducts,
+      wearRecordItems: deps.wearRecordItems,
       transactions: deps.auth.transactions,
       storage: deps.imageStorage,
       sanitizer: deps.imageSanitizer,
       createId: deps.createId,
-      now: deps.now ?? (() => new Date()),
+      now,
     }),
   );
   app.route(
     '/',
-    itemAnalysesRoute({
-      authenticate: deps.authenticate,
+    jobRoute({
+      authenticate,
       rateLimitStore: deps.rateLimitStore,
       store: deps.jobStore,
       queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
       createId: deps.createId,
-      now: deps.now ?? (() => new Date()),
+      now,
     }),
   );
-  app.route(
-    '/',
-    jobsRoute({ authenticate: deps.authenticate, store: deps.jobStore, imageUrlSigner: deps.imageUrlSigner }),
-  );
+
   app.route(
     '/',
     weatherRoute({
-      authenticate: deps.authenticate,
-      settings: deps.auth.settings,
+      authenticate,
       weather: deps.weather,
       cache: deps.sharedCache,
-      now: deps.now ?? (() => new Date()),
+      userSettings: deps.auth.userSettings,
+      now,
     }),
   );
 

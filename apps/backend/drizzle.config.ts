@@ -4,7 +4,7 @@ import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({
   dialect: 'mysql',
-  schema: './src/infrastructure/model/schema.ts',
+  schema: './src/infrastructure/model/index.ts',
   out: './drizzle',
   dbCredentials: {
     host: process.env.DB_HOST ?? '127.0.0.1',

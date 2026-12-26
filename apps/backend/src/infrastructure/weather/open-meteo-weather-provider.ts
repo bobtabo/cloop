@@ -1,9 +1,10 @@
 import { type DateString, Region, type WeatherCondition } from '@cloop/shared';
 
-import type { WeatherProvider } from '../../application/port/weather';
 import { ExternalServiceError } from '../../domain/error';
-import type { WeatherForecast, WeatherObservation } from '../../domain/weather';
-import type { ExternalFetch } from '../external/fetch';
+import type { WeatherProvider } from '../../domain/weather/gateway/weather-provider';
+import { WeatherForecastVo } from '../../domain/weather/valueobject/weather-forecast-vo';
+import { WeatherObservationVo } from '../../domain/weather/valueobject/weather-observation-vo';
+import type { ExternalFetch } from '../external/external-fetch';
 
 const SERVICE = 'open_meteo';
 
@@ -93,11 +94,12 @@ export class OpenMeteoWeatherProvider implements WeatherProvider {
     private readonly endpoints: OpenMeteoEndpoints = OPEN_METEO_ENDPOINTS,
   ) {}
 
-  async forecast(region: Region, date: DateString): Promise<WeatherForecast> {
+  async forecast(region: Region, date: DateString): Promise<WeatherForecastVo> {
     const response = await this.get(this.endpoints.forecast, region, date, FORECAST_DAILY);
     if (!response.ok) throw invalidResponse(`status ${response.status}`);
     const day = pickDay(await this.json(response), date, FORECAST_DAILY);
-    return {
+    // Open-Meteo の日の項目名を、値オブジェクトの項目に対応付ける
+    return new WeatherForecastVo({
       region,
       date,
       weatherCondition: weatherConditionFromCode(numberOrNull(day.weather_code)),
@@ -106,10 +108,10 @@ export class OpenMeteoWeatherProvider implements WeatherProvider {
       precipitationProbability: integerOrNull(day.precipitation_probability_max),
       humidityPercent: integerOrNull(day.relative_humidity_2m_mean),
       windSpeedMps: numberOrNull(day.wind_speed_10m_max),
-    };
+    });
   }
 
-  async observe(region: Region, date: DateString): Promise<WeatherObservation> {
+  async observe(region: Region, date: DateString): Promise<WeatherObservationVo> {
     let response = await this.get(this.endpoints.historicalForecast, region, date, OBSERVATION_DAILY);
     if (response.status === 400) {
       // 解析値の期間より前の日付（期間外は 400）は、再解析値で取り直す
@@ -117,7 +119,7 @@ export class OpenMeteoWeatherProvider implements WeatherProvider {
     }
     if (!response.ok) throw invalidResponse(`status ${response.status}`);
     const day = pickDay(await this.json(response), date, OBSERVATION_DAILY);
-    return {
+    return new WeatherObservationVo({
       weatherCondition: weatherConditionFromCode(numberOrNull(day.weather_code)),
       highCelsius: numberOrNull(day.temperature_2m_max),
       lowCelsius: numberOrNull(day.temperature_2m_min),
@@ -125,7 +127,7 @@ export class OpenMeteoWeatherProvider implements WeatherProvider {
       humidityPercent: integerOrNull(day.relative_humidity_2m_mean),
       windSpeedMps: numberOrNull(day.wind_speed_10m_max),
       observedAt: this.deps.now(),
-    };
+    });
   }
 
   private async get(endpoint: string, region: Region, date: DateString, daily: readonly string[]) {

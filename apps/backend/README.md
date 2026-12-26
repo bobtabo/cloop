@@ -33,26 +33,61 @@ API 仕様の参照先は検討中です。
 ## :building_construction: アーキテクチャ
 
 DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
-依存の向きは Presentation → Application → Domain、Infrastructure → Domain（Application のポートの実装）です。
+依存の向きは Presentation → Application → Domain、Infrastructure → Domain です。<br/>
+外部への接続のインタフェースは Domain（`domain/{業務}/gateway/`）に置き、Infrastructure が実装します。ユーティリティ（詰め替えなど）と、ロガー・トランザクション・キャッシュなどの横断的なものは `support/` に置き、どの層からも使います。
 
 ```text
 HTTP Request
     │
     ▼
-Route
-    │  リクエスト解析・レスポンス整形
+Route → Controller
+    │  URL・ミドルウェアの対応付け → 入力を DTO にし、値オブジェクトを応答（Response）にする
     ▼
-UseCase
-    │  アプリケーションロジック
+UseCase（処理ごとのクラス）→ Service（業務ごとの共通の処理）
+    │  DTO → Condition・Entity → Repository → Entity・コレクション → 値オブジェクト
     ▼
 Domain
-    │  エンティティ・リポジトリインターフェース・値オブジェクト
+    │  エンティティ・検索条件・値オブジェクト・リポジトリのインタフェース
     ▼
 Infrastructure
-    │  Drizzle ORM 実装リポジトリ・Valkey キャッシュ・外部 API 連携
+    │  Drizzle ORM のモデル・リポジトリの実装・Valkey・外部 API のクライアント
     ▼
-MySQL / Valkey / Gemini API / 外部 API
+MySQL / Valkey / S3 / Gemini API / 外部 API
 ```
+
+### コードの決まり
+
+いまはアイテム（クローゼット）・着用履歴のアイテムとユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
+
+1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
+   - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
+   - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
+   - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
+   - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
+   - リポジトリの検索・削除は、コンディションを 1 つ受け取ります（項目がバラバラの引数にしないため、条件が増えてもインタフェースが変わりません）
+   - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
+   - メソッド名は処理の目的にし、条件の項目を名前に入れません（1 件を特定して取る `findById`、一覧の `findByCondition` など）
+   - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
+2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`。処理ごとに分けるのは UseCase だけです）
+   - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
+   - 入力は DTO（`dto/`）。`execute(dto)` を 1 つ持ちます
+   - トランザクションは UseCase が囲みます
+3. **業務ごとの共通の処理は Service**（業務に 1 つ。例：`item-service.ts` の `ItemService`・`user-service.ts` の `UserService`）
+   - 行き：DTO → Condition（検索）・Entity（登録・更新）→ Repository
+   - 戻り：Entity・コレクション → 値オブジェクト（`domain/{業務}/valueobject/`。例：`ItemDetailVo`・`ItemListVo`）
+   - リポジトリを使うのは Service です
+4. **Presentation は Route・Controller・Response**
+   - Route（`presentation/route/`）は URL・ミドルウェアと Controller のメソッドの対応付けだけです
+   - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
+   - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
+5. **外部への接続は、接続先ごとのクラス**にします（例：`GoogleAuthVerifier`・`GeminiClient`・`S3ImageStorage`・`ValkeyCache`）。Controller・Service に URL や HTTP の処理を書きません
+6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`support/repositories/`）
+   - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
+   - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
+   - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
+   - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
+   - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
+7. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
 
 ### ドメイン一覧
 
@@ -78,34 +113,48 @@ apps/backend/src/
 ├── worker.ts                   # SQS → ジョブのワーカーの Lambda の入口
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── presentation/
-│   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
+│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・auth.ts・account.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts・weather.ts など）
+│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
+│   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
+│   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI・気象等）
-│   ├── usecase/                # ユースケース（認証・アカウント・アイテム・アップロード・ジョブ・画像・画像解析・気象など）
-│   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
-├── domain/
-│   ├── account/                # 利用設定・プロバイダーの連携・退会の後片付けのメッセージと、利用設定のリポジトリのインタフェース
-│   ├── auth/                   # 認証（ソーシャルログインの結果・リフレッシュトークンの期限）とアカウント・トークンのリポジトリのインタフェース
+│   └── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/）
+│       ├── item/ user/         # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│       ├── image/              # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
+│       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
+│       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
+│       ├── account/            # 退会の後片付け（AccountCleanup）
+│       └── weather/            # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
+├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
+│   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
+│   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）
+│   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
+│   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
+│   ├── logging/                # ロガーのインタフェース
+│   └── database/               # トランザクションのインタフェース
+├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
+│   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
-│   ├── image/                  # 画像のキー（uploads/・items/）
-│   ├── item/                   # アイテム（属性・一覧の条件とカーソル）とリポジトリのインタフェース
-│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
-│   ├── job/                    # ジョブの種類・状態
-│   └── weather/                # 天気予報・着用日の気象
+│   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
+│   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
+│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
+│   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
+│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
+│   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
+│   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
-    ├── auth/                   # 認可サーバーのクライアント・JWT の検証のキャッシュ・ソーシャルログインの検証（social/）・リフレッシュトークンの値
+    ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/。プロバイダーごとのクラスと、振り分けの SocialLoginVerifier）
     ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
-    ├── weather/                # 気象のクライアント（Open-Meteo）
+    ├── weather/                # 気象のクライアント（OpenMeteoWeatherProvider）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
-    ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
+    ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
 ```
 
@@ -123,7 +172,8 @@ apps/backend/
 │   ├── seed.ts                  # シードの投入
 │   └── check-migrations.mjs     # マイグレーションの生成し忘れの確認
 └── src/infrastructure/model/
-    ├── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
+    ├── {テーブル}.ts            # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物。手で修正しない）
+    ├── index.ts                 # 全テーブルの再エクスポート（生成物）
     └── types.ts                 # スキーマが使う列の型（日本時間の日時）
 ```
 
@@ -140,13 +190,13 @@ apps/backend/
 | `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
 | `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
 | `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `jwtAuthenticator(verifier)` | 認証が要る API | `Authorization: Bearer` の JWT を認可サーバーで検証し、ログイン中のユーザー ID を設定する。無い・無効は `401`、認可サーバーに接続できなければ `503`（[#26](https://github.com/bobtabo/cloop/issues/26)） |
-| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付ける。クッキーの送信はログイン・リフレッシュ・ログアウトだけ（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `sessionAuthenticator` | 認証が要る API | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 
-ルートの書き方の例です。認証が要るルートは `authenticate`（`AppDependencies` で渡す。中身は `jwtAuthenticator`）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、認証が要る API はすべて `401` を返します。
+ルートの書き方の例です。認証が要るルートは `authenticate`（中身は `sessionAuthenticator`。テストでは `AppDependencies.authenticate` で差し替える）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、ログインが `503` になります。
 
 ```ts
 app.post(
@@ -194,11 +244,12 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - ログイン（`POST /auth/login`）は、クライアントが受け取った認可コード・PKCE の値・`nonce` をプロバイダーのトークンに交換し、ID トークン（Google）・検証 API（LINE）・プロフィール API（Amazon）で確かめます。プロバイダーのトークンは保存しません（[#25](https://github.com/bobtabo/cloop/issues/25)）
 - アカウントはプロバイダーとユーザー識別子の組で探し、いなければ登録します（ユーザー・連携・利用設定の初期値）。メールアドレスでは紐付けません（[#27](https://github.com/bobtabo/cloop/issues/27)）
-- JWT は認可サーバーが発行・検証します。会員 ID には cloop のユーザー ID を渡します。検証の結果は、JWT のハッシュをキーに有効期限まで Valkey に置きます（[#26](https://github.com/bobtabo/cloop/issues/26)）
-- リフレッシュトークンは cloop が発行し、DB にはハッシュだけを保存します（有効期限 30 日。使うたびに置き換え、期限も延びる）。置き換えから 30 秒を過ぎて使用済みのトークンが使われたら、その系列をすべて無効にします。30 秒の間は、複数のタブの同時のリフレッシュとして受け付けます（[#28](https://github.com/bobtabo/cloop/issues/28)）
-- Web アプリには、リフレッシュトークンを HttpOnly・Secure・SameSite=Strict のクッキー（`Path=/api/auth`）で返します。クッキーでのリフレッシュは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け渡します（[#29](https://github.com/bobtabo/cloop/issues/29)）
-- ログアウトは、その端末の系列を無効にします。JWT は失効させず、有効期限（30 分）で切れます
-- マイページの「ログイン中のプロバイダー」は、最後にログイン・リフレッシュした有効な系列のプロバイダーです（JWT は同じユーザーの端末で共有されるため、端末を区別できません）
+- ユーザーを特定したら、認可サーバーで JWT を発行・検証し（会員 ID には cloop のユーザー ID を渡す）、ユーザー ID と JWT の組をログイン状態として Valkey に保存します。認可サーバーを呼ぶのはログインのときだけです。外部の API（ソーシャルログイン・認可サーバー）は Controller が呼び、ユースケースは DB の処理だけをします（[#26](https://github.com/bobtabo/cloop/issues/26)）
+- ログイン状態は、消えてもログインし直せば戻るデータのため、DB ではなくキャッシュに置きます。キーは `session:{ユーザー ID}:{JWT のハッシュ}` で、JWT そのものは保存しません。JWT の中身・有効期限は使いません。保持期間は 30 日で、使うたびに延ばします（毎回書き換えないよう、前に延ばしてから 1 日たったら。キーが残っているときだけ置き換え、ログアウトと重なっても作り直さない）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- 認可サーバーは同じ会員に一定時間は同じ JWT を返すため、続けてログインした端末は同じログイン状態を使います（片方でログアウトすると、もう片方もログアウトされます）
+- Web アプリには、JWT とユーザー ID を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`cloop_user`。`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` と `X-User-Id` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
+- ログアウトは、そのログイン状態を消します。以降、同じ JWT では API を呼べません
+- マイページの「ログイン中のプロバイダー」は、いまのログイン状態のプロバイダーです
 
 ### アカウント（利用設定・プロバイダー・退会）
 
@@ -209,13 +260,13 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 画像（S3 の `uploads/{ユーザー ID}/`・`items/{ユーザー ID}/`。過去のバージョンも含む）とキャッシュ（`USER_KEY_PURPOSES` のキー）は、後片付けのメッセージを SQS に送り、ワーカーが非同期で消します。完了は待ちません
   - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
-- 退会済みのユーザーの JWT（最大 30 分残る）で呼ばれたら `401` にします
+- 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
 
 ### キャッシュ（Valkey）
 
-- 用途は、回数制限・冪等キー・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
+- 用途は、回数制限・冪等キー・ログイン状態・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
 - キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/cache/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
-- Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）
+- Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）。ログイン状態は確かめられないため、認証が要る API は 503 になります
 - 接続は最初に使うときに張ります
 
 ### 画像（S3）
@@ -238,21 +289,21 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - 気象は Open-Meteo から取得します。API キーは要りません（非商用の無料枠。[#35](https://github.com/bobtabo/cloop/issues/35)）。活動地域は、都道府県庁の所在地の緯度・経度（`@cloop/shared` の `Region`）で問い合わせます
 - 天候（晴れ・くもり・雨・雪）は、WMO の天気コードから対応付けます。気温・降水量・降水確率・湿度・風速は日の値をそのまま使います（日本時間・風速は m/s）
-- 天気予報（`GET /weather/forecast`）は、今日・明日だけを返します。活動地域を省略すると利用設定の活動地域を使います（どちらもなければ `region_not_set`）。地域・日付をキーに、全ユーザーで共有して 1 時間キャッシュします（`weather-forecast:{地域}:{日付}`）。取得できないときは `503` です
-- 着用日の気象（`observeWeather`）は、予報モデルの解析値（Historical Forecast API）を使い、その期間より前の日付は再解析値（Historical Weather API）で取り直します。取得できなかったときは `null` を返し、着用履歴の保存は続けます
+- 天気予報（`GET /weather/forecast`）は、今日・明日だけを返します。活動地域を省略すると利用設定の活動地域を使います（どちらもなければ `region_not_set`）。地域・日付をキーに、全ユーザーで共有して 1 時間キャッシュします（`weather-forecast:{地域}:{日付}`。Valkey が使えなければキャッシュなしで続けます）。取得できないときは `503` です
+- 着用日の気象（`WeatherService.observe`）は、予報モデルの解析値（Historical Forecast API）を使い、その期間より前の日付は再解析値（Historical Weather API）で取り直します。取得できなかったときは `null` を返し、着用履歴の保存は続けます
 - 出典（Open-Meteo）は画面に表示します（CC BY 4.0）
 
 ### 非同期ジョブ（SQS）
 
-- `enqueueJob` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
+- `JobService.enqueue` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を `JobRun` で動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
 
 ### AI（Gemini API）
 
-- AI の呼び出しは用途ごとのインタフェース（`application/port/ai.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- AI の呼び出しは用途ごとのインタフェース（`domain/item-analysis/gateway/item-image-analyzer.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
 - Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
 - AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
 - プロンプトは用途ごとのファイル（`infrastructure/ai/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）
@@ -292,7 +343,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `ioredis` | Valkey（Redis 互換）のクライアント |
 | `vitest` | テスト |
 
-Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/fetch.ts`）で呼びます。
+Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/external-fetch.ts`）で呼び、`GeminiClient` が組み立てます。
 
 ## :rocket: セットアップ
 
@@ -374,7 +425,7 @@ pnpm --filter @cloop/backend db:migrate                           # ローカル
 
 | スクリプト | 内容 |
 |---|---|
-| `db:schema` | DBML から `src/infrastructure/model/schema.ts` を生成する（`generate` も同じ） |
+| `db:schema` | DBML から `src/infrastructure/model/` のモデル（1 テーブル 1 ファイル）を生成する（`generate` も同じ） |
 | `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける） |
 | `db:check` | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる） |
 | `db:migrate` | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される） |

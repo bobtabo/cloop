@@ -1,0 +1,49 @@
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
+import { eq } from 'drizzle-orm';
+
+import type { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
+import { UserSetting } from '../../domain/user/entity/user-setting';
+import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
+import { userSettings } from '../model';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere } from '../../support/repositories/condition-where';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
+import { updateWithVersion } from './optimistic-lock';
+
+type Row = typeof userSettings.$inferSelect;
+
+const toEntity = (row: Row) =>
+  new UserSetting({
+    ...row,
+    region: enumOrNull(Region, row.region, 'user_settings.region'),
+    temperatureTendency: enumOf(TemperatureTendency, row.temperatureTendency, 'user_settings.temperature_tendency'),
+    lifestyle: enumOrNull(Lifestyle, row.lifestyle, 'user_settings.lifestyle'),
+  });
+
+/** 利用設定（user_settings）の DB のリポジトリ。 */
+export class DrizzleUserSettingRepository implements UserSettingRepository {
+  constructor(private readonly transactions: DrizzleTransactionRunner) {}
+
+  private get db() {
+    return this.transactions.executor();
+  }
+
+  async findById(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const [row] = await this.db.select().from(userSettings).where(conditionWhere(userSettings, condition)).limit(1);
+    return row ? toEntity(row) : null;
+  }
+
+  async create(setting: UserSetting): Promise<void> {
+    await this.db.insert(userSettings).values(columnValues(userSettings, setting, []));
+  }
+
+  async update(setting: UserSetting, version: number): Promise<void> {
+    await updateWithVersion(this.db, userSettings, {
+      where: eq(userSettings.userId, setting.userId),
+      version,
+      // version・更新日時は updateWithVersion が入れる
+      set: columnValues(userSettings, setting, ['userId', 'version', 'updatedAt']),
+    });
+  }
+}

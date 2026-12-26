@@ -1,11 +1,7 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-
 import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
-
-import type { TransactionRunner } from '../../application/port/transaction';
 import type { Config } from '../config';
-import * as schema from '../model/schema';
+import * as schema from '../model';
 import { connectionOptions, SESSION_TIME_ZONE_SQL } from './connection';
 
 export type Schema = typeof schema;
@@ -32,28 +28,4 @@ export function createDatabase(config: Config['db'], options: { connectionLimit?
   });
   const db = drizzle(pool, { schema, mode: 'default' });
   return { db, pool, close: () => pool.end() };
-}
-
-/**
- * トランザクションを AsyncLocalStorage で持ち回る（#15）。
- * usecase は TransactionRunner.run だけを使い、Drizzle を知らない。
- * リポジトリは executor() でクエリの投げ先を取り、トランザクションの中なら同じトランザクションを使う。
- */
-export class DrizzleTransactionRunner implements TransactionRunner {
-  private readonly storage = new AsyncLocalStorage<Transaction>();
-
-  constructor(private readonly db: Database) {}
-
-  run<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.storage.getStore()) {
-      // 入れ子は外側のトランザクションをそのまま使う（途中だけを取り消すことはしない）
-      return fn();
-    }
-    return this.db.transaction((tx) => this.storage.run(tx, fn));
-  }
-
-  /** いまのクエリの投げ先。 */
-  executor(): Executor {
-    return this.storage.getStore() ?? this.db;
-  }
 }

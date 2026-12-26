@@ -135,7 +135,7 @@ pnpm local deploy
 
 認可サーバーを作り直すと ID が変わるため、そのたびに実行し直します。
 
-ログイン（JWT の発行・検証）には、認可サーバーに cloop をクライアントとして登録して得た、クライアント識別名とアクセストークンも要ります。`apps/backend/.env` の `AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` に書き、`pnpm local deploy` で Lambda に反映します。無ければ、ログインは `503`、認証が要る API は `401` になります。
+ログイン（JWT の発行・検証）には、認可サーバーに cloop をクライアントとして登録して得た、クライアント識別名とアクセストークンも要ります。`apps/backend/.env` の `AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` に書き、`pnpm local deploy` で Lambda に反映します。無ければ、ログインは `503` になります。
 
 ## :iphone: スマホの実機から接続する
 

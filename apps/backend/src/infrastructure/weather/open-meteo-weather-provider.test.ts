@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ExternalServiceError } from '../../domain/error';
-import type { ExternalFetch, ExternalFetchOptions } from '../external/fetch';
+import type { ExternalFetch, ExternalFetchOptions } from '../external/external-fetch';
 import { OpenMeteoWeatherProvider, weatherConditionFromCode } from './open-meteo-weather-provider';
 
 const NOW = new Date('2026-12-26T03:00:00Z');

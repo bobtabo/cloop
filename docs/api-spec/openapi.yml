@@ -22,6 +22,9 @@ servers:
 
 security:
   - bearerAuth: []
+    userIdHeader: []
+  - cookieAuth: []
+    userIdCookie: []
 
 paths:
   #
@@ -33,7 +36,9 @@ paths:
       summary: ユーザー登録・ログイン
       description: |
         ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します。
-        JWT とリフレッシュトークンを返します。Web アプリにはリフレッシュトークンを HttpOnly のクッキーで返し、本文には含めません。
+        認可サーバーが発行した JWT を、ログイン状態として保存して返します。ログイン状態は、ログアウト・退会まで続きます（一定の期間使わなければ切れます）。
+        スマホアプリには本文で JWT とユーザー ID を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+        以降の API には、ユーザー ID と JWT の組を送ります。
       tags:
         - auth
       security: []
@@ -48,7 +53,7 @@ paths:
           description: 正常応答
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキー（HttpOnly・Secure・SameSite=Strict）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキー（HttpOnly・Secure・SameSite=Strict）
               schema:
                 type: string
           content:
@@ -66,79 +71,19 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
-  /auth/refresh:
-    post:
-      operationId: refreshToken
-      summary: JWT の取り直し（ログインの継続）
-      description: |
-        リフレッシュトークンで JWT を取り直し、リフレッシュトークンを新しいものに置き換えます。
-        スマホアプリは本文でリフレッシュトークンを送ります。Web アプリはクッキーで送り、`X-Requested-With` ヘッダーを必須とし、`Origin` を確かめます。
-      tags:
-        - auth
-      security: []
-      parameters:
-        - name: X-Requested-With
-          in: header
-          required: false
-          description: Web アプリのときは必須（CSRF 対策）
-          schema:
-            type: string
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refresh_token:
-                  type: string
-                  description: スマホアプリのときは必須。Web アプリはクッキーで送るため省略する
-      responses:
-        '200':
-          description: 正常応答
-          headers:
-            Set-Cookie:
-              description: Web アプリのときだけ、新しいリフレッシュトークンのクッキー
-              schema:
-                type: string
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TokenPair'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-
   /auth/logout:
     post:
       operationId: logout
       summary: ログアウト
-      description: その端末のリフレッシュトークンを無効にします。JWT は失効させません。Web アプリのときはクッキーも削除します。
+      description: そのログイン状態を削除します。以降、同じ JWT では API を呼べません。Web アプリのときはクッキーも削除します。
       tags:
         - auth
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refresh_token:
-                  type: string
-                  description: スマホアプリのときは必須。Web アプリはクッキーで送るため省略する
       responses:
         '200':
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -175,7 +120,7 @@ paths:
       summary: 退会
       description: |
         再認証（ソーシャルログインの認可コード等）をボディで受け取り、退会します。
-        DB のデータを物理削除し、画像・キャッシュの削除は非同期で行います。
+        DB のデータ（ログイン状態を含む）を物理削除し、画像・キャッシュの削除は非同期で行います。
       tags:
         - auth
       requestBody:
@@ -189,7 +134,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする）
+              description: Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -1238,7 +1183,7 @@ components:
               - field: items[0].name
                 code: too_long
     Unauthenticated:
-      description: 未認証・JWT が無効または期限切れ
+      description: 未認証（ログイン状態がない）
       content:
         application/json:
           schema:
@@ -1336,7 +1281,7 @@ components:
             - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
             - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
             - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-            - unauthenticated: JWT・リフレッシュトークンがない・無効・期限切れ
+            - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
             - forbidden: CSRF 対策の不合格
             - not_found: リソースがない
             - product_not_found: 該当する商品がない
@@ -1455,28 +1400,21 @@ components:
           type: string
           description: ID トークンの検証に使う値（OIDC のプロバイダーのときは必須）
 
-    TokenPair:
+    LoginResult:
       type: object
       required:
-        - access_token
+        - is_new_user
       properties:
         access_token:
           type: string
-          description: JWT（認可サーバーが発行。有効期限は 30 分）
-        refresh_token:
-          type: string
-          description: リフレッシュトークン（スマホアプリのときだけ返す。Web アプリはクッキー）
-
-    LoginResult:
-      allOf:
-        - $ref: '#/components/schemas/TokenPair'
-        - type: object
-          required:
-            - is_new_user
-          properties:
-            is_new_user:
-              type: boolean
-              description: 初回登録のときは true（利用設定への案内に使う）
+          description: 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー）
+        user_id:
+          type: integer
+          format: int64
+          description: ユーザー ID（スマホアプリのときだけ返す。JWT と組で送る）
+        is_new_user:
+          type: boolean
+          description: 初回登録のときは true（利用設定への案内に使う）
 
     AuthMe:
       type: object
@@ -2324,7 +2262,24 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: 認可サーバーが発行した JWT
+      description: スマホアプリ。ログインで受け取った JWT を送る（X-User-Id と組で送る）
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: cloop_session
+      description: |
+        Web アプリ。ログインで受け取った JWT のクッキーを送る（cloop_user と組で送る）。
+        GET 以外のリクエストでは、`X-Requested-With` ヘッダーを必須とし、`Origin` が Web アプリのオリジンであることを確かめる（CSRF 対策）。
+    userIdHeader:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: スマホアプリ。ログインで受け取ったユーザー ID を送る（JWT と組で送る）
+    userIdCookie:
+      type: apiKey
+      in: cookie
+      name: cloop_user
+      description: Web アプリ。ログインで受け取ったユーザー ID のクッキーを送る（JWT のクッキーと組で送る）
 
 tags:
   - name: auth

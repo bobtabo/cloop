@@ -1,4 +1,4 @@
-import type { ItemImageAnalyzer } from '../../application/port/ai';
+import type { ItemImageAnalyzer } from '../../domain/item-analysis/gateway/item-image-analyzer';
 import type { GeminiClient } from './gemini-client';
 import { ITEM_ANALYSIS_INSTRUCTION, ITEM_ANALYSIS_PROMPT_VERSION, ITEM_ANALYSIS_SCHEMA } from './prompts/item-analysis';
 

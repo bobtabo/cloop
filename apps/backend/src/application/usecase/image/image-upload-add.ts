@@ -1,0 +1,26 @@
+import { type FieldViolation, ValidationError } from '../../../domain/error';
+import { isUploadContentType } from '../../../domain/image';
+import type { UploadVo } from '../../../domain/image/valueobject/upload-vo';
+import type { ImageUploadAddDto } from './dto/image-upload-add-dto';
+import { type ImageService, UPLOAD_LIMITS } from './image-service';
+
+/** 画像の枚数分、一時領域へアップロードする署名付き URL（POST）を発行する（#24）。 */
+export class ImageUploadAdd {
+  constructor(private readonly service: ImageService) {}
+
+  async execute(dto: ImageUploadAddDto): Promise<UploadVo[]> {
+    const violations: FieldViolation[] = [];
+    if (dto.contentTypes.length > UPLOAD_LIMITS.maxFiles) {
+      violations.push({ field: 'files', code: 'too_long' });
+    }
+    dto.contentTypes.forEach((contentType, index) => {
+      if (!isUploadContentType(contentType)) {
+        violations.push({ field: `files[${index}].content_type`, code: 'invalid_value' });
+      }
+    });
+    if (violations.length > 0) {
+      throw new ValidationError(violations);
+    }
+    return Promise.all(dto.contentTypes.map((contentType) => this.service.createUpload(dto.userId, contentType)));
+  }
+}

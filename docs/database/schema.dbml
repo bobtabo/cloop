@@ -52,23 +52,6 @@ Table user_settings [note: '利用設定（コーディネート提案に使う�
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 }
 
-Table refresh_tokens [note: 'リフレッシュトークン（#28）。値はハッシュだけを持つ。使うたびに新しいものに置き換え、使用済みのものが再び使われたら同じ系列をすべて無効にする'] {
-  id bigint [pk, increment, note: 'リフレッシュトークンID']
-  user_id bigint [not null, note: 'ユーザーID']
-  family_id varchar(36) [not null, note: '系列の ID（ログインごとに作り、置き換えても引き継ぐ。UUID）']
-  token_hash char(64) [not null, note: 'リフレッシュトークンのハッシュ（SHA-256 の 16 進数）']
-  provider varchar(20) [not null, note: 'ログインに使ったプロバイダー（マイページの「ログイン中のプロバイダー」の判定に使う）。区分値（値は共通パッケージの区分値の定義で定める）']
-  expires_at datetime [not null, note: '有効期限']
-  used_at datetime [note: '使用日時（置き換えたとき。NULL なら未使用）']
-  revoked_at datetime [note: '無効にした日時（ログアウト・再使用の検知）']
-  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '発行日時']
-
-  indexes {
-    token_hash [unique, name: 'uq_refresh_tokens_token_hash']
-    (user_id, family_id) [name: 'idx_refresh_tokens_user_family']
-  }
-}
-
 //
 // クローゼット管理（#1）・ファッション情報連携（#5）
 //
@@ -173,7 +156,6 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
 
 Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
-Ref fk_refresh_tokens_user: refresh_tokens.user_id > users.id [delete: cascade]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
 Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]

@@ -1,6 +1,8 @@
 // DBML（@dbml/core）から Drizzle ORM の MySQL スキーマ（mysql-core）を生成するスクリプト。
-// 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output.ts>
-// 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts
+// 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output-dir>
+// 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model
+// 1 テーブルを 1 ファイル（テーブル名のケバブケース。例: item_images → item-images.ts）に出力し、
+// index.ts で全テーブルを再エクスポートする（Drizzle Kit・drizzle() にはまとめて渡す）。
 // 依存: @dbml/core（apps/backend の devDependencies に追加する）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +10,7 @@ import { Parser } from '@dbml/core';
 
 const [, , input, output] = process.argv;
 if (!input || !output) {
-  console.error('usage: node dbml-to-drizzle.mjs <input.dbml> <output.ts>');
+  console.error('usage: node dbml-to-drizzle.mjs <input.dbml> <output-dir>');
   process.exit(2);
 }
 
@@ -27,11 +29,13 @@ const tables = Object.values(model.tables);
 const fields = model.fields;
 const enums = model.enums;
 const errors = [];
-const imports = new Set(['mysqlTable']);
-const localImports = new Set();
-let usesSql = false;
+// import はテーブル（ファイル）ごとに集める（列の型を組み立てるたびに足す）
+let imports;
+let localImports;
+let usesSql;
 
 const camel = (s) => s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+const kebab = (s) => s.replace(/_/g, '-');
 const str = (s) => JSON.stringify(s);
 const doc = (note, indent) => (note ? `${indent}/** ${note.replace(/\*\//g, '*\\/').replace(/\n/g, ' ')} */\n` : '');
 
@@ -190,8 +194,12 @@ for (const ref of Object.values(model.refs)) {
   fksByTable.set(child.tableName, list);
 }
 
-const body = [];
+const files = [];
 for (const table of tables) {
+  imports = new Set(['mysqlTable']);
+  localImports = new Set();
+  usesSql = false;
+  const parents = new Set();
   const v = camel(table.name);
   const cols = [];
   for (const id of table.fieldIds) {
@@ -231,15 +239,27 @@ for (const table of tables) {
   for (const fk of fksByTable.get(table.name) ?? []) {
     imports.add('foreignKey');
     const p = camel(fk.parent.tableName);
+    if (fk.parent.tableName !== table.name) parents.add(fk.parent.tableName);
     let s = `foreignKey({ ${fk.name ? `name: ${str(fk.name)}, ` : ''}columns: [${fk.child.fieldNames.map((n) => `t.${camel(n)}`).join(', ')}], foreignColumns: [${fk.parent.fieldNames.map((n) => `${p}.${camel(n)}`).join(', ')}] })`;
     if (fk.onDelete) s += `.onDelete(${str(fk.onDelete)})`;
     if (fk.onUpdate) s += `.onUpdate(${str(fk.onUpdate)})`;
     extras.push(s);
   }
   const tail = extras.length ? `, (t) => [\n${extras.map((e) => `  ${e},`).join('\n')}\n]` : '';
-  body.push(
-    `${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`,
-  );
+  const header = [
+    `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
+    usesSql ? `import { sql } from 'drizzle-orm';` : null,
+    `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
+    localImports.size || parents.size ? '' : null,
+    ...[...parents].sort().map((name) => `import { ${camel(name)} } from './${kebab(name)}';`),
+    localImports.size ? `import { ${[...localImports].sort().join(', ')} } from './types';` : null,
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
+  files.push({
+    name: kebab(table.name),
+    content: `${header}\n\n${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`,
+  });
 }
 
 if (errors.length) {
@@ -247,15 +267,14 @@ if (errors.length) {
   process.exit(1);
 }
 
-const header = [
+fs.mkdirSync(output, { recursive: true });
+for (const file of files) {
+  fs.writeFileSync(path.join(output, `${file.name}.ts`), file.content);
+  console.log(path.join(output, `${file.name}.ts`));
+}
+const index = [
   `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
-  usesSql ? `import { sql } from 'drizzle-orm';` : null,
-  `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
-  localImports.size ? `\nimport { ${[...localImports].sort().join(', ')} } from './types';` : null,
-]
-  .filter(Boolean)
-  .join('\n');
-
-fs.mkdirSync(path.dirname(output), { recursive: true });
-fs.writeFileSync(output, `${header}\n\n${body.join('\n')}`);
-console.log(output);
+  ...files.map((file) => `export * from './${file.name}';`),
+].join('\n');
+fs.writeFileSync(path.join(output, 'index.ts'), `${index}\n`);
+console.log(path.join(output, 'index.ts'));

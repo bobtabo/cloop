@@ -4,8 +4,11 @@ import { BusinessRuleError, ExternalServiceError } from '../../domain/error';
 import { JpegSanitizer } from '../../infrastructure/image/jpeg-sanitizer';
 import { MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from '../../test/fakes';
 import { captureLogger, sequentialIds } from '../../test/helpers';
-import { loadUploadedImage, promoteUploadedImage } from './image/uploaded-images';
-import { enqueueJob } from './job/jobs';
+import { ImageService } from './image/image-service';
+import { JobService, type JobServiceDeps } from './job/job-service';
+
+const enqueueJob = (deps: Omit<JobServiceDeps, 'imageUrlSigner'>, input: Parameters<JobService['enqueue']>[0]) =>
+  new JobService({ ...deps, imageUrlSigner: { sign: (key) => Promise.resolve(key) } }).enqueue(input);
 
 /** 最小の JPEG（コメント付き）。 */
 const segment = (marker: number, payload: number[]) => [0xff, marker, 0, payload.length + 2, ...payload];
@@ -33,7 +36,7 @@ describe('一時領域の画像', () => {
   };
 
   it('EXIF などを除いてから読む', async () => {
-    expect([...(await loadUploadedImage(await setup(), { userId: 1, imageKey: key }))]).toEqual([...cleaned]);
+    expect([...(await new ImageService(await setup()).loadUploaded(1, key))]).toEqual([...cleaned]);
   });
 
   it('ほかのユーザーのキー・形の違うキー・無い画像・JPEG でない画像は image_not_found', async () => {
@@ -50,7 +53,7 @@ describe('一時領域の画像', () => {
       [1, 'uploads/1/0f8e3c2a-1b2c-4d3e-8f90-000000000000.jpg'],
       [1, 'uploads/1/00000000-0000-4000-8000-000000000099.jpg'],
     ] as const) {
-      const error = await loadUploadedImage(deps, { userId, imageKey }).catch((caught: unknown) => caught);
+      const error = await new ImageService(deps).loadUploaded(userId, imageKey).catch((caught: unknown) => caught);
       expect(error, imageKey).toBeInstanceOf(BusinessRuleError);
       expect((error as BusinessRuleError).code).toBe('image_not_found');
     }
@@ -58,13 +61,13 @@ describe('一時領域の画像', () => {
 
   it('登録の確定で、EXIF などを除いた画像を保存領域に保存する', async () => {
     const deps = await setup();
-    const itemKey = await promoteUploadedImage(deps, { userId: 1, imageKey: key });
+    const itemKey = await new ImageService(deps).promoteUploaded(1, key);
     expect(itemKey).toBe('items/1/00000000-0000-4000-8000-000000000001.jpg');
     expect(deps.storage.objects.get(itemKey)).toEqual({ body: cleaned, contentType: 'image/jpeg' });
   });
 });
 
-describe('enqueueJob', () => {
+describe('JobService.enqueue', () => {
   const setup = () => {
     const { logger } = captureLogger();
     return {

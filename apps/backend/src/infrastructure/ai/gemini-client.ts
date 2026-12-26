@@ -1,6 +1,6 @@
-import type { Logger } from '../../application/port/logger';
+import type { Logger } from '../../support/logging/logger';
 import { InvalidAiOutputError } from '../../domain/error';
-import type { ExternalFetch } from '../external/fetch';
+import type { ExternalFetch } from '../external/external-fetch';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -47,54 +47,56 @@ const toRequestPart = (part: GeminiPart) =>
  * - 400・401・403・404 と、安全性による拒否は GeminiRequestError（再試行しない）
  * - 用途・プロンプトの版・モデル・トークン数をログに出す（コストを追えるようにする。#49）。画像・プロンプト・応答の中身は出さない
  */
-export function createGeminiClient(deps: { fetch: ExternalFetch; logger: Logger }, options: GeminiOptions) {
-  return {
-    async generateJson(request: GeminiRequest): Promise<unknown> {
-      const response = await deps.fetch(
-        `${ENDPOINT}/${encodeURIComponent(options.model)}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': options.apiKey },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: request.instruction }] },
-            contents: [{ role: 'user', parts: request.parts.map(toRequestPart) }],
-            generationConfig: { responseMimeType: 'application/json', responseJsonSchema: request.schema },
-          }),
-        },
-        { service: 'gemini', timeoutMs: options.timeoutMs },
-      );
-      if (!response.ok) {
-        // 本文には入力の一部が含まれることがあるため、ログには出さない
-        throw new GeminiRequestError(`Gemini API responded ${response.status}`);
-      }
-      const body = (await response.json().catch(() => null)) as GenerateContentResponse | null;
-      const usage = body?.usageMetadata;
-      const candidate = body?.candidates?.[0];
-      deps.logger.info('ai_call', {
-        service: 'gemini',
-        purpose: request.purpose,
-        prompt_version: request.promptVersion,
-        model: options.model,
-        finish_reason: candidate?.finishReason ?? null,
-        prompt_tokens: usage?.promptTokenCount ?? null,
-        output_tokens: usage?.candidatesTokenCount ?? null,
-        total_tokens: usage?.totalTokenCount ?? null,
-      });
-      if (body?.promptFeedback?.blockReason) {
-        throw new GeminiRequestError(`Gemini API blocked the prompt: ${body.promptFeedback.blockReason}`);
-      }
-      if (candidate?.finishReason && candidate.finishReason !== 'STOP' && candidate.finishReason !== 'MAX_TOKENS') {
-        throw new GeminiRequestError(`Gemini API stopped: ${candidate.finishReason}`);
-      }
-      const text = (candidate?.content?.parts ?? []).map((part) => part.text ?? '').join('');
-      try {
-        return JSON.parse(text) as unknown;
-      } catch {
-        // 出力の上限で途中まで（MAX_TOKENS）・形の崩れた JSON は、生成し直せば通ることがある
-        throw new InvalidAiOutputError(`JSON として読めません（finish_reason: ${candidate?.finishReason ?? 'none'}）`);
-      }
-    },
-  };
-}
+export class GeminiClient {
+  constructor(
+    private readonly deps: { fetch: ExternalFetch; logger: Logger },
+    private readonly options: GeminiOptions,
+  ) {}
 
-export type GeminiClient = ReturnType<typeof createGeminiClient>;
+  async generateJson(request: GeminiRequest): Promise<unknown> {
+    const { deps, options } = this;
+    const response = await deps.fetch(
+      `${ENDPOINT}/${encodeURIComponent(options.model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': options.apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: request.instruction }] },
+          contents: [{ role: 'user', parts: request.parts.map(toRequestPart) }],
+          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: request.schema },
+        }),
+      },
+      { service: 'gemini', timeoutMs: options.timeoutMs },
+    );
+    if (!response.ok) {
+      // 本文には入力の一部が含まれることがあるため、ログには出さない
+      throw new GeminiRequestError(`Gemini API responded ${response.status}`);
+    }
+    const body = (await response.json().catch(() => null)) as GenerateContentResponse | null;
+    const usage = body?.usageMetadata;
+    const candidate = body?.candidates?.[0];
+    deps.logger.info('ai_call', {
+      service: 'gemini',
+      purpose: request.purpose,
+      prompt_version: request.promptVersion,
+      model: options.model,
+      finish_reason: candidate?.finishReason ?? null,
+      prompt_tokens: usage?.promptTokenCount ?? null,
+      output_tokens: usage?.candidatesTokenCount ?? null,
+      total_tokens: usage?.totalTokenCount ?? null,
+    });
+    if (body?.promptFeedback?.blockReason) {
+      throw new GeminiRequestError(`Gemini API blocked the prompt: ${body.promptFeedback.blockReason}`);
+    }
+    if (candidate?.finishReason && candidate.finishReason !== 'STOP' && candidate.finishReason !== 'MAX_TOKENS') {
+      throw new GeminiRequestError(`Gemini API stopped: ${candidate.finishReason}`);
+    }
+    const text = (candidate?.content?.parts ?? []).map((part) => part.text ?? '').join('');
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      // 出力の上限で途中まで（MAX_TOKENS）・形の崩れた JSON は、生成し直せば通ることがある
+      throw new InvalidAiOutputError(`JSON として読めません（finish_reason: ${candidate?.finishReason ?? 'none'}）`);
+    }
+  }
+}

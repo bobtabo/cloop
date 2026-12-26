@@ -27,222 +27,74 @@ function mockFetch(handler: Handler) {
 }
 
 const BASE = 'https://api.example.test/api';
+const CREDENTIALS = { userId: 1, accessToken: 'jwt-1' };
 
 describe('createApiClient', () => {
-  it('JWT を Authorization ヘッダーに付ける', async () => {
+  it('スマホは、保存した JWT を Authorization ヘッダーに、ユーザー ID を X-User-Id に付け、クッキーは使わない', async () => {
     const { fetch, requests } = mockFetch(() => json(200, { id: 1 }));
     const client = createApiClient({
       baseUrl: BASE,
       platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
+      tokenStore: createMemoryTokenStore(CREDENTIALS),
       fetch,
     });
     const result = await client.GET('/auth/me');
     expect(result.response.status).toBe(200);
     expect(requests[0]?.url).toBe(`${BASE}/auth/me`);
     expect(requests[0]?.headers.get('Authorization')).toBe('Bearer jwt-1');
+    expect(requests[0]?.headers.get('X-User-Id')).toBe('1');
+    expect(requests[0]?.credentials).not.toBe('include');
   });
 
-  it('ログインには JWT を付けない', async () => {
+  it('ログインには JWT・ユーザー ID を付けない', async () => {
     const { fetch, requests } = mockFetch(() => json(200, {}));
     const client = createApiClient({
       baseUrl: BASE,
       platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
+      tokenStore: createMemoryTokenStore(CREDENTIALS),
       fetch,
     });
     await client.POST('/auth/login', {
       body: { provider: 'google', platform: 'ios', code: 'c', redirect_uri: 'cloop://cb' } as never,
     });
     expect(requests[0]?.headers.get('Authorization')).toBeNull();
+    expect(requests[0]?.headers.get('X-User-Id')).toBeNull();
   });
 
-  it('401 ならリフレッシュして、元のリクエストを 1 回だけ送り直す（スマホは本文でリフレッシュトークンを送る）', async () => {
-    const { fetch, requests } = mockFetch(async (request) => {
-      if (request.url.endsWith('/auth/refresh')) {
-        return json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' });
-      }
-      return request.headers.get('Authorization') === 'Bearer jwt-2' ? json(200, { ok: true }) : json(401, {});
-    });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch });
-
-    const result = await client.PUT('/settings/update', {
-      body: { region: 'tokyo', temperature_tendency: 'normal', lifestyle: null, version: 1 },
-    });
-
-    expect(result.response.status).toBe(200);
-    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
-      '/api/settings/update',
-      '/api/auth/refresh',
-      '/api/settings/update',
-    ]);
-    expect(await requests[1]?.json()).toEqual({ refresh_token: 'refresh-1' });
-    // 送り直しでも本文を送る
-    expect(await requests[2]?.json()).toEqual(expect.objectContaining({ region: 'tokyo', version: 1 }));
-    expect(await tokenStore.getRefreshToken()).toBe('refresh-2');
-  });
-
-  it('Web は、クッキーと X-Requested-With でリフレッシュする', async () => {
-    const { fetch, requests } = mockFetch((request) =>
-      request.url.endsWith('/auth/refresh')
-        ? json(200, { access_token: 'jwt-2' })
-        : request.headers.get('Authorization') === 'Bearer jwt-2'
-          ? json(200, {})
-          : json(401, {}),
-    );
-    const client = createApiClient({
-      baseUrl: BASE,
-      platform: 'web',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
-      fetch,
-    });
-    await client.GET('/auth/me');
-    const refresh = requests[1];
-    expect(refresh?.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
-    expect(refresh?.credentials).toBe('include');
-    expect(await refresh?.json()).toEqual({});
-  });
-
-  it('Web は、ログイン・リフレッシュ・ログアウトだけクッキーを送受信する', async () => {
+  it('Web は、すべてのリクエストでクッキーを送り、X-Requested-With を付ける（JWT は付けない）', async () => {
     const { fetch, requests } = mockFetch(() => json(200, {}));
-    const client = createApiClient({
-      baseUrl: BASE,
-      platform: 'web',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
-      fetch,
-    });
-    await client.POST('/auth/login', {
-      body: { provider: 'google', platform: 'web', code: 'c', redirect_uri: 'https://web.test/cb' } as never,
-    });
-    await client.POST('/auth/logout', { body: {} });
+    const client = createApiClient({ baseUrl: BASE, platform: 'web', fetch });
     await client.GET('/auth/me');
-    expect(requests.map((request) => request.credentials)).toEqual(['include', 'include', 'same-origin']);
+    await client.POST('/auth/logout');
+    for (const request of requests) {
+      expect(request.credentials).toBe('include');
+      expect(request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+      expect(request.headers.get('Authorization')).toBeNull();
+      expect(request.headers.get('X-User-Id')).toBeNull();
+    }
   });
 
-  it('スマホは、クッキーを使わない', async () => {
-    const { fetch, requests } = mockFetch(() => json(200, {}));
-    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore: createMemoryTokenStore(), fetch });
-    await client.POST('/auth/logout', { body: { refresh_token: 'r' } });
-    expect(requests[0]?.credentials).toBe('same-origin');
-  });
-
-  it('同時に 401 になっても、リフレッシュは 1 回にまとめる', async () => {
-    let refreshCount = 0;
-    const { fetch } = mockFetch(async (request) => {
-      if (request.url.endsWith('/auth/refresh')) {
-        refreshCount += 1;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        return json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' });
-      }
-      return request.headers.get('Authorization') === 'Bearer jwt-2' ? json(200, {}) : json(401, {});
-    });
-    const client = createApiClient({
-      baseUrl: BASE,
-      platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
-      fetch,
-    });
-    const results = await Promise.all([client.GET('/auth/me'), client.GET('/settings'), client.GET('/providers')]);
-    expect(results.map((result) => result.response.status)).toEqual([200, 200, 200]);
-    expect(refreshCount).toBe(1);
-  });
-
-  it('401 が遅れて届いても、ほかのリクエストが取り直した JWT で送り直し、もう一度は取り直さない', async () => {
-    let refreshCount = 0;
-    let releaseSlow: () => void = () => {};
-    const slowGate = new Promise<void>((resolve) => {
-      releaseSlow = resolve;
-    });
-    const { fetch } = mockFetch(async (request) => {
-      if (request.url.endsWith('/auth/refresh')) {
-        refreshCount += 1;
-        return json(200, { access_token: `jwt-${refreshCount + 1}`, refresh_token: `refresh-${refreshCount + 1}` });
-      }
-      if (request.headers.get('Authorization') !== 'Bearer jwt-1') {
-        return json(200, {});
-      }
-      // 古い JWT の 2 つ目のリクエストは、1 つ目の取り直しが終わってから 401 を返す
-      if (new URL(request.url).pathname.endsWith('/settings')) {
-        await slowGate;
-      }
-      return json(401, {});
-    });
-    const client = createApiClient({
-      baseUrl: BASE,
-      platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
-      fetch,
-    });
-    const slow = client.GET('/settings');
-    const fast = await client.GET('/auth/me');
-    releaseSlow();
-    expect(fast.response.status).toBe(200);
-    expect((await slow).response.status).toBe(200);
-    expect(refreshCount).toBe(1);
-  });
-
-  it('リフレッシュも失敗したら、トークンを消して onUnauthenticated を呼ぶ', async () => {
+  it('401 なら、保存した JWT を消して onUnauthenticated を呼ぶ（送り直さない）', async () => {
     const { fetch, requests } = mockFetch(() => json(401, { message: 'unauthenticated' }));
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+    const tokenStore = createMemoryTokenStore(CREDENTIALS);
     const onUnauthenticated = vi.fn();
     const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
-
     const result = await client.GET('/auth/me');
-
     expect(result.response.status).toBe(401);
     expect(apiErrorOf(result).message).toBe('unauthenticated');
-    expect(requests).toHaveLength(2);
-    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
-    expect(await tokenStore.getAccessToken()).toBeNull();
-  });
-
-  it.each([
-    ['通信の失敗', () => Promise.reject(new TypeError('network'))],
-    ['429', () => json(429, { message: 'too_many_requests' })],
-    ['503', () => json(503, { message: 'service_unavailable' })],
-    ['応答の形の誤り', () => new Response('<html>', { status: 200 })],
-    ['リフレッシュトークンの欠落', () => json(200, { access_token: 'jwt-2' })],
-    ['リフレッシュトークンの型の誤り', () => json(200, { access_token: 'jwt-2', refresh_token: 123 })],
-    ['空の JWT', () => json(200, { access_token: '', refresh_token: 'refresh-2' })],
-  ])('自動のリフレッシュが一時的に失敗（%s）しても、ログアウトにしない', async (_, refreshResponse) => {
-    const { fetch } = mockFetch((request) =>
-      request.url.endsWith('/auth/refresh') ? refreshResponse() : json(401, { message: 'unauthenticated' }),
-    );
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-    const onUnauthenticated = vi.fn();
-    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
-
-    const result = await client.GET('/auth/me');
-
-    expect(result.response.status).toBe(401);
-    expect(onUnauthenticated).not.toHaveBeenCalled();
-    expect(await tokenStore.getAccessToken()).toBe('jwt-1');
-    expect(await tokenStore.getRefreshToken()).toBe('refresh-1');
-    await expect(client.refresh()).resolves.toBe(false);
-    expect(onUnauthenticated).not.toHaveBeenCalled();
-  });
-
-  it('refresh() で認証を拒否されたら、ログアウトにする', async () => {
-    const { fetch } = mockFetch(() => json(401, { message: 'unauthenticated' }));
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-    const onUnauthenticated = vi.fn();
-    const client = createApiClient({ baseUrl: BASE, platform: 'native', tokenStore, fetch, onUnauthenticated });
-    await expect(client.refresh()).resolves.toBe(false);
-    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
-    expect(await tokenStore.getRefreshToken()).toBeNull();
-  });
-
-  it('リフレッシュトークンのないスマホは、リフレッシュを送らない', async () => {
-    const { fetch, requests } = mockFetch(() => json(401, {}));
-    const client = createApiClient({
-      baseUrl: BASE,
-      platform: 'native',
-      tokenStore: createMemoryTokenStore({ accessToken: 'jwt-1' }),
-      fetch,
-    });
-    await client.GET('/auth/me');
     expect(requests).toHaveLength(1);
+    expect(tokenStore.get()).toBeNull();
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+  });
+
+  it('ログインの 401 では、ログアウトにしない', async () => {
+    const { fetch } = mockFetch(() => json(401, { message: 'unauthenticated' }));
+    const onUnauthenticated = vi.fn();
+    const client = createApiClient({ baseUrl: BASE, platform: 'web', fetch, onUnauthenticated });
+    await client.POST('/auth/login', {
+      body: { provider: 'google', platform: 'web', code: 'c', redirect_uri: 'https://web/cb' } as never,
+    });
+    expect(onUnauthenticated).not.toHaveBeenCalled();
   });
 
   it('冪等キーのヘッダーを送れる', async () => {

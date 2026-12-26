@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { json, mockApi } from './support/api';
+import { json, ME, mockApi } from './support/api';
 
 test.describe('ログインの状態', () => {
   test('ログインしていなければ、ログイン画面へ移る', async ({ page }) => {
@@ -25,23 +25,21 @@ test.describe('ログインの状態', () => {
     await expect(nav.getByRole('link', { name: 'クローゼット' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('ページを読み込み直しても、クッキーで JWT を取り直してログインを続ける', async ({ page }) => {
+  test('ページを読み込み直しても、クッキーのログイン状態を確かめてログインを続ける', async ({ page }) => {
     const { calls } = await mockApi(page);
     await page.goto('/history');
     await expect(page.getByRole('heading', { name: '着用履歴', level: 1 })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: '着用履歴', level: 1 })).toBeVisible();
-    expect(calls.filter((call) => call === 'POST /auth/refresh')).toHaveLength(2);
+    expect(calls.filter((call) => call === 'GET /auth/me')).toHaveLength(2);
   });
 
   test('ログインの状態を確かめられなかったら、再試行できる', async ({ page }) => {
     let available = false;
     await mockApi(page, {
       handlers: {
-        'POST /auth/refresh': (route) =>
-          available
-            ? json(route, 200, { access_token: 'e2e-access-token' })
-            : json(route, 503, { message: 'service_unavailable' }),
+        'GET /auth/me': (route) =>
+          available ? json(route, 200, ME) : json(route, 503, { message: 'service_unavailable' }),
       },
     });
     await page.goto('/home');
@@ -56,8 +54,7 @@ test('ログイン画面でも、ログインの状態を確かめられなか�
   let available = false;
   await mockApi(page, {
     handlers: {
-      'POST /auth/refresh': (route) =>
-        available ? json(route, 200, { access_token: 'e2e-access-token' }) : route.abort('internetdisconnected'),
+      'GET /auth/me': (route) => (available ? json(route, 200, ME) : route.abort('internetdisconnected')),
     },
   });
   await page.goto('/login');

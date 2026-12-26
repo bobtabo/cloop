@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { IdempotencyStore } from '../../application/port/idempotency-store';
-import type { RateLimitStore } from '../../application/port/rate-limit-store';
+import type { IdempotencyStore } from '../../support/cache/idempotency-store';
+import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import { fakeAuth, testApp } from '../../test/helpers';
 import { idempotency } from './idempotency';
 import { rateLimit } from './rate-limit';
@@ -81,17 +81,17 @@ describe('validate', () => {
 });
 
 describe('CORS', () => {
-  it('Web アプリのオリジンだけを受け付ける', async () => {
+  it('Web アプリのオリジンだけを受け付け、クッキーの送信を許可する', async () => {
     const { app } = testApp();
     const allowed = await app.request('/api/health', { headers: { Origin: 'https://web.example.test' } });
     expect(allowed.headers.get('Access-Control-Allow-Origin')).toBe('https://web.example.test');
-    expect(allowed.headers.get('Access-Control-Allow-Credentials')).toBeNull();
+    expect(allowed.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(allowed.headers.get('Access-Control-Expose-Headers')).toContain('X-Request-Id');
     const denied = await app.request('/api/health', { headers: { Origin: 'https://evil.example.test' } });
     expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
-  it('プリフライトに答え、クッキーの送信はクッキーを扱う API だけに許可する', async () => {
+  it('プリフライトに答える（Web アプリはすべての API でクッキーを送る）', async () => {
     const { app } = testApp();
     const preflight = (path: string) =>
       app.request(path, {
@@ -99,29 +99,17 @@ describe('CORS', () => {
         headers: {
           Origin: 'https://web.example.test',
           'Access-Control-Request-Method': 'POST',
-          'Access-Control-Request-Headers': 'content-type,x-requested-with',
+          'Access-Control-Request-Headers': 'content-type,x-requested-with,idempotency-key',
         },
       });
-    const refresh = await preflight('/api/auth/refresh');
-    expect(refresh.status).toBe(204);
-    expect(refresh.headers.get('Access-Control-Allow-Credentials')).toBe('true');
-    expect(refresh.headers.get('Access-Control-Allow-Headers')).toContain('X-Requested-With');
-    expect((await preflight('/api/auth/login')).headers.get('Access-Control-Allow-Credentials')).toBe('true');
-    expect((await preflight('/api/auth/logout')).headers.get('Access-Control-Allow-Credentials')).toBe('true');
-    // クライアントがクッキーを送らないため、ほかの API（JWT の Authorization 付き）は資格情報なしで通る
-    const me = await app.request('/api/auth/me', {
-      method: 'OPTIONS',
-      headers: {
-        Origin: 'https://web.example.test',
-        'Access-Control-Request-Method': 'GET',
-        'Access-Control-Request-Headers': 'authorization',
-      },
-    });
-    expect(me.headers.get('Access-Control-Allow-Origin')).toBe('https://web.example.test');
-    expect(me.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
-    const items = await preflight('/api/items/store');
-    expect(items.headers.get('Access-Control-Allow-Credentials')).toBeNull();
-    expect(items.headers.get('Access-Control-Allow-Headers')).toContain('Idempotency-Key');
+    for (const path of ['/api/auth/login', '/api/auth/logout', '/api/items/store']) {
+      const response = await preflight(path);
+      expect(response.status).toBe(204);
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://web.example.test');
+      expect(response.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+      expect(response.headers.get('Access-Control-Allow-Headers')).toContain('X-Requested-With');
+      expect(response.headers.get('Access-Control-Allow-Headers')).toContain('Idempotency-Key');
+    }
   });
 });
 

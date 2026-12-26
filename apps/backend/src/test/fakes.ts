@@ -1,11 +1,13 @@
 import type { DateString, Region } from '@cloop/shared';
 
-import type { Cache } from '../application/port/cache';
-import type { ImageStorage, ImageUrlSigner, UploadPost } from '../application/port/image-storage';
-import type { ClaimResult, JobClaim, JobFinish, JobQueue, JobStore } from '../application/port/job';
-import type { WeatherProvider } from '../application/port/weather';
+import type { WeatherProvider } from '../domain/weather/gateway/weather-provider';
+import { WeatherForecastVo } from '../domain/weather/valueobject/weather-forecast-vo';
+import { WeatherObservationVo } from '../domain/weather/valueobject/weather-observation-vo';
+import type { ImageStorage, UploadPost } from '../domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from '../domain/image/gateway/image-url-signer';
+import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../domain/job/gateway/job-store';
+import type { JobQueue } from '../domain/job/gateway/job-queue';
 import { isFinished, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
-import type { WeatherForecast, WeatherObservation } from '../domain/weather';
 
 /** メモリーの画像の保存先（テスト用）。 */
 export class MemoryImageStorage implements ImageStorage {
@@ -116,57 +118,41 @@ export class MemoryJobQueue implements JobQueue {
   }
 }
 
-/** メモリーのキャッシュ（保持期間は記録だけする）。 */
-export class MemoryCache implements Cache {
-  readonly entries = new Map<string, { value: string; ttlSeconds: number }>();
-
-  get<T>(key: string): Promise<T | null> {
-    const entry = this.entries.get(key);
-    return Promise.resolve(entry ? (JSON.parse(entry.value) as T) : null);
-  }
-
-  set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-    this.entries.set(key, { value: JSON.stringify(value), ttlSeconds });
-    return Promise.resolve();
-  }
-
-  delete(...keys: string[]): Promise<void> {
-    for (const key of keys) this.entries.delete(key);
-    return Promise.resolve();
-  }
-}
-
 /** 決まった値を返す気象の取得。failure を入れると、その例外を投げる。 */
 export class FakeWeatherProvider implements WeatherProvider {
   readonly calls: { kind: 'forecast' | 'observe'; region: Region; date: DateString }[] = [];
   failure: Error | null = null;
 
-  forecast(region: Region, date: DateString): Promise<WeatherForecast> {
+  forecast(region: Region, date: DateString): Promise<WeatherForecastVo> {
     this.calls.push({ kind: 'forecast', region, date });
     if (this.failure) return Promise.reject(this.failure);
-    return Promise.resolve({
-      region,
-      date,
-      weatherCondition: 'sunny',
-      highCelsius: 12.5,
-      lowCelsius: 3.1,
-      precipitationProbability: 10,
-      humidityPercent: 55,
-      windSpeedMps: 2.4,
-    });
+    return Promise.resolve(
+      new WeatherForecastVo({
+        region,
+        date,
+        weatherCondition: 'sunny',
+        highCelsius: 12.5,
+        lowCelsius: 3.1,
+        precipitationProbability: 10,
+        humidityPercent: 55,
+        windSpeedMps: 2.4,
+      }),
+    );
   }
 
-  observe(region: Region, date: DateString): Promise<WeatherObservation> {
+  observe(region: Region, date: DateString): Promise<WeatherObservationVo> {
     this.calls.push({ kind: 'observe', region, date });
     if (this.failure) return Promise.reject(this.failure);
-    return Promise.resolve({
-      weatherCondition: 'rainy',
-      highCelsius: 10,
-      lowCelsius: 4,
-      precipitationMm: 8.5,
-      humidityPercent: 80,
-      windSpeedMps: 3,
-      observedAt: new Date('2026-12-26T00:00:00Z'),
-    });
+    return Promise.resolve(
+      new WeatherObservationVo({
+        weatherCondition: 'rainy',
+        highCelsius: 10,
+        lowCelsius: 4,
+        precipitationMm: 8.5,
+        humidityPercent: 80,
+        windSpeedMps: 3,
+        observedAt: new Date('2026-12-26T00:00:00Z'),
+      }),
+    );
   }
 }

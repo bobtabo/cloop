@@ -8,13 +8,10 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { getSignedUrl as getCloudFrontSignedUrl } from '@aws-sdk/cloudfront-signer';
-
-import type { ImageStorage, ImageUrlSigner, UploadPost } from '../../application/port/image-storage';
+import type { ImageStorage, UploadPost } from '../../domain/image/gateway/image-storage';
 import { ExternalServiceError } from '../../domain/error';
 
-const s3Error = (error: unknown) => new ExternalServiceError('s3', { cause: error });
+export const s3Error = (error: unknown) => new ExternalServiceError('s3', { cause: error });
 
 /** S3 の画像の保存先（#24。非公開のバケット）。 */
 export class S3ImageStorage implements ImageStorage {
@@ -120,43 +117,5 @@ export class S3ImageStorage implements ImageStorage {
     } catch (error) {
       throw s3Error(error);
     }
-  }
-}
-
-/** ローカル用: S3 の署名付き URL（GET）で画像を見せる（ローカルには CloudFront が無いため。#24）。 */
-export class S3ImageUrlSigner implements ImageUrlSigner {
-  constructor(
-    private readonly s3Public: S3Client,
-    private readonly bucket: string,
-  ) {}
-
-  async sign(key: string, expiresInSeconds: number): Promise<string> {
-    try {
-      return await getSignedUrl(this.s3Public, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
-        expiresIn: expiresInSeconds,
-      });
-    } catch (error) {
-      throw s3Error(error);
-    }
-  }
-}
-
-/** AWS 用: CloudFront の署名付き URL で画像を見せる（バケットは CloudFront の OAC からだけ読める。#24）。 */
-export class CloudFrontImageUrlSigner implements ImageUrlSigner {
-  constructor(
-    private readonly options: { domain: string; keyPairId: string; privateKey: string },
-    private readonly now: () => Date = () => new Date(),
-  ) {}
-
-  sign(key: string, expiresInSeconds: number): Promise<string> {
-    const url = `https://${this.options.domain}/${key.split('/').map(encodeURIComponent).join('/')}`;
-    return Promise.resolve(
-      getCloudFrontSignedUrl({
-        url,
-        keyPairId: this.options.keyPairId,
-        privateKey: this.options.privateKey,
-        dateLessThan: new Date(this.now().getTime() + expiresInSeconds * 1000).toISOString(),
-      }),
-    );
   }
 }

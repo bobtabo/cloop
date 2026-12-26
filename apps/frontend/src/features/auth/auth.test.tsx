@@ -61,20 +61,28 @@ beforeEach(() => {
   router.replace.mockReset();
 });
 
+const ME = { login_provider: 'google', avatar_url: null };
+
+/** 1 回目（開いたときの確認）は成功し、2 回目からは 401 を返す。 */
+function expiresAfterRestore(): Handler {
+  let calls = 0;
+  return () => (++calls === 1 ? json(200, ME) : json(401, { message: 'unauthenticated' }));
+}
+
 describe('ページを開いたときのログインの状態', () => {
-  it('クッキーで JWT を取り直せたらログイン中にする', async () => {
-    const { fetch, requests } = fakeFetch({ 'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }) });
+  it('クッキーのログイン状態を確かめられたらログイン中にする', async () => {
+    const { fetch, requests } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
     renderWithAuth(fetch);
     expect(status()).toBe('restoring');
     await waitFor(() => expect(status()).toBe('authenticated'));
 
-    const refresh = requests[0]!;
-    expect(refresh.credentials).toBe('include');
-    expect(refresh.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+    const me = requests[0]!;
+    expect(me.credentials).toBe('include');
+    expect(me.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
   });
 
-  it('取り直しを拒否されたら、案内を出さずにログインしていない状態にする', async () => {
-    const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(401, { message: 'unauthenticated' }) });
+  it('ログイン状態が無ければ、案内を出さずにログインしていない状態にする', async () => {
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(401, { message: 'unauthenticated' }) });
     renderWithAuth(fetch);
     await waitFor(() => expect(status()).toBe('unauthenticated'));
     expect(auth.notice).toBeNull();
@@ -83,9 +91,9 @@ describe('ページを開いたときのログインの状態', () => {
   it('通信の失敗では確かめられなかった状態にし、再試行できる', async () => {
     let up = false;
     const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => {
+      'GET /auth/me': () => {
         if (!up) throw new TypeError('Failed to fetch');
-        return json(200, { access_token: 'jwt-1' });
+        return json(200, ME);
       },
     });
     renderWithAuth(fetch, <RequireAuth>中身</RequireAuth>);
@@ -99,37 +107,33 @@ describe('ページを開いたときのログインの状態', () => {
   });
 
   it('5xx でも確かめられなかった状態にする（ログアウトにしない）', async () => {
-    const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(503, { message: 'service_unavailable' }) });
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(503, { message: 'service_unavailable' }) });
     renderWithAuth(fetch);
     await waitFor(() => expect(status()).toBe('unavailable'));
   });
 });
 
 describe('ログイン中', () => {
-  it('signIn で JWT を持ち、API に付けて送る', async () => {
+  it('signIn でログイン中にし、API にはクッキーを送る（JWT は付けない）', async () => {
+    let loggedIn = false;
     const { fetch, requests } = fakeFetch({
-      'POST /auth/refresh': () => json(401, { message: 'unauthenticated' }),
-      'GET /auth/me': () => json(200, { login_provider: 'google', avatar_url: null }),
+      'GET /auth/me': () => (loggedIn ? json(200, ME) : json(401, { message: 'unauthenticated' })),
     });
     renderWithAuth(fetch);
     await waitFor(() => expect(status()).toBe('unauthenticated'));
 
-    await act(() => auth.signIn('jwt-login'));
+    loggedIn = true;
+    await act(() => auth.signIn());
     expect(status()).toBe('authenticated');
     const result = await auth.api.GET('/auth/me');
-    expect(result.data).toEqual({ login_provider: 'google', avatar_url: null });
-    const me = requests.find((request) => request.url.endsWith('/auth/me'))!;
-    expect(me.headers.get('Authorization')).toBe('Bearer jwt-login');
-    // ログイン・リフレッシュ・ログアウトのほかはクッキーを送らない
-    expect(me.credentials).not.toBe('include');
+    expect(result.data).toEqual(ME);
+    const me = requests.at(-1)!;
+    expect(me.credentials).toBe('include');
+    expect(me.headers.get('Authorization')).toBeNull();
   });
 
-  it('ログインが切れて取り直しも拒否されたら、案内を出してログイン画面へ移す', async () => {
-    let refreshes = 0;
-    const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => (++refreshes === 1 ? json(200, { access_token: 'jwt-1' }) : json(401, {})),
-      'GET /auth/me': () => json(401, { message: 'unauthenticated' }),
-    });
+  it('ログインが切れたら、案内を出してログイン画面へ移す', async () => {
+    const { fetch } = fakeFetch({ 'GET /auth/me': expiresAfterRestore() });
     renderWithAuth(fetch, <RequireAuth>中身</RequireAuth>);
     await waitFor(() => expect(status()).toBe('authenticated'));
 
@@ -146,7 +150,7 @@ describe('ログイン中', () => {
 describe('ログアウト', () => {
   it('確認のあとにログアウトの API を呼び、ログイン画面へ移る', async () => {
     const { fetch, requests } = fakeFetch({
-      'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }),
+      'GET /auth/me': () => json(200, ME),
       'POST /auth/logout': () => json(200, { message: 'SUCCESS' }),
     });
     renderWithAuth(fetch, <LogoutButton />);
@@ -161,16 +165,15 @@ describe('ログアウト', () => {
     expect(screen.getByText('ログアウトしました')).toBeVisible();
     const logout = requests.find((request) => request.url.endsWith('/auth/logout'))!;
     expect(logout.credentials).toBe('include');
-    expect(logout.headers.get('Authorization')).toBe('Bearer jwt-1');
+    expect(logout.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
   });
 
-  it('ログアウトの API が失敗しても、端末の JWT は捨てる', async () => {
-    const { fetch, requests } = fakeFetch({
-      'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }),
+  it('ログアウトの API が失敗しても、ログインしていない状態にする', async () => {
+    const { fetch } = fakeFetch({
+      'GET /auth/me': () => json(200, ME),
       'POST /auth/logout': () => {
         throw new TypeError('Failed to fetch');
       },
-      'GET /auth/me': () => json(200, {}),
     });
     renderWithAuth(fetch);
     await waitFor(() => expect(status()).toBe('authenticated'));
@@ -178,18 +181,12 @@ describe('ログアウト', () => {
     await act(() => auth.signOut());
     expect(status()).toBe('unauthenticated');
     expect(auth.notice).toBeNull();
-    await auth.api.GET('/auth/me');
-    expect(requests.at(-1)!.headers.get('Authorization')).toBeNull();
   });
 });
 
 describe('ログイン画面', () => {
   it('ログインが切れて戻ったときは案内を出し、出したら消す', async () => {
-    let refreshes = 0;
-    const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => (++refreshes === 1 ? json(200, { access_token: 'jwt-1' }) : json(401, {})),
-      'GET /auth/me': () => json(401, {}),
-    });
+    const { fetch } = fakeFetch({ 'GET /auth/me': expiresAfterRestore() });
     // ログイン画面への移動の代わりに、ログインしていなければログイン画面を出す
     function Route() {
       return useAuth().status === 'unauthenticated' ? <LoginScreen /> : null;
@@ -207,9 +204,7 @@ describe('ログイン画面', () => {
 
   it('ログインの状態を確かめられなかったら、再試行してログインを戻せる', async () => {
     let up = false;
-    const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => (up ? json(200, { access_token: 'jwt-1' }) : json(503, {})),
-    });
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => (up ? json(200, ME) : json(503, {})) });
     renderWithAuth(fetch, <LoginScreen />);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('ログインの状態を確かめられませんでした'));
 
@@ -219,7 +214,7 @@ describe('ログイン画面', () => {
   });
 
   it('ログイン済みならホームへ移る', async () => {
-    const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }) });
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
     renderWithAuth(fetch, <LoginScreen />);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/home'));
   });

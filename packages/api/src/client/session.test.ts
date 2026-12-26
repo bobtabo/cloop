@@ -20,6 +20,8 @@ function fakeFetch(routes: Record<string, Handler>) {
 }
 
 const BASE = 'https://api.example.test/api';
+const CREDENTIALS = { userId: 1, accessToken: 'jwt-1' };
+const ME = { login_provider: 'google', avatar_url: null };
 
 function listen(session: ReturnType<typeof createSession>) {
   const events: UnauthenticatedEvent[] = [];
@@ -28,126 +30,118 @@ function listen(session: ReturnType<typeof createSession>) {
 }
 
 describe('createSession', () => {
-  describe('refresh', () => {
-    it('取り直せたら authenticated', async () => {
-      const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(200, { access_token: 'jwt-1' }) });
+  describe('restore', () => {
+    it('ログイン状態があれば authenticated', async () => {
+      const { fetch, requests } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
       const session = createSession({ baseUrl: BASE, platform: 'web', fetch });
-      expect(await session.refresh()).toBe('authenticated');
+      expect(await session.restore()).toBe('authenticated');
+      expect(requests[0]!.credentials).toBe('include');
     });
 
-    it('拒否されたら unauthenticated とし、案内を出さない知らせ（silent）を送る', async () => {
-      const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(401, { message: 'unauthenticated' }) });
+    it('401 なら unauthenticated とし、案内を出さない知らせ（silent）を送る', async () => {
+      const { fetch } = fakeFetch({ 'GET /auth/me': () => json(401, { message: 'unauthenticated' }) });
       const session = createSession({ baseUrl: BASE, platform: 'web', fetch });
       const events = listen(session);
-      expect(await session.refresh()).toBe('unauthenticated');
+      expect(await session.restore()).toBe('unauthenticated');
       expect(events).toEqual(['silent']);
     });
 
     it('通信の失敗・5xx は unavailable（ログアウトにしない）', async () => {
       const failing = fakeFetch({
-        'POST /auth/refresh': () => {
+        'GET /auth/me': () => {
           throw new TypeError('Failed to fetch');
         },
       });
-      expect(await createSession({ baseUrl: BASE, platform: 'web', fetch: failing.fetch }).refresh()).toBe(
+      expect(await createSession({ baseUrl: BASE, platform: 'web', fetch: failing.fetch }).restore()).toBe(
         'unavailable',
       );
-      const down = fakeFetch({ 'POST /auth/refresh': () => json(503, {}) });
-      expect(await createSession({ baseUrl: BASE, platform: 'web', fetch: down.fetch }).refresh()).toBe('unavailable');
+      const down = fakeFetch({ 'GET /auth/me': () => json(503, {}) });
+      expect(await createSession({ baseUrl: BASE, platform: 'web', fetch: down.fetch }).restore()).toBe('unavailable');
     });
 
-    it('スマホでリフレッシュトークンが無ければ、通信せずに unauthenticated', async () => {
+    it('スマホで JWT が無ければ、通信せずに unauthenticated', async () => {
       const { fetch } = fakeFetch({});
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore: createMemoryTokenStore() });
-      expect(await session.refresh()).toBe('unauthenticated');
+      expect(await session.restore()).toBe('unauthenticated');
       expect(fetch).not.toHaveBeenCalled();
     });
 
     it('トークンの保存領域を読めなければ、トークンを捨てずに unavailable', async () => {
       const { fetch } = fakeFetch({});
-      const store = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+      const store = createMemoryTokenStore(CREDENTIALS);
       const clear = vi.spyOn(store, 'clear');
-      vi.spyOn(store, 'getRefreshToken').mockRejectedValue(new Error('User interaction is not allowed.'));
+      vi.spyOn(store, 'get').mockRejectedValue(new Error('User interaction is not allowed.'));
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore: store });
       const events = listen(session);
-      expect(await session.refresh()).toBe('unavailable');
+      expect(await session.restore()).toBe('unavailable');
       expect(fetch).not.toHaveBeenCalled();
       expect(clear).not.toHaveBeenCalled();
       expect(events).toEqual([]);
     });
   });
 
-  it('使っている途中で 401 になり、取り直しも拒否されたら、案内を出す知らせ（expired）を送る', async () => {
-    const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => json(401, {}),
-      'GET /auth/me': () => json(401, { message: 'unauthenticated' }),
-    });
+  it('使っている途中で 401 になったら、案内を出す知らせ（expired）を送る', async () => {
+    const { fetch } = fakeFetch({ 'GET /settings': () => json(401, { message: 'unauthenticated' }) });
     const session = createSession({ baseUrl: BASE, platform: 'web', fetch });
     const events = listen(session);
-    await session.signIn({ accessToken: 'jwt-1', refreshToken: null });
-    await session.api.GET('/auth/me');
+    await session.api.GET('/settings');
     expect(events).toEqual(['expired']);
   });
 
   it('登録を外したら知らせない', async () => {
-    const { fetch } = fakeFetch({ 'POST /auth/refresh': () => json(401, {}) });
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(401, {}) });
     const session = createSession({ baseUrl: BASE, platform: 'web', fetch });
     const listener = vi.fn();
     session.subscribe(listener)();
-    await session.refresh();
+    await session.restore();
     expect(listener).not.toHaveBeenCalled();
   });
 
   describe('signIn', () => {
-    it('スマホはリフレッシュトークンも保存する', async () => {
+    it('スマホはユーザー ID と JWT を保存する', async () => {
       const tokenStore = createMemoryTokenStore();
       const session = createSession({ baseUrl: BASE, platform: 'native', tokenStore });
-      await session.signIn({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-      expect(tokenStore.getAccessToken()).toBe('jwt-1');
-      expect(tokenStore.getRefreshToken()).toBe('refresh-1');
+      await session.signIn(CREDENTIALS);
+      expect(tokenStore.get()).toEqual(CREDENTIALS);
     });
 
-    it('Web はリフレッシュトークンを持たない（クッキーで持つ）', async () => {
+    it('Web は保存しない（クッキーで持つ）', async () => {
       const tokenStore = createMemoryTokenStore();
       const session = createSession({ baseUrl: BASE, platform: 'web', tokenStore });
-      await session.signIn({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
-      expect(tokenStore.getRefreshToken()).toBeNull();
+      await session.signIn(null);
+      expect(tokenStore.get()).toBeNull();
     });
   });
 
   describe('signOut', () => {
-    it('スマホはリフレッシュトークンを本文で送り、トークンを消す', async () => {
+    it('スマホは JWT を付けてログアウトし、JWT を消す', async () => {
       const { fetch, requests } = fakeFetch({ 'POST /auth/logout': () => json(200, { message: 'SUCCESS' }) });
-      const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+      const tokenStore = createMemoryTokenStore(CREDENTIALS);
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore });
       await session.signOut();
-      const logout = requests[0]!;
-      expect(logout.headers.get('Authorization')).toBe('Bearer jwt-1');
-      expect(await logout.json()).toEqual({ refresh_token: 'refresh-1' });
-      expect(tokenStore.getAccessToken()).toBeNull();
-      expect(tokenStore.getRefreshToken()).toBeNull();
+      expect(requests[0]!.headers.get('Authorization')).toBe('Bearer jwt-1');
+      expect(requests[0]!.headers.get('X-User-Id')).toBe('1');
+      expect(tokenStore.get()).toBeNull();
     });
 
-    it('Web はクッキーを送り、本文にリフレッシュトークンを入れない', async () => {
+    it('Web はクッキーを送る', async () => {
       const { fetch, requests } = fakeFetch({ 'POST /auth/logout': () => json(200, { message: 'SUCCESS' }) });
       const session = createSession({ baseUrl: BASE, platform: 'web', fetch });
-      await session.signIn({ accessToken: 'jwt-1', refreshToken: null });
       await session.signOut();
       expect(requests[0]!.credentials).toBe('include');
-      expect(await requests[0]!.json()).toEqual({});
     });
 
-    it('API が失敗しても、トークンを消し、案内を出さない', async () => {
+    it('API が失敗しても、JWT を消し、案内を出さない', async () => {
       const { fetch } = fakeFetch({
         'POST /auth/logout': () => {
           throw new TypeError('Failed to fetch');
         },
       });
-      const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+      const tokenStore = createMemoryTokenStore(CREDENTIALS);
       const session = createSession({ baseUrl: BASE, platform: 'native', fetch, tokenStore });
       const events = listen(session);
       await session.signOut();
-      expect(tokenStore.getAccessToken()).toBeNull();
+      expect(tokenStore.get()).toBeNull();
       expect(events).toEqual([]);
     });
   });

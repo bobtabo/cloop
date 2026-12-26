@@ -1,22 +1,16 @@
 import { createMiddleware } from 'hono/factory';
 
 import { type AppDependencies, createApp } from '../app';
-import type { Logger } from '../application/port/logger';
+import type { Logger } from '../support/logging/logger';
 import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
+import { LoginSession } from '../presentation/http/login-session';
 import { setUserId } from '../presentation/middleware/request-context';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
-import { fakeAuthDeps } from './auth-fakes';
-import { MemoryItemRepository } from './item-fakes';
-import {
-  FakeWeatherProvider,
-  fakeUrlSigner,
-  MemoryCache,
-  MemoryImageStorage,
-  MemoryJobQueue,
-  MemoryJobStore,
-} from './fakes';
+import { fakeAuthDeps, MemoryCache } from './auth-fakes';
+import { memoryItemRepositories } from './item-fakes';
+import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
 
 /** 決まった順の UUID を返す（テスト用）。 */
 export function sequentialIds(): () => string {
@@ -51,7 +45,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     auth: fakeAuthDeps(),
     imageStorage: new MemoryImageStorage(),
     imageSanitizer: new JpegSanitizer(),
-    items: new MemoryItemRepository(),
+    ...memoryItemRepositories(),
     imageUrlSigner: fakeUrlSigner,
     jobStore: new MemoryJobStore(),
     jobQueue: new MemoryJobQueue(),
@@ -64,9 +58,13 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
   return { app: createApp(deps), lines, store, deps };
 }
 
-/** 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（JWT の認証は auth.test.ts で確かめる）。 */
+/**
+ * 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（ログイン状態の認証は auth-route.test.ts で確かめる）。
+ * ログイン状態は、JWT が `jwt-{ユーザー ID}`、プロバイダーが Google とする。
+ */
 export const fakeAuth = createMiddleware<AppEnv>(async (c, next) => {
   const userId = Number(c.req.header('X-Test-User') ?? '1');
+  c.set('loginSession', new LoginSession(userId, `jwt-${userId}`, 'google'));
   setUserId(c, userId);
   await next();
 });

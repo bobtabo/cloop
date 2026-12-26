@@ -13,30 +13,11 @@ export interface paths {
     /**
      * ユーザー登録・ログイン
      * @description ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します。
-     *     JWT とリフレッシュトークンを返します。Web アプリにはリフレッシュトークンを HttpOnly のクッキーで返し、本文には含めません。
+     *     認可サーバーが発行した JWT を、ログイン状態として保存して返します。ログイン状態は、ログアウト・退会まで続きます（一定の期間使わなければ切れます）。
+     *     スマホアプリには本文で JWT とユーザー ID を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+     *     以降の API には、ユーザー ID と JWT の組を送ります。
      */
     post: operations['login'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/refresh': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * JWT の取り直し（ログインの継続）
-     * @description リフレッシュトークンで JWT を取り直し、リフレッシュトークンを新しいものに置き換えます。
-     *     スマホアプリは本文でリフレッシュトークンを送ります。Web アプリはクッキーで送り、`X-Requested-With` ヘッダーを必須とし、`Origin` を確かめます。
-     */
-    post: operations['refreshToken'];
     delete?: never;
     options?: never;
     head?: never;
@@ -54,7 +35,7 @@ export interface paths {
     put?: never;
     /**
      * ログアウト
-     * @description その端末のリフレッシュトークンを無効にします。JWT は失効させません。Web アプリのときはクッキーも削除します。
+     * @description そのログイン状態を削除します。以降、同じ JWT では API を呼べません。Web アプリのときはクッキーも削除します。
      */
     post: operations['logout'];
     delete?: never;
@@ -96,7 +77,7 @@ export interface paths {
     /**
      * 退会
      * @description 再認証（ソーシャルログインの認可コード等）をボディで受け取り、退会します。
-     *     DB のデータを物理削除し、画像・キャッシュの削除は非同期で行います。
+     *     DB のデータ（ログイン状態を含む）を物理削除し、画像・キャッシュの削除は非同期で行います。
      */
     delete: operations['deleteMe'];
     options?: never;
@@ -682,7 +663,7 @@ export interface components {
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-       *     - unauthenticated: JWT・リフレッシュトークンがない・無効・期限切れ
+       *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
        *     - not_found: リソースがない
        *     - product_not_found: 該当する商品がない
@@ -771,13 +752,14 @@ export interface components {
       /** @description ID トークンの検証に使う値（OIDC のプロバイダーのときは必須） */
       nonce?: string;
     };
-    TokenPair: {
-      /** @description JWT（認可サーバーが発行。有効期限は 30 分） */
-      access_token: string;
-      /** @description リフレッシュトークン（スマホアプリのときだけ返す。Web アプリはクッキー） */
-      refresh_token?: string;
-    };
-    LoginResult: components['schemas']['TokenPair'] & {
+    LoginResult: {
+      /** @description 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー） */
+      access_token?: string;
+      /**
+       * Format: int64
+       * @description ユーザー ID（スマホアプリのときだけ返す。JWT と組で送る）
+       */
+      user_id?: number;
       /** @description 初回登録のときは true（利用設定への案内に使う） */
       is_new_user: boolean;
     };
@@ -1572,7 +1554,7 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
-    /** @description 未認証・JWT が無効または期限切れ */
+    /** @description 未認証（ログイン状態がない） */
     Unauthenticated: {
       headers: {
         [name: string]: unknown;
@@ -1702,7 +1684,7 @@ export interface operations {
       /** @description 正常応答 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、リフレッシュトークンのクッキー（HttpOnly・Secure・SameSite=Strict） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキー（HttpOnly・Secure・SameSite=Strict） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -1717,43 +1699,6 @@ export interface operations {
       503: components['responses']['ServiceUnavailable'];
     };
   };
-  refreshToken: {
-    parameters: {
-      query?: never;
-      header?: {
-        /** @description Web アプリのときは必須（CSRF 対策） */
-        'X-Requested-With'?: string;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        'application/json': {
-          /** @description スマホアプリのときは必須。Web アプリはクッキーで送るため省略する */
-          refresh_token?: string;
-        };
-      };
-    };
-    responses: {
-      /** @description 正常応答 */
-      200: {
-        headers: {
-          /** @description Web アプリのときだけ、新しいリフレッシュトークンのクッキー */
-          'Set-Cookie'?: string;
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['TokenPair'];
-        };
-      };
-      401: components['responses']['Unauthenticated'];
-      403: components['responses']['Forbidden'];
-      429: components['responses']['TooManyRequests'];
-      500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
-    };
-  };
   logout: {
     parameters: {
       query?: never;
@@ -1761,19 +1706,12 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: {
-      content: {
-        'application/json': {
-          /** @description スマホアプリのときは必須。Web アプリはクッキーで送るため省略する */
-          refresh_token?: string;
-        };
-      };
-    };
+    requestBody?: never;
     responses: {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -1823,7 +1761,7 @@ export interface operations {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、リフレッシュトークンのクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };

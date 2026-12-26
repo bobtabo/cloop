@@ -2,7 +2,7 @@ import { routePath } from 'hono/route';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import type { IdempotencyStore } from '../../application/port/idempotency-store';
+import type { IdempotencyStore } from '../../support/cache/idempotency-store';
 import { ConflictError } from '../../domain/error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { serializeError } from '../../infrastructure/logging/logger';

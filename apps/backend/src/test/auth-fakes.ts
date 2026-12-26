@@ -1,116 +1,196 @@
-import type { Provider } from '@cloop/shared';
+import type { AccountCleanupQueue } from '../domain/account/gateway/account-cleanup-queue';
+import type { Cache } from '../support/cache/cache';
+import type { UserCacheCleaner } from '../support/cache/user-cache-cleaner';
+import type { AuthorizationServer } from '../domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from '../domain/user/gateway/social-auth-verifier';
+import type { TransactionRunner } from '../support/database/transaction-runner';
+import type { AccountCleanupMessage } from '../domain/account';
+import { BusinessRuleError, ConflictError, ExternalServiceError, NotFoundError } from '../domain/error';
+import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';
+import { USER_KEY_PURPOSES } from '../infrastructure/cache/keys';
+import type { UserCondition } from '../domain/user/condition/user-condition';
+import type { UserProviderCondition } from '../domain/user/condition/user-provider-condition';
+import type { UserSettingCondition } from '../domain/user/condition/user-setting-condition';
+import { User } from '../domain/user/entity/user';
+import { UserProvider } from '../domain/user/entity/user-provider';
+import { UserSetting } from '../domain/user/entity/user-setting';
+import type { UserProviderRepository } from '../domain/user/repository/user-provider-repository';
+import type { UserRepository } from '../domain/user/repository/user-repository';
+import type { UserSettingRepository } from '../domain/user/repository/user-setting-repository';
+import type { SocialAuthorization } from '../domain/user/valueobject/social-authorization';
 
-import type { AccountCleanupQueue } from '../application/port/account-cleanup';
-import type {
-  AccountCleanupMessage,
-  ProviderLinkRecord,
-  SettingsChange,
-  SettingsRepository,
-  UnlinkResult,
-  UserSettings,
-} from '../domain/account';
-
-import type { AccessTokenIssuer, AccessTokenVerifier, SocialAuthVerifier } from '../application/port/auth';
-import type { TransactionRunner } from '../application/port/transaction';
-import {
-  type AccountRepository,
-  AccountAlreadyExistsError,
-  type RefreshTokenRecord,
-  type RefreshTokenRepository,
-  type SocialAuthorization,
-  type SocialIdentity,
-} from '../domain/auth';
-import { BusinessRuleError, ConflictError, NotFoundError, UnauthenticatedError } from '../domain/error';
-import { refreshTokenGenerator } from '../infrastructure/auth/refresh-token';
-
-/** 連携（テスト用）。 */
-export type MemoryProviderLink = SocialIdentity & { userId: number; lastLoginAt: Date | null; linkedAt: Date };
-
-/** メモリーのアカウント（テスト用）。 */
-export class MemoryAccountRepository implements AccountRepository {
-  readonly links: MemoryProviderLink[] = [];
-  readonly settings = new Map<number, UserSettings>();
+/**
+ * メモリーのユーザー・連携・利用設定（テスト用）。
+ * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消す。
+ */
+export class MemoryUserStore {
+  readonly users = new Map<number, User>();
+  readonly providers: UserProvider[] = [];
+  readonly settings = new Map<number, UserSetting>();
   private nextUserId = 1;
+  private nextProviderId = 1;
 
-  findUserIdByProvider(provider: Provider, providerUserId: string): Promise<number | null> {
-    const link = this.links.find((l) => l.provider === provider && l.providerUserId === providerUserId);
-    return Promise.resolve(link?.userId ?? null);
+  createUser(user: User): User {
+    const created = new User({ ...user, id: this.nextUserId++ });
+    this.users.set(created.requiredId, created);
+    return created;
   }
 
-  register(identity: SocialIdentity, now: Date): Promise<number> {
-    if (this.links.some((l) => l.provider === identity.provider && l.providerUserId === identity.providerUserId)) {
-      return Promise.reject(new AccountAlreadyExistsError());
-    }
-    const userId = this.nextUserId++;
-    this.links.push({ ...identity, userId, lastLoginAt: now, linkedAt: now });
-    this.settings.set(userId, { region: null, temperatureTendency: 'normal', lifestyle: null, version: 0 });
-    return Promise.resolve(userId);
-  }
-
-  recordLogin(userId: number, identity: SocialIdentity, now: Date): Promise<void> {
-    const link = this.links.find((l) => l.userId === userId && l.provider === identity.provider);
-    if (link) Object.assign(link, { email: identity.email, avatarUrl: identity.avatarUrl, lastLoginAt: now });
-    return Promise.resolve();
-  }
-
-  findAvatarUrl(userId: number, provider: Provider): Promise<string | null | undefined> {
-    const link = this.links.find((l) => l.userId === userId && l.provider === provider);
-    return Promise.resolve(link ? link.avatarUrl : undefined);
-  }
-
-  exists(userId: number): Promise<boolean> {
-    return Promise.resolve(this.settings.has(userId));
-  }
-
-  listProviders(userId: number): Promise<ProviderLinkRecord[]> {
-    return Promise.resolve(
-      this.links.filter((l) => l.userId === userId).map((l) => ({ provider: l.provider, linkedAt: l.linkedAt })),
+  createProvider(provider: UserProvider): UserProvider {
+    const duplicated = this.providers.some(
+      (p) =>
+        (p.provider === provider.provider && p.providerUserId === provider.providerUserId) ||
+        (p.userId === provider.userId && p.provider === provider.provider),
     );
+    if (duplicated) throw new AccountAlreadyExistsError();
+    const created = new UserProvider({ ...provider, id: this.nextProviderId++ });
+    this.providers.push(created);
+    return created;
   }
 
-  link(userId: number, identity: SocialIdentity, now: Date): Promise<void> {
-    const duplicated = this.links.some(
-      (l) =>
-        (l.provider === identity.provider && l.providerUserId === identity.providerUserId) ||
-        (l.userId === userId && l.provider === identity.provider),
-    );
-    if (duplicated) return Promise.reject(new AccountAlreadyExistsError());
-    this.links.push({ ...identity, userId, lastLoginAt: null, linkedAt: now });
-    return Promise.resolve();
+  deleteUser(id: number): void {
+    this.users.delete(id);
+    this.settings.delete(id);
+    for (let i = this.providers.length - 1; i >= 0; i--)
+      if (this.providers[i]!.userId === id) this.providers.splice(i, 1);
+  }
+}
+
+const copy = <T extends object>(value: T): T =>
+  Object.assign(Object.create(Object.getPrototypeOf(value) as object), value) as T;
+
+/** Condition の指定した項目（null 以外）がすべて等しいか（DB のリポジトリと同じ絞り方）。 */
+function matches(row: object, condition: object): boolean {
+  return Object.entries(condition).every(([field, value]) => {
+    if (value === null) return true;
+    const actual = (row as Record<string, unknown>)[field];
+    return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
+  });
+}
+
+export class MemoryUserRepository implements UserRepository {
+  constructor(private readonly store: MemoryUserStore) {}
+
+  findById(condition: UserCondition): Promise<User | null> {
+    const user = [...this.store.users.values()].find((u) => matches(u, condition));
+    return Promise.resolve(user ? copy(user) : null);
   }
 
-  unlink(userId: number, provider: Provider): Promise<UnlinkResult> {
-    if (!this.settings.has(userId)) return Promise.resolve('user_not_found');
-    const own = this.links.filter((l) => l.userId === userId);
-    const target = own.find((l) => l.provider === provider);
-    if (!target) return Promise.resolve('not_linked');
-    if (own.length <= 1) return Promise.resolve('last_provider');
-    this.links.splice(this.links.indexOf(target), 1);
-    return Promise.resolve('unlinked');
+  lockById(condition: UserCondition): Promise<User | null> {
+    return this.findById(condition);
   }
 
-  delete(userId: number): Promise<void> {
-    for (let i = this.links.length - 1; i >= 0; i--) if (this.links[i]!.userId === userId) this.links.splice(i, 1);
-    this.settings.delete(userId);
+  create(user: User): Promise<User> {
+    return Promise.resolve(this.store.createUser(user));
+  }
+
+  delete(user: User): Promise<void> {
+    this.store.deleteUser(user.requiredId);
     return Promise.resolve();
   }
 }
 
-/** メモリーの利用設定（アカウントの偽物と同じ値を使う。テスト用）。 */
-export class MemorySettingsRepository implements SettingsRepository {
-  constructor(private readonly accounts: MemoryAccountRepository) {}
+export class MemoryUserProviderRepository implements UserProviderRepository {
+  constructor(private readonly store: MemoryUserStore) {}
 
-  find(userId: number): Promise<UserSettings | null> {
-    const settings = this.accounts.settings.get(userId);
-    return Promise.resolve(settings ? { ...settings } : null);
+  findById(condition: UserProviderCondition): Promise<UserProvider | null> {
+    const found = this.store.providers.find((p) => matches(p, condition));
+    return Promise.resolve(found ? copy(found) : null);
   }
 
-  update(userId: number, change: SettingsChange, version: number): Promise<void> {
-    const current = this.accounts.settings.get(userId);
+  findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
+    return Promise.resolve(this.store.providers.filter((p) => matches(p, condition)).map(copy));
+  }
+
+  create(userProvider: UserProvider): Promise<UserProvider> {
+    try {
+      return Promise.resolve(this.store.createProvider(userProvider));
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
+  }
+
+  update(userProvider: UserProvider): Promise<void> {
+    const found = this.store.providers.find((p) => p.id === userProvider.id);
+    if (found) Object.assign(found, userProvider);
+    return Promise.resolve();
+  }
+
+  delete(userProvider: UserProvider): Promise<void> {
+    const index = this.store.providers.findIndex((p) => p.id === userProvider.id);
+    if (index >= 0) this.store.providers.splice(index, 1);
+    return Promise.resolve();
+  }
+}
+
+export class MemoryUserSettingRepository implements UserSettingRepository {
+  constructor(private readonly store: MemoryUserStore) {}
+
+  findById(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
+    return Promise.resolve(setting ? copy(setting) : null);
+  }
+
+  create(setting: UserSetting): Promise<void> {
+    this.store.settings.set(setting.userId, copy(setting));
+    return Promise.resolve();
+  }
+
+  update(setting: UserSetting, version: number): Promise<void> {
+    const current = this.store.settings.get(setting.userId);
     if (!current) return Promise.reject(new NotFoundError());
     if (current.version !== version) return Promise.reject(new ConflictError('version_conflict'));
-    this.accounts.settings.set(userId, { ...change, version: version + 1 });
+    this.store.settings.set(setting.userId, new UserSetting({ ...setting, version: version + 1 }));
     return Promise.resolve();
+  }
+}
+
+/**
+ * メモリーのキャッシュ（テスト用）。保持期間は、渡した時計で切れる。
+ * 使えないときの確かめに、failure を入れると例外を投げる。
+ */
+export class MemoryCache implements Cache, UserCacheCleaner {
+  readonly entries = new Map<string, { value: string; expiresAt: number }>();
+  failure: Error | null = null;
+
+  constructor(private readonly now: () => Date = () => new Date()) {}
+
+  get<T>(key: string): Promise<T | null> {
+    if (this.failure) return Promise.reject(this.failure);
+    const entry = this.entries.get(key);
+    if (!entry || entry.expiresAt <= this.now().getTime()) return Promise.resolve(null);
+    return Promise.resolve(JSON.parse(entry.value) as T);
+  }
+
+  set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    this.entries.set(key, { value: JSON.stringify(value), expiresAt: this.now().getTime() + ttlSeconds * 1000 });
+    return Promise.resolve();
+  }
+
+  async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    if ((await this.get(key)) === null) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
+  delete(...keys: string[]): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    for (const key of keys) this.entries.delete(key);
+    return Promise.resolve();
+  }
+
+  deleteUserKeys(userId: number, purposes: readonly string[] = USER_KEY_PURPOSES) {
+    if (this.failure) return Promise.reject(this.failure);
+    const keys = [...this.entries.keys()].filter((key) => purposes.some((p) => key.startsWith(`${p}:${userId}:`)));
+    for (const key of keys) this.entries.delete(key);
+    return Promise.resolve(keys.length);
+  }
+
+  /** 保持期間が切れていないキー。 */
+  liveKeys(): string[] {
+    const now = this.now().getTime();
+    return [...this.entries].filter(([, entry]) => entry.expiresAt > now).map(([key]) => key);
   }
 }
 
@@ -126,59 +206,19 @@ export class MemoryAccountCleanupQueue implements AccountCleanupQueue {
   }
 }
 
-/** メモリーのリフレッシュトークン（テスト用）。 */
-export class MemoryRefreshTokenRepository implements RefreshTokenRepository {
-  readonly rows: (RefreshTokenRecord & { tokenHash: string })[] = [];
-
-  create(record: { userId: number; familyId: string; tokenHash: string; provider: Provider; expiresAt: Date }) {
-    this.rows.push({ ...record, id: this.rows.length + 1, usedAt: null, revokedAt: null });
-    return Promise.resolve();
-  }
-
-  findByHash(tokenHash: string): Promise<RefreshTokenRecord | null> {
-    const row = this.rows.find((r) => r.tokenHash === tokenHash);
-    return Promise.resolve(row ? { ...row } : null);
-  }
-
-  lockFamily(userId: number, familyId: string): Promise<boolean> {
-    const family = this.rows.filter((r) => r.userId === userId && r.familyId === familyId);
-    return Promise.resolve(family.length > 0 && family.every((r) => r.revokedAt === null));
-  }
-
-  markUsed(id: number, now: Date): Promise<boolean> {
-    const row = this.rows.find((r) => r.id === id && r.usedAt === null);
-    if (row) row.usedAt = now;
-    return Promise.resolve(row !== undefined);
-  }
-
-  revokeFamily(userId: number, familyId: string, now: Date): Promise<void> {
-    for (const row of this.rows) {
-      if (row.userId === userId && row.familyId === familyId && row.revokedAt === null) row.revokedAt = now;
-    }
-    return Promise.resolve();
-  }
-
-  findLatestActiveProvider(userId: number, now: Date): Promise<Provider | null> {
-    const active = this.rows.filter(
-      (r) => r.userId === userId && r.revokedAt === null && r.expiresAt.getTime() > now.getTime(),
-    );
-    return Promise.resolve(active.at(-1)?.provider ?? null);
-  }
-}
-
 /** そのまま実行するトランザクション（テスト用）。 */
 export const immediateTransactions: TransactionRunner = { run: (fn) => fn() };
 
 /**
- * 認可サーバーの偽物（テスト用）。`jwt-{ユーザー ID}` を発行し、同じ形の JWT を有効とみなす。
- * 認可サーバーと同じく、同じユーザーには同じ JWT を返す（#26）。
+ * 認可サーバーの偽物（テスト用）。`jwt-{ユーザー ID}` を発行し、同じ形の JWT を検証する。
+ * 認可サーバーと同じく、同じユーザーには同じ JWT を返す。
  */
-export const fakeAuthServer: AccessTokenIssuer & AccessTokenVerifier = {
+export const fakeAuthorizationServer: AuthorizationServer = {
   issue: (userId) => Promise.resolve(`jwt-${userId}`),
   verify: (token) => {
     const match = /^jwt-([1-9][0-9]*)$/.exec(token);
-    if (!match) return Promise.reject(new UnauthenticatedError('invalid_access_token'));
-    return Promise.resolve({ userId: Number(match[1]), expiresAt: Math.floor(Date.now() / 1000) + 1800 });
+    if (!match) return Promise.reject(new ExternalServiceError('auth_server', { message: 'verify responded 401' }));
+    return Promise.resolve({ memberId: match[1]! });
   },
 };
 
@@ -199,17 +239,18 @@ export const fakeSocialAuthVerifier: SocialAuthVerifier = {
   },
 };
 
-/** testApp の auth の偽物一式。 */
-export function fakeAuthDeps() {
-  const accounts = new MemoryAccountRepository();
+/** testApp の auth の偽物一式（store・sessionCache で中身を見る）。時計はログイン状態の保持期間に使う。 */
+export function fakeAuthDeps(now: () => Date = () => new Date()) {
+  const store = new MemoryUserStore();
   return {
+    store,
     verifier: fakeSocialAuthVerifier,
-    issuer: fakeAuthServer,
-    tokens: refreshTokenGenerator,
-    accounts,
-    settings: new MemorySettingsRepository(accounts),
-    refreshTokens: new MemoryRefreshTokenRepository(),
+    authorizationServer: fakeAuthorizationServer,
+    users: new MemoryUserRepository(store),
+    userProviders: new MemoryUserProviderRepository(store),
+    userSettings: new MemoryUserSettingRepository(store),
     transactions: immediateTransactions,
+    sessionCache: new MemoryCache(now),
     cleanupQueue: new MemoryAccountCleanupQueue(),
   };
 }
