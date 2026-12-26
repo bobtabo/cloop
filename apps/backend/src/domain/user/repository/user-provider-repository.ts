@@ -3,8 +3,10 @@ import type { UserProvider } from '../entity/user-provider';
 
 /** 認証プロバイダーの連携（user_providers）。 */
 export interface UserProviderRepository {
-  /** 条件に合う連携（連携した順）。 */
-  findByCondition(condition: UserProviderCondition): Promise<UserProvider[]>;
+  /** Condition の userId のユーザーの連携（連携した順）。 */
+  findByUserId(condition: UserProviderCondition): Promise<UserProvider[]>;
+  /** Condition の provider と providerUserId の組で探す（メールアドレスでは探さない）。 */
+  findByProviderUser(condition: UserProviderCondition): Promise<UserProvider | null>;
   /**
    * 登録して、ID の入った連携を返す。同じプロバイダーのアカウント・同じユーザーの同じ種類のプロバイダーが
    * すでにあれば AccountAlreadyExistsError。

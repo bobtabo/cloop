@@ -4,19 +4,14 @@ import type { UserCondition } from '../../domain/user/condition/user-condition';
 import { User } from '../../domain/user/entity/user';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
 import { users } from '../model';
-import { conditionWhere } from './condition-where';
+import { conditionField } from './condition-field';
 import type { DrizzleTransactionRunner } from './database';
 
 type Row = typeof users.$inferSelect;
 
 const toEntity = (row: Row) => new User({ id: row.id, createdAt: row.createdAt, updatedAt: row.updatedAt });
 
-const whereOf = (condition: UserCondition) =>
-  conditionWhere([
-    [users.id, condition.id],
-    [users.createdAt, condition.createdAt],
-    [users.updatedAt, condition.updatedAt],
-  ]);
+const byId = (condition: UserCondition) => eq(users.id, conditionField(condition.id, 'id'));
 
 /** ユーザー（users）の DB のリポジトリ。 */
 export class DrizzleUserRepository implements UserRepository {
@@ -26,13 +21,13 @@ export class DrizzleUserRepository implements UserRepository {
     return this.transactions.executor();
   }
 
-  async find(condition: UserCondition): Promise<User | null> {
-    const [row] = await this.db.select().from(users).where(whereOf(condition)).limit(1);
+  async findById(condition: UserCondition): Promise<User | null> {
+    const [row] = await this.db.select().from(users).where(byId(condition)).limit(1);
     return row ? toEntity(row) : null;
   }
 
-  async lock(condition: UserCondition): Promise<User | null> {
-    const [row] = await this.db.select().from(users).where(whereOf(condition)).for('update');
+  async lockById(condition: UserCondition): Promise<User | null> {
+    const [row] = await this.db.select().from(users).where(byId(condition)).for('update');
     return row ? toEntity(row) : null;
   }
 

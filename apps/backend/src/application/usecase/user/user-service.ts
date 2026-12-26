@@ -40,14 +40,14 @@ export class UserService {
 
   /** ユーザー（いなければ退会済みとして 401）。 */
   async findUser(userId: number): Promise<User> {
-    const user = await this.deps.users.find(new UserCondition({ id: userId }));
+    const user = await this.deps.users.findById(new UserCondition({ id: userId }));
     if (user === null) throw userGone();
     return user;
   }
 
   /** ユーザーの行をロックする（トランザクションの中で呼ぶ。ユーザーがいなければ 401）。 */
   async lockUser(userId: number): Promise<void> {
-    if ((await this.deps.users.lock(new UserCondition({ id: userId }))) === null) throw userGone();
+    if ((await this.deps.users.lockById(new UserCondition({ id: userId }))) === null) throw userGone();
   }
 
   /**
@@ -68,16 +68,15 @@ export class UserService {
   }
 
   /** プロバイダーのアカウントの連携（プロバイダーとユーザー識別子の組で探す。メールアドレスでは探さない）。 */
-  async findAccount(identity: SocialIdentity): Promise<UserProvider | null> {
-    const found = await this.deps.userProviders.findByCondition(
+  findAccount(identity: SocialIdentity): Promise<UserProvider | null> {
+    return this.deps.userProviders.findByProviderUser(
       new UserProviderCondition({ provider: identity.provider, providerUserId: identity.providerUserId }),
     );
-    return found[0] ?? null;
   }
 
   /** ユーザーの連携（連携した順。1 つも無ければ退会済みとして 401）。 */
   async findUserProviders(userId: number): Promise<UserProvider[]> {
-    const links = await this.deps.userProviders.findByCondition(new UserProviderCondition({ userId }));
+    const links = await this.deps.userProviders.findByUserId(new UserProviderCondition({ userId }));
     if (links.length === 0) throw userGone();
     return links;
   }
@@ -129,7 +128,7 @@ export class UserService {
 
   /** ユーザーの利用設定（ユーザーがいなければ 401）。 */
   async findSetting(userId: number): Promise<UserSetting> {
-    const setting = await this.deps.userSettings.find(new UserSettingCondition({ userId }));
+    const setting = await this.deps.userSettings.findByUserId(new UserSettingCondition({ userId }));
     if (setting === null) throw userGone();
     return setting;
   }

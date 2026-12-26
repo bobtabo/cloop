@@ -1,6 +1,6 @@
 import type { UserFields } from '../entity/user';
 
-/** ユーザー（users）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。 */
+/** ユーザー（users）の検索条件。エンティティと同じ項目を持つ（どの項目で探すかは、リポジトリのメソッドで決まる）。 */
 export class UserCondition {
   readonly id: number | null;
   readonly createdAt: Date | null;

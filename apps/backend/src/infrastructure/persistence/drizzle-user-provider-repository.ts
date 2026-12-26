@@ -1,12 +1,12 @@
 import { Provider } from '@cloop/shared';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import { AccountAlreadyExistsError } from '../../domain/user/account-already-exists-error';
 import type { UserProviderCondition } from '../../domain/user/condition/user-provider-condition';
 import { UserProvider } from '../../domain/user/entity/user-provider';
 import type { UserProviderRepository } from '../../domain/user/repository/user-provider-repository';
 import { userProviders } from '../model';
-import { conditionWhere } from './condition-where';
+import { conditionField } from './condition-field';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf } from './enum';
 import { isDuplicateEntry } from './errors';
@@ -24,25 +24,27 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
     return this.transactions.executor();
   }
 
-  async findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
+  async findByUserId(condition: UserProviderCondition): Promise<UserProvider[]> {
     const rows = await this.db
       .select()
       .from(userProviders)
-      .where(
-        conditionWhere([
-          [userProviders.id, condition.id],
-          [userProviders.userId, condition.userId],
-          [userProviders.provider, condition.provider],
-          [userProviders.providerUserId, condition.providerUserId],
-          [userProviders.email, condition.email],
-          [userProviders.avatarUrl, condition.avatarUrl],
-          [userProviders.lastLoginAt, condition.lastLoginAt],
-          [userProviders.createdAt, condition.createdAt],
-          [userProviders.updatedAt, condition.updatedAt],
-        ]),
-      )
+      .where(eq(userProviders.userId, conditionField(condition.userId, 'userId')))
       .orderBy(asc(userProviders.createdAt), asc(userProviders.id));
     return rows.map(toEntity);
+  }
+
+  async findByProviderUser(condition: UserProviderCondition): Promise<UserProvider | null> {
+    const [row] = await this.db
+      .select()
+      .from(userProviders)
+      .where(
+        and(
+          eq(userProviders.provider, conditionField(condition.provider, 'provider')),
+          eq(userProviders.providerUserId, conditionField(condition.providerUserId, 'providerUserId')),
+        ),
+      )
+      .limit(1);
+    return row ? toEntity(row) : null;
   }
 
   async create(userProvider: UserProvider): Promise<UserProvider> {

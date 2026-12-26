@@ -2,7 +2,7 @@ import type { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 
 import type { UserSettingFields } from '../entity/user-setting';
 
-/** 利用設定（user_settings）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。 */
+/** 利用設定（user_settings）の検索条件。エンティティと同じ項目を持つ（どの項目で探すかは、リポジトリのメソッドで決まる）。 */
 export class UserSettingCondition {
   readonly userId: number | null;
   readonly region: Region | null;
