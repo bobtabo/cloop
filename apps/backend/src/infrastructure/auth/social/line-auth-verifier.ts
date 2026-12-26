@@ -1,3 +1,4 @@
+import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
 import {
@@ -7,7 +8,7 @@ import {
   type ProviderDeps,
   providerMisconfigured,
   stringOrNull,
-} from './common';
+} from './social-auth-helpers';
 
 const TOKEN_URL = 'https://api.line.me/oauth2/v2.1/token';
 const VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
@@ -19,8 +20,14 @@ export type LineOptions = { channelId: string; channelSecret: string };
  * LINE（OIDC。LINE ログイン v2.1）の認証結果の検証。
  * ID トークンは LINE の検証 API で確かめる（署名・発行者・aud（チャネル ID）・有効期限・nonce を LINE が確かめる。#25）。
  */
-export function createLineVerifier(deps: ProviderDeps, options: LineOptions) {
-  return async (authorization: SocialAuthorization): Promise<SocialIdentity> => {
+export class LineAuthVerifier implements SocialAuthVerifier {
+  constructor(
+    private readonly deps: ProviderDeps,
+    private readonly options: LineOptions,
+  ) {}
+
+  async verify(authorization: SocialAuthorization): Promise<SocialIdentity> {
+    const { deps, options } = this;
     if (!authorization.nonce) throw invalidAuthorization(deps.logger, 'line', 'nonce_required');
     const tokens = await exchangeCode(deps, 'line', TOKEN_URL, {
       code: authorization.code,
@@ -61,5 +68,5 @@ export function createLineVerifier(deps: ProviderDeps, options: LineOptions) {
       email: stringOrNull(claims.email),
       avatarUrl: stringOrNull(claims.picture),
     };
-  };
+  }
 }

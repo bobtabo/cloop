@@ -80,7 +80,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - Route（`presentation/route/`）は URL・ミドルウェアと Controller のメソッドの対応付けだけです
    - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
    - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
-5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
+5. **外部への接続は、接続先ごとのクラス**にします（例：`GoogleAuthVerifier`・`GeminiClient`・`S3ImageStorage`・`ValkeyCache`）。Controller・Service に URL や HTTP の処理を書きません
 6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`support/repositories/`）
    - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
    - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
@@ -144,7 +144,7 @@ apps/backend/src/
 │   └── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
-    ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/）
+    ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/。プロバイダーごとのクラスと、振り分けの SocialLoginVerifier）
     ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
@@ -332,7 +332,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `ioredis` | Valkey（Redis 互換）のクライアント |
 | `vitest` | テスト |
 
-Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/fetch.ts`）で呼びます。
+Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/external-fetch.ts`）で呼び、`GeminiClient` が組み立てます。
 
 ## :rocket: セットアップ
 

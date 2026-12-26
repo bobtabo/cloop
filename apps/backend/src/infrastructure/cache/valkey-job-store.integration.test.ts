@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Job } from '../../domain/job';
 import { connectTestValkey } from '../../test/integration/helpers';
-import { ValkeyCache } from './valkey';
+import { ValkeyCache } from './valkey-cache';
 import { ValkeyJobStore } from './valkey-job-store';
 
 const client = connectTestValkey();

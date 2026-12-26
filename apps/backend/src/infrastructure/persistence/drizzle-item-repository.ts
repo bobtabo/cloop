@@ -9,7 +9,7 @@ import { items, wearRecordItems, wearRecords } from '../model';
 import { columnValues } from '../../support/repositories/column-values';
 import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
 import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
-import type { DrizzleTransactionRunner } from './database';
+import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { updateWithVersion } from './optimistic-lock';
 
 type ItemRow = typeof items.$inferSelect;

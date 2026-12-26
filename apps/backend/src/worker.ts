@@ -6,11 +6,11 @@ import { ItemAnalysisRunDto } from './application/usecase/item-analysis/dto/item
 import { ItemAnalysisRun } from './application/usecase/item-analysis/item-analysis-run';
 import { ItemAnalysisService } from './application/usecase/item-analysis/item-analysis-service';
 import { type JobHandlers, JobRun } from './application/usecase/job/job-run';
-import { createGeminiClient } from './infrastructure/ai/gemini-client';
+import { GeminiClient } from './infrastructure/ai/gemini-client';
 import { GeminiItemImageAnalyzer } from './infrastructure/ai/gemini-item-image-analyzer';
 import { StubItemImageAnalyzer } from './infrastructure/ai/stub-item-image-analyzer';
-import { ValkeyCache } from './infrastructure/cache/valkey';
-import { createExternalFetch } from './infrastructure/external/fetch';
+import { ValkeyCache } from './infrastructure/cache/valkey-cache';
+import { createExternalFetch } from './infrastructure/external/external-fetch';
 import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
 import { createSqsHandler } from './presentation/worker/sqs-handler';
@@ -20,7 +20,7 @@ const infra = await bootstrapInfrastructure();
 // Gemini API のキーが無いとき（ローカル・テスト）は、外部に画像を送らない偽物を使う（#35）
 const analyzer: ItemImageAnalyzer = infra.config.gemini
   ? new GeminiItemImageAnalyzer(
-      createGeminiClient({ fetch: createExternalFetch(infra.logger), logger: infra.logger }, infra.config.gemini),
+      new GeminiClient({ fetch: createExternalFetch(infra.logger), logger: infra.logger }, infra.config.gemini),
     )
   : new StubItemImageAnalyzer(infra.logger);
 if (!infra.config.gemini) infra.logger.warn('ai_stub_enabled', { reason: 'GEMINI_API_KEY がありません' });

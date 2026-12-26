@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ExternalServiceError, InvalidAiOutputError } from '../../domain/error';
 import { captureLogger } from '../../test/helpers';
-import type { ExternalFetch } from '../external/fetch';
-import { createGeminiClient, GeminiRequestError } from './gemini-client';
+import type { ExternalFetch } from '../external/external-fetch';
+import { GeminiClient, GeminiRequestError } from './gemini-client';
 import { GeminiItemImageAnalyzer } from './gemini-item-image-analyzer';
 import { ITEM_ANALYSIS_PROMPT_VERSION } from './prompts/item-analysis';
 
@@ -18,7 +18,7 @@ const answer = (text: string, finishReason = 'STOP') => ({
 function setup(response: () => Response | Promise<Response>) {
   const { logger, lines } = captureLogger();
   const fetch = vi.fn<ExternalFetch>(() => Promise.resolve(response()));
-  const client = createGeminiClient(
+  const client = new GeminiClient(
     { fetch, logger },
     { apiKey: 'secret-key', model: 'gemini-test-flash', timeoutMs: 1000 },
   );
