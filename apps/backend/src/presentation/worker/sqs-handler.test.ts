@@ -30,7 +30,14 @@ describe('createSqsHandler', () => {
     const { logger, lines } = captureLogger();
     const delay = vi.fn(() => Promise.resolve());
     const processJob = vi.fn((message: { jobId: string }) => outcome(message.jobId));
-    return { handler: createSqsHandler({ processJob, queue: { delay }, logger }), delay, processJob, lines };
+    const cleanupAccount = vi.fn((message: { userId: number }) => outcome(`cleanup-${message.userId}`));
+    return {
+      handler: createSqsHandler({ processJob, cleanupAccount, queue: { delay }, logger }),
+      delay,
+      processJob,
+      cleanupAccount,
+      lines,
+    };
   };
 
   it('再試行するメッセージだけを失敗として返し、再試行までの間隔を決める', async () => {
@@ -62,5 +69,18 @@ describe('createSqsHandler', () => {
     });
     await handler(event(record('m1', body)));
     expect(context).toEqual({ requestId: 'req-1', userId: 1, jobId: 'job-1' });
+  });
+
+  it('退会の後片付けのメッセージは、後片付けに渡す（ジョブとして扱わない）', async () => {
+    const { handler, processJob, cleanupAccount, delay } = setup((id) =>
+      Promise.resolve(id === 'cleanup-7' ? { action: 'retry', delaySeconds: 30 } : { action: 'done' }),
+    );
+    const result = await handler(
+      event(record('m1', { kind: 'account_cleanup', userId: 7 }), record('m2', { kind: 'account_cleanup', userId: 8 })),
+    );
+    expect(cleanupAccount).toHaveBeenCalledTimes(2);
+    expect(processJob).not.toHaveBeenCalled();
+    expect(result).toEqual({ batchItemFailures: [{ itemIdentifier: 'm1' }] });
+    expect(delay).toHaveBeenCalledWith('handle-m1', 30);
   });
 });

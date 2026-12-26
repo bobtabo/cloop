@@ -21,6 +21,8 @@ export interface ImageStorage {
   write(key: string, body: Uint8Array, contentType: string): Promise<void>;
   /** 画像を消す（無いキーは何もしない）。 */
   delete(keys: readonly string[]): Promise<void>;
+  /** 接頭辞で始まる画像を、過去のバージョンも含めてすべて消し、消した数を返す（退会。#30）。 */
+  deletePrefix(prefix: string): Promise<number>;
 }
 
 /** 画像を表示するための、有効期限の短い署名付き URL を作る（AWS は CloudFront、ローカルは S3。#24）。 */

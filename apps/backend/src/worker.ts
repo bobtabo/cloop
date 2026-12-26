@@ -1,11 +1,14 @@
 import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './application/port/ai';
+import { createAccountCleanupWorker } from './application/job/account-cleanup';
 import { createJobWorker, type JobHandlers } from './application/job/worker';
 import { analyzeItemImages } from './application/usecase/item-analysis/item-analyses';
 import { createGeminiClient } from './infrastructure/ai/gemini-client';
 import { GeminiItemImageAnalyzer } from './infrastructure/ai/gemini-item-image-analyzer';
 import { StubItemImageAnalyzer } from './infrastructure/ai/stub-item-image-analyzer';
+import { ValkeyCache } from './infrastructure/cache/valkey';
 import { createExternalFetch } from './infrastructure/external/fetch';
+import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
 import { createSqsHandler } from './presentation/worker/sqs-handler';
 
@@ -40,6 +43,15 @@ export const handler = createSqsHandler({
   processJob: createJobWorker(
     { store: infra.jobStore, handlers, logger: infra.logger },
     { maxReceiveCount: infra.config.jobs.maxReceiveCount, leaseSeconds: infra.config.jobs.leaseSeconds },
+  ),
+  cleanupAccount: createAccountCleanupWorker(
+    {
+      accounts: new DrizzleAccountRepository(infra.transactions),
+      storage: infra.imageStorage,
+      keys: new ValkeyCache(infra.valkey),
+      logger: infra.logger,
+    },
+    { maxReceiveCount: infra.config.jobs.maxReceiveCount },
   ),
   queue: infra.jobQueue,
   logger: infra.logger,

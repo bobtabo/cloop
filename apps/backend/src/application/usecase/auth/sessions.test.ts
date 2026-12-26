@@ -54,7 +54,12 @@ describe('ログイン', () => {
     const { deps, accounts, refreshTokens } = setup();
     const first = await login(deps, authorization());
     expect(first).toMatchObject({ userId: 1, isNewUser: true, accessToken: 'jwt-1' });
-    expect(accounts.settings.get(1)).toEqual({ temperatureTendency: 'normal' });
+    expect(accounts.settings.get(1)).toEqual({
+      region: null,
+      temperatureTendency: 'normal',
+      lifestyle: null,
+      version: 0,
+    });
     // リフレッシュトークンは値ではなくハッシュだけを保存する
     expect(refreshTokens.rows[0]).toMatchObject({
       userId: 1,
@@ -195,6 +200,7 @@ describe('ログイン中のユーザー', () => {
       userId: 1,
       provider: 'amazon',
       providerUserId: 'a1',
+      linkedAt: new Date(),
       email: null,
       avatarUrl: null,
       lastLoginAt: null,

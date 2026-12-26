@@ -1,7 +1,9 @@
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
+import type { CleanupAccount } from '../../application/job/account-cleanup';
 import type { ProcessJob } from '../../application/job/worker';
 import type { Logger } from '../../application/port/logger';
+import type { AccountCleanupMessage } from '../../domain/account';
 import { isJobType, type JobMessage } from '../../domain/job';
 import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';
 import { runWithLogContext, serializeError } from '../../infrastructure/logging/logger';
@@ -24,12 +26,52 @@ export function parseJobMessage(body: string): JobMessage | null {
   return null;
 }
 
+/** 退会の後片付けのメッセージを読む。後片付けのメッセージでなければ null。 */
+export function parseAccountCleanupMessage(body: string): AccountCleanupMessage | null {
+  try {
+    const value = JSON.parse(body) as Partial<AccountCleanupMessage>;
+    if (
+      value.kind === 'account_cleanup' &&
+      Number.isSafeInteger(value.userId) &&
+      (value.userId ?? 0) > 0 &&
+      (value.requestId === undefined || typeof value.requestId === 'string')
+    ) {
+      return value as AccountCleanupMessage;
+    }
+  } catch {
+    // 下で null を返す
+  }
+  return null;
+}
+
 /**
  * SQS のイベントを処理する（#13）。失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させる。
  * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決める。
  */
-export function createSqsHandler(deps: { processJob: ProcessJob; queue: Pick<SqsJobQueue, 'delay'>; logger: Logger }) {
+export function createSqsHandler(deps: {
+  processJob: ProcessJob;
+  /** 退会の後片付け（#30）。 */
+  cleanupAccount: CleanupAccount;
+  queue: Pick<SqsJobQueue, 'delay'>;
+  logger: Logger;
+}) {
+  const delay = async (record: SQSRecord, seconds: number) => {
+    await deps.queue.delay(record.receiptHandle, seconds).catch((error: unknown) => {
+      // 間隔を変えられなくても、可視性タイムアウトの後に再配信される
+      deps.logger.warn('job_retry_delay_failed', { error: serializeError(error) });
+    });
+  };
+
   const handleRecord = async (record: SQSRecord): Promise<boolean> => {
+    const cleanup = parseAccountCleanupMessage(record.body);
+    if (cleanup) {
+      return runWithLogContext({ requestId: cleanup.requestId, userId: cleanup.userId }, async () => {
+        const outcome = await deps.cleanupAccount(cleanup, Number(record.attributes.ApproximateReceiveCount));
+        if (outcome.action === 'done') return true;
+        await delay(record, outcome.delaySeconds);
+        return false;
+      });
+    }
     const message = parseJobMessage(record.body);
     if (!message) {
       deps.logger.error('job_message_invalid', { message_id: record.messageId });
@@ -42,10 +84,7 @@ export function createSqsHandler(deps: { processJob: ProcessJob; queue: Pick<Sqs
         try {
           const outcome = await deps.processJob(message, receiveCount);
           if (outcome.action === 'done') return true;
-          await deps.queue.delay(record.receiptHandle, outcome.delaySeconds).catch((error: unknown) => {
-            // 間隔を変えられなくても、可視性タイムアウトの後に再配信される
-            deps.logger.warn('job_retry_delay_failed', { error: serializeError(error) });
-          });
+          await delay(record, outcome.delaySeconds);
           return false;
         } catch (error) {
           // ジョブの状態を読めないなど（Valkey が使えない）。再配信で再試行する

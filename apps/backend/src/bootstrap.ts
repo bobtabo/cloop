@@ -25,6 +25,7 @@ import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
 import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
 import { DrizzleItemRepository } from './infrastructure/persistence/item-repository';
+import { DrizzleSettingsRepository } from './infrastructure/persistence/settings-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
 import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
 import { jwtAuthenticator, rejectAllAuthenticator } from './presentation/middleware/authenticate';
@@ -115,6 +116,8 @@ export async function bootstrap() {
       accounts: new DrizzleAccountRepository(transactions),
       refreshTokens: new DrizzleRefreshTokenRepository(transactions),
       transactions,
+      settings: new DrizzleSettingsRepository(transactions),
+      cleanupQueue: infra.jobQueue,
     },
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,

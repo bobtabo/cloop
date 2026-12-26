@@ -13,23 +13,13 @@ import {
 } from '../../domain/item';
 import { itemImages, itemProducts, items, wearRecordItems, wearRecords } from '../model/schema';
 import type { DrizzleTransactionRunner } from './database';
+import { enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';
 
 /** 並び順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
 const SORT_ORDER_SHIFT = 100;
 
 type ItemRow = typeof items.$inferSelect;
-
-/** DB の区分値を型に合わせる（区分値の外の値は、DB の不整合としてエラーにする）。 */
-function enumOrNull<T extends string>(
-  guard: { is: (value: unknown) => value is T },
-  value: string | null,
-  column: string,
-) {
-  if (value === null) return null;
-  if (!guard.is(value)) throw new Error(`${column} が区分値ではありません: ${value}`);
-  return value;
-}
 
 function toAttributes(row: ItemRow): ItemAttributes {
   const category = enumOrNull(Category, row.category, 'items.category');

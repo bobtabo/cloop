@@ -1,17 +1,27 @@
 import { ChangeMessageVisibilityCommand, SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 
+import type { AccountCleanupQueue } from '../../application/port/account-cleanup';
 import type { JobQueue } from '../../application/port/job';
+import type { AccountCleanupMessage } from '../../domain/account';
 import { ExternalServiceError } from '../../domain/error';
 import type { JobMessage } from '../../domain/job';
 
-/** SQS のジョブのキュー（#13）。 */
-export class SqsJobQueue implements JobQueue {
+/** SQS のジョブのキュー（#13）。退会の後片付け（#30）も同じキューに送る。 */
+export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
   constructor(
     private readonly sqs: SQSClient,
     private readonly queueUrl: string,
   ) {}
 
-  async send(message: JobMessage): Promise<void> {
+  send(message: JobMessage): Promise<void> {
+    return this.sendMessage(message);
+  }
+
+  sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
+    return this.sendMessage(message);
+  }
+
+  private async sendMessage(message: JobMessage | AccountCleanupMessage): Promise<void> {
     try {
       await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(message) }));
     } catch (error) {
