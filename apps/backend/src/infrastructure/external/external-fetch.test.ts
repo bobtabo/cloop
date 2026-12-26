@@ -60,6 +60,36 @@ describe('createExternalFetch', () => {
     expect(await res.text()).toBe('ok');
   });
 
+  it('再試行を含む毎回の呼び出しの前に beforeAttempt を待ち、その例外はそのまま返す', async () => {
+    const { logger } = captureLogger();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(new Response('ok', { status: 200 }));
+    const beforeAttempt = vi.fn(() => Promise.resolve());
+    await createExternalFetch(logger, fetchImpl)(
+      'https://api.example.test/',
+      {},
+      { ...options, retries: 1, beforeAttempt },
+    );
+    expect(beforeAttempt).toHaveBeenCalledTimes(2);
+
+    const limited = new ExternalServiceError('rakuten', { rateLimited: true });
+    const failing = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(new Response('ok', { status: 200 }));
+    const paced = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(limited);
+    await expect(
+      createExternalFetch(logger, failing)(
+        'https://api.example.test/',
+        {},
+        { ...options, retries: 1, beforeAttempt: paced },
+      ),
+    ).rejects.toBe(limited);
+    expect(failing).toHaveBeenCalledTimes(1);
+  });
+
   it('429 は再試行せず、ExternalServiceError（429）', async () => {
     const { logger } = captureLogger();
     const fetchImpl = vi.fn(() => Promise.resolve(new Response('', { status: 429 })));

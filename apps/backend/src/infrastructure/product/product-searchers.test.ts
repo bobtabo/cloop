@@ -12,11 +12,12 @@ type Call = { url: URL; init: RequestInit; options: ExternalFetchOptions };
 
 function fakeFetch(...responses: Response[]): { fetch: ExternalFetch; calls: Call[] } {
   const calls: Call[] = [];
-  const fetch: ExternalFetch = (input, init, options) => {
+  const fetch: ExternalFetch = async (input, init, options) => {
+    await options.beforeAttempt?.();
     calls.push({ url: new URL(input), init, options });
     const next = responses.shift();
     if (!next) throw new Error('応答がありません');
-    return Promise.resolve(next);
+    return next;
   };
   return { fetch, calls };
 }
@@ -136,6 +137,23 @@ describe('YahooProductSearcher', () => {
     ).searchFirst('a');
     expect(product).toMatchObject({ brand: null, shopName: null });
     await expect(yahoo(fakeFetch(json({}, 401)).fetch).searchFirst('a')).rejects.toBeInstanceOf(ExternalServiceError);
+  });
+});
+
+describe('呼び出しの間隔', () => {
+  it('毎回の呼び出しの前に、アプリ ID ごとの枠を取る', async () => {
+    const acquired: string[] = [];
+    const pacer = { acquire: (service: string, id: string) => Promise.resolve(void acquired.push(`${service}:${id}`)) };
+    const { fetch } = fakeFetch(json({ Items: [] }), json({ hits: [] }));
+    await new RakutenProductSearcher(
+      { fetch, pacer: pacer as unknown as ApiCallPacer },
+      { applicationId: 'app-1', accessKey: 'k', origin: 'https://cloop.example.test', timeoutMs: 1 },
+    ).searchFirst('a');
+    await new YahooProductSearcher(
+      { fetch, pacer: pacer as unknown as ApiCallPacer },
+      { clientId: 'client-1', timeoutMs: 1 },
+    ).searchFirst('a');
+    expect(acquired).toEqual(['rakuten:app-1', 'yahoo:client-1']);
   });
 });
 

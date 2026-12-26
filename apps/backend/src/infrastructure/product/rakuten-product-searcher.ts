@@ -45,11 +45,17 @@ export class RakutenProductSearcher implements ProductSearcher {
       formatVersion: '2',
       elements: 'itemName,itemCode,itemPrice,shopName,itemUrl',
     }).toString();
-    await this.deps.pacer.acquire(SERVICE, this.options.applicationId);
     const response = await this.deps.fetch(
       url,
       { headers: { accessKey: this.options.accessKey, Origin: this.options.origin, Accept: 'application/json' } },
-      { service: SERVICE, timeoutMs: this.options.timeoutMs, retries: 1, secretQueryParams: ['applicationId'] },
+      {
+        service: SERVICE,
+        timeoutMs: this.options.timeoutMs,
+        retries: 1,
+        secretQueryParams: ['applicationId'],
+        // 再試行もアプリ ID ごとの 1 秒に 1 回に数える
+        beforeAttempt: () => this.deps.pacer.acquire(SERVICE, this.options.applicationId),
+      },
     );
     // キーワードの条件に合わない（短すぎるなど）は、該当なしとして扱う
     if (response.status === 400 || response.status === 404) return null;

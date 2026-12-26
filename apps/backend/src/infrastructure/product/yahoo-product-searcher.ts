@@ -35,11 +35,16 @@ export class YahooProductSearcher implements ProductSearcher {
   async searchFirst(keyword: string): Promise<ProductVo | null> {
     const url = new URL(this.endpoint);
     url.search = new URLSearchParams({ query: keyword, results: '1' }).toString();
-    await this.deps.pacer.acquire(SERVICE, this.options.clientId);
     const response = await this.deps.fetch(
       url,
       { headers: { 'User-Agent': `Yahoo AppID: ${this.options.clientId}`, Accept: 'application/json' } },
-      { service: SERVICE, timeoutMs: this.options.timeoutMs, retries: 1 },
+      {
+        service: SERVICE,
+        timeoutMs: this.options.timeoutMs,
+        retries: 1,
+        // 再試行もアプリ ID ごとの 1 秒に 1 回に数える
+        beforeAttempt: () => this.deps.pacer.acquire(SERVICE, this.options.clientId),
+      },
     );
     if (response.status === 400) return null;
     if (!response.ok) throw invalidResponse(SERVICE, `status ${response.status}`);
