@@ -2,7 +2,7 @@ import { Provider } from '@cloop/shared';
 import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 
 import type { RefreshTokenRecord, RefreshTokenRepository } from '../../domain/auth';
-import { refreshTokens } from '../model/schema';
+import { refreshTokens } from '../model';
 import type { DrizzleTransactionRunner } from './database';
 
 /** リフレッシュトークンの DB のリポジトリ（#28）。 */

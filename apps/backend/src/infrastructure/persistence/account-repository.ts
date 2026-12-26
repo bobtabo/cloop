@@ -3,7 +3,7 @@ import { and, asc, count, eq } from 'drizzle-orm';
 
 import type { ProviderLinkRecord, UnlinkResult } from '../../domain/account';
 import { type AccountRepository, AccountAlreadyExistsError, type SocialIdentity } from '../../domain/auth';
-import { userProviders, users, userSettings } from '../model/schema';
+import { userProviders, users, userSettings } from '../model';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf } from './enum';
 import { isDuplicateEntry } from './errors';

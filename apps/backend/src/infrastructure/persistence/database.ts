@@ -5,7 +5,7 @@ import mysql from 'mysql2/promise';
 
 import type { TransactionRunner } from '../../application/port/transaction';
 import type { Config } from '../config';
-import * as schema from '../model/schema';
+import * as schema from '../model';
 import { connectionOptions, SESSION_TIME_ZONE_SQL } from './connection';
 
 export type Schema = typeof schema;

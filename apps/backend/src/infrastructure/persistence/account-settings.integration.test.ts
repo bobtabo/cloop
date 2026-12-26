@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccountAlreadyExistsError, type SocialIdentity } from '../../domain/auth';
 import { ConflictError, NotFoundError } from '../../domain/error';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { items, refreshTokens, userProviders, users } from '../model/schema';
+import { items, refreshTokens, userProviders, users } from '../model';
 import { DrizzleAccountRepository } from './account-repository';
 import { DrizzleTransactionRunner } from './database';
 import { DrizzleSettingsRepository } from './settings-repository';

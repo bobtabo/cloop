@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AccountAlreadyExistsError, type SocialIdentity } from '../../domain/auth';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { refreshTokens, userProviders, userSettings } from '../model/schema';
+import { refreshTokens, userProviders, userSettings } from '../model';
 import { DrizzleAccountRepository } from './account-repository';
 import { DrizzleTransactionRunner } from './database';
 import { DrizzleRefreshTokenRepository } from './refresh-token-repository';

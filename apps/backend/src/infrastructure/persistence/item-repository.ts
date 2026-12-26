@@ -11,7 +11,7 @@ import {
   type ItemSummaryRecord,
   likePattern,
 } from '../../domain/item';
-import { itemImages, itemProducts, items, wearRecordItems, wearRecords } from '../model/schema';
+import { itemImages, itemProducts, items, wearRecordItems, wearRecords } from '../model';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';

@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, NotFoundError } from '../../domain/error';
 import type { ItemAttributes, ItemQuery } from '../../domain/item';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { itemImages, itemProducts, users, wearRecordItems, wearRecords } from '../model/schema';
+import { itemImages, itemProducts, users, wearRecordItems, wearRecords } from '../model';
 import { DrizzleTransactionRunner } from './database';
 import { DrizzleItemRepository } from './item-repository';
 
