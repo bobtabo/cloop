@@ -1,9 +1,10 @@
-import type { TokenStore } from '@cloop/api';
+import type { Credentials, TokenStore } from '@cloop/api';
 import * as SecureStore from 'expo-secure-store';
 
 /** 保存のキー（端末の安全な保存領域の中で、このアプリだけが読める）。 */
 export const TOKEN_KEYS = {
-  accessToken: 'cloop.accessToken',
+  /** ユーザー ID と JWT の組（JSON。組で保存し、片方だけが残らないようにする）。 */
+  credentials: 'cloop.credentials',
 } as const;
 
 /**
@@ -14,28 +15,41 @@ const OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
+/** 保存した値を組に戻す（形が違えば null）。 */
+function parse(raw: string | null): Credentials | null {
+  if (raw === null) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<Credentials>;
+    return Number.isSafeInteger(value.userId) && typeof value.accessToken === 'string' && value.accessToken
+      ? { userId: value.userId!, accessToken: value.accessToken }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * JWT を、端末の安全な保存領域（iOS の Keychain・Android の Keystore）に持つ（#28）。
+ * ログインで受け取ったユーザー ID と JWT を、端末の安全な保存領域（iOS の Keychain・Android の Keystore）に持つ（#28）。
  * 読むたびに保存領域を開かないよう、読んだ値はメモリにも持つ。
  */
 export function createSecureTokenStore(): TokenStore {
-  let cache: { accessToken: string | null } | null = null;
+  let cache: { credentials: Credentials | null } | null = null;
 
   const load = async () => {
-    cache ??= { accessToken: await SecureStore.getItemAsync(TOKEN_KEYS.accessToken, OPTIONS) };
+    cache ??= { credentials: parse(await SecureStore.getItemAsync(TOKEN_KEYS.credentials, OPTIONS)) };
     return cache;
   };
 
   return {
-    getAccessToken: async () => (await load()).accessToken,
-    async save(accessToken: string) {
-      await SecureStore.setItemAsync(TOKEN_KEYS.accessToken, accessToken, OPTIONS);
-      cache = { accessToken };
+    get: async () => (await load()).credentials,
+    async save(credentials: Credentials) {
+      await SecureStore.setItemAsync(TOKEN_KEYS.credentials, JSON.stringify(credentials), OPTIONS);
+      cache = { credentials };
     },
     async clear() {
       // 先にメモリから消し、保存領域の削除に失敗しても、この起動のあいだは使わない
-      cache = { accessToken: null };
-      await SecureStore.deleteItemAsync(TOKEN_KEYS.accessToken, OPTIONS);
+      cache = { credentials: null };
+      await SecureStore.deleteItemAsync(TOKEN_KEYS.credentials, OPTIONS);
     },
   };
 }

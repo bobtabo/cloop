@@ -1,5 +1,5 @@
 import { createApiClient, type ApiClient } from './client';
-import { createMemoryTokenStore, type TokenStore } from './tokens';
+import { type Credentials, createMemoryTokenStore, type TokenStore } from './tokens';
 
 /** 開いたときの確認の結果。unavailable は通信の失敗・5xx などで、ログインしているかを確かめられなかったとき。 */
 export type RestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
@@ -15,7 +15,7 @@ export type SessionOptions = {
   baseUrl: string;
   /** 動かすアプリ（createApiClient の platform と同じ） */
   platform: 'web' | 'native';
-  /** スマホアプリの JWT の保存先。省略するとメモリだけに持つ */
+  /** スマホアプリのユーザー ID と JWT の保存先。省略するとメモリだけに持つ */
   tokenStore?: TokenStore;
   fetch?: typeof globalThis.fetch;
 };
@@ -26,9 +26,9 @@ export type Session = {
   subscribe: (listener: (event: UnauthenticatedEvent) => void) => () => void;
   /** 開いたときに、ログインしているかを確かめる（`GET /auth/me`） */
   restore: () => Promise<RestoreResult>;
-  /** ログインの API が返した JWT を持つ（スマホだけ。Web はクッキーで持つため null） */
-  signIn: (accessToken: string | null) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、この端末の JWT は捨てる */
+  /** ログインの API が返したユーザー ID と JWT を持つ（スマホだけ。Web はクッキーで持つため null） */
+  signIn: (credentials: Credentials | null) => Promise<void>;
+  /** ログアウトする。API の失敗にかかわらず、この端末のユーザー ID と JWT は捨てる */
   signOut: () => Promise<void>;
 };
 
@@ -36,7 +36,7 @@ export type Session = {
  * ログインのセッション。API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせる。
  * 画面の状態（React など）はアプリ側で持ち、subscribe・restore の結果に合わせて変える。
  * - Web：ログイン状態は HttpOnly のクッキーで持つ（JavaScript からは読めない）
- * - スマホ：JWT を、端末の安全な保存領域（tokenStore）に持つ
+ * - スマホ：ユーザー ID と JWT の組を、端末の安全な保存領域（tokenStore）に持つ
  * ログイン状態はログアウト・退会・期限切れまで続き、取り直し（リフレッシュ）はしない。
  */
 export function createSession({ baseUrl, platform, fetch, tokenStore }: SessionOptions): Session {
@@ -76,14 +76,14 @@ export function createSession({ baseUrl, platform, fetch, tokenStore }: SessionO
     restore: () =>
       whileQuiet(async () => {
         if (platform === 'native') {
-          let token: string | null;
+          let credentials: Credentials | null;
           try {
-            token = await store.getAccessToken();
+            credentials = await store.get();
           } catch {
-            // 保存領域を読めない（端末のロック中など）ときは、トークンを捨てずに確かめられなかったとする
+            // 保存領域を読めない（端末のロック中など）ときは、組を捨てずに確かめられなかったとする
             return 'unavailable';
           }
-          if (!token) return 'unauthenticated';
+          if (!credentials) return 'unauthenticated';
         }
         try {
           const { response } = await api.GET('/auth/me');
@@ -94,13 +94,13 @@ export function createSession({ baseUrl, platform, fetch, tokenStore }: SessionO
           return 'unavailable';
         }
       }),
-    async signIn(accessToken) {
-      if (platform === 'native' && accessToken) await store.save(accessToken);
+    async signIn(credentials) {
+      if (platform === 'native' && credentials) await store.save(credentials);
     },
     signOut: () =>
       whileQuiet(async () => {
         try {
-          // 失敗しても端末の JWT は捨てる
+          // 失敗しても端末の組は捨てる
           await api.POST('/auth/logout').catch(() => undefined);
         } finally {
           await store.clear();

@@ -11,10 +11,10 @@ export type ApiClientOptions = {
   /**
    * 動かすアプリ。
    * - `web`：ログイン状態を HttpOnly のクッキーで送る（`credentials: 'include'`。CSRF 対策の `X-Requested-With` を付ける）
-   * - `native`：保存した JWT を `Authorization: Bearer` で送る
+   * - `native`：保存した JWT を `Authorization: Bearer` で、ユーザー ID を `X-User-Id` で送る
    */
   platform: 'web' | 'native';
-  /** スマホアプリの JWT の保存先（Web アプリは使わない）。 */
+  /** スマホアプリのユーザー ID と JWT の保存先（Web アプリは使わない）。 */
   tokenStore?: TokenStore;
   /** ログイン状態がなくなり（ログアウト・退会・期限切れ）、ログインし直す必要があるとき。 */
   onUnauthenticated?: () => void;
@@ -30,8 +30,8 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set(['/auth/login']);
 
 /**
  * API クライアントを作る。
- * - Web はすべてのリクエストでクッキーを送り、スマホは JWT を `Authorization: Bearer` で付ける（ログインを除く）
- * - `401` を受けたら、保存した JWT を消して onUnauthenticated を呼ぶ（取り直しはしない。ログインし直す）
+ * - Web はすべてのリクエストでクッキーを送り、スマホはユーザー ID と JWT の組を付ける（ログインを除く）
+ * - `401` を受けたら、保存した組を消して onUnauthenticated を呼ぶ（取り直しはしない。ログインし直す）
  */
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
@@ -46,8 +46,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         return request;
       }
       if (PUBLIC_PATHS.has(schemaPath)) return original;
-      const token = await tokenStore.getAccessToken();
-      if (token) original.headers.set('Authorization', `Bearer ${token}`);
+      const credentials = await tokenStore.get();
+      if (credentials) {
+        original.headers.set('Authorization', `Bearer ${credentials.accessToken}`);
+        original.headers.set('X-User-Id', String(credentials.userId));
+      }
       return original;
     },
     async onResponse({ response, schemaPath }) {

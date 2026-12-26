@@ -14,7 +14,8 @@ export interface paths {
      * ユーザー登録・ログイン
      * @description ソーシャルログインの認可コードを受け取り、ユーザーを特定します。いなければ登録します。
      *     認可サーバーが発行した JWT を、ログイン状態として保存して返します。ログイン状態は、ログアウト・退会まで続きます（一定の期間使わなければ切れます）。
-     *     スマホアプリには本文で JWT を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+     *     スマホアプリには本文で JWT とユーザー ID を返します。Web アプリには HttpOnly のクッキーで返し、本文には含めません。
+     *     以降の API には、ユーザー ID と JWT の組を送ります。
      */
     post: operations['login'];
     delete?: never;
@@ -660,7 +661,7 @@ export interface components {
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-       *     - unauthenticated: JWT がない・ログイン状態がない（ログアウト・退会・期限切れ）
+       *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
        *     - not_found: リソースがない
        *     - product_not_found: 該当する商品がない
@@ -752,6 +753,11 @@ export interface components {
     LoginResult: {
       /** @description 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー） */
       access_token?: string;
+      /**
+       * Format: int64
+       * @description ユーザー ID（スマホアプリのときだけ返す。JWT と組で送る）
+       */
+      user_id?: number;
       /** @description 初回登録のときは true（利用設定への案内に使う） */
       is_new_user: boolean;
     };
@@ -1546,7 +1552,7 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
-    /** @description 未認証・JWT が無効または期限切れ */
+    /** @description 未認証（ログイン状態がない） */
     Unauthenticated: {
       headers: {
         [name: string]: unknown;
@@ -1676,7 +1682,7 @@ export interface operations {
       /** @description 正常応答 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、JWT のクッキー（HttpOnly・Secure・SameSite=Strict） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキー（HttpOnly・Secure・SameSite=Strict） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -1703,7 +1709,7 @@ export interface operations {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、JWT のクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -1753,7 +1759,7 @@ export interface operations {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description Web アプリのときだけ、JWT のクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description Web アプリのときだけ、JWT とユーザー ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };

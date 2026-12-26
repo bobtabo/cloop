@@ -9,5 +9,5 @@ export {
   type SessionOptions,
   type UnauthenticatedEvent,
 } from './session';
-export { createMemoryTokenStore, type TokenStore } from './tokens';
+export { type Credentials, createMemoryTokenStore, type TokenStore } from './tokens';
 export { apiErrorOf, type ApiClient, type ApiClientOptions, createApiClient, networkError } from './client';

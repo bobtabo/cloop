@@ -63,14 +63,16 @@ function renderWithAuth(fetch: typeof globalThis.fetch, tokenStore: TokenStore, 
 }
 
 const ME = { login_provider: 'google', avatar_url: null };
+const CREDENTIALS = { userId: 1, accessToken: 'jwt-1' };
 
 describe('起動したときのログインの状態', () => {
-  it('保存した JWT を付けてログイン状態を確かめ、ログイン中にする', async () => {
+  it('保存したユーザー ID と JWT を付けてログイン状態を確かめ、ログイン中にする', async () => {
     const { fetch, requests } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+    const tokenStore = createMemoryTokenStore(CREDENTIALS);
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('authenticated'));
     expect(requests[0]!.headers.get('Authorization')).toBe('Bearer jwt-1');
+    expect(requests[0]!.headers.get('X-User-Id')).toBe('1');
   });
 
   it('JWT が無ければ、通信せずにログインしていない状態にする', async () => {
@@ -83,10 +85,10 @@ describe('起動したときのログインの状態', () => {
 
   it('ログイン状態が無ければ、JWT を消してログインしていない状態にする（案内は出さない）', async () => {
     const { fetch } = fakeFetch({ 'GET /auth/me': () => json(401, { message: 'unauthenticated' }) });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+    const tokenStore = createMemoryTokenStore(CREDENTIALS);
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('unauthenticated'));
-    expect(tokenStore.getAccessToken()).toBeNull();
+    expect(tokenStore.get()).toBeNull();
     expect(auth.notice).toBeNull();
   });
 
@@ -96,10 +98,10 @@ describe('起動したときのログインの状態', () => {
         throw new TypeError('Network request failed');
       },
     });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+    const tokenStore = createMemoryTokenStore(CREDENTIALS);
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('unavailable'));
-    expect(tokenStore.getAccessToken()).toBe('jwt-1');
+    expect(tokenStore.get()).toEqual(CREDENTIALS);
   });
 });
 
@@ -109,7 +111,7 @@ describe('起動画面', () => {
 
   it('ログイン中ならホームへ進む', async () => {
     const { fetch } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
-    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <SplashScreen />);
+    await renderWithAuth(fetch, createMemoryTokenStore(CREDENTIALS), <SplashScreen />);
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
@@ -130,7 +132,7 @@ describe('起動画面', () => {
     const { fetch } = fakeFetch({
       'GET /auth/me': () => (up ? json(200, ME) : json(503, { message: 'service_unavailable' })),
     });
-    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <SplashScreen />);
+    await renderWithAuth(fetch, createMemoryTokenStore(CREDENTIALS), <SplashScreen />);
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
@@ -148,7 +150,7 @@ describe('ログインが切れたとき', () => {
     const { fetch } = fakeFetch({
       'GET /auth/me': () => (++calls === 1 ? json(200, ME) : json(401, { message: 'unauthenticated' })),
     });
-    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <ExpiryHost />);
+    await renderWithAuth(fetch, createMemoryTokenStore(CREDENTIALS), <ExpiryHost />);
     await waitFor(() => expect(auth.status).toBe('authenticated'));
 
     await act(async () => {
@@ -162,20 +164,20 @@ describe('ログインが切れたとき', () => {
 });
 
 describe('ログイン・ログアウト', () => {
-  it('signIn で JWT を保存し、signOut で JWT を付けてログアウトして消す', async () => {
+  it('signIn でユーザー ID と JWT を保存し、signOut で組を付けてログアウトして消す', async () => {
     const { fetch, requests } = fakeFetch({ 'POST /auth/logout': () => json(200, { message: 'SUCCESS' }) });
     const tokenStore = createMemoryTokenStore();
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('unauthenticated'));
 
-    await act(() => auth.signIn('jwt-1'));
+    await act(() => auth.signIn(CREDENTIALS));
     expect(auth.status).toBe('authenticated');
-    expect(tokenStore.getAccessToken()).toBe('jwt-1');
+    expect(tokenStore.get()).toEqual(CREDENTIALS);
 
     await act(() => auth.signOut());
     expect(auth.status).toBe('unauthenticated');
     expect(requests.at(-1)!.headers.get('Authorization')).toBe('Bearer jwt-1');
-    expect(tokenStore.getAccessToken()).toBeNull();
+    expect(tokenStore.get()).toBeNull();
     expect(auth.notice).toBeNull();
   });
 });
