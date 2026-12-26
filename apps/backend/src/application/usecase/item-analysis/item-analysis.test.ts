@@ -9,7 +9,7 @@ import { captureLogger, sequentialIds } from '../../../test/helpers';
 import type { ItemImageAnalyzer } from '../../../domain/item-analysis/gateway/item-image-analyzer';
 import type { ImageProcessor } from '../../../domain/image/gateway/image-processor';
 import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
-import type { Logger } from '../../../support/logger';
+import type { Logger } from '../../../support/logging/logger';
 import { JobService, type JobServiceDeps } from '../job/job-service';
 import { ItemAnalysisAddDto } from './dto/item-analysis-add-dto';
 import { ItemAnalysisRunDto } from './dto/item-analysis-run-dto';

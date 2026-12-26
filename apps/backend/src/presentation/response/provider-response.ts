@@ -1,7 +1,7 @@
 import { toJstDateTime } from '@cloop/shared';
 
 import type { ProviderLinkVo } from '../../domain/user/valueobject/provider-link-vo';
-import { toSnakeCase } from '../../support/case';
+import { toSnakeCase } from '../../support/mappers/case';
 
 /** 認証プロバイダーの API の応答。 */
 export class ProviderResponse {

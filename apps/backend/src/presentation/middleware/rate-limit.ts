@@ -1,6 +1,6 @@
 import { createMiddleware } from 'hono/factory';
 
-import type { RateLimitStore } from '../../support/rate-limit-store';
+import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import { RateLimitError } from '../../domain/error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { serializeError } from '../../infrastructure/logging/logger';

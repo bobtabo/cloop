@@ -1,7 +1,7 @@
 import type { Provider } from '@cloop/shared';
 
 import type { SocialIdentity } from '../valueobject/social-identity';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** 認証プロバイダーの連携の列（user_providers）。 */
 export type UserProviderFields = {

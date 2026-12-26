@@ -4,7 +4,7 @@ import type { AccountCleanup } from '../../application/usecase/account/account-c
 import { AccountCleanupDto } from '../../application/usecase/account/dto/account-cleanup-dto';
 import { JobRunDto } from '../../application/usecase/job/dto/job-run-dto';
 import type { JobRun } from '../../application/usecase/job/job-run';
-import type { Logger } from '../../support/logger';
+import type { Logger } from '../../support/logging/logger';
 import type { AccountCleanupMessage } from '../../domain/account';
 import { isJobType, type JobMessage } from '../../domain/job';
 import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';

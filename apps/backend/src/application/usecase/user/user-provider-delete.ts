@@ -1,5 +1,5 @@
 import { ConflictError, NotFoundError } from '../../../domain/error';
-import type { TransactionRunner } from '../../../support/transaction-runner';
+import type { TransactionRunner } from '../../../support/database/transaction-runner';
 import type { UserProviderDeleteDto } from './dto/user-provider-delete-dto';
 import type { UserService } from './user-service';
 

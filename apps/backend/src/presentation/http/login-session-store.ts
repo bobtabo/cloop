@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { Provider } from '@cloop/shared';
 
-import type { Cache } from '../../support/cache';
-import type { UserCacheCleaner } from '../../support/user-cache-cleaner';
+import type { Cache } from '../../support/cache/cache';
+import type { UserCacheCleaner } from '../../support/cache/user-cache-cleaner';
 import { UnauthenticatedError } from '../../domain/error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { LoginSession } from './login-session';

@@ -4,8 +4,8 @@ import type { ItemImageCondition } from '../../domain/item/condition/item-image-
 import { ItemImage } from '../../domain/item/entity/item-image';
 import type { ItemImageRepository } from '../../domain/item/repository/item-image-repository';
 import { itemImages } from '../model';
-import { columnValues } from '../../support/persistence/column-values';
-import { conditionWhere, matchesNothing } from '../../support/persistence/condition-where';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */

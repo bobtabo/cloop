@@ -1,7 +1,7 @@
 import type { OperationId, ValidatedRequest } from '@cloop/api';
 import type { operations } from '@cloop/api';
 
-import type { Logger } from '../../support/logger';
+import type { Logger } from '../../support/logging/logger';
 import type { LoginSession } from './login-session';
 
 /** Lambda から渡される値（@hono/aws-lambda の c.env）。ローカルの Node.js では無い。 */

@@ -1,5 +1,5 @@
 import type { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** 利用設定の変更（活動地域は必須）。 */
 export type UserSettingChange = {

@@ -1,6 +1,6 @@
 import type { ExternalService } from '@cloop/shared';
 
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** 詳細に載せる商品情報（紐付けた商品の、表示する項目だけ）。 */
 export class ItemProductVo {

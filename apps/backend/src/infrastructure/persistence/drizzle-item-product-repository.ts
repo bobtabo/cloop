@@ -4,9 +4,9 @@ import type { ItemProductCondition } from '../../domain/item/condition/item-prod
 import { ItemProduct } from '../../domain/item/entity/item-product';
 import type { ItemProductRepository } from '../../domain/item/repository/item-product-repository';
 import { itemProducts } from '../model';
-import { conditionWhere } from '../../support/persistence/condition-where';
+import { conditionWhere } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
-import { enumOf } from '../../support/persistence/enum';
+import { enumOf } from '../../support/enums/enum-guard';
 
 /** アイテムに紐付けた商品情報（item_products）の DB のリポジトリ。 */
 export class DrizzleItemProductRepository implements ItemProductRepository {

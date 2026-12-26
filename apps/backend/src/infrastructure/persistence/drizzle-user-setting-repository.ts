@@ -5,10 +5,10 @@ import type { UserSettingCondition } from '../../domain/user/condition/user-sett
 import { UserSetting } from '../../domain/user/entity/user-setting';
 import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
 import { userSettings } from '../model';
-import { columnValues } from '../../support/persistence/column-values';
-import { conditionWhere } from '../../support/persistence/condition-where';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
-import { enumOf, enumOrNull } from '../../support/persistence/enum';
+import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
 import { updateWithVersion } from './optimistic-lock';
 
 type Row = typeof userSettings.$inferSelect;

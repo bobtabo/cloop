@@ -1,7 +1,7 @@
 import type { Category } from '@cloop/shared';
 
 import type { WearRecordItemFields } from '../entity/wear-record-item';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件。 */
 export type WearRecordItemSearch = {

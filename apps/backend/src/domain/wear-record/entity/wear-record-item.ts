@@ -1,5 +1,5 @@
 import type { Category } from '@cloop/shared';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** 着用したアイテムの列（wear_record_items）。 */
 export type WearRecordItemFields = {

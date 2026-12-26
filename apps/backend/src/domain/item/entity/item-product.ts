@@ -1,5 +1,5 @@
 import type { ExternalService } from '@cloop/shared';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** アイテムに紐付けた商品情報の列（item_products。#35）。 */
 export type ItemProductFields = {

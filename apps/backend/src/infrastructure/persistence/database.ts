@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 
-import type { TransactionRunner } from '../../support/transaction-runner';
+import type { TransactionRunner } from '../../support/database/transaction-runner';
 import type { Config } from '../config';
 import * as schema from '../model';
 import { connectionOptions, SESSION_TIME_ZONE_SQL } from './connection';

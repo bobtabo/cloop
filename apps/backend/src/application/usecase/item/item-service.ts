@@ -20,7 +20,7 @@ import { WearStatsVo } from '../../../domain/wear-record/valueobject/wear-stats-
 import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
 import type { ImageStorage } from '../../../domain/image/gateway/image-storage';
 import type { ImageUrlSigner } from '../../../domain/image/gateway/image-url-signer';
-import type { Logger } from '../../../support/logger';
+import type { Logger } from '../../../support/logging/logger';
 import { ImageService } from '../image/image-service';
 import type { ItemListDto } from './dto/item-list-dto';
 import type { ItemImageInput } from './dto/item-update-dto';

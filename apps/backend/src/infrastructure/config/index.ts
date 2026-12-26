@@ -1,4 +1,4 @@
-import type { LogLevel } from '../../support/logger';
+import type { LogLevel } from '../../support/logging/logger';
 import type { AuthServerOptions } from '../auth/authorization-server-client';
 import type { SocialLoginOptions } from '../auth/social';
 

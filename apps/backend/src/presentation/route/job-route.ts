@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import type { RateLimitStore } from '../../support/rate-limit-store';
+import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import { JobController, type JobControllerDeps } from '../controller/job-controller';
 import type { AppEnv } from '../http/env';
 import type { Authenticator } from '../middleware/authenticate';

@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 
-import type { TransactionRunner } from '../../support/transaction-runner';
+import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { ItemAddDto } from '../../application/usecase/item/dto/item-add-dto';
 import { ItemAttributesDto } from '../../application/usecase/item/dto/item-attributes-dto';
 import { ItemDeleteDto } from '../../application/usecase/item/dto/item-delete-dto';
@@ -18,7 +18,7 @@ import { ItemUpdate } from '../../application/usecase/item/item-update';
 import { NotFoundError } from '../../domain/error';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
-import { assign } from '../../support/assign';
+import { assign } from '../../support/mappers/assign';
 import { ItemResponse } from '../response/item-response';
 
 /** 本文の属性（スネークケース。省略は null）を、アイテムの属性にする。 */

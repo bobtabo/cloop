@@ -1,4 +1,4 @@
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** ユーザーの列（users）。 */
 export type UserFields = {

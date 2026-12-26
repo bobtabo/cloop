@@ -6,10 +6,10 @@ import type { UserProviderCondition } from '../../domain/user/condition/user-pro
 import { UserProvider } from '../../domain/user/entity/user-provider';
 import type { UserProviderRepository } from '../../domain/user/repository/user-provider-repository';
 import { userProviders } from '../model';
-import { columnValues } from '../../support/persistence/column-values';
-import { conditionWhere } from '../../support/persistence/condition-where';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
-import { enumOf } from '../../support/persistence/enum';
+import { enumOf } from '../../support/enums/enum-guard';
 import { isDuplicateEntry } from './errors';
 
 type Row = typeof userProviders.$inferSelect;

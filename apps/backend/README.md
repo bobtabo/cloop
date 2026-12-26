@@ -81,7 +81,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
    - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
 5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
-6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/assign.ts`・`support/case.ts`・`support/persistence/`）
+6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`support/repositories/`）
    - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
    - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
    - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
@@ -126,8 +126,13 @@ apps/backend/src/
 │       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
 │       └── account/            # 退会の後片付け（AccountCleanup）
-├── support/                    # ユーティリティ（詰め替え・名前の変換）・横断的なインタフェース（ロガー・トランザクション・キャッシュ・冪等キー・回数制限）
-│   └── persistence/            # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値・区分値）
+├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
+│   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
+│   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）
+│   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
+│   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
+│   ├── logging/                # ロガーのインタフェース
+│   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）

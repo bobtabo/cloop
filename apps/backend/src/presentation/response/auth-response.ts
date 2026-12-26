@@ -1,5 +1,5 @@
 import type { UserMeVo } from '../../domain/user/valueobject/user-me-vo';
-import { toSnakeCase } from '../../support/case';
+import { toSnakeCase } from '../../support/mappers/case';
 import type { LoginSession } from '../http/login-session';
 
 /** 認証の API の応答。 */

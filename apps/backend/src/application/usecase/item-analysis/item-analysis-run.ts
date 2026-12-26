@@ -1,5 +1,5 @@
 import { cropBox, type ItemAnalysisPayload, type ItemAnalysisResult } from '../../../domain/item-analysis';
-import type { Logger } from '../../../support/logger';
+import type { Logger } from '../../../support/logging/logger';
 import type { ItemAnalysisRunDto } from './dto/item-analysis-run-dto';
 import type { ItemAnalysisService } from './item-analysis-service';
 

@@ -1,5 +1,5 @@
 import type { UploadVo } from '../../domain/image/valueobject/upload-vo';
-import { toSnakeCase } from '../../support/case';
+import { toSnakeCase } from '../../support/mappers/case';
 
 /** 画像のアップロードの応答（値オブジェクト → API の形）。 */
 export const UploadResponse = {

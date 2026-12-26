@@ -5,7 +5,7 @@ import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../.
 import type { JobQueue } from '../../../domain/job/gateway/job-queue';
 import type { JobStore } from '../../../domain/job/gateway/job-store';
 import { JobDetailVo } from '../../../domain/job/valueobject/job-detail-vo';
-import type { Logger } from '../../../support/logger';
+import type { Logger } from '../../../support/logging/logger';
 
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

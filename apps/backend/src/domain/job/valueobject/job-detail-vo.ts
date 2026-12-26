@@ -1,6 +1,6 @@
 import type { JobFailureCode, JobStatus, JobType } from '..';
 import type { ItemAnalysisResult } from '../../item-analysis';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** 画像解析の結果に、表示用の署名付き URL を足したもの。 */
 export type ItemAnalysisResultDetail = {

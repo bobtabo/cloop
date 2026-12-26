@@ -4,8 +4,8 @@ import type { UserCondition } from '../../domain/user/condition/user-condition';
 import { User } from '../../domain/user/entity/user';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
 import { users } from '../model';
-import { columnValues } from '../../support/persistence/column-values';
-import { conditionWhere } from '../../support/persistence/condition-where';
+import { columnValues } from '../../support/repositories/column-values';
+import { conditionWhere } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 type Row = typeof users.$inferSelect;

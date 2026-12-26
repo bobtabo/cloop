@@ -2,7 +2,7 @@ import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 
 import type { ItemFields } from '../entity/item';
 import type { ItemCursor, ItemSort, SortType } from '../valueobject/item-cursor';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件（一覧の絞り込み・並び替え・ページ）。 */
 export type ItemSearch = {

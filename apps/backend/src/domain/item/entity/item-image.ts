@@ -1,4 +1,4 @@
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** アイテムの画像の列（item_images）。 */
 export type ItemImageFields = {

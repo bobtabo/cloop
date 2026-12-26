@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 
 import { Provider } from '@cloop/shared';
 import type { SocialAuthVerifier } from '../../domain/user/gateway/social-auth-verifier';
-import type { TransactionRunner } from '../../support/transaction-runner';
+import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { UserProviderAddDto } from '../../application/usecase/user/dto/user-provider-add-dto';
 import { UserProviderDeleteDto } from '../../application/usecase/user/dto/user-provider-delete-dto';
 import { UserProviderListDto } from '../../application/usecase/user/dto/user-provider-list-dto';

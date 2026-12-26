@@ -1,6 +1,6 @@
 import { AccountAlreadyExistsError } from '../../../domain/user/account-already-exists-error';
 import { LoginVo } from '../../../domain/user/valueobject/login-vo';
-import type { TransactionRunner } from '../../../support/transaction-runner';
+import type { TransactionRunner } from '../../../support/database/transaction-runner';
 import type { UserLoginDto } from './dto/user-login-dto';
 import type { UserService } from './user-service';
 

@@ -4,7 +4,7 @@ import type { WearRecordItemCondition } from '../../domain/wear-record/condition
 import type { WearRecordItemRepository } from '../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../domain/wear-record/valueobject/wear-stats-vo';
 import { wearRecordItems, wearRecords } from '../model';
-import { conditionWhere, matchesNothing } from '../../support/persistence/condition-where';
+import { conditionWhere, matchesNothing } from '../../support/repositories/condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 /** 配列の項目は「いずれか」。 */

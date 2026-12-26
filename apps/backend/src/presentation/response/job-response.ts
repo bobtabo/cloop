@@ -1,6 +1,6 @@
 import type { Job } from '../../domain/job';
 import type { ItemAnalysisResultDetail, JobDetailVo } from '../../domain/job/valueobject/job-detail-vo';
-import { toSnakeCase } from '../../support/case';
+import { toSnakeCase } from '../../support/mappers/case';
 
 const isItemAnalysisDetail = (value: unknown): value is ItemAnalysisResultDetail =>
   typeof value === 'object' && value !== null && Array.isArray((value as ItemAnalysisResultDetail).detectedItems);

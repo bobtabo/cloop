@@ -1,10 +1,10 @@
 import { Redis, type RedisOptions } from 'ioredis';
 
-import type { Cache } from '../../support/cache';
-import type { UserCacheCleaner } from '../../support/user-cache-cleaner';
-import type { IdempotencyBeginResult, IdempotencyStore, StoredResponse } from '../../support/idempotency-store';
-import type { Logger } from '../../support/logger';
-import type { RateLimitStore } from '../../support/rate-limit-store';
+import type { Cache } from '../../support/cache/cache';
+import type { UserCacheCleaner } from '../../support/cache/user-cache-cleaner';
+import type { IdempotencyBeginResult, IdempotencyStore, StoredResponse } from '../../support/cache/idempotency-store';
+import type { Logger } from '../../support/logging/logger';
+import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import { ExternalServiceError } from '../../domain/error';
 import type { Config } from '../config';
 import { serializeError } from '../logging/logger';

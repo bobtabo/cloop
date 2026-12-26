@@ -1,5 +1,5 @@
 import type { ItemImageFields } from '../entity/item-image';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件。 */
 export type ItemImageSearch = {

@@ -1,7 +1,7 @@
 import type { ExternalService } from '@cloop/shared';
 
 import type { ItemProductFields } from '../entity/item-product';
-import { assign } from '../../../support/assign';
+import { assign } from '../../../support/mappers/assign';
 
 /** アイテムに紐付けた商品情報（item_products）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。 */
 export class ItemProductCondition {

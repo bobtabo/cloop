@@ -2,7 +2,7 @@ import { userImagePrefixes } from '../../../domain/image';
 import type { ImageStorage } from '../../../domain/image/gateway/image-storage';
 import { UserCondition } from '../../../domain/user/condition/user-condition';
 import type { UserRepository } from '../../../domain/user/repository/user-repository';
-import type { UserCacheCleaner } from '../../../support/user-cache-cleaner';
+import type { UserCacheCleaner } from '../../../support/cache/user-cache-cleaner';
 
 export type AccountServiceDeps = {
   users: Pick<UserRepository, 'findById'>;

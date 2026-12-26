@@ -1,5 +1,5 @@
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
-import { assign, attributes } from '../../../support/assign';
+import { assign, attributes } from '../../../support/mappers/assign';
 
 /** アイテムの属性（ユーザーが入力・確認する値。#1・#20）。 */
 export type ItemAttributes = {
