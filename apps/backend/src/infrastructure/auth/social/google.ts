@@ -1,6 +1,7 @@
 import { createLocalJWKSet, errors, type JSONWebKeySet, jwtVerify } from 'jose';
 
-import type { SocialAuthorization, SocialIdentity } from '../../../domain/auth';
+import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
+import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
 import { ExternalServiceError } from '../../../domain/error';
 import { exchangeCode, invalidAuthorization, PROVIDER_TIMEOUT_MS, type ProviderDeps, stringOrNull } from './common';
 

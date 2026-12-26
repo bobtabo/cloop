@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { Job } from '../../domain/job';
 import { MemoryImageStorage, MemoryJobStore } from '../../test/fakes';
 import { testApp } from '../../test/helpers';
-import { rejectAllAuthenticator } from '../middleware/authenticate';
 
 const post = (body: unknown, user = '1') => ({
   method: 'POST',
@@ -60,7 +59,7 @@ describe('POST /api/uploads/store', () => {
   });
 
   it('ログインしていなければ 401', async () => {
-    const { app } = testApp({ authenticate: rejectAllAuthenticator });
+    const { app } = testApp({ authenticate: undefined });
     const response = await app.request('/api/uploads/store', post({ files: [{ content_type: 'image/jpeg' }] }));
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ message: 'unauthenticated' });
@@ -113,7 +112,7 @@ describe('GET /api/jobs/{job_id}', () => {
 
   it('ログインしていなければ 401', async () => {
     const jobStore = new MemoryJobStore();
-    const { app } = testApp({ jobStore, authenticate: rejectAllAuthenticator });
+    const { app } = testApp({ jobStore, authenticate: undefined });
     expect((await app.request(`/api/jobs/${jobId}`)).status).toBe(401);
   });
 });

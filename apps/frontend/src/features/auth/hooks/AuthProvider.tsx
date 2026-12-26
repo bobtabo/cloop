@@ -7,8 +7,8 @@ import { apiBaseUrl } from '@/shared/api/config';
 
 /**
  * ログインの状態（#28）。
- * - restoring：ページを開いたときに、クッキーのリフレッシュトークンで JWT を取り直している
- * - authenticated：ログイン中（JWT をメモリに持っている）
+ * - restoring：ページを開いたときに、クッキーのログイン状態を確かめている
+ * - authenticated：ログイン中（ログイン状態は HttpOnly のクッキーで持つ）
  * - unauthenticated：ログインしていない、またはログインが切れた
  * - unavailable：通信の失敗などで、ログインしているかを確かめられなかった（再試行できる）
  */
@@ -23,9 +23,9 @@ export type AuthContextValue = {
   notice: string | null;
   clearNotice: () => void;
   api: ApiClient;
-  /** ログインの API（POST /auth/login）が返した JWT を持ち、ログイン中にする */
-  signIn: (accessToken: string) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、この端末の JWT は捨てる（#28） */
+  /** ログインの API（POST /auth/login）が成功したら呼び、ログイン中にする（ログイン状態はクッキーで受け取っている） */
+  signIn: () => Promise<void>;
+  /** ログアウトする。API の失敗にかかわらず、ログインしていない状態にする（#28） */
   signOut: () => Promise<void>;
   /** ログインの状態を確かめ直す（unavailable からの再試行） */
   restore: () => Promise<void>;
@@ -43,9 +43,9 @@ type AuthProviderProps = {
 
 /**
  * API クライアントとログインの状態を持つ（#16・#28）。
- * - JWT はメモリだけに持ち、リフレッシュトークンは HttpOnly のクッキーで持つ（Web アプリ）
- * - ページを開いたら、クッキーで JWT を取り直してログインの状態を戻す
- * - API が 401 を返し、取り直しも拒否されたら、ログインしていない状態にして案内を出す
+ * - ログイン状態は HttpOnly のクッキーで持つ（JavaScript からは読めない）
+ * - ページを開いたら、クッキーのログイン状態を確かめて戻す
+ * - API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出す
  */
 export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
@@ -62,24 +62,21 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
     [session],
   );
 
-  // 開いたときは、はじめから restoring のため、状態を変えずに取り直す
+  // 開いたときは、はじめから restoring のため、状態を変えずに確かめる
   useEffect(() => {
-    void session.refresh().then(setStatus);
+    void session.restore().then(setStatus);
   }, [session]);
 
   const restore = useCallback(async () => {
     setStatus('restoring');
-    setStatus(await session.refresh());
+    setStatus(await session.restore());
   }, [session]);
 
-  const signIn = useCallback(
-    async (accessToken: string) => {
-      await session.signIn({ accessToken, refreshToken: null });
-      setNotice(null);
-      setStatus('authenticated');
-    },
-    [session],
-  );
+  const signIn = useCallback(async () => {
+    await session.signIn(null);
+    setNotice(null);
+    setStatus('authenticated');
+  }, [session]);
 
   const signOut = useCallback(async () => {
     await session.signOut();
@@ -102,7 +99,7 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
-/** API クライアント（JWT の付与と取り直しを含む）。 */
+/** API クライアント（ログイン状態のクッキーを送る）。 */
 export function useApi(): ApiClient {
   return useAuth().api;
 }

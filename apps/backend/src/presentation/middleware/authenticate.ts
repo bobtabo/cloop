@@ -1,21 +1,22 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import type { AccessTokenVerifier } from '../../application/port/auth';
-import { UnauthenticatedError } from '../../domain/error';
+import { AuthAuthenticate } from '../../application/usecase/auth/auth-authenticate';
+import { AuthService, type AuthServiceDeps } from '../../application/usecase/auth/auth-service';
+import { AuthAuthenticateDto } from '../../application/usecase/auth/dto/auth-authenticate-dto';
+import { ForbiddenError, UnauthenticatedError } from '../../domain/error';
 import type { AppEnv } from '../http/env';
+import { clearSessionCookie, getSessionCookie, setSessionCookie } from '../http/session-cookie';
 import { setUserId } from './request-context';
 
 /**
- * 認証のミドルウェア（#29）。アクセストークンを確かめ、ログイン中のユーザー ID を設定する（setUserId）。
+ * 認証のミドルウェア。ログイン状態を確かめ、ログイン中のユーザー ID を設定する（setUserId）。
  * 認証が要るルートは、これを付けてから requireUserId でユーザー ID を取る。
  */
 export type Authenticator = MiddlewareHandler<AppEnv>;
 
-/** 認可サーバーの設定が無い間の認証（すべて 401。ローカルで認可サーバーを動かしていないとき）。 */
-export const rejectAllAuthenticator: Authenticator = createMiddleware<AppEnv>(() => {
-  throw new UnauthenticatedError('authenticator_not_configured');
-});
+/** 状態を変えないメソッド（CSRF の確認をしない）。 */
+const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** `Authorization: Bearer <JWT>` の JWT（無い・形が違えば null）。 */
 export function bearerToken(header: string | undefined): string | null {
@@ -24,16 +25,45 @@ export function bearerToken(header: string | undefined): string | null {
 }
 
 /**
- * JWT の認証（#26・#29）。`Authorization: Bearer` の JWT を認可サーバーで検証し、会員 ID をログイン中のユーザー ID にする。
- * - JWT が無い・無効・期限切れは 401（クライアントはリフレッシュを 1 回試す）
- * - 認可サーバーに接続できないときは 503（検証を省いて処理を続けない）
+ * Web アプリのクッキーを使うリクエストの CSRF 対策。状態を変えるリクエストでは、
+ * 独自のヘッダー（X-Requested-With。プリフライトのないリクエストを受け付けない）と、Web アプリのオリジンを確かめる。
  */
-export function jwtAuthenticator(verifier: AccessTokenVerifier): Authenticator {
+function assertWebRequest(c: Context<AppEnv>, webOrigins: ReadonlySet<string>): void {
+  if (SAFE_METHODS.has(c.req.method)) return;
+  if (!c.req.header('X-Requested-With')) throw new ForbiddenError('missing_x_requested_with');
+  const origin = c.req.header('Origin');
+  if (!origin || !webOrigins.has(origin)) throw new ForbiddenError('origin_not_allowed');
+}
+
+/**
+ * ログイン状態の認証。スマホアプリは `Authorization: Bearer` で、Web アプリはクッキーで JWT を送る。
+ * JWT のログイン状態を DB で確かめる（認可サーバーは呼ばない）。
+ * - JWT が無い・ログイン状態が無い（ログアウト・退会）・期限切れは 401
+ * - Web アプリは、ログイン状態の有効期限を延ばしたら、クッキーの期限も延ばす
+ */
+export function sessionAuthenticator(
+  deps: Omit<AuthServiceDeps, 'logger'> & { webOrigins: readonly string[] },
+): Authenticator {
+  const webOrigins = new Set(deps.webOrigins);
   return createMiddleware<AppEnv>(async (c, next) => {
-    const token = bearerToken(c.req.header('Authorization'));
+    const bearer = bearerToken(c.req.header('Authorization'));
+    const cookie = bearer ? undefined : getSessionCookie(c);
+    const token = bearer ?? cookie;
     if (!token) throw new UnauthenticatedError('missing_access_token');
-    const { userId } = await verifier.verify(token);
-    setUserId(c, userId);
+    if (cookie) assertWebRequest(c, webOrigins);
+
+    const service = new AuthService({ ...deps, logger: c.get('logger') });
+    let session;
+    try {
+      session = await new AuthAuthenticate(service).execute(new AuthAuthenticateDto(token));
+    } catch (error) {
+      // 使えないクッキーは消す（ログイン画面に戻った後に、送り続けないため）
+      if (cookie && error instanceof UnauthenticatedError) clearSessionCookie(c);
+      throw error;
+    }
+    if (cookie && session.extended) setSessionCookie(c, cookie);
+    c.set('sessionToken', token);
+    setUserId(c, session.userId);
     await next();
   });
 }
@@ -45,4 +75,13 @@ export function requireUserId(c: Context<AppEnv>): number {
     throw new UnauthenticatedError('missing_user');
   }
   return userId;
+}
+
+/** いまのログイン状態の JWT。認証のミドルウェアを通っていなければ 401。 */
+export function requireSessionToken(c: Context<AppEnv>): string {
+  const token = c.get('sessionToken');
+  if (token === undefined) {
+    throw new UnauthenticatedError('missing_access_token');
+  }
+  return token;
 }

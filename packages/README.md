@@ -138,11 +138,10 @@ if (result.error) {
 }
 ```
 
-- JWT を `Authorization: Bearer` で付けます（ログイン・リフレッシュを除く）。
-- `401` を受けたら、リフレッシュの API で JWT を取り直し、元のリクエストを 1 回だけ送り直します。同時に `401` になっても、リフレッシュは 1 回にまとめます。
-- リフレッシュが認証を拒否されたら（`400`・`401`・`403`）、トークンを消して `onUnauthenticated` を呼びます。通信の失敗・`429`・`5xx` のような一時的な失敗では、トークンを残して元の `401` を返します。
-- リフレッシュトークンは、スマホは本文で、Web はクッキー（`X-Requested-With` を付ける）で送ります。Web でクッキーを送受信する（`credentials: 'include'`）のは、ログイン・リフレッシュ・ログアウトだけです（バックエンドの CORS と揃えています）。
-- トークンの保存先（`TokenStore`）は差し替えられます。スマホは端末の安全な保存領域、Web は JWT をメモリだけに持ちます（`createMemoryTokenStore`）。
+- スマホは、保存した JWT を `Authorization: Bearer` で付けます（ログインを除く）。
+- Web は、すべてのリクエストでログイン状態のクッキーを送り（`credentials: 'include'`）、CSRF 対策の `X-Requested-With` を付けます。JWT は HttpOnly のクッキーで持つため、JavaScript からは扱いません。
+- `401` を受けたら（ログアウト・退会・期限切れ）、保存した JWT を消して `onUnauthenticated` を呼びます。ログイン状態は取り直さず、ログインし直します。
+- スマホの JWT の保存先（`TokenStore`）は差し替えられます（端末の安全な保存領域。テストは `createMemoryTokenStore`）。
 
 ### ログインのセッション（Web・スマホ）
 
@@ -153,11 +152,11 @@ import { createSession } from '@cloop/api';
 
 const session = createSession({ baseUrl, platform: 'native', tokenStore });
 session.subscribe((event) => {
-  // expired：使っている途中でログインが切れた（案内を出す）。silent：開いたときの取り直し・ログアウトの最中
+  // expired：使っている途中でログインが切れた（案内を出す）。silent：開いたときの確認・ログアウトの最中
 });
-await session.refresh(); // 'authenticated' | 'unauthenticated' | 'unavailable'（通信の失敗・5xx）
-await session.signIn({ accessToken, refreshToken }); // ログインの API の結果
-await session.signOut(); // API の成否にかかわらず、端末のトークンを消す
+await session.restore(); // 'authenticated' | 'unauthenticated' | 'unavailable'（通信の失敗・5xx）
+await session.signIn(accessToken); // ログインの API の結果（スマホは JWT、Web はクッキーで受け取るため null）
+await session.signOut(); // API の成否にかかわらず、端末の JWT を消す
 ```
 
 ### 入力の検証（バックエンド・Web・スマホ）

@@ -39,8 +39,8 @@ Web フロントエンドと同様に **Feature-Based ＋ Custom Hooks** 構成�
 ### API とログインの状態
 
 - API クライアントは `@cloop/api` の `createSession` で作り、`useApi()` で取り出します（`features/auth`）。
-- JWT とリフレッシュトークンは、端末の安全な保存領域（iOS の Keychain・Android の Keystore。`expo-secure-store`）に保存します。別の端末へのバックアップ・移行には含めません（[#28](https://github.com/bobtabo/cloop/issues/28)）。
-- 起動画面で、保存したリフレッシュトークンで JWT を取り直し、ログイン中ならホーム、そうでなければログイン画面へ進みます。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
+- ログインで受け取った JWT は、端末の安全な保存領域（iOS の Keychain・Android の Keystore。`expo-secure-store`）に保存します。別の端末へのバックアップ・移行には含めません（[#28](https://github.com/bobtabo/cloop/issues/28)）。
+- 起動画面で、保存した JWT のログイン状態を確かめ（`GET /auth/me`）、ログイン中ならホーム、そうでなければログイン画面へ進みます。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
 - 使っている途中で `401` になり、取り直しも拒否されたら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
 - エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います。
 - 区分値（カテゴリー・カラー・地域など）は `@cloop/shared` のコードで持ち、画面には表示名（`Category.label` など）を出します。

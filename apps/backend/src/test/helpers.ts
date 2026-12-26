@@ -55,9 +55,13 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
   return { app: createApp(deps), lines, store, deps };
 }
 
-/** 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（JWT の認証は auth.test.ts で確かめる）。 */
+/**
+ * 認証の代わりに、ヘッダー X-Test-User のユーザー ID を設定する（ログイン状態の認証は auth-route.test.ts で確かめる）。
+ * ログイン状態の JWT は `jwt-{ユーザー ID}` とする。
+ */
 export const fakeAuth = createMiddleware<AppEnv>(async (c, next) => {
   const userId = Number(c.req.header('X-Test-User') ?? '1');
+  c.set('sessionToken', `jwt-${userId}`);
   setUserId(c, userId);
   await next();
 });

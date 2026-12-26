@@ -6,11 +6,12 @@ export type ApiHandler = (route: Route) => Promise<void> | void;
 export type MockApiOptions = {
   /** ログイン済みから始める（ソーシャルログインの画面は通らない。#52） */
   loggedIn?: boolean;
-  /** 操作ごとの応答の上書き（キーは「メソッド パス」。例：POST /auth/refresh） */
+  /** 操作ごとの応答の上書き（キーは「メソッド パス」。例：GET /auth/me） */
   handlers?: Record<string, ApiHandler>;
 };
 
-export const ACCESS_TOKEN = 'e2e-access-token';
+/** ログイン中のユーザー（GET /auth/me の応答）。 */
+export const ME = { login_provider: 'google', avatar_url: null };
 
 export const json = (route: Route, status: number, body: unknown) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -19,8 +20,7 @@ export const json = (route: Route, status: number, body: unknown) =>
 export async function mockApi(page: Page, { loggedIn = true, handlers = {} }: MockApiOptions = {}) {
   const calls: string[] = [];
   const defaults: Record<string, ApiHandler> = {
-    'POST /auth/refresh': (route) =>
-      loggedIn ? json(route, 200, { access_token: ACCESS_TOKEN }) : json(route, 401, { message: 'unauthenticated' }),
+    'GET /auth/me': (route) => (loggedIn ? json(route, 200, ME) : json(route, 401, { message: 'unauthenticated' })),
     'POST /auth/logout': (route) => json(route, 200, { message: 'SUCCESS' }),
   };
   await page.route('**/api/**', async (route) => {

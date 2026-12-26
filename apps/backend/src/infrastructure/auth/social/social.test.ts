@@ -1,7 +1,7 @@
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import type { SocialAuthorization } from '../../../domain/auth';
+import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import { BusinessRuleError, ExternalServiceError } from '../../../domain/error';
 import { captureLogger } from '../../../test/helpers';
 import type { ExternalFetch } from '../../external/fetch';

@@ -15,8 +15,10 @@ export type AppEnv = {
     /** リクエスト ID（API Gateway のリクエスト ID。#49）。 */
     requestId: string;
     logger: Logger;
-    /** ログイン中のユーザー ID（認証のミドルウェアが JWT の検証で設定する。#29・#130）。 */
+    /** ログイン中のユーザー ID（認証のミドルウェアが、ログイン状態を確かめて設定する）。 */
     userId?: number;
+    /** いまのログイン状態の JWT（認証のミドルウェアが設定する）。 */
+    sessionToken?: string;
     /** 形式の検証を通って整えた値（validate のミドルウェアが設定する）。 */
     input: ValidatedRequest;
   };

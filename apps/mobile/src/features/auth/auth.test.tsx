@@ -62,19 +62,18 @@ function renderWithAuth(fetch: typeof globalThis.fetch, tokenStore: TokenStore, 
   );
 }
 
+const ME = { login_provider: 'google', avatar_url: null };
+
 describe('起動したときのログインの状態', () => {
-  it('保存したリフレッシュトークンを本文で送って取り直し、新しいトークンを保存する', async () => {
-    const { fetch, requests } = fakeFetch({
-      'POST /auth/refresh': () => json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' }),
-    });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+  it('保存した JWT を付けてログイン状態を確かめ、ログイン中にする', async () => {
+    const { fetch, requests } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
+    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('authenticated'));
-    expect(await requests[0]!.json()).toEqual({ refresh_token: 'refresh-1' });
-    expect(tokenStore.getRefreshToken()).toBe('refresh-2');
+    expect(requests[0]!.headers.get('Authorization')).toBe('Bearer jwt-1');
   });
 
-  it('リフレッシュトークンが無ければ、通信せずにログインしていない状態にする', async () => {
+  it('JWT が無ければ、通信せずにログインしていない状態にする', async () => {
     const { fetch } = fakeFetch({});
     await renderWithAuth(fetch, createMemoryTokenStore());
     await waitFor(() => expect(auth.status).toBe('unauthenticated'));
@@ -82,16 +81,25 @@ describe('起動したときのログインの状態', () => {
     expect(auth.notice).toBeNull();
   });
 
-  it('通信の失敗では確かめられなかった状態にし、トークンを残す', async () => {
+  it('ログイン状態が無ければ、JWT を消してログインしていない状態にする（案内は出さない）', async () => {
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(401, { message: 'unauthenticated' }) });
+    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
+    await renderWithAuth(fetch, tokenStore);
+    await waitFor(() => expect(auth.status).toBe('unauthenticated'));
+    expect(tokenStore.getAccessToken()).toBeNull();
+    expect(auth.notice).toBeNull();
+  });
+
+  it('通信の失敗では確かめられなかった状態にし、JWT を残す', async () => {
     const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => {
+      'GET /auth/me': () => {
         throw new TypeError('Network request failed');
       },
     });
-    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+    const tokenStore = createMemoryTokenStore({ accessToken: 'jwt-1' });
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('unavailable'));
-    expect(tokenStore.getRefreshToken()).toBe('refresh-1');
+    expect(tokenStore.getAccessToken()).toBe('jwt-1');
   });
 });
 
@@ -100,14 +108,8 @@ describe('起動画面', () => {
   afterEach(() => jest.useRealTimers());
 
   it('ログイン中ならホームへ進む', async () => {
-    const { fetch } = fakeFetch({
-      'POST /auth/refresh': () => json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' }),
-    });
-    await renderWithAuth(
-      fetch,
-      createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
-      <SplashScreen />,
-    );
+    const { fetch } = fakeFetch({ 'GET /auth/me': () => json(200, ME) });
+    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <SplashScreen />);
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
@@ -126,16 +128,9 @@ describe('起動画面', () => {
   it('ログインの状態を確かめられなかったら、再試行できる', async () => {
     let up = false;
     const { fetch } = fakeFetch({
-      'POST /auth/refresh': () =>
-        up
-          ? json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' })
-          : json(503, { message: 'service_unavailable' }),
+      'GET /auth/me': () => (up ? json(200, ME) : json(503, { message: 'service_unavailable' })),
     });
-    await renderWithAuth(
-      fetch,
-      createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
-      <SplashScreen />,
-    );
+    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <SplashScreen />);
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
@@ -148,18 +143,12 @@ describe('起動画面', () => {
 });
 
 describe('ログインが切れたとき', () => {
-  it('取り直しも拒否されたら、ログイン画面へ戻して案内を出す', async () => {
-    let refreshes = 0;
+  it('使っている途中で 401 になったら、ログイン画面へ戻して案内を出す', async () => {
+    let calls = 0;
     const { fetch } = fakeFetch({
-      'POST /auth/refresh': () =>
-        ++refreshes === 1 ? json(200, { access_token: 'jwt-2', refresh_token: 'refresh-2' }) : json(401, {}),
-      'GET /auth/me': () => json(401, { message: 'unauthenticated' }),
+      'GET /auth/me': () => (++calls === 1 ? json(200, ME) : json(401, { message: 'unauthenticated' })),
     });
-    await renderWithAuth(
-      fetch,
-      createMemoryTokenStore({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }),
-      <ExpiryHost />,
-    );
+    await renderWithAuth(fetch, createMemoryTokenStore({ accessToken: 'jwt-1' }), <ExpiryHost />);
     await waitFor(() => expect(auth.status).toBe('authenticated'));
 
     await act(async () => {
@@ -173,19 +162,19 @@ describe('ログインが切れたとき', () => {
 });
 
 describe('ログイン・ログアウト', () => {
-  it('signIn でトークンを保存し、signOut でリフレッシュトークンを本文で送って消す', async () => {
+  it('signIn で JWT を保存し、signOut で JWT を付けてログアウトして消す', async () => {
     const { fetch, requests } = fakeFetch({ 'POST /auth/logout': () => json(200, { message: 'SUCCESS' }) });
     const tokenStore = createMemoryTokenStore();
     await renderWithAuth(fetch, tokenStore);
     await waitFor(() => expect(auth.status).toBe('unauthenticated'));
 
-    await act(() => auth.signIn({ accessToken: 'jwt-1', refreshToken: 'refresh-1' }));
+    await act(() => auth.signIn('jwt-1'));
     expect(auth.status).toBe('authenticated');
-    expect(tokenStore.getRefreshToken()).toBe('refresh-1');
+    expect(tokenStore.getAccessToken()).toBe('jwt-1');
 
     await act(() => auth.signOut());
     expect(auth.status).toBe('unauthenticated');
-    expect(await requests.at(-1)!.json()).toEqual({ refresh_token: 'refresh-1' });
+    expect(requests.at(-1)!.headers.get('Authorization')).toBe('Bearer jwt-1');
     expect(tokenStore.getAccessToken()).toBeNull();
     expect(auth.notice).toBeNull();
   });
