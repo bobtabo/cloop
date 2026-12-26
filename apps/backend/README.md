@@ -101,28 +101,28 @@ apps/backend/src/
 ├── worker.ts                   # SQS → ジョブのワーカーの Lambda の入口
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── presentation/
-│   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
+│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態のクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth.ts・account.ts・uploads.ts など）
-│   ├── controller/             # Controller（入力 → DTO → UseCase → Response。item-controller.ts）
-│   ├── response/               # Response（値オブジェクト → API の形。item-response.ts）
+│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・setting-route.ts・provider-route.ts など）
+│   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
+│   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
 │   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・image/ など）
+│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・auth/・setting/・provider/・image/ など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
 ├── domain/
-│   ├── account/                # 利用設定・プロバイダーの連携・退会の後片付けのメッセージと、利用設定のリポジトリのインタフェース
-│   ├── auth/                   # 認証（ソーシャルログインの結果・リフレッシュトークンの期限）とアカウント・トークンのリポジトリのインタフェース
+│   ├── account/                # 退会の後片付けのメッセージ
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
 │   ├── job/                    # ジョブの種類・状態
+│   ├── user/                   # ユーザー・連携・利用設定・ログイン状態（entity/・valueobject/・repository/）
 │   └── wear-record/            # 着用履歴（repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
-    ├── auth/                   # 認可サーバーのクライアント・JWT の検証のキャッシュ・ソーシャルログインの検証（social/）・リフレッシュトークンの値
+    ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/）
     ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）
@@ -165,13 +165,13 @@ apps/backend/
 | `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
 | `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
 | `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `jwtAuthenticator(verifier)` | 認証が要る API | `Authorization: Bearer` の JWT を認可サーバーで検証し、ログイン中のユーザー ID を設定する。無い・無効は `401`、認可サーバーに接続できなければ `503`（[#26](https://github.com/bobtabo/cloop/issues/26)） |
-| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付ける。クッキーの送信はログイン・リフレッシュ・ログアウトだけ（[#29](https://github.com/bobtabo/cloop/issues/29)） |
+| `sessionAuthenticator` | 認証が要る API | `Authorization: Bearer`（スマホ）またはクッキー（Web）の JWT のログイン状態を DB で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 
-ルートの書き方の例です。認証が要るルートは `authenticate`（`AppDependencies` で渡す。中身は `jwtAuthenticator`）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、認証が要る API はすべて `401` を返します。
+ルートの書き方の例です。認証が要るルートは `authenticate`（中身は `sessionAuthenticator`。テストでは `AppDependencies.authenticate` で差し替える）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、ログインが `503` になります。
 
 ```ts
 app.post(
@@ -219,11 +219,12 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - ログイン（`POST /auth/login`）は、クライアントが受け取った認可コード・PKCE の値・`nonce` をプロバイダーのトークンに交換し、ID トークン（Google）・検証 API（LINE）・プロフィール API（Amazon）で確かめます。プロバイダーのトークンは保存しません（[#25](https://github.com/bobtabo/cloop/issues/25)）
 - アカウントはプロバイダーとユーザー識別子の組で探し、いなければ登録します（ユーザー・連携・利用設定の初期値）。メールアドレスでは紐付けません（[#27](https://github.com/bobtabo/cloop/issues/27)）
-- JWT は認可サーバーが発行・検証します。会員 ID には cloop のユーザー ID を渡します。検証の結果は、JWT のハッシュをキーに有効期限まで Valkey に置きます（[#26](https://github.com/bobtabo/cloop/issues/26)）
-- リフレッシュトークンは cloop が発行し、DB にはハッシュだけを保存します（有効期限 30 日。使うたびに置き換え、期限も延びる）。置き換えから 30 秒を過ぎて使用済みのトークンが使われたら、その系列をすべて無効にします。30 秒の間は、複数のタブの同時のリフレッシュとして受け付けます（[#28](https://github.com/bobtabo/cloop/issues/28)）
-- Web アプリには、リフレッシュトークンを HttpOnly・Secure・SameSite=Strict のクッキー（`Path=/api/auth`）で返します。クッキーでのリフレッシュは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け渡します（[#29](https://github.com/bobtabo/cloop/issues/29)）
-- ログアウトは、その端末の系列を無効にします。JWT は失効させず、有効期限（30 分）で切れます
-- マイページの「ログイン中のプロバイダー」は、最後にログイン・リフレッシュした有効な系列のプロバイダーです（JWT は同じユーザーの端末で共有されるため、端末を区別できません）
+- ユーザーを特定したら、認可サーバーで JWT を発行・検証し（会員 ID には cloop のユーザー ID を渡す）、ログイン状態として DB（`user_sessions`）に保存します。認可サーバーを呼ぶのはログインのときだけです。外部の API（ソーシャルログイン・認可サーバー）は Controller が呼び、ユースケースは DB の処理だけをします（[#26](https://github.com/bobtabo/cloop/issues/26)）
+- ログイン状態は JWT のハッシュで持ち、JWT の有効期限は使いません。有効期限は 30 日で、使うたびに延ばします（DB を毎回更新しないよう、前に延ばしてから 1 日たったら）。リフレッシュはありません（[#28](https://github.com/bobtabo/cloop/issues/28)）
+- 認可サーバーは同じ会員に一定時間は同じ JWT を返すため、続けてログインした端末は同じログイン状態を使います（片方でログアウトすると、もう片方もログアウトされます）
+- Web アプリには、JWT を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
+- ログアウトは、そのログイン状態を消します。以降、同じ JWT では API を呼べません
+- マイページの「ログイン中のプロバイダー」は、いまのログイン状態のプロバイダーです
 
 ### アカウント（利用設定・プロバイダー・退会）
 
@@ -234,7 +235,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 画像（S3 の `uploads/{ユーザー ID}/`・`items/{ユーザー ID}/`。過去のバージョンも含む）とキャッシュ（`USER_KEY_PURPOSES` のキー）は、後片付けのメッセージを SQS に送り、ワーカーが非同期で消します。完了は待ちません
   - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
-- 退会済みのユーザーの JWT（最大 30 分残る）で呼ばれたら `401` にします
+- 退会するとログイン状態も消えるため、同じ JWT で呼ばれたら `401` にします
 
 ### キャッシュ（Valkey）
 

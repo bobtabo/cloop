@@ -50,7 +50,7 @@ Custom Hook
     │  状態管理・副作用
     ▼
 API クライアント（@cloop/api）
-    │  JWT を付けて送り、401 なら取り直す
+    │  ログイン状態のクッキーを送り、401 ならログインし直す
     ▼
 バックエンド API
 ```
@@ -116,8 +116,8 @@ apps/frontend/
 
 ### API とログインの状態
 
-- API クライアントは `@cloop/api` を使い、`useApi()` で取り出します。JWT はメモリだけに持ち、リフレッシュトークンは HttpOnly のクッキーで持ちます（[#28](https://github.com/bobtabo/cloop/issues/28)）。
-- ページを開いたら、クッキーで JWT を取り直してログインの状態を戻します。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
+- API クライアントは `@cloop/api` を使い、`useApi()` で取り出します。ログイン状態は HttpOnly のクッキーで持ち、JavaScript からは読みません（[#28](https://github.com/bobtabo/cloop/issues/28)）。
+- ページを開いたら、クッキーのログイン状態を確かめて（`GET /auth/me`）戻します。通信の失敗などで確かめられなかったときは、再試行の操作を出します。
 - API が `401` を返し、取り直しも拒否されたら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
 - ログインが必要な画面は `RequireAuth` で囲みます（`(tabs)/layout.tsx`）。
 - エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
@@ -157,7 +157,7 @@ cp apps/frontend/.env.example apps/frontend/.env.local
 |---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | API の URL（末尾の `/api` まで）。ビルドした JavaScript に埋め込まれるため、秘密の値は入れない |
 
-リフレッシュトークンのクッキーを送るため、Web アプリと API は同じサイトに置きます（ローカルは `localhost` どうし）。<br/>
+ログイン状態のクッキーを送るため、Web アプリと API は同じサイトに置きます（ローカルは `localhost` どうし）。<br/>
 バックエンドの `WEB_ORIGINS` に Web アプリのオリジン（`http://localhost:3000`）を入れてください。
 
 ### 3. 起動
@@ -181,7 +181,7 @@ pnpm --filter @cloop/frontend test:e2e   # E2E テスト（ビルドしてから
 
 - E2E テストは、ビルドした静的エクスポートに対して、スマホ（Pixel 7）と PC（Chrome）の幅で動かします。初めて動かすときは `pnpm --filter @cloop/frontend exec playwright install chromium` でブラウザを入れます。
 - バックエンドは起動しません。API は Playwright の通信の差し替え（`e2e/support/api.ts`）で、OpenAPI に沿った決まった応答を返します。
-- ログインはソーシャルログインの画面を通らず、ログイン済みの状態（リフレッシュが成功する）から始めます。
+- ログインはソーシャルログインの画面を通らず、ログイン済みの状態（`GET /auth/me` が成功する）から始めます。
 - E2E のビルドは API の URL を E2E のオリジン（`http://127.0.0.1:3100/api`）にするため、`out/` を上書きします。
 
 ## :movie_camera: デモ動画（GIF）の生成
