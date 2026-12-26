@@ -110,6 +110,26 @@ describe('POST /api/auth/login', () => {
   });
 });
 
+describe('ログインと退会が重なったとき', () => {
+  it('認可サーバーを待つ間に退会していたら、ログイン状態を残さず 401', async () => {
+    const { app, auth } = setup();
+    await app.request('/api/auth/login', json(loginBody('ios')));
+    await app.request('/api/auth/logout', { method: 'POST', headers: BEARER });
+    auth.authorizationServer = {
+      ...auth.authorizationServer,
+      issue: (userId) => {
+        // ほかの端末で退会した
+        auth.store.deleteUser(userId);
+        return Promise.resolve(`jwt-${userId}`);
+      },
+    };
+    const { app: racing } = testApp({ auth, authenticate: undefined });
+    const response = await racing.request('/api/auth/login', json(loginBody('ios')));
+    expect(response.status).toBe(401);
+    expect(auth.sessionCache.liveKeys()).toEqual([]);
+  });
+});
+
 describe('ログイン状態の認証', () => {
   it('スマホは Bearer の JWT と X-User-Id の組で、ログイン状態があれば通す（JWT の有効期限は見ない）', async () => {
     const { app, clock } = setup();

@@ -4,9 +4,11 @@ import type { AccountCleanupQueue } from '../../application/port/account-cleanup
 import type { AuthorizationServer, SocialAuthVerifier } from '../../application/port/auth';
 import type { TransactionRunner } from '../../application/port/transaction';
 import { UserDeleteDto } from '../../application/usecase/user/dto/user-delete-dto';
+import { UserExistDto } from '../../application/usecase/user/dto/user-exist-dto';
 import { UserLoginDto } from '../../application/usecase/user/dto/user-login-dto';
 import { UserMeDto } from '../../application/usecase/user/dto/user-me-dto';
 import { UserDelete } from '../../application/usecase/user/user-delete';
+import { UserExist } from '../../application/usecase/user/user-exist';
 import { UserLogin } from '../../application/usecase/user/user-login';
 import { UserMe } from '../../application/usecase/user/user-me';
 import { UserService, type UserServiceDeps } from '../../application/usecase/user/user-service';
@@ -61,6 +63,14 @@ export class AuthController {
     }
     const session = new LoginSession(login.userId, token, identity.provider);
     await this.deps.sessions.start(session);
+    // 認可サーバーを待つ間に、ほかの端末で退会していたら、作ったログイン状態を消す
+    // （退会は DB を消してからログイン状態を消すため、保存の後に確かめれば残らない）
+    try {
+      await new UserExist(this.service(c)).execute(new UserExistDto(login.userId));
+    } catch (error) {
+      await this.deps.sessions.end(session);
+      throw error;
+    }
     c.get('logger').info('login', { user_id: login.userId, provider: identity.provider, is_new_user: login.isNewUser });
 
     if (body.platform === 'web') {
