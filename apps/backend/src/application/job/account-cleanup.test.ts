@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { User } from '../../domain/user/entity/user';
 import { MemoryImageStorage } from '../../test/fakes';
 import { captureLogger } from '../../test/helpers';
 import { createAccountCleanupWorker } from './account-cleanup';
@@ -11,7 +12,7 @@ function setup(options: { exists?: boolean; failStorage?: boolean } = {}) {
   if (options.failStorage) storage.deletePrefix = () => Promise.reject(new Error('s3 down'));
   const cleanup = createAccountCleanupWorker(
     {
-      accounts: { exists: () => Promise.resolve(options.exists ?? false) },
+      users: { findById: () => Promise.resolve(options.exists ? User.create(new Date()) : null) },
       storage,
       keys: {
         deleteUserKeys: (userId) => {

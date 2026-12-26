@@ -1,37 +1,29 @@
 import { randomUUID } from 'node:crypto';
 
 import { createApp } from './app';
-import type { AccessTokenIssuer } from './application/port/auth';
+import type { AuthorizationServer } from './application/port/auth';
 import type { ImageUrlSigner } from './application/port/image-storage';
-import { createAuthServerClient } from './infrastructure/auth/auth-server-client';
-import { cachedAccessTokenVerifier } from './infrastructure/auth/cached-access-token-verifier';
-import { refreshTokenGenerator } from './infrastructure/auth/refresh-token';
+import { AuthorizationServerClient } from './infrastructure/auth/authorization-server-client';
 import { createSocialAuthVerifier } from './infrastructure/auth/social';
 import { createAwsClients } from './infrastructure/aws/clients';
 import { CloudFrontImageUrlSigner, S3ImageStorage, S3ImageUrlSigner } from './infrastructure/aws/s3-image-storage';
 import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
-import {
-  createValkeyClient,
-  optionalCache,
-  ValkeyCache,
-  ValkeyIdempotencyStore,
-  ValkeyRateLimitStore,
-} from './infrastructure/cache/valkey';
+import { createValkeyClient, ValkeyIdempotencyStore, ValkeyRateLimitStore } from './infrastructure/cache/valkey';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
 import { ExternalServiceError } from './domain/error';
 import { createExternalFetch } from './infrastructure/external/fetch';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
 import { createLogger, serializeError } from './infrastructure/logging/logger';
-import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
 import { DrizzleItemImageRepository } from './infrastructure/persistence/drizzle-item-image-repository';
 import { DrizzleItemProductRepository } from './infrastructure/persistence/drizzle-item-product-repository';
 import { DrizzleItemRepository } from './infrastructure/persistence/drizzle-item-repository';
 import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/drizzle-wear-record-item-repository';
-import { DrizzleSettingsRepository } from './infrastructure/persistence/settings-repository';
+import { DrizzleUserProviderRepository } from './infrastructure/persistence/drizzle-user-provider-repository';
+import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
+import { DrizzleUserSessionRepository } from './infrastructure/persistence/drizzle-user-session-repository';
+import { DrizzleUserSettingRepository } from './infrastructure/persistence/drizzle-user-setting-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
-import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
-import { jwtAuthenticator, rejectAllAuthenticator } from './presentation/middleware/authenticate';
 
 /** Valkey の接続のエラーを、ログに出しすぎないための間隔（ミリ秒）。 */
 const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
@@ -87,9 +79,13 @@ export async function bootstrapInfrastructure() {
 
 export type Infrastructure = Awaited<ReturnType<typeof bootstrapInfrastructure>>;
 
-/** 認可サーバーの設定が無いとき（ローカル）の JWT の発行。ログインは 503 にする。 */
-const unconfiguredIssuer: AccessTokenIssuer = {
-  issue: () => Promise.reject(new ExternalServiceError('auth_server', { message: 'auth_server_not_configured' })),
+const authServerNotConfigured = () =>
+  Promise.reject(new ExternalServiceError('auth_server', { message: 'auth_server_not_configured' }));
+
+/** 認可サーバーの設定が無いとき（ローカル）。ログインは 503 にする。 */
+const unconfiguredAuthorizationServer: AuthorizationServer = {
+  issue: authServerNotConfigured,
+  verify: authServerNotConfigured,
 };
 
 /** API のアプリを作る（Lambda・ローカルの Node.js の共通の入口）。 */
@@ -97,7 +93,7 @@ export async function bootstrap() {
   const infra = await bootstrapInfrastructure();
   const externalFetch = createExternalFetch(infra.logger);
   const authServer = infra.config.authServer
-    ? createAuthServerClient({ fetch: externalFetch, logger: infra.logger }, infra.config.authServer)
+    ? new AuthorizationServerClient({ fetch: externalFetch, logger: infra.logger }, infra.config.authServer)
     : null;
   if (!authServer) infra.logger.warn('auth_server_not_configured');
   const transactions = infra.transactions;
@@ -106,20 +102,14 @@ export async function bootstrap() {
     logger: infra.logger,
     rateLimitStore: new ValkeyRateLimitStore(infra.valkey),
     idempotencyStore: new ValkeyIdempotencyStore(infra.valkey),
-    // 認可サーバーの設定が無ければ（ローカル）、認証が要る API はすべて 401
-    authenticate: authServer
-      ? jwtAuthenticator(
-          cachedAccessTokenVerifier(authServer, optionalCache(new ValkeyCache(infra.valkey), infra.logger)),
-        )
-      : rejectAllAuthenticator,
     auth: {
       verifier: createSocialAuthVerifier({ fetch: externalFetch, logger: infra.logger }, infra.config.socialLogin),
-      issuer: authServer ?? unconfiguredIssuer,
-      tokens: refreshTokenGenerator,
-      accounts: new DrizzleAccountRepository(transactions),
-      refreshTokens: new DrizzleRefreshTokenRepository(transactions),
+      authorizationServer: authServer ?? unconfiguredAuthorizationServer,
+      users: new DrizzleUserRepository(transactions),
+      userProviders: new DrizzleUserProviderRepository(transactions),
+      userSettings: new DrizzleUserSettingRepository(transactions),
+      userSessions: new DrizzleUserSessionRepository(transactions),
       transactions,
-      settings: new DrizzleSettingsRepository(transactions),
       cleanupQueue: infra.jobQueue,
     },
     imageStorage: infra.imageStorage,

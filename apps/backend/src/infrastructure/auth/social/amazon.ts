@@ -1,4 +1,5 @@
-import type { SocialAuthorization, SocialIdentity } from '../../../domain/auth';
+import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
+import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
 import {
   exchangeCode,
   invalidAuthorization,

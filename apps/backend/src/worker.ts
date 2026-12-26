@@ -8,7 +8,7 @@ import { GeminiItemImageAnalyzer } from './infrastructure/ai/gemini-item-image-a
 import { StubItemImageAnalyzer } from './infrastructure/ai/stub-item-image-analyzer';
 import { ValkeyCache } from './infrastructure/cache/valkey';
 import { createExternalFetch } from './infrastructure/external/fetch';
-import { DrizzleAccountRepository } from './infrastructure/persistence/account-repository';
+import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
 import { createSqsHandler } from './presentation/worker/sqs-handler';
 
@@ -46,7 +46,7 @@ export const handler = createSqsHandler({
   ),
   cleanupAccount: createAccountCleanupWorker(
     {
-      accounts: new DrizzleAccountRepository(infra.transactions),
+      users: new DrizzleUserRepository(infra.transactions),
       storage: infra.imageStorage,
       keys: new ValkeyCache(infra.valkey),
       logger: infra.logger,

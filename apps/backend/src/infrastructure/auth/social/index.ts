@@ -1,7 +1,8 @@
 import type { Provider } from '@cloop/shared';
 
 import type { SocialAuthVerifier } from '../../../application/port/auth';
-import { AVATAR_URL_MAX_LENGTH, EMAIL_MAX_LENGTH, fitOrNull, type SocialAuthorization } from '../../../domain/auth';
+import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
+import { AVATAR_URL_MAX_LENGTH, EMAIL_MAX_LENGTH, fitOrNull } from '../../../domain/user/valueobject/social-identity';
 import { type AmazonOptions, createAmazonVerifier } from './amazon';
 import { invalidAuthorization, type ProviderDeps } from './common';
 import { createGoogleVerifier, type GoogleOptions } from './google';

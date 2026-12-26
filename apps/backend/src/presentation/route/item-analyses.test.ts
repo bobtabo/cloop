@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { Job } from '../../domain/job';
 import { MemoryJobQueue, MemoryJobStore } from '../../test/fakes';
 import { testApp } from '../../test/helpers';
-import { rejectAllAuthenticator } from '../middleware/authenticate';
 
 const KEY = 'uploads/1/0f8e3c2a-1b2c-4d3e-8f90-00000000000a.jpg';
 
@@ -54,7 +53,7 @@ describe('POST /api/item-analyses/store', () => {
   });
 
   it('ログインしていなければ 401', async () => {
-    const { app } = testApp({ authenticate: rejectAllAuthenticator });
+    const { app } = testApp({ authenticate: undefined });
     expect((await app.request('/api/item-analyses/store', post({ image_keys: [KEY] }))).status).toBe(401);
   });
 });
