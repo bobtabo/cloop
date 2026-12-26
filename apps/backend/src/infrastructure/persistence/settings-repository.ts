@@ -2,7 +2,7 @@ import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { eq } from 'drizzle-orm';
 
 import type { SettingsChange, SettingsRepository, UserSettings } from '../../domain/account';
-import { userSettings } from '../model/schema';
+import { userSettings } from '../model';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOf, enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';

@@ -33,26 +33,49 @@ API 仕様の参照先は検討中です。
 ## :building_construction: アーキテクチャ
 
 DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
-依存の向きは Presentation → Application → Domain、Infrastructure → Domain（Application のポートの実装）です。
+依存の向きは Presentation → Application → Domain、Infrastructure → Domain です（`application/port` は [#171](https://github.com/bobtabo/cloop/issues/171) で Domain・共通の場所に移します）。
 
 ```text
 HTTP Request
     │
     ▼
-Route
-    │  リクエスト解析・レスポンス整形
+Route → Controller
+    │  URL・ミドルウェアの対応付け → 入力を DTO にし、値オブジェクトを応答（Response）にする
     ▼
-UseCase
-    │  アプリケーションロジック
+UseCase（処理ごとのクラス）→ Service（業務ごとの共通の処理）
+    │  DTO → Condition・Entity → Repository → Entity・コレクション → 値オブジェクト
     ▼
 Domain
-    │  エンティティ・リポジトリインターフェース・値オブジェクト
+    │  エンティティ・検索条件・値オブジェクト・リポジトリのインタフェース
     ▼
 Infrastructure
-    │  Drizzle ORM 実装リポジトリ・Valkey キャッシュ・外部 API 連携
+    │  Drizzle ORM のモデル・リポジトリの実装・Valkey・外部 API のクライアント
     ▼
-MySQL / Valkey / Gemini API / 外部 API
+MySQL / Valkey / S3 / Gemini API / 外部 API
 ```
+
+### コードの決まり
+
+いまはアイテム（クローゼット）だけがこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
+
+1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ**
+   - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
+   - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
+   - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
+   - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
+2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`）
+   - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
+   - 入力は DTO（`dto/`）。`execute(dto)` を 1 つ持ちます
+   - トランザクションは UseCase が囲みます
+3. **業務ごとの共通の処理は Service**（例：`item-service.ts` の `ItemService`）
+   - 行き：DTO → Condition（検索）・Entity（登録・更新）→ Repository
+   - 戻り：Entity・コレクション → 値オブジェクト（`domain/{業務}/valueobject/`。例：`ItemDetailVo`・`ItemListVo`）
+   - リポジトリを使うのは Service です
+4. **Presentation は Route・Controller・Response**
+   - Route（`presentation/route/`）は URL・ミドルウェアと Controller のメソッドの対応付けだけです
+   - Controller（`presentation/controller/`）は入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
+5. **外部への接続は、接続先ごとのクラス**にします。Controller・Service に URL や HTTP の処理を書きません
+6. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
 
 ### ドメイン一覧
 
@@ -80,20 +103,23 @@ apps/backend/src/
 ├── presentation/
 │   ├── http/env.ts             # ハンドラーの共通の型（リクエスト ID・ユーザー ID・検証済みの値）
 │   ├── middleware/             # 共通のミドルウェア（下記）
-│   ├── route/                  # ルート（health.ts・auth.ts・account.ts・items.ts・uploads.ts・item-analyses.ts・jobs.ts など）
+│   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth.ts・account.ts・uploads.ts など）
+│   ├── controller/             # Controller（入力 → DTO → UseCase → Response。item-controller.ts）
+│   ├── response/               # Response（値オブジェクト → API の形。item-response.ts）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
 │   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
-│   ├── usecase/                # ユースケース（認証・アカウント・アイテム・アップロード・ジョブ・画像・画像解析など）
+│   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・image/ など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
 ├── domain/
 │   ├── account/                # 利用設定・プロバイダーの連携・退会の後片付けのメッセージと、利用設定のリポジトリのインタフェース
 │   ├── auth/                   # 認証（ソーシャルログインの結果・リフレッシュトークンの期限）とアカウント・トークンのリポジトリのインタフェース
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）
-│   ├── item/                   # アイテム（属性・一覧の条件とカーソル）とリポジトリのインタフェース
+│   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
-│   └── job/                    # ジョブの種類・状態
+│   ├── job/                    # ジョブの種類・状態
+│   └── wear-record/            # 着用履歴（repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
     ├── auth/                   # 認可サーバーのクライアント・JWT の検証のキャッシュ・ソーシャルログインの検証（social/）・リフレッシュトークンの値
@@ -103,7 +129,7 @@ apps/backend/src/
     ├── logging/                # 構造化ログ（JSON 1 行）
     ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
     ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
-    ├── model/                  # Drizzle ORM のスキーマ（生成物）と列の型
+    ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
     └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
 ```
 
@@ -121,7 +147,8 @@ apps/backend/
 │   ├── seed.ts                  # シードの投入
 │   └── check-migrations.mjs     # マイグレーションの生成し忘れの確認
 └── src/infrastructure/model/
-    ├── schema.ts                # Drizzle ORM のスキーマ（生成物。手で修正しない）
+    ├── {テーブル}.ts            # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物。手で修正しない）
+    ├── index.ts                 # 全テーブルの再エクスポート（生成物）
     └── types.ts                 # スキーマが使う列の型（日本時間の日時）
 ```
 
@@ -364,7 +391,7 @@ pnpm --filter @cloop/backend db:migrate                           # ローカル
 
 | スクリプト | 内容 |
 |---|---|
-| `db:schema` | DBML から `src/infrastructure/model/schema.ts` を生成する（`generate` も同じ） |
+| `db:schema` | DBML から `src/infrastructure/model/` のモデル（1 テーブル 1 ファイル）を生成する（`generate` も同じ） |
 | `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける） |
 | `db:check` | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる） |
 | `db:migrate` | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される） |

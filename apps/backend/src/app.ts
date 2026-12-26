@@ -10,7 +10,10 @@ import type { RateLimitStore } from './application/port/rate-limit-store';
 import type { TransactionRunner } from './application/port/transaction';
 import type { SettingsRepository } from './domain/account';
 import type { AccountRepository, RefreshTokenRepository } from './domain/auth';
-import type { ItemRepository } from './domain/item';
+import type { ItemImageRepository } from './domain/item/repository/item-image-repository';
+import type { ItemProductRepository } from './domain/item/repository/item-product-repository';
+import type { ItemRepository } from './domain/item/repository/item-repository';
+import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
 import { accessLog } from './presentation/middleware/access-log';
@@ -23,7 +26,7 @@ import { accountRoute } from './presentation/route/account';
 import { authRoute } from './presentation/route/auth';
 import { healthRoute } from './presentation/route/health';
 import { itemAnalysesRoute } from './presentation/route/item-analyses';
-import { itemsRoute } from './presentation/route/items';
+import { itemRoute } from './presentation/route/item-route';
 import { jobsRoute } from './presentation/route/jobs';
 import { uploadsRoute } from './presentation/route/uploads';
 
@@ -51,8 +54,12 @@ export type AppDependencies = {
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
-  /** アイテム（#134）。 */
+  /** アイテム（items・item_images・item_products。#134）。 */
   items: ItemRepository;
+  itemImages: ItemImageRepository;
+  itemProducts: ItemProductRepository;
+  /** 着用履歴のアイテム（着用の集計・画像の参照）。 */
+  wearRecordItems: WearRecordItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
@@ -96,11 +103,14 @@ export function createApp(deps: AppDependencies) {
   );
   app.route(
     '/',
-    itemsRoute({
+    itemRoute({
       authenticate: deps.authenticate,
       idempotencyStore: deps.idempotencyStore,
       imageUrlSigner: deps.imageUrlSigner,
       items: deps.items,
+      itemImages: deps.itemImages,
+      itemProducts: deps.itemProducts,
+      wearRecordItems: deps.wearRecordItems,
       transactions: deps.auth.transactions,
       storage: deps.imageStorage,
       sanitizer: deps.imageSanitizer,

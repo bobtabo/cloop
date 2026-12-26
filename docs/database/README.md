@@ -29,9 +29,9 @@ DBML から生成するコードは、データベースを使用するバック
 
 | 生成物 | 配置 |
 |:---|:---|
-| Drizzle ORM のスキーマ | `apps/backend/src/infrastructure/model/schema.ts` |
+| Drizzle ORM のモデル（1 テーブル 1 ファイル・`index.ts` で再エクスポート） | `apps/backend/src/infrastructure/model/` |
 | マイグレーション SQL | `apps/backend/drizzle/` |
-| 変換スクリプト（DBML → Drizzle ORM のスキーマ） | `apps/backend/scripts/dbml-to-drizzle.mjs` |
+| 変換スクリプト（DBML → Drizzle ORM のモデル） | `apps/backend/scripts/dbml-to-drizzle.mjs` |
 
 ## :arrows_counterclockwise: 生成の流れ
 

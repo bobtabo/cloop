@@ -12,7 +12,8 @@ import type { Job } from '../../../domain/job';
 import type { ItemImageAnalyzer } from '../../port/ai';
 import type { ImageProcessor } from '../../port/image-processor';
 import type { Logger } from '../../port/logger';
-import { loadUploadedImage, type UploadedImageDeps } from '../image/uploaded-images';
+import type { ImageSanitizer, ImageStorage } from '../../port/image-storage';
+import { ImageService } from '../image/image-service';
 import { enqueueJob, type JobDeps } from '../job/jobs';
 
 /**
@@ -35,7 +36,9 @@ export async function createItemAnalysis(
   return enqueueJob(deps, { userId: input.userId, type: 'item_analysis', payload, requestId: input.requestId });
 }
 
-export type AnalyzeItemImagesDeps = UploadedImageDeps & {
+export type AnalyzeItemImagesDeps = {
+  storage: ImageStorage;
+  sanitizer: ImageSanitizer;
   processor: ImageProcessor;
   analyzer: ItemImageAnalyzer;
   createId: () => string;
@@ -59,11 +62,12 @@ export async function analyzeItemImages(deps: AnalyzeItemImagesDeps, job: Job): 
   if (!isPayload(job.payload)) {
     throw new Error('画像解析のジョブの値の形が違います');
   }
+  const imageService = new ImageService(deps);
   const images: Uint8Array[] = [];
   const previews: Uint8Array[] = [];
   for (const imageKey of job.payload.imageKeys) {
     const prepared = deps.processor.prepare(
-      await loadUploadedImage(deps, { userId: job.userId, imageKey }),
+      await imageService.loadUploaded(job.userId, imageKey),
       ANALYSIS_PREVIEW_MAX_SIDE,
     );
     images.push(prepared.image);
