@@ -28,7 +28,7 @@ import { DrizzleItemRepository } from './infrastructure/persistence/item-reposit
 import { DrizzleSettingsRepository } from './infrastructure/persistence/settings-repository';
 import { createDatabase, DrizzleTransactionRunner } from './infrastructure/persistence/database';
 import { DrizzleRefreshTokenRepository } from './infrastructure/persistence/refresh-token-repository';
-import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo';
+import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo-weather-provider';
 import { jwtAuthenticator, rejectAllAuthenticator } from './presentation/middleware/authenticate';
 
 /** Valkey の接続のエラーを、ログに出しすぎないための間隔（ミリ秒）。 */
