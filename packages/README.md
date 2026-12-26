@@ -138,10 +138,10 @@ if (result.error) {
 }
 ```
 
-- スマホは、保存した JWT を `Authorization: Bearer` で付けます（ログインを除く）。
+- スマホは、ログインで受け取ったユーザー ID と JWT の組を、`X-User-Id` と `Authorization: Bearer` で付けます（ログインを除く）。
 - Web は、すべてのリクエストでログイン状態のクッキーを送り（`credentials: 'include'`）、CSRF 対策の `X-Requested-With` を付けます。JWT は HttpOnly のクッキーで持つため、JavaScript からは扱いません。
-- `401` を受けたら（ログアウト・退会・期限切れ）、保存した JWT を消して `onUnauthenticated` を呼びます。ログイン状態は取り直さず、ログインし直します。
-- スマホの JWT の保存先（`TokenStore`）は差し替えられます（端末の安全な保存領域。テストは `createMemoryTokenStore`）。
+- `401` を受けたら（ログアウト・退会・期限切れ）、保存した組を消して `onUnauthenticated` を呼びます。ログイン状態は取り直さず、ログインし直します。
+- スマホのユーザー ID と JWT の保存先（`TokenStore`）は差し替えられます（端末の安全な保存領域。テストは `createMemoryTokenStore`）。
 
 ### ログインのセッション（Web・スマホ）
 
@@ -155,8 +155,8 @@ session.subscribe((event) => {
   // expired：使っている途中でログインが切れた（案内を出す）。silent：開いたときの確認・ログアウトの最中
 });
 await session.restore(); // 'authenticated' | 'unauthenticated' | 'unavailable'（通信の失敗・5xx）
-await session.signIn(accessToken); // ログインの API の結果（スマホは JWT、Web はクッキーで受け取るため null）
-await session.signOut(); // API の成否にかかわらず、端末の JWT を消す
+await session.signIn({ userId, accessToken }); // ログインの API の結果（user_id・access_token）。Web はクッキーで受け取るため null
+await session.signOut(); // API の成否にかかわらず、端末の組を消す
 ```
 
 ### 入力の検証（バックエンド・Web・スマホ）
