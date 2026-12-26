@@ -2,7 +2,7 @@ import type { Provider } from '@cloop/shared';
 
 import type { UserProviderFields } from '../entity/user-provider';
 
-/** 認証プロバイダーの連携（user_providers）の検索条件。エンティティと同じ項目を持つ（どの項目で探すかは、リポジトリのメソッドで決まる）。 */
+/** 認証プロバイダーの連携（user_providers）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。 */
 export class UserProviderCondition {
   readonly id: number | null;
   readonly userId: number | null;

@@ -37,10 +37,10 @@ const identity = (overrides: Partial<SocialIdentity> = {}): SocialIdentity => ({
 
 const createUser = async () => (await users.create(User.create(now))).requiredId;
 const deleteUser = (id: number) => users.delete(new User({ id, createdAt: now, updatedAt: now }));
-const providersOf = (userId: number) => userProviders.findByUserId(new UserProviderCondition({ userId }));
+const providersOf = (userId: number) => userProviders.findByCondition(new UserProviderCondition({ userId }));
 const account = async (provider: 'google' | 'line', providerUserId: string) =>
-  userProviders.findByProviderUser(new UserProviderCondition({ provider, providerUserId }));
-const settingOf = (userId: number) => userSettings.findByUserId(new UserSettingCondition({ userId }));
+  userProviders.findById(new UserProviderCondition({ provider, providerUserId }));
+const settingOf = (userId: number) => userSettings.findById(new UserSettingCondition({ userId }));
 
 describe('ユーザーのリポジトリ（users）', () => {
   it('登録して ID を返し、ID で探す・ロックする・消す', async () => {

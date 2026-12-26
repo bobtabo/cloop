@@ -57,11 +57,20 @@ export class MemoryUserStore {
 const copy = <T extends object>(value: T): T =>
   Object.assign(Object.create(Object.getPrototypeOf(value) as object), value) as T;
 
+/** Condition の指定した項目（null 以外）がすべて等しいか（DB のリポジトリと同じ絞り方）。 */
+function matches(row: object, condition: object): boolean {
+  return Object.entries(condition).every(([field, value]) => {
+    if (value === null) return true;
+    const actual = (row as Record<string, unknown>)[field];
+    return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
+  });
+}
+
 export class MemoryUserRepository implements UserRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
   findById(condition: UserCondition): Promise<User | null> {
-    const user = condition.id === null ? undefined : this.store.users.get(condition.id);
+    const user = [...this.store.users.values()].find((u) => matches(u, condition));
     return Promise.resolve(user ? copy(user) : null);
   }
 
@@ -82,15 +91,13 @@ export class MemoryUserRepository implements UserRepository {
 export class MemoryUserProviderRepository implements UserProviderRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
-  findByUserId(condition: UserProviderCondition): Promise<UserProvider[]> {
-    return Promise.resolve(this.store.providers.filter((p) => p.userId === condition.userId).map(copy));
+  findById(condition: UserProviderCondition): Promise<UserProvider | null> {
+    const found = this.store.providers.find((p) => matches(p, condition));
+    return Promise.resolve(found ? copy(found) : null);
   }
 
-  findByProviderUser(condition: UserProviderCondition): Promise<UserProvider | null> {
-    const found = this.store.providers.find(
-      (p) => p.provider === condition.provider && p.providerUserId === condition.providerUserId,
-    );
-    return Promise.resolve(found ? copy(found) : null);
+  findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
+    return Promise.resolve(this.store.providers.filter((p) => matches(p, condition)).map(copy));
   }
 
   create(userProvider: UserProvider): Promise<UserProvider> {
@@ -117,8 +124,8 @@ export class MemoryUserProviderRepository implements UserProviderRepository {
 export class MemoryUserSettingRepository implements UserSettingRepository {
   constructor(private readonly store: MemoryUserStore) {}
 
-  findByUserId(condition: UserSettingCondition): Promise<UserSetting | null> {
-    const setting = condition.userId === null ? undefined : this.store.settings.get(condition.userId);
+  findById(condition: UserSettingCondition): Promise<UserSetting | null> {
+    const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
   }
 
