@@ -2,6 +2,8 @@ import { isOnOrBeforeToday } from '@cloop/shared';
 
 import { BusinessRuleError, NotFoundError, ValidationError } from '../../../domain/error';
 import { ItemCondition } from '../../../domain/item/condition/item-condition';
+import { ItemImageCondition } from '../../../domain/item/condition/item-image-condition';
+import { ItemProductCondition } from '../../../domain/item/condition/item-product-condition';
 import type { Item, ItemAttributes } from '../../../domain/item/entity/item';
 import { ItemImage } from '../../../domain/item/entity/item-image';
 import type { ItemImageRepository } from '../../../domain/item/repository/item-image-repository';
@@ -11,6 +13,7 @@ import { ItemCursor } from '../../../domain/item/valueobject/item-cursor';
 import { ItemDetailVo } from '../../../domain/item/valueobject/item-detail-vo';
 import { ItemListVo } from '../../../domain/item/valueobject/item-list-vo';
 import { ItemSummaryVo } from '../../../domain/item/valueobject/item-summary-vo';
+import { WearRecordItemCondition } from '../../../domain/wear-record/condition/wear-record-item-condition';
 import type { WearRecordItemRepository } from '../../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../../domain/wear-record/valueobject/wear-stats-vo';
 import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from '../../port/image-storage';
@@ -56,7 +59,7 @@ export class ItemService {
 
   /** 本人の、論理削除されていないアイテム。無ければ 404（ほかのユーザーの・論理削除済みも同じ。#29）。 */
   async findItem(userId: number, itemId: number): Promise<Item> {
-    const item = await this.deps.items.findById(userId, itemId);
+    const item = await this.deps.items.findById(new ItemCondition({ userId, id: itemId }));
     if (!item) throw new NotFoundError();
     return item;
   }
@@ -106,7 +109,9 @@ export class ItemService {
   async deleteUnreferencedImages(userId: number, keys: readonly string[]): Promise<void> {
     if (keys.length === 0) return;
     try {
-      const referenced = await this.deps.wearRecordItems.findReferencedImageKeys(userId, keys);
+      const referenced = await this.deps.wearRecordItems.findReferencedImageKeys(
+        new WearRecordItemCondition({ userId, itemImageKeys: keys }),
+      );
       await this.deps.storage.delete(keys.filter((key) => !referenced.has(key)));
     } catch (error) {
       this.deps.logger.warn('item_image_delete_failed', { count: keys.length, error });
@@ -132,16 +137,15 @@ export class ItemService {
     now: Date,
   ): Promise<string[]> {
     const itemId = item.requiredId;
-    const current = await this.deps.itemImages.findByItemId(itemId);
+    const current = await this.deps.itemImages.findByCondition(new ItemImageCondition({ itemId }));
     const byId = new Map(current.map((image) => [image.requiredId, image]));
     const keptIds = new Set(inputs.flatMap((input) => ('imageId' in input ? [input.imageId] : [])));
     if ([...keptIds].some((id) => !byId.has(id))) {
       throw new BusinessRuleError('image_not_found');
     }
     const removed = current.filter((image) => !keptIds.has(image.requiredId));
-    await this.deps.itemImages.deleteByIds(
-      itemId,
-      removed.map((image) => image.requiredId),
+    await this.deps.itemImages.deleteByCondition(
+      new ItemImageCondition({ itemId, ids: removed.map((image) => image.requiredId) }),
     );
 
     const kept: ItemImage[] = [];
@@ -155,7 +159,7 @@ export class ItemService {
         added.push(ItemImage.create(itemId, storageKeyOf(input.imageKey), sortOrder, now));
       }
     });
-    await this.deps.itemImages.updateSortOrders(itemId, kept);
+    await this.deps.itemImages.updateSortOrders(kept);
     await this.deps.itemImages.create(added);
     return removed.map((image) => image.storageKey);
   }
@@ -166,25 +170,25 @@ export class ItemService {
     if (dto.cursor !== null && after === null) {
       throw new ValidationError([{ field: 'cursor', code: 'invalid_format' }]);
     }
-    return new ItemCondition(
-      dto.userId,
-      dto.keyword,
-      dto.categories,
-      dto.favoritesOnly,
-      dto.sort,
-      dto.sortType,
-      dto.limit,
+    return new ItemCondition({
+      userId: dto.userId,
+      keyword: dto.keyword,
+      categories: dto.categories,
+      ...(dto.favoritesOnly ? { isFavorite: true } : {}),
+      sort: dto.sort,
+      sortType: dto.sortType,
+      limit: dto.limit,
       after,
-    );
+    });
   }
 
   /** アイテムの詳細にする（画像の URL・商品情報・着用の集計を足す）。 */
   async toDetailVo(item: Item): Promise<ItemDetailVo> {
     const itemId = item.requiredId;
     const [images, product, [stats]] = await Promise.all([
-      this.deps.itemImages.findByItemId(itemId),
-      this.deps.itemProducts.findByItemId(itemId),
-      this.deps.wearRecordItems.findWearStats(item.userId, [itemId]),
+      this.deps.itemImages.findByCondition(new ItemImageCondition({ itemId })),
+      this.deps.itemProducts.findById(new ItemProductCondition({ itemId })),
+      this.deps.wearRecordItems.findWearStats(new WearRecordItemCondition({ userId: item.userId, itemId })),
     ]);
     const wear = stats ?? WearStatsVo.none(itemId);
     return new ItemDetailVo({
@@ -214,12 +218,14 @@ export class ItemService {
 
   /** 一覧の 1 ページにする（limit + 1 件目があれば、次のページのカーソルを付ける）。 */
   async toListVo(rows: readonly Item[], condition: ItemCondition): Promise<ItemListVo> {
-    const page = rows.slice(0, condition.limit);
+    const page = condition.limit === null ? [...rows] : rows.slice(0, condition.limit);
     const ids = page.map((item) => item.requiredId);
     const [representatives, stats] = await Promise.all([
-      this.deps.itemImages.findRepresentativesByItemIds(ids),
-      condition.sort === 'last_worn_on'
-        ? this.deps.wearRecordItems.findWearStats(condition.userId, ids)
+      this.deps.itemImages.findRepresentatives(new ItemImageCondition({ itemIds: ids })),
+      condition.sort === 'last_worn_on' && condition.userId !== null
+        ? this.deps.wearRecordItems.findWearStats(
+            new WearRecordItemCondition({ userId: condition.userId, itemIds: ids }),
+          )
         : Promise.resolve([]),
     ]);
     const imageOf = new Map(representatives.map((image) => [image.itemId, image.storageKey]));
@@ -238,7 +244,7 @@ export class ItemService {
         });
       }),
     );
-    const last = rows.length > condition.limit ? page.at(-1) : undefined;
+    const last = condition.limit !== null && rows.length > condition.limit ? page.at(-1) : undefined;
     const next = last
       ? ItemCursor.of(condition.sort, condition.sortType, last, lastWornOf.get(last.requiredId) ?? null).encode()
       : null;

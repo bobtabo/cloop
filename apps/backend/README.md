@@ -56,13 +56,16 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 ### コードの決まり
 
-いまはアイテム（クローゼット）とユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
+いまはアイテム（クローゼット）・着用履歴のアイテムとユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
 
 1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
    - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
    - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
    - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
    - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
+   - リポジトリの検索・削除は、コンディションを 1 つ受け取ります（項目がバラバラの引数にしないため、条件が増えてもインタフェースが変わりません）
+   - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
+   - メソッド名は処理の目的にし、条件の項目を名前に入れません（1 件を特定して取る `findById`、一覧の `findByCondition` など）
    - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
 2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`。処理ごとに分けるのは UseCase だけです）
    - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
@@ -121,7 +124,7 @@ apps/backend/src/
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
 │   ├── job/                    # ジョブの種類・状態
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）
-│   └── wear-record/            # 着用履歴（repository/・valueobject/）
+│   └── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
     ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/）

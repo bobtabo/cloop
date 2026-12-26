@@ -1,5 +1,7 @@
 import { ConflictError, NotFoundError } from '../domain/error';
 import type { ItemCondition } from '../domain/item/condition/item-condition';
+import type { ItemImageCondition } from '../domain/item/condition/item-image-condition';
+import type { ItemProductCondition } from '../domain/item/condition/item-product-condition';
 import { Item } from '../domain/item/entity/item';
 import { ItemImage } from '../domain/item/entity/item-image';
 import type { ItemProduct } from '../domain/item/entity/item-product';
@@ -7,6 +9,7 @@ import type { ItemImageRepository } from '../domain/item/repository/item-image-r
 import type { ItemProductRepository } from '../domain/item/repository/item-product-repository';
 import type { ItemRepository } from '../domain/item/repository/item-repository';
 import { ItemCursor } from '../domain/item/valueobject/item-cursor';
+import type { WearRecordItemCondition } from '../domain/wear-record/condition/wear-record-item-condition';
 import type { WearRecordItemRepository } from '../domain/wear-record/repository/wear-record-item-repository';
 import type { WearStatsVo } from '../domain/wear-record/valueobject/wear-stats-vo';
 
@@ -25,6 +28,18 @@ export const tinyJpeg = Uint8Array.from([
 ]);
 
 const copy = (item: Item) => new Item({ ...item });
+
+/** 配列の条件（null は絞らない）に値が入っているか。 */
+const within = <T>(values: readonly T[] | null, value: T) => values === null || values.includes(value);
+
+/** Condition の指定した項目（null 以外）がすべて行と等しいか（日時は時刻で比べる）。配列の項目は呼ぶ側で比べる。 */
+function matches(row: object, condition: object): boolean {
+  return Object.entries(condition).every(([key, value]) => {
+    if (value === null || Array.isArray(value) || !(key in row)) return true;
+    const actual = (row as Record<string, unknown>)[key];
+    return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
+  });
+}
 const copyImage = (image: ItemImage) => new ItemImage({ ...image });
 
 /** メモリーの着用履歴のアイテム（集計・参照されている画像はテストで設定する）。 */
@@ -34,12 +49,24 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
   /** 着用履歴から参照されている画像のキー。 */
   readonly referencedKeys = new Set<string>();
 
-  findWearStats(_userId: number, itemIds: readonly number[]): Promise<WearStatsVo[]> {
-    return Promise.resolve(itemIds.flatMap((id) => (this.stats.has(id) ? [this.stats.get(id)!] : [])));
+  findWearStats(condition: WearRecordItemCondition): Promise<WearStatsVo[]> {
+    return Promise.resolve(
+      [...this.stats.values()].filter(
+        (stat) =>
+          (condition.itemId === null || stat.itemId === condition.itemId) && within(condition.itemIds, stat.itemId),
+      ),
+    );
   }
 
-  findReferencedImageKeys(_userId: number, keys: readonly string[]): Promise<Set<string>> {
-    return Promise.resolve(new Set(keys.filter((key) => this.referencedKeys.has(key))));
+  findReferencedImageKeys(condition: WearRecordItemCondition): Promise<Set<string>> {
+    return Promise.resolve(
+      new Set(
+        [...this.referencedKeys].filter(
+          (key) =>
+            (condition.itemImageKey === null || key === condition.itemImageKey) && within(condition.itemImageKeys, key),
+        ),
+      ),
+    );
   }
 }
 
@@ -57,28 +84,32 @@ export class MemoryItemRepository implements ItemRepository {
     return this.rows.find((row) => row.id === id && row.userId === userId && row.deletedAt === null);
   }
 
-  findById(userId: number, id: number): Promise<Item | null> {
-    const row = this.find(userId, id);
+  /** 論理削除されていない、条件に合う行。 */
+  private filter(condition: ItemCondition) {
+    const keyword = condition.keyword?.toLowerCase();
+    return this.rows
+      .filter((row) => row.deletedAt === null && matches(row, condition))
+      .filter((row) => condition.categories.length === 0 || condition.categories.includes(row.category))
+      .filter(
+        (row) =>
+          !keyword ||
+          [row.name, row.brand, row.material, row.memo].some((text) => text?.toLowerCase().includes(keyword)),
+      );
+  }
+
+  findById(condition: ItemCondition): Promise<Item | null> {
+    const [row] = this.filter(condition);
     return Promise.resolve(row ? copy(row) : null);
   }
 
   findByCondition(condition: ItemCondition): Promise<Item[]> {
-    const keyword = condition.keyword?.toLowerCase();
     const value = (row: Item) =>
       ItemCursor.of(condition.sort, condition.sortType, row, this.wear.stats.get(row.requiredId)?.lastWornOn ?? null)
         .value;
     const direction = condition.sortType === 'desc' ? -1 : 1;
     const compare = (a: Item, b: Item) =>
       (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : a.requiredId - b.requiredId) * direction;
-    const rows = this.rows
-      .filter((row) => row.userId === condition.userId && row.deletedAt === null)
-      .filter((row) => condition.categories.length === 0 || condition.categories.includes(row.category))
-      .filter((row) => !condition.favoritesOnly || row.isFavorite)
-      .filter(
-        (row) =>
-          !keyword ||
-          [row.name, row.brand, row.material, row.memo].some((text) => text?.toLowerCase().includes(keyword)),
-      )
+    const rows = this.filter(condition)
       .sort(compare)
       .filter((row) => {
         if (!condition.after) return true;
@@ -86,7 +117,7 @@ export class MemoryItemRepository implements ItemRepository {
         if (v !== condition.after.value) return (v > condition.after.value ? 1 : -1) * direction > 0;
         return (row.requiredId - condition.after.id) * direction > 0;
       })
-      .slice(0, condition.limit + 1);
+      .slice(0, condition.limit === null ? undefined : condition.limit + 1);
     return Promise.resolve(rows.map(copy));
   }
 
@@ -120,18 +151,27 @@ export class MemoryItemImageRepository implements ItemImageRepository {
   readonly rows: ItemImage[] = [];
   private nextId = 1;
 
-  findByItemId(itemId: number): Promise<ItemImage[]> {
+  private filter(condition: ItemImageCondition) {
+    return this.rows.filter(
+      (row) =>
+        matches(row, condition) && within(condition.ids, row.requiredId) && within(condition.itemIds, row.itemId),
+    );
+  }
+
+  findByCondition(condition: ItemImageCondition): Promise<ItemImage[]> {
     return Promise.resolve(
-      this.rows
-        .filter((row) => row.itemId === itemId)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
+      this.filter(condition)
+        .sort((a, b) => a.itemId - b.itemId || a.sortOrder - b.sortOrder)
         .map(copyImage),
     );
   }
 
-  async findRepresentativesByItemIds(itemIds: readonly number[]): Promise<ItemImage[]> {
-    const firsts = await Promise.all(itemIds.map(async (id) => (await this.findByItemId(id))[0]));
-    return firsts.filter((image): image is ItemImage => image !== undefined);
+  async findRepresentatives(condition: ItemImageCondition): Promise<ItemImage[]> {
+    const firsts = new Map<number, ItemImage>();
+    for (const image of await this.findByCondition(condition)) {
+      if (!firsts.has(image.itemId)) firsts.set(image.itemId, image);
+    }
+    return [...firsts.values()];
   }
 
   create(images: readonly ItemImage[]): Promise<void> {
@@ -139,17 +179,17 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     return Promise.resolve();
   }
 
-  deleteByIds(itemId: number, ids: readonly number[]): Promise<void> {
+  deleteByCondition(condition: ItemImageCondition): Promise<void> {
+    const removed = new Set(this.filter(condition));
     for (let i = this.rows.length - 1; i >= 0; i -= 1) {
-      const row = this.rows[i]!;
-      if (row.itemId === itemId && ids.includes(row.requiredId)) this.rows.splice(i, 1);
+      if (removed.has(this.rows[i]!)) this.rows.splice(i, 1);
     }
     return Promise.resolve();
   }
 
-  updateSortOrders(itemId: number, images: readonly ItemImage[]): Promise<void> {
+  updateSortOrders(images: readonly ItemImage[]): Promise<void> {
     for (const image of images) {
-      const row = this.rows.find((r) => r.itemId === itemId && r.id === image.id);
+      const row = this.rows.find((r) => r.itemId === image.itemId && r.id === image.id);
       if (row) row.sortOrder = image.sortOrder;
     }
     return Promise.resolve();
@@ -168,8 +208,8 @@ export class MemoryItemImageRepository implements ItemImageRepository {
 export class MemoryItemProductRepository implements ItemProductRepository {
   readonly rows = new Map<number, ItemProduct>();
 
-  findByItemId(itemId: number): Promise<ItemProduct | null> {
-    return Promise.resolve(this.rows.get(itemId) ?? null);
+  findById(condition: ItemProductCondition): Promise<ItemProduct | null> {
+    return Promise.resolve([...this.rows.values()].find((row) => matches(row, condition)) ?? null);
   }
 }
 

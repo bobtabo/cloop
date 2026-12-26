@@ -6,6 +6,7 @@ import { Item } from '../../domain/item/entity/item';
 import type { ItemRepository } from '../../domain/item/repository/item-repository';
 import type { ItemSort } from '../../domain/item/valueobject/item-cursor';
 import { items, wearRecordItems, wearRecords } from '../model';
+import { type ConditionEntry, conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './database';
 import { enumOrNull } from './enum';
 import { updateWithVersion } from './optimistic-lock';
@@ -81,9 +82,49 @@ const sortValueSql = (sort: ItemSort): SQL<string> => {
   }
 };
 
-/** 本人の、論理削除されていないアイテム。 */
-const ownedActive = (userId: number, id: number) =>
-  and(eq(items.id, id), eq(items.userId, userId), isNull(items.deletedAt))!;
+/** 保存するアイテムの行（本人の、論理削除されていないもの）。 */
+const ownedActive = (item: Item) =>
+  and(eq(items.id, item.requiredId), eq(items.userId, item.userId), isNull(items.deletedAt))!;
+
+/** Condition の、テーブルの列の項目（論理削除済みは、条件にかかわらず含めない）。 */
+const entriesOf = (condition: ItemCondition): ConditionEntry[] => [
+  [items.id, condition.id],
+  [items.userId, condition.userId],
+  [items.name, condition.name],
+  [items.category, condition.category],
+  [items.color, condition.color],
+  [items.pattern, condition.pattern],
+  [items.material, condition.material],
+  [items.thickness, condition.thickness],
+  [items.size, condition.size],
+  [items.brand, condition.brand],
+  [items.purchasePrice, condition.purchasePrice],
+  [items.purchaseDate, condition.purchaseDate],
+  [items.purchaseShop, condition.purchaseShop],
+  [items.memo, condition.memo],
+  [items.isFavorite, condition.isFavorite],
+  [items.version, condition.version],
+  [items.createdAt, condition.createdAt],
+  [items.updatedAt, condition.updatedAt],
+];
+
+/** テーブルの列にない条件（カテゴリーのいずれか・キーワード）。 */
+function searchFilters(condition: ItemCondition): SQL[] {
+  const filters: SQL[] = [isNull(items.deletedAt)];
+  if (condition.categories.length > 0) filters.push(inArray(items.category, [...condition.categories]));
+  const pattern = condition.keywordPattern();
+  if (pattern !== null) {
+    filters.push(
+      or(
+        sql`${items.name} LIKE ${pattern}`,
+        sql`${items.brand} LIKE ${pattern}`,
+        sql`${items.material} LIKE ${pattern}`,
+        sql`${items.memo} LIKE ${pattern}`,
+      )!,
+    );
+  }
+  return filters;
+}
 
 /** アイテム（items）の DB のリポジトリ。 */
 export class DrizzleItemRepository implements ItemRepository {
@@ -93,28 +134,19 @@ export class DrizzleItemRepository implements ItemRepository {
     return this.transactions.executor();
   }
 
-  async findById(userId: number, id: number): Promise<Item | null> {
-    const [row] = await this.db.select().from(items).where(ownedActive(userId, id)).limit(1);
+  async findById(condition: ItemCondition): Promise<Item | null> {
+    const [row] = await this.db
+      .select()
+      .from(items)
+      .where(conditionWhere(entriesOf(condition), searchFilters(condition)))
+      .limit(1);
     return row ? toEntity(row) : null;
   }
 
   async findByCondition(condition: ItemCondition): Promise<Item[]> {
     const sortValue = sortValueSql(condition.sort);
     const descending = condition.sortType === 'desc';
-    const filters: (SQL | undefined)[] = [eq(items.userId, condition.userId), isNull(items.deletedAt)];
-    if (condition.categories.length > 0) filters.push(inArray(items.category, [...condition.categories]));
-    if (condition.favoritesOnly) filters.push(eq(items.isFavorite, true));
-    const pattern = condition.keywordPattern();
-    if (pattern !== null) {
-      filters.push(
-        or(
-          sql`${items.name} LIKE ${pattern}`,
-          sql`${items.brand} LIKE ${pattern}`,
-          sql`${items.material} LIKE ${pattern}`,
-          sql`${items.memo} LIKE ${pattern}`,
-        ),
-      );
-    }
+    const filters = searchFilters(condition);
     if (condition.after) {
       // キーセット方式：前のページの最後の行（並び替えの値・ID）より後ろだけを読む
       const { value, id } = condition.after;
@@ -125,12 +157,12 @@ export class DrizzleItemRepository implements ItemRepository {
       );
     }
     const direction = descending ? sql`DESC` : sql`ASC`;
-    const rows = await this.db
+    const query = this.db
       .select()
       .from(items)
-      .where(and(...filters))
-      .orderBy(sql`${sortValue} ${direction}`, sql`${items.id} ${direction}`)
-      .limit(condition.limit + 1);
+      .where(conditionWhere(entriesOf(condition), filters))
+      .orderBy(sql`${sortValue} ${direction}`, sql`${items.id} ${direction}`);
+    const rows = condition.limit === null ? await query : await query.limit(condition.limit + 1);
     return rows.map(toEntity);
   }
 
@@ -148,13 +180,13 @@ export class DrizzleItemRepository implements ItemRepository {
   async update(item: Item, version: number): Promise<void> {
     // ほかのユーザーの・論理削除済みは 404、version の違いは 409（updatedAt は updateWithVersion が入れる）
     await updateWithVersion(this.db, items, {
-      where: ownedActive(item.userId, item.requiredId),
+      where: ownedActive(item),
       version,
       set: { ...attributeColumns(item), deletedAt: item.deletedAt },
     });
   }
 
   async updateFavorite(item: Item): Promise<void> {
-    await this.db.update(items).set({ isFavorite: item.isFavorite }).where(ownedActive(item.userId, item.requiredId));
+    await this.db.update(items).set({ isFavorite: item.isFavorite }).where(ownedActive(item));
   }
 }

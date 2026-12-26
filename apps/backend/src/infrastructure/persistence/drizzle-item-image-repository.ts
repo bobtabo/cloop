@@ -1,8 +1,10 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
+import type { ItemImageCondition } from '../../domain/item/condition/item-image-condition';
 import { ItemImage } from '../../domain/item/entity/item-image';
 import type { ItemImageRepository } from '../../domain/item/repository/item-image-repository';
 import { itemImages } from '../model';
+import { type ConditionEntry, conditionWhere, matchesNothing } from './condition-where';
 import type { DrizzleTransactionRunner } from './database';
 
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
@@ -17,6 +19,16 @@ const toEntity = (row: typeof itemImages.$inferSelect): ItemImage =>
     createdAt: row.createdAt,
   });
 
+const entriesOf = (condition: ItemImageCondition): ConditionEntry[] => [
+  [itemImages.id, condition.id],
+  [itemImages.itemId, condition.itemId],
+  [itemImages.storageKey, condition.storageKey],
+  [itemImages.sortOrder, condition.sortOrder],
+  [itemImages.createdAt, condition.createdAt],
+  [itemImages.id, condition.ids],
+  [itemImages.itemId, condition.itemIds],
+];
+
 /** アイテムの画像（item_images）の DB のリポジトリ。 */
 export class DrizzleItemImageRepository implements ItemImageRepository {
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
@@ -25,22 +37,25 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
     return this.transactions.executor();
   }
 
-  async findByItemId(itemId: number): Promise<ItemImage[]> {
+  async findByCondition(condition: ItemImageCondition): Promise<ItemImage[]> {
+    const entries = entriesOf(condition);
+    if (matchesNothing(entries)) return [];
     const rows = await this.db
       .select()
       .from(itemImages)
-      .where(eq(itemImages.itemId, itemId))
-      .orderBy(asc(itemImages.sortOrder));
+      .where(conditionWhere(entries))
+      .orderBy(asc(itemImages.itemId), asc(itemImages.sortOrder));
     return rows.map(toEntity);
   }
 
-  async findRepresentativesByItemIds(itemIds: readonly number[]): Promise<ItemImage[]> {
-    if (itemIds.length === 0) return [];
+  async findRepresentatives(condition: ItemImageCondition): Promise<ItemImage[]> {
+    const entries = entriesOf(condition);
+    if (matchesNothing(entries)) return [];
     // アイテムごとに表示順が最小の画像
     const firstOrder = this.db
       .select({ itemId: itemImages.itemId, sortOrder: sql<number>`MIN(${itemImages.sortOrder})`.as('first_order') })
       .from(itemImages)
-      .where(inArray(itemImages.itemId, [...itemIds]))
+      .where(conditionWhere(entries))
       .groupBy(itemImages.itemId)
       .as('first_images');
     const rows = await this.db
@@ -65,13 +80,17 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
     );
   }
 
-  async deleteByIds(itemId: number, ids: readonly number[]): Promise<void> {
-    if (ids.length === 0) return;
-    await this.db.delete(itemImages).where(and(eq(itemImages.itemId, itemId), inArray(itemImages.id, [...ids])));
+  async deleteByCondition(condition: ItemImageCondition): Promise<void> {
+    const entries = entriesOf(condition);
+    if (matchesNothing(entries)) return;
+    await this.db.delete(itemImages).where(conditionWhere(entries));
   }
 
-  async updateSortOrders(itemId: number, images: readonly ItemImage[]): Promise<void> {
-    if (images.length === 0) return;
+  async updateSortOrders(images: readonly ItemImage[]): Promise<void> {
+    const [first] = images;
+    if (first === undefined) return;
+    const itemId = first.itemId;
+    if (images.some((image) => image.itemId !== itemId)) throw new Error('表示順は同じアイテムの画像だけを付け直す');
     // 並び順の一意の制約に当たらないよう、いったん後ろにずらしてから並べ直す
     await this.db
       .update(itemImages)

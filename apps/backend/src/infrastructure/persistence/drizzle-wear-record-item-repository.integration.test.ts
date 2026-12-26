@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { WearRecordItemCondition } from '../../domain/wear-record/condition/wear-record-item-condition';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
 import { items, users, wearRecordItems, wearRecords } from '../model';
 import { DrizzleTransactionRunner } from './database';
@@ -37,19 +38,27 @@ describe('DrizzleWearRecordItemRepository', () => {
     await wear(1, '2026-12-10');
     await wear(1, '2026-12-20');
     await wear(2, '2026-12-05');
-    const stats = await repository.findWearStats(1, [1, 2, 3]);
+    const stats = await repository.findWearStats(new WearRecordItemCondition({ userId: 1, itemIds: [1, 2, 3] }));
     expect(stats.map((s) => [s.itemId, s.lastWornOn, s.wearCount]).sort()).toEqual([
       [1, '2026-12-20', 2],
       [2, '2026-12-05', 1],
     ]);
-    expect(await repository.findWearStats(2, [1, 2])).toEqual([]);
+    expect(await repository.findWearStats(new WearRecordItemCondition({ userId: 2, itemIds: [1, 2] }))).toEqual([]);
   });
 
   it('着用履歴から参照されている画像のキーを返す', async () => {
     await wear(1, '2026-12-01', 'items/1/a.jpg');
-    expect([...(await repository.findReferencedImageKeys(1, ['items/1/a.jpg', 'items/1/b.jpg']))]).toEqual([
-      'items/1/a.jpg',
-    ]);
-    expect((await repository.findReferencedImageKeys(2, ['items/1/a.jpg'])).size).toBe(0);
+    expect([
+      ...(await repository.findReferencedImageKeys(
+        new WearRecordItemCondition({ userId: 1, itemImageKeys: ['items/1/a.jpg', 'items/1/b.jpg'] }),
+      )),
+    ]).toEqual(['items/1/a.jpg']);
+    expect(
+      (
+        await repository.findReferencedImageKeys(
+          new WearRecordItemCondition({ userId: 2, itemImageKeys: ['items/1/a.jpg'] }),
+        )
+      ).size,
+    ).toBe(0);
   });
 });
