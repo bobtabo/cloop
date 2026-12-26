@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory';
 
 import { type AppDependencies, createApp } from '../app';
-import type { Logger } from '../application/port/logger';
+import type { Logger } from '../support/logger';
 import { MemoryStore } from '../infrastructure/cache/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';

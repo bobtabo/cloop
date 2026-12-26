@@ -2,7 +2,7 @@ import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
 import type { CleanupAccount } from '../../application/job/account-cleanup';
 import type { ProcessJob } from '../../application/job/worker';
-import type { Logger } from '../../application/port/logger';
+import type { Logger } from '../../support/logger';
 import type { AccountCleanupMessage } from '../../domain/account';
 import { isJobType, type JobMessage } from '../../domain/job';
 import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';

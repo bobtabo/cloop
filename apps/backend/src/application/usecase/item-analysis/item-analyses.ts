@@ -9,10 +9,11 @@ import {
   parseItemAnalysis,
 } from '../../../domain/item-analysis';
 import type { Job } from '../../../domain/job';
-import type { ItemImageAnalyzer } from '../../port/ai';
-import type { ImageProcessor } from '../../port/image-processor';
-import type { Logger } from '../../port/logger';
-import type { ImageSanitizer, ImageStorage } from '../../port/image-storage';
+import type { ItemImageAnalyzer } from '../../../domain/item-analysis/gateway/item-image-analyzer';
+import type { ImageProcessor } from '../../../domain/image/gateway/image-processor';
+import type { Logger } from '../../../support/logger';
+import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from '../../../domain/image/gateway/image-storage';
 import { ImageService } from '../image/image-service';
 import { enqueueJob, type JobDeps } from '../job/jobs';
 

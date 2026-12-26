@@ -1,6 +1,6 @@
 import { isUploadContentType, uploadImageKey } from '../../../domain/image';
 import { type FieldViolation, ValidationError } from '../../../domain/error';
-import type { ImageStorage, UploadPost } from '../../port/image-storage';
+import type { ImageStorage, UploadPost } from '../../../domain/image/gateway/image-storage';
 
 /** アップロードの上限（#24「長辺の上限・枚数・容量の上限は実装時に決める」）。 */
 export const UPLOAD_LIMITS = {

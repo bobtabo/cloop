@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import type { LogFields, Logger, LogLevel } from '../../application/port/logger';
+import type { LogFields, Logger, LogLevel } from '../../support/logger';
 
 /** リクエスト（またはジョブ）の文脈。ログに自動で付ける（#49）。 */
 export type LogContext = {

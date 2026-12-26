@@ -1,7 +1,8 @@
 import { NotFoundError } from '../../../domain/error';
 import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../../domain/job';
-import type { JobQueue, JobStore } from '../../port/job';
-import type { Logger } from '../../port/logger';
+import type { JobQueue } from '../../../domain/job/gateway/job-queue';
+import type { JobStore } from '../../../domain/job/gateway/job-store';
+import type { Logger } from '../../../support/logger';
 
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

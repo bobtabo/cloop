@@ -1,4 +1,5 @@
-import { type ImageSanitizer, InvalidImageError } from '../../application/port/image-storage';
+import type { ImageSanitizer } from '../../domain/image/gateway/image-sanitizer';
+import { InvalidImageError } from '../../domain/image/gateway/invalid-image-error';
 
 /**
  * JPEG のメタデータを除く（#24「サーバーでも EXIF を除去して形式を揃える」）。

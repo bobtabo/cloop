@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 
-import type { JobQueue, JobStore } from '../../application/port/job';
-import type { RateLimitStore } from '../../application/port/rate-limit-store';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
+import type { JobStore } from '../../domain/job/gateway/job-store';
+import type { RateLimitStore } from '../../support/rate-limit-store';
 import { createItemAnalysis } from '../../application/usecase/item-analysis/item-analyses';
 import type { AppEnv, BodyOf } from '../http/env';
 import { type Authenticator, requireUserId } from '../middleware/authenticate';

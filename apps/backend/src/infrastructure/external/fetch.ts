@@ -1,4 +1,4 @@
-import type { Logger } from '../../application/port/logger';
+import type { Logger } from '../../support/logger';
 import { ExternalServiceError } from '../../domain/error';
 
 /** 外部 API の呼び出しの設定。 */

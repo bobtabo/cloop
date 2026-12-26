@@ -16,8 +16,10 @@ import { ItemSummaryVo } from '../../../domain/item/valueobject/item-summary-vo'
 import { WearRecordItemCondition } from '../../../domain/wear-record/condition/wear-record-item-condition';
 import type { WearRecordItemRepository } from '../../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../../domain/wear-record/valueobject/wear-stats-vo';
-import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from '../../port/image-storage';
-import type { Logger } from '../../port/logger';
+import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from '../../../domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from '../../../domain/image/gateway/image-url-signer';
+import type { Logger } from '../../../support/logger';
 import { ImageService } from '../image/image-service';
 import type { ItemListDto } from './dto/item-list-dto';
 import type { ItemImageInput } from './dto/item-update-dto';

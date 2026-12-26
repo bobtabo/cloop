@@ -1,5 +1,5 @@
-import type { ItemImageAnalyzer } from '../../application/port/ai';
-import type { Logger } from '../../application/port/logger';
+import type { ItemImageAnalyzer } from '../../domain/item-analysis/gateway/item-image-analyzer';
+import type { Logger } from '../../support/logger';
 
 /**
  * 画像解析の偽物（ローカル・テスト用。Gemini API のキーが無いときに使う。#35）。

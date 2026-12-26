@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { IdempotencyStore } from '../../application/port/idempotency-store';
-import type { RateLimitStore } from '../../application/port/rate-limit-store';
+import type { IdempotencyStore } from '../../support/idempotency-store';
+import type { RateLimitStore } from '../../support/rate-limit-store';
 import { fakeAuth, testApp } from '../../test/helpers';
 import { idempotency } from './idempotency';
 import { rateLimit } from './rate-limit';

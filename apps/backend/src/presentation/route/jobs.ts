@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import type { ImageUrlSigner } from '../../application/port/image-storage';
-import type { JobStore } from '../../application/port/job';
+import type { ImageUrlSigner } from '../../domain/image/gateway/image-url-signer';
+import type { JobStore } from '../../domain/job/gateway/job-store';
 import { getJob } from '../../application/usecase/job/jobs';
 import type { ItemAnalysisResult } from '../../domain/item-analysis';
 import type { Job } from '../../domain/job';

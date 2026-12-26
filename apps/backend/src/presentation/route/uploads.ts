@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
 import { createUploads } from '../../application/usecase/upload/create-uploads';
-import type { ImageStorage } from '../../application/port/image-storage';
+import type { ImageStorage } from '../../domain/image/gateway/image-storage';
 import type { AppEnv, BodyOf } from '../http/env';
 import { type Authenticator, requireUserId } from '../middleware/authenticate';
 import { validate } from '../middleware/validate';

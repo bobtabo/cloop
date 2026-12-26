@@ -6,9 +6,9 @@ import type { Job } from '../../../domain/job';
 import { StubItemImageAnalyzer } from '../../../infrastructure/ai/stub-item-image-analyzer';
 import { MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from '../../../test/fakes';
 import { captureLogger, sequentialIds } from '../../../test/helpers';
-import type { ItemImageAnalyzer } from '../../port/ai';
-import type { ImageProcessor } from '../../port/image-processor';
-import type { ImageSanitizer } from '../../port/image-storage';
+import type { ItemImageAnalyzer } from '../../../domain/item-analysis/gateway/item-image-analyzer';
+import type { ImageProcessor } from '../../../domain/image/gateway/image-processor';
+import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
 import { analyzeItemImages, createItemAnalysis } from './item-analyses';
 
 const KEY_A = 'uploads/1/0f8e3c2a-1b2c-4d3e-8f90-00000000000a.jpg';

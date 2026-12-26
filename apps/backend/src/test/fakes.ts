@@ -1,5 +1,7 @@
-import type { ImageStorage, ImageUrlSigner, UploadPost } from '../application/port/image-storage';
-import type { ClaimResult, JobClaim, JobFinish, JobQueue, JobStore } from '../application/port/job';
+import type { ImageStorage, UploadPost } from '../domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from '../domain/image/gateway/image-url-signer';
+import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../domain/job/gateway/job-store';
+import type { JobQueue } from '../domain/job/gateway/job-queue';
 import { isFinished, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
 
 /** メモリーの画像の保存先（テスト用）。 */

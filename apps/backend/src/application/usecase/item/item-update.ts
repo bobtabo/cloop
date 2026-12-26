@@ -1,4 +1,4 @@
-import type { TransactionRunner } from '../../port/transaction';
+import type { TransactionRunner } from '../../../support/transaction-runner';
 import type { ItemUpdateDto } from './dto/item-update-dto';
 import type { ItemService } from './item-service';
 

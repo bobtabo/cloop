@@ -1,6 +1,6 @@
 import { createMiddleware } from 'hono/factory';
 
-import type { Logger } from '../../application/port/logger';
+import type { Logger } from '../../support/logger';
 import { runWithLogContext, setLogContext } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 

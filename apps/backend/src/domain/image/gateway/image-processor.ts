@@ -1,4 +1,4 @@
-import type { RatioBox } from '../../domain/item-analysis';
+import type { RatioBox } from '../../item-analysis';
 
 /** 画素を扱う画像の処理（#24・#35。実装は JPEG のデコード・エンコード）。 */
 export interface ImageProcessor {

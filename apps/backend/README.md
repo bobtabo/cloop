@@ -33,7 +33,8 @@ API 仕様の参照先は検討中です。
 ## :building_construction: アーキテクチャ
 
 DDD + クリーンアーキテクチャを採用します（[#15](https://github.com/bobtabo/cloop/issues/15)）。<br/>
-依存の向きは Presentation → Application → Domain、Infrastructure → Domain です（`application/port` は [#171](https://github.com/bobtabo/cloop/issues/171) で Domain・共通の場所に移します）。
+依存の向きは Presentation → Application → Domain、Infrastructure → Domain です。<br/>
+外部への接続のインタフェースは Domain（`domain/{業務}/gateway/`）に置き、Infrastructure が実装します。ロガー・トランザクション・キャッシュなどの横断的なものは `support/` に置き、どの層からも使います。
 
 ```text
 HTTP Request
@@ -113,17 +114,17 @@ apps/backend/src/
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
 ├── application/
-│   ├── port/                   # Infrastructure が実装するインタフェース（ロガー・キャッシュ・認証・画像・ジョブ・AI 等）
 │   ├── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/。item/・user/・image/ など）
 │   └── job/                    # ジョブの実行（重複配信・再試行・失敗の扱い）・退会の後片付け
-├── domain/
-│   ├── account/                # 退会の後片付けのメッセージ
+├── support/                    # 横断的なインタフェース（ロガー・トランザクション・キャッシュ・冪等キー・回数制限）
+├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
+│   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
-│   ├── image/                  # 画像のキー（uploads/・items/）
+│   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
-│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）
-│   ├── job/                    # ジョブの種類・状態
-│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）
+│   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
+│   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
+│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
 │   └── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 └── infrastructure/
     ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
@@ -275,7 +276,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 ### AI（Gemini API）
 
-- AI の呼び出しは用途ごとのインタフェース（`application/port/ai.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- AI の呼び出しは用途ごとのインタフェース（`domain/item-analysis/gateway/item-image-analyzer.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
 - Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
 - AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
 - プロンプトは用途ごとのファイル（`infrastructure/ai/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）

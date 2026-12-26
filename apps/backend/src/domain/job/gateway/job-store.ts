@@ -1,4 +1,4 @@
-import type { Job, JobFailureCode, JobMessage } from '../../domain/job';
+import type { Job, JobFailureCode } from '..';
 
 /** ジョブを実行する権利（同じジョブを同時に 2 つ実行しないため。#13）。 */
 export type JobClaim = { job: Job; token: string };
@@ -32,9 +32,4 @@ export interface JobStore {
    * 書き換えたら true。
    */
   failQueued(job: Job, failure: JobFailureCode): Promise<boolean>;
-}
-
-/** ジョブのキュー（#13。実装は SQS）。 */
-export interface JobQueue {
-  send(message: JobMessage): Promise<void>;
 }

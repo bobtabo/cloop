@@ -11,7 +11,8 @@ import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getSignedUrl as getCloudFrontSignedUrl } from '@aws-sdk/cloudfront-signer';
 
-import type { ImageStorage, ImageUrlSigner, UploadPost } from '../../application/port/image-storage';
+import type { ImageStorage, UploadPost } from '../../domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from '../../domain/image/gateway/image-url-signer';
 import { ExternalServiceError } from '../../domain/error';
 
 const s3Error = (error: unknown) => new ExternalServiceError('s3', { cause: error });

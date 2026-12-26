@@ -1,14 +1,19 @@
 import { Hono } from 'hono';
 
-import type { AccountCleanupQueue } from './application/port/account-cleanup';
-import type { AuthorizationServer, SocialAuthVerifier } from './application/port/auth';
-import type { Cache, UserCacheCleaner } from './application/port/cache';
-import type { IdempotencyStore } from './application/port/idempotency-store';
-import type { ImageSanitizer, ImageStorage, ImageUrlSigner } from './application/port/image-storage';
-import type { JobQueue, JobStore } from './application/port/job';
-import type { Logger } from './application/port/logger';
-import type { RateLimitStore } from './application/port/rate-limit-store';
-import type { TransactionRunner } from './application/port/transaction';
+import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
+import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
+import type { Cache } from './support/cache';
+import type { UserCacheCleaner } from './support/user-cache-cleaner';
+import type { IdempotencyStore } from './support/idempotency-store';
+import type { ImageSanitizer } from './domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from './domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { JobQueue } from './domain/job/gateway/job-queue';
+import type { JobStore } from './domain/job/gateway/job-store';
+import type { Logger } from './support/logger';
+import type { RateLimitStore } from './support/rate-limit-store';
+import type { TransactionRunner } from './support/transaction-runner';
 import type { ItemImageRepository } from './domain/item/repository/item-image-repository';
 import type { ItemProductRepository } from './domain/item/repository/item-product-repository';
 import type { ItemRepository } from './domain/item/repository/item-repository';

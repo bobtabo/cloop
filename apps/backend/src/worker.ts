@@ -1,5 +1,5 @@
 import { bootstrapInfrastructure } from './bootstrap';
-import type { ItemImageAnalyzer } from './application/port/ai';
+import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
 import { createAccountCleanupWorker } from './application/job/account-cleanup';
 import { createJobWorker, type JobHandlers } from './application/job/worker';
 import { analyzeItemImages } from './application/usecase/item-analysis/item-analyses';

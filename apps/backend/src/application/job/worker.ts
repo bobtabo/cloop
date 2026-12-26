@@ -1,7 +1,7 @@
 import { ExternalServiceError } from '../../domain/error';
 import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../domain/job';
-import type { JobFinish, JobStore } from '../port/job';
-import type { Logger } from '../port/logger';
+import type { JobFinish, JobStore } from '../../domain/job/gateway/job-store';
+import type { Logger } from '../../support/logger';
 
 /** ジョブの種類ごとの処理。結果を返す（ジョブの状態に保持する）。 */
 export type JobHandler = (job: Job) => Promise<unknown>;

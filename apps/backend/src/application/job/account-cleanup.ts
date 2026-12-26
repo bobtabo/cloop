@@ -2,15 +2,15 @@ import type { AccountCleanupMessage } from '../../domain/account';
 import { userImagePrefixes } from '../../domain/image';
 import { UserCondition } from '../../domain/user/condition/user-condition';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
-import type { UserKeyCleaner } from '../port/account-cleanup';
-import type { ImageStorage } from '../port/image-storage';
-import type { Logger } from '../port/logger';
+import type { UserCacheCleaner } from '../../support/user-cache-cleaner';
+import type { ImageStorage } from '../../domain/image/gateway/image-storage';
+import type { Logger } from '../../support/logger';
 import type { JobOutcome } from './worker';
 
 export type AccountCleanupDeps = {
   users: Pick<UserRepository, 'findById'>;
   storage: Pick<ImageStorage, 'deletePrefix'>;
-  keys: UserKeyCleaner;
+  keys: UserCacheCleaner;
   logger: Logger;
 };
 

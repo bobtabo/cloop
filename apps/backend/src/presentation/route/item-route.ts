@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import type { IdempotencyStore } from '../../application/port/idempotency-store';
+import type { IdempotencyStore } from '../../support/idempotency-store';
 import { ItemController, type ItemControllerDeps } from '../controller/item-controller';
 import type { AppEnv } from '../http/env';
 import type { Authenticator } from '../middleware/authenticate';

@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 
 import type { Category } from '@cloop/shared';
-import type { TransactionRunner } from '../../application/port/transaction';
+import type { TransactionRunner } from '../../support/transaction-runner';
 import { ItemAddDto } from '../../application/usecase/item/dto/item-add-dto';
 import { ItemDeleteDto } from '../../application/usecase/item/dto/item-delete-dto';
 import { ItemDetailDto } from '../../application/usecase/item/dto/item-detail-dto';

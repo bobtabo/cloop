@@ -1,6 +1,8 @@
 import { BusinessRuleError } from '../../../domain/error';
 import { isUploadKeyOf, itemImageKey } from '../../../domain/image';
-import { type ImageSanitizer, type ImageStorage, InvalidImageError } from '../../port/image-storage';
+import type { ImageSanitizer } from '../../../domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from '../../../domain/image/gateway/image-storage';
+import { InvalidImageError } from '../../../domain/image/gateway/invalid-image-error';
 
 /** 画像のユースケースに共通の処理（一時領域の画像の読み込み・保存領域への保存。#24）。 */
 export class ImageService {

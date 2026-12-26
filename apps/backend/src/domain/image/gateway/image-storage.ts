@@ -24,24 +24,3 @@ export interface ImageStorage {
   /** 接頭辞で始まる画像を、過去のバージョンも含めてすべて消し、消した数を返す（退会。#30）。 */
   deletePrefix(prefix: string): Promise<number>;
 }
-
-/** 画像を表示するための、有効期限の短い署名付き URL を作る（AWS は CloudFront、ローカルは S3。#24）。 */
-export interface ImageUrlSigner {
-  sign(key: string, expiresInSeconds: number): Promise<string>;
-}
-
-/** 画像の中身が受け付けられない（JPEG でない・壊れている）。 */
-export class InvalidImageError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'InvalidImageError';
-  }
-}
-
-/**
- * 画像を整える（#24）。EXIF（位置情報など）を除き、形式（JPEG）を確かめる。
- * 受け付けられない画像は InvalidImageError を投げる。同じ画像に何度かけても結果は変わらない。
- */
-export interface ImageSanitizer {
-  sanitize(image: Uint8Array): Uint8Array;
-}
