@@ -11,6 +11,7 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 
 import { useToast } from '@/shared/components';
+import { useAppActive } from '@/shared/hooks/useAppActive';
 
 import { pickPhotos } from '../lib/pickPhotos';
 import { MAX_PHOTOS } from '../types';
@@ -39,6 +40,9 @@ export function useCamera(adding: boolean) {
   const [focused, setFocused] = useState(false);
   const visible = useRef(false);
 
+  // 設定でカメラを許可してアプリに戻ったときに、許可の状態を取り直す（画面のフォーカスは変わらないため）
+  useAppActive(() => void getPermission());
+
   useFocusEffect(
     useCallback(() => {
       // 暗い背景の画面のため、表示中だけステータスバーの文字を白にする
@@ -46,7 +50,7 @@ export function useCamera(adding: boolean) {
       shot.current = false;
       visible.current = true;
       setFocused(true);
-      // 設定で許可してから戻ったときに、許可の状態を取り直す
+      // ほかの画面から戻ったときも、許可の状態を取り直す
       void getPermission();
       return () => {
         setStatusBarStyle('dark');

@@ -51,6 +51,13 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/shared/hooks/useOnline', () => ({ useOnline: () => true }));
+// アプリが前面に戻ったことを、テストから起こせるようにする
+const mockAppActive: { current: (() => void) | null } = { current: null };
+jest.mock('@/shared/hooks/useAppActive', () => ({
+  useAppActive: (onActive: () => void) => {
+    mockAppActive.current = onActive;
+  },
+}));
 jest.mock('expo-status-bar', () => ({ setStatusBarStyle: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('expo-image-manipulator', () => ({
@@ -400,6 +407,15 @@ describe('アイテム登録', () => {
     await fireEvent.press(screen.getByRole('button', { name: '撮影する' }));
     expect(await screen.findByText('撮影した画像を確認')).toBeOnTheScreen();
     expect(mockTakePicture).toHaveBeenCalledWith(expect.objectContaining({ exif: false }));
+  });
+
+  it('設定で許可してアプリに戻ったら、許可の状態を取り直す', async () => {
+    mockCameraPermission = { granted: false, canAskAgain: false };
+    await renderFlow({}, '/items/new/camera');
+    expect(screen.getByRole('button', { name: '設定を開く' })).toBeOnTheScreen();
+    mockGetPermission.mockClear();
+    await act(async () => mockAppActive.current?.());
+    expect(mockGetPermission).toHaveBeenCalled();
   });
 
   it('カメラが許可されていなければ、許可を求める', async () => {
