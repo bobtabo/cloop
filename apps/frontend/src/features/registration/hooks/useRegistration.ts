@@ -248,6 +248,8 @@ export function useRegistration(): Registration {
           return;
         }
         setDetected(analysis.items);
+        // 解析し直したら、前の解析から作った入力欄は使わない
+        formsFor.current = null;
         // 一度に登録できる件数まで、はじめから選んでおく
         setSelected(analysis.items.slice(0, MAX_REGISTER_ITEMS).map((_, index) => index));
         setStep('select');
