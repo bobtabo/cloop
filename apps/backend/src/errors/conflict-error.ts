@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ConflictCode } from '.';
-import { AppError } from './app-error';
+import type { ConflictCode } from '../support/errors';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 状態との衝突のエラー（409）のクラスです。

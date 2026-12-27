@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ValidationError } from '../../support/errors/validation-error';
+import { ValidationError } from '../../errors/validation-error';
 import { Item } from '../../domain/item/entity/item';
 import type { ItemDetailVo } from '../../domain/item/valueobject/item-detail-vo';
 import type { Logger } from '../../support/logging/logger';

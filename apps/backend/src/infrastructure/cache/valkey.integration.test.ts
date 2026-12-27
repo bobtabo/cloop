@@ -6,7 +6,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import { captureLogger, fakeAuth, testApp } from '../../test/helpers';
 import { connectTestValkey } from '../../test/integration/helpers';
 import { validate } from '../../presentation/middleware/validate';

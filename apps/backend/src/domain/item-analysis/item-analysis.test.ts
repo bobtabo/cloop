@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
+import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 import { cropBox, parseItemAnalysis } from '.';
 
 const item = (overrides: Record<string, unknown> = {}) => ({

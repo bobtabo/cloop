@@ -5,7 +5,7 @@
  */
 
 import type { Logger } from '../../support/logging/logger';
-import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
+import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 import type { ExternalFetch } from '../external/external-fetch';
 import { GeminiRequestError } from './gemini-request-error';
 

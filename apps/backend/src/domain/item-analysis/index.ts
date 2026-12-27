@@ -10,7 +10,7 @@
 
 import { Category, Color, type CodeOf, Thickness } from '@cloop/shared';
 
-import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
+import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 
 /** 1 回の解析で送る画像の上限（アップロードの 1 回の上限と揃える。#24）。 */
 export const MAX_ANALYSIS_IMAGES = 10;

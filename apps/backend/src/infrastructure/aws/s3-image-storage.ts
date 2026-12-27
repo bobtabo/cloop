@@ -15,7 +15,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import type { ImageStorage, UploadPost } from '../../domain/image/gateway/image-storage';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 
 /**
  * S3 の例外を、外部サービスのエラーにします。

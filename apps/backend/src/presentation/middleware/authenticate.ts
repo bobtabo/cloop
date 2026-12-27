@@ -7,8 +7,8 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import { ForbiddenError } from '../../support/errors/forbidden-error';
-import { UnauthenticatedError } from '../../support/errors/unauthenticated-error';
+import { ForbiddenError } from '../../errors/forbidden-error';
+import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { AppEnv } from '../http/env';
 import type { LoginSession } from '../http/login-session';
 import type { LoginSessionStore } from '../http/login-session-store';

@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ConflictError } from '../../support/errors/conflict-error';
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { ConflictError } from '../../errors/conflict-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import type { UserProviderDeleteDto } from './dto/user-provider-delete-dto';
 import type { UserService } from './user-service';

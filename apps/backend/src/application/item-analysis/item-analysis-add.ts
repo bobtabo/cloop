@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { BusinessRuleError } from '../../support/errors/business-rule-error';
+import { BusinessRuleError } from '../../errors/business-rule-error';
 import { isUploadKeyOf } from '../../domain/image';
 import { type ItemAnalysisPayload, MAX_ANALYSIS_IMAGES } from '../../domain/item-analysis';
 import type { Job } from '../../domain/job';

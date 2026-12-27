@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import { MemoryStore } from '../cache/memory-store';
 import type { ExternalFetch, ExternalFetchOptions } from '../external/external-fetch';
 import { captureLogger } from '../../test/helpers';

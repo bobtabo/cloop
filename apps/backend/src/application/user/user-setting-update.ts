@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import type { UserSettingUpdateDto } from './dto/user-setting-update-dto';
 import { type UserService, userGone } from './user-service';
 

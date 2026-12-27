@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { NotFoundCode } from '.';
-import { AppError } from './app-error';
+import type { NotFoundCode } from '../support/errors';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 見つからないエラー（404）のクラスです。

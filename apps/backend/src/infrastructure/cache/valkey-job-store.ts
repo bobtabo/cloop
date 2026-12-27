@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import type { Redis } from 'ioredis';
 
 import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../../domain/job/gateway/job-store';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import { isFinished, type Job, type JobFailureCode } from '../../domain/job';
 import { userKey } from './keys';
 

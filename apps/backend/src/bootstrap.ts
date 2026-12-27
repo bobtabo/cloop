@@ -28,7 +28,7 @@ import { ValkeyIdempotencyStore } from './infrastructure/cache/valkey-idempotenc
 import { ValkeyRateLimitStore } from './infrastructure/cache/valkey-rate-limit-store';
 import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
-import { ExternalServiceError } from './support/errors/external-service-error';
+import { ExternalServiceError } from './errors/external-service-error';
 import { createExternalFetch, type ExternalFetch } from './infrastructure/external/external-fetch';
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { RateLimitStore } from './support/cache/rate-limit-store';

@@ -6,7 +6,7 @@
 
 import { Category } from '@cloop/shared';
 
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import { ItemProductCondition } from '../../domain/item/condition/item-product-condition';
 import type { Item } from '../../domain/item/entity/item';
 import { ItemProduct } from '../../domain/item/entity/item-product';

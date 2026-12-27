@@ -9,7 +9,7 @@ import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
 import type { IdempotencyStore } from '../../support/cache/idempotency-store';
-import { ConflictError } from '../../support/errors/conflict-error';
+import { ConflictError } from '../../errors/conflict-error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
