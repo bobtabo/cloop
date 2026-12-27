@@ -16,8 +16,12 @@ import type { ItemImageRepository } from '../../src/domain/item/repository/item-
 import type { ItemProductRepository } from '../../src/domain/item/repository/item-product-repository';
 import type { ItemRepository } from '../../src/domain/item/repository/item-repository';
 import { ItemCursor } from '../../src/domain/item/valueobject/item-cursor';
+import type { WearRecordCondition } from '../../src/domain/wear-record/condition/wear-record-condition';
 import type { WearRecordItemCondition } from '../../src/domain/wear-record/condition/wear-record-item-condition';
+import { WearRecord } from '../../src/domain/wear-record/entity/wear-record';
+import { WearRecordItem } from '../../src/domain/wear-record/entity/wear-record-item';
 import type { WearRecordItemRepository } from '../../src/domain/wear-record/repository/wear-record-item-repository';
+import type { WearRecordRepository } from '../../src/domain/wear-record/repository/wear-record-repository';
 import type { WearStatsVo } from '../../src/domain/wear-record/valueobject/wear-stats-vo';
 
 /**
@@ -89,6 +93,24 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
   readonly stats = new Map<number, WearStatsVo>();
   /** 着用履歴から参照されている画像のキー。 */
   readonly referencedKeys = new Set<string>();
+  /** 着用したアイテム（テストで設定します）。 */
+  readonly rows: WearRecordItem[] = [];
+
+  /**
+   * {@inheritDoc WearRecordItemRepository.findByCondition}
+   */
+  findByCondition(condition: WearRecordItemCondition): Promise<WearRecordItem[]> {
+    return Promise.resolve(
+      this.rows
+        .filter(
+          (row) =>
+            matches(row, condition) &&
+            within(condition.wearRecordIds, row.wearRecordId) &&
+            within(condition.itemIds, row.itemId),
+        )
+        .map((row) => new WearRecordItem({ ...row })),
+    );
+  }
 
   /**
    * {@inheritDoc WearRecordItemRepository.findWearStats}
@@ -349,9 +371,29 @@ export class MemoryItemProductRepository implements ItemProductRepository {
 }
 
 /**
+ * メモリーの着用履歴の Repository クラスです（着用履歴はテストで設定します）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
+export class MemoryWearRecordRepository implements WearRecordRepository {
+  readonly rows: WearRecord[] = [];
+
+  /**
+   * {@inheritDoc WearRecordRepository.findByCondition}
+   */
+  findByCondition(condition: WearRecordCondition): Promise<WearRecord[]> {
+    const rows = this.rows
+      .filter((row) => matches(row, { ...condition, limit: null }))
+      .sort((a, b) => b.wornOn.localeCompare(a.wornOn) || (b.id ?? 0) - (a.id ?? 0))
+      .map((row) => new WearRecord({ ...row }));
+    return Promise.resolve(condition.limit === null ? rows : rows.slice(0, condition.limit));
+  }
+}
+
+/**
  * アイテムの機能の偽物一式を作ります（着用の集計を、一覧の並び替えと共有します）。
  *
- * @returns アイテム・画像・商品情報・着用の Repository の偽物
+ * @returns アイテム・画像・商品情報・着用履歴・着用の Repository の偽物
  */
 export function memoryItemRepositories() {
   const wearRecordItems = new MemoryWearRecordItemRepository();
@@ -359,6 +401,7 @@ export function memoryItemRepositories() {
     items: new MemoryItemRepository(wearRecordItems),
     itemImages: new MemoryItemImageRepository(),
     itemProducts: new MemoryItemProductRepository(),
+    wearRecords: new MemoryWearRecordRepository(),
     wearRecordItems,
   };
 }

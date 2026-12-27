@@ -123,13 +123,13 @@ describe('rateLimit', () => {
   it('枠の回数を超えたら 429（too_many_requests）にし、ユーザーごとに数える', async () => {
     const { app, store } = testApp();
     app.post(
-      '/suggestions/store',
+      '/test/rate-limited',
       fakeAuth,
       rateLimit(store, { name: 'suggestion', limit: 2, windowSeconds: 60 }),
       (c) => c.json({ ok: true }, 202),
     );
     const send = (user: string) =>
-      app.request('/api/suggestions/store', { method: 'POST', headers: { 'X-Test-User': user } });
+      app.request('/api/test/rate-limited', { method: 'POST', headers: { 'X-Test-User': user } });
     expect((await send('1')).status).toBe(202);
     expect((await send('1')).status).toBe(202);
     const limited = await send('1');
@@ -143,12 +143,12 @@ describe('rateLimit', () => {
     const broken: RateLimitStore = { hit: () => Promise.reject(new Error('valkey down')) };
     const { app, lines } = testApp();
     app.post(
-      '/suggestions/store',
+      '/test/rate-limited',
       fakeAuth,
       rateLimit(broken, { name: 'suggestion', limit: 0, windowSeconds: 60 }),
       (c) => c.json({ ok: true }, 202),
     );
-    const res = await app.request('/api/suggestions/store', { method: 'POST' });
+    const res = await app.request('/api/test/rate-limited', { method: 'POST' });
     expect(res.status).toBe(202);
     expect(lines).toContainEqual(expect.objectContaining({ level: 'warn', message: 'rate_limit_unavailable' }));
   });

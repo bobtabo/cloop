@@ -29,6 +29,7 @@ import type { UserProviderRepository } from './domain/user/repository/user-provi
 import type { UserRepository } from './domain/user/repository/user-repository';
 import type { UserSettingRepository } from './domain/user/repository/user-setting-repository';
 import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
+import type { WearRecordRepository } from './domain/wear-record/repository/wear-record-repository';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
 import { LoginSessionStore } from './presentation/http/login-session-store';
@@ -46,6 +47,7 @@ import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
 import { uploadRoute } from './presentation/route/upload-route';
 import { productRoute } from './presentation/route/product-route';
+import { suggestionRoute } from './presentation/route/suggestion-route';
 import { weatherRoute } from './presentation/route/weather-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
@@ -79,6 +81,8 @@ export type AppDependencies = {
   itemImages: ItemImageRepository;
   itemProducts: ItemProductRepository;
   /** 着用履歴のアイテム（着用の集計・画像の参照）。 */
+  /** 着用履歴（コーディネート提案で AI に渡す）。 */
+  wearRecords: WearRecordRepository;
   wearRecordItems: WearRecordItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
@@ -186,6 +190,23 @@ export function createApp(deps: AppDependencies) {
       weather: deps.weather,
       cache: deps.sharedCache,
       userSettings: deps.auth.userSettings,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    suggestionRoute({
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      jobs: { store: deps.jobStore, queue: deps.jobQueue, createId: deps.createId },
+      cache: deps.sharedCache,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      userSettings: deps.auth.userSettings,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      weather: deps.weather,
+      imageUrlSigner: deps.imageUrlSigner,
       now,
     }),
   );

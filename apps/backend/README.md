@@ -127,6 +127,7 @@ apps/backend/src/
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
+│   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
 │   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）・退会の後片付け（AccountCleanup・AccountCleanupService）
 │   ├── product/                # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
 │   └── weather/                # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
@@ -143,19 +144,20 @@ apps/backend/src/
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
 │   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付けを含む）・保持先とキュー（gateway/）
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
+│   ├── suggestion/             # コーディネート提案（提案結果の形・AI の応答の検証・再提案の指定・AI に渡す情報）・AI（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
-│   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
+│   ├── wear-record/            # 着用履歴・着用したアイテム（entity/・condition/・repository/・valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/             # 直下は技術的な責務、その下はサービス・実装技術で分ける
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）・AWS のクライアントの共通の設定
     ├── gateway/                # 外部の API（サービスごと）
     │   ├── amazon/ google/ line/   # ソーシャルログインの検証（AmazonAuthVerifier など）
     │   ├── authorization/      # 認可サーバーのクライアント（AuthorizationServerClient）
-    │   ├── gemini/             # Gemini API のクライアント・画像解析・用途ごとのプロンプト（prompts/）
+    │   ├── gemini/             # Gemini API のクライアント・画像解析・コーディネート提案・用途ごとのプロンプト（prompts/）
     │   ├── open-meteo/         # 気象の取得（OpenMeteoWeatherProvider）
     │   ├── rakuten/ yahoo/     # 商品検索（RakutenProductSearcher・YahooProductSearcher）
     │   ├── common/             # 共通の呼び出し（external-fetch。タイムアウト・再試行・ログ）・呼び出しの間隔（ApiCallPacer）・応答の取り出し・ソーシャルログインの振り分け（SocialLoginVerifier）
-    │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer）
+    │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer・StubOutfitSuggester）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── logging/                # 構造化ログの出力（JSON 1 行）
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
@@ -319,18 +321,18 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `JobService.enqueue` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`）を `JobRun` で動かします。いまは画像解析だけで、提案・再提案は [#137](https://github.com/bobtabo/cloop/issues/137) で足します。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`。画像解析・提案・再提案）を `JobRun` で動かします。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
 
 ### AI（Gemini API）
 
-- AI の呼び出しは用途ごとのインタフェース（`domain/item-analysis/gateway/item-image-analyzer.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
+- AI の呼び出しは用途ごとのインタフェース（画像解析は `domain/item-analysis/gateway/item-image-analyzer.ts`、コーディネート提案は `domain/suggestion/gateway/outfit-suggester.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
 - Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
 - AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
 - プロンプトは用途ごとのファイル（`infrastructure/gateway/gemini/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）
-- `GEMINI_API_KEY` が無いとき（ローカル・テスト）は、外部に画像を送らない偽物（スタブ）で解析します。画像ごとに中央のアイテムを 1 つ検出したことにします
+- `GEMINI_API_KEY` が無いとき（ローカル・テスト）は、外部に送らない偽物（スタブ）を使います。画像解析は、画像ごとに中央のアイテムを 1 つ検出したことにします。コーディネート提案は、カテゴリーごとに 1 つずつ選んだ案を 1 つと、カテゴリーごとの候補を返します（避けたいアイテム・変えるアイテムは使わず、残すアイテムは含めます）
 
 ### AI 画像解析
 
@@ -338,6 +340,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 2. ジョブは、画像の EXIF を除き、向きを画素に反映します。AI には長辺 1536 画素に縮めた画像をまとめて 1 回で送り、服の検出・同じ服のまとめ・属性の判定をさせます
 3. 服が写っている場所ごとに、元の大きさの画像から余白（矩形の幅・高さの 5%）を足して切り出し、一時領域に保存します。代表（いちばんよく写っている場所）が先頭です。検出 0 件は空の結果で完了します
 4. `GET /jobs/{job_id}` の結果には、切り出した画像のキーと、表示用の署名付き URL（有効期限 1 時間。問い合わせのたびに作る）を入れます。登録を確定したら、キーを保存領域に移します（`promoteUploadedImage`）
+
+### AI コーディネート提案
+
+1. `POST /suggestions/store` に条件（着用予定日・活動地域・着用シーン・着たいアイテム・避けたいアイテム）を渡すと、条件を確かめてジョブを登録し、`202` を返します。着用予定日は今日・明日だけです。活動地域を省略すると利用設定の値を使います。着たいアイテムと避けたいアイテムの重なりは `conflicting_items`、本人の保有中でないアイテムは `invalid_item` です
+2. ジョブは、保有中の全アイテム（属性だけ。画像・購入の情報・メモは渡さない）・天気予報・利用設定（体感の傾向・ライフスタイル）・着用履歴（新しい順に 60 件まで）・条件を、JSON にして 1 回で AI に送ります。季節・気温による事前の絞り込みはしません（[#2](https://github.com/bobtabo/cloop/issues/2)・[#35](https://github.com/bobtabo/cloop/issues/35)）
+3. 応答は、全身のコーディネートの案（最大 3 案。それぞれに提案理由）と、カテゴリーごとの候補（最大 5 件）です。存在しない・論理削除済み・避けたいアイテムを含む案は除き、候補からも除きます。案が 1 つも残らなければ、再試行して生成し直します。保有中のアイテムがないとき・着用予定日が過ぎたときは、再試行せずに失敗にします
+4. 提案結果は、ユーザーごとに初回と直前の 1 組を Valkey に 2 日間保持します（`suggestion:{ユーザー ID}`。退会時に消します。[#23](https://github.com/bobtabo/cloop/issues/23)）。新しい提案で 1 組ごと置き換えます
+5. 再提案（`POST /suggestion-regenerations/store`）は、元の条件・天気予報・直前の提案結果と指定を AI に渡し、直前の提案結果だけを更新します。指定は、全体（`all`）・案のアイテムを変える（`change_items`）・残す（`keep_items`）・カテゴリーの候補の出し直し（`category`。ほかは直前のまま）です。提案結果がなければ `404`、対象の案・アイテムが直前の提案結果になければ `invalid_regeneration_target` です
+6. 元の提案への復帰（`PATCH /suggestions/revert`）は、AI を呼ばずに直前の提案結果を初回の提案結果に戻します
+7. 提案結果（`GET /suggestions/current`）は、いまのアイテムで確かめ（削除されたアイテムを含む案を除き、名前・カテゴリー・代表画像はいまの値にします）、代表画像の署名付き URL（有効期限 1 時間）を付けて返します。`GET /jobs/{job_id}` の結果も同じ形です
+8. 提案・再提案の回数は、合わせてユーザーごとに 1 時間あたり 30 回までです。ログ（`suggestion_generated`）に、アイテム数・着用履歴の件数・入力の文字数・AI の処理時間・案と候補の数を出します（渡す量の上限を実測して決めるため）
 
 ### 設定
 

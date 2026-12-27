@@ -8,7 +8,7 @@
  * キャッシュのキー（#23）。「用途:識別子」の形にし、ユーザーに紐づくキーは「用途:ユーザー ID:...」にする。
  * ユーザーに紐づく用途は USER_KEY_PURPOSES に足す（退会時に、ここの用途のキーを削除する。#30）。
  */
-export const USER_KEY_PURPOSES = ['idempotency', 'rate-limit', 'job', 'session'] as const;
+export const USER_KEY_PURPOSES = ['idempotency', 'rate-limit', 'job', 'session', 'suggestion'] as const;
 export type UserKeyPurpose = (typeof USER_KEY_PURPOSES)[number];
 
 /**

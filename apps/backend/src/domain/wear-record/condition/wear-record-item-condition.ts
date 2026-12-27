@@ -11,6 +11,8 @@ import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件。 */
 export type WearRecordItemSearch = {
+  /** いずれかの着用履歴 ID。 */
+  wearRecordIds: readonly number[] | null;
   /** いずれかのアイテム ID。 */
   itemIds: readonly number[] | null;
   /** いずれかの画像のキー。 */
@@ -29,6 +31,7 @@ export class WearRecordItemCondition {
   readonly itemName: string | null = null;
   readonly itemCategory: Category | null = null;
   readonly itemImageKey: string | null = null;
+  readonly wearRecordIds: readonly number[] | null = null;
   readonly itemIds: readonly number[] | null = null;
   readonly itemImageKeys: readonly string[] | null = null;
 
