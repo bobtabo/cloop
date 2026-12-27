@@ -323,6 +323,41 @@ describe('コーディネート提案', () => {
     expect(second!.headers.get('Idempotency-Key')).toBe(first!.headers.get('Idempotency-Key'));
   });
 
+  it('条件に戻って提案し直したら、前の提案ではなく新しい提案を出す', async () => {
+    let round = 0;
+    const api = await renderFlow({
+      'POST /suggestions/store': () => json(202, { job_id: `job-${++round}`, status: 'queued' }),
+      'GET /jobs/job-1': job(setOf(FIRST)),
+      'GET /jobs/job-2': job(setOf(AGAIN)),
+    });
+    await suggest();
+    await fireEvent.press(screen.getByRole('button', { name: '戻る' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '提案する' }));
+    expect(await screen.findByText('コートを重ねて寒さに備えます。')).toBeOnTheScreen();
+    expect(api.sent('POST', '/suggestions/store')).toHaveLength(2);
+  });
+
+  it('クローゼットにアイテムが無ければ、登録を案内する', async () => {
+    const api = fakeFetch({
+      'GET /auth/me': () => json(200, { login_provider: 'google', avatar_url: null }),
+      'GET /items': () => json(200, { items: [], next_cursor: null }),
+    });
+    mockNavigation.stack = ['/suggest'];
+    await render(
+      <AuthSessionProvider
+        baseUrl={BASE}
+        fetch={api.fetch}
+        tokenStore={createMemoryTokenStore({ userId: 1, accessToken: 'jwt-1' })}
+      >
+        <SuggestionFlowProvider>
+          <Flow />
+        </SuggestionFlowProvider>
+      </AuthSessionProvider>,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'アイテムを登録' }));
+    expect(mockNavigation.stack.at(-1)).toBe('/items/new');
+  });
+
   it('前回の提案結果の続きを見られる', async () => {
     await renderFlow({ 'GET /suggestions/current': () => json(200, setOf(AGAIN)) });
     await fireEvent.press(await screen.findByRole('button', { name: '前回の提案結果を見る' }));

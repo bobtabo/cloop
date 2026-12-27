@@ -5,7 +5,7 @@
  */
 
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { SETUP_ROUTE } from '@/features/auth/hooks/useLogin';
 import { mockImages } from '@/mocks/images';
@@ -30,12 +30,16 @@ export function useHome() {
 
   // マイページで活動地域を変えて戻ったときに、読み込み直す（はじめに開いたときは読み込み中のため除く）
   const shown = useRef(false);
-  const { refresh } = weather;
+  // 日付が変わったときは useWeather が読み込むため、フォーカスの処理は変えない（いまの refresh は ref で読む）
+  const refresh = useRef(weather.refresh);
+  useEffect(() => {
+    refresh.current = weather.refresh;
+  }, [weather.refresh]);
   useFocusEffect(
     useCallback(() => {
-      if (shown.current) refresh();
+      if (shown.current) refresh.current();
       shown.current = true;
-    }, [refresh]),
+    }, []),
   );
 
   return {

@@ -77,7 +77,7 @@ function PickerBody({ selected, max, excluded = [], onToggle }: ItemPickerDialog
       )}
       {state.type === 'error' && <ErrorState message="アイテムを読み込めませんでした。" onRetry={closet.reload} />}
       {state.type === 'loaded' && (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
           {state.items.length === 0 && (
             <AppText size="sm" align="center" color={colors.textMuted}>
               アイテムがありません。

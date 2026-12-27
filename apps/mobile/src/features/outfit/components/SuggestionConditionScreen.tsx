@@ -13,6 +13,7 @@ import { ItemPickerDialog } from '@/features/closet';
 import {
   AppText,
   Dialog,
+  EmptyState,
   Icon,
   IconButton,
   OptionList,
@@ -37,6 +38,20 @@ import type { PickedItem } from '../types';
  */
 export function SuggestionConditionScreen() {
   const form = useSuggestionConditions();
+
+  if (form.closetEmpty) {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <ScreenHeader title="コーディネート提案" onBack={form.back} />
+        <EmptyState
+          icon="closet"
+          title="アイテムがありません"
+          message={'コーディネートを提案するには、\nクローゼットにアイテムを登録してください。'}
+          action={<PillButton label="アイテムを登録" icon="plus" variant="primary" onPress={form.openRegistration} />}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={['top', 'bottom']}>

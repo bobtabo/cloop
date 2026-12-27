@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { useMemo } from 'react';
 import { StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius } from '@/shared/theme';
@@ -34,20 +35,26 @@ export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
       {shown.length === 0 ? (
         <Photo style={styles.full} />
       ) : (
-        shown.map((item) => <Photo key={item.id} source={sourceOf(item)} fit="contain" style={cellStyle} />)
+        shown.map((item) => <CollagePhoto key={item.id} item={item} style={cellStyle} />)
       )}
     </View>
   );
 }
 
 /**
- * アイテムの画像を、Photo に渡す形にします。
+ * コラージュの 1 枚のコンポーネントです。URL が同じなら同じ画像の指定を渡し、読み込めなかったときの表示を保ちます。
  *
- * @param item - アイテム
- * @returns 画像（無ければ undefined）
+ * @param props - アイテム・枠の見た目
+ * @returns 描画する要素
  */
-const sourceOf = (item: ItemCollageProps['items'][number]): ImageSourcePropType | undefined =>
-  item.image ?? (item.image_url ? { uri: item.image_url } : undefined);
+function CollagePhoto({ item, style }: { item: ItemCollageProps['items'][number]; style: StyleProp<ViewStyle> }) {
+  const { image, image_url: url } = item;
+  const source = useMemo<ImageSourcePropType | undefined>(
+    () => image ?? (url ? { uri: url } : undefined),
+    [image, url],
+  );
+  return <Photo source={source} fit="contain" style={style} />;
+}
 
 const styles = StyleSheet.create({
   collage: {

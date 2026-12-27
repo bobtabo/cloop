@@ -39,6 +39,9 @@ export function useSuggestionConditions() {
 
   return {
     notice: flow.notice,
+    /** クローゼットにアイテムが無く、提案できない */
+    closetEmpty: flow.closetEmpty,
+    openRegistration: () => router.push('/items/new'),
     day: flow.day,
     setDay: flow.setDay,
     dayOptions,
@@ -77,7 +80,8 @@ export function useSuggestionConditions() {
         setDialog('area');
         return;
       }
-      // AI の提案中の画面を挟み、完了したら提案の画面へ進む
+      // AI の提案中の画面を挟み、完了したら提案の画面へ進む（前の提案の完了で進まないよう、状態を消してから開く）
+      flow.resetSuggestion();
       router.push('/suggest/analyzing');
     },
   };

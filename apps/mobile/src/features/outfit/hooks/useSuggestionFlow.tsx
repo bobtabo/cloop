@@ -72,6 +72,8 @@ function useSuggestionFlowState() {
   const [wanted, setWanted] = useState<PickedItem[]>([]);
   const [avoided, setAvoided] = useState<PickedItem[]>([]);
   const [previous, setPrevious] = useState<SuggestionSet | null>(null);
+  // クローゼットにアイテムが無いか（読み込むまでは null）
+  const [closetEmpty, setClosetEmpty] = useState<boolean | null>(null);
   // 提案中
   const [suggestion, setSuggestion] = useState<SuggestState>({ type: 'idle' });
   // 提案結果
@@ -100,8 +102,15 @@ function useSuggestionFlowState() {
     // 活動地域の既定値（利用設定）と、続きを見られる前回の提案結果
     void (async () => {
       // 片方を読み込めなくても、もう片方は使う
-      const [settings, current] = await Promise.allSettled([api.GET('/settings'), api.GET('/suggestions/current')]);
+      const [settings, current, closet] = await Promise.allSettled([
+        api.GET('/settings'),
+        api.GET('/suggestions/current'),
+        api.GET('/items', { params: { query: { limit: 1 } } }),
+      ]);
       if (!state.current) return;
+      // アイテムが無ければ提案できないため、登録を案内する（読み込めなければ、提案は送れるようにする）
+      const page = closet.status === 'fulfilled' ? closet.value.data : undefined;
+      if (page) setClosetEmpty(page.items.length === 0);
       const saved = settings.status === 'fulfilled' ? settings.value.data?.region : null;
       if (saved) setRegion((value) => value ?? (saved as RegionCode));
       const found = current.status === 'fulfilled' ? current.value.data : undefined;
@@ -275,6 +284,15 @@ function useSuggestionFlowState() {
   };
 
   const setRecord = (next: RecordForm) => {
+    // 送っているあいだは変えない（結果の分からない登録を、同じキーで送り直せるようにする）
+    if (recording) return;
+    // 直した項目のエラーは消す
+    setRecordErrors((errors) =>
+      errors.filter((error) => {
+        const field = error.field as keyof RecordForm;
+        return !(field in next) || next[field] === record[field];
+      }),
+    );
     setRecordState(next);
     // 内容を変えたら、新しい登録として送る
     idempotencyKey.current = null;
@@ -349,9 +367,16 @@ function useSuggestionFlowState() {
       showSet(previous);
       return true;
     },
+    /** クローゼットにアイテムが無い（提案できない） */
+    closetEmpty: closetEmpty === true,
     // 提案中
     suggestion,
     suggest,
+    /** 前の提案の終わった状態を消す（提案中の画面を開く前に呼び、前の結果に進まないようにする） */
+    resetSuggestion: () => {
+      run.current.current++;
+      setSuggestion({ type: 'idle' });
+    },
     /** 提案を待つのをやめる（画面を離れたとき） */
     cancelSuggest: () => {
       run.current.current++;
