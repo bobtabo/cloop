@@ -19,28 +19,10 @@ import {
   type AuthContextValue,
 } from '../../../src/features/auth/hooks/AuthSessionProvider';
 import { useSessionExpiry } from '../../../src/features/auth/hooks/useSessionExpiry';
+import { BASE, fakeFetch, json } from '../../helpers/api';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/shared/hooks/useOnline', () => ({ useOnline: () => true }));
-
-const BASE = 'https://api.test/api';
-
-type Handler = (request: Request) => Response | Promise<Response>;
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-/** パスごとに応答を決める fetch。送られたリクエストを記録する。 */
-function fakeFetch(routes: Record<string, Handler>) {
-  const requests: Request[] = [];
-  const fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    requests.push(request.clone());
-    const handler = routes[`${request.method} ${new URL(request.url).pathname.replace('/api', '')}`];
-    return handler ? handler(request) : json(404, { message: 'not_found' });
-  });
-  return { fetch: fetch as unknown as typeof globalThis.fetch, requests };
-}
 
 let auth: AuthContextValue;
 function Capture() {

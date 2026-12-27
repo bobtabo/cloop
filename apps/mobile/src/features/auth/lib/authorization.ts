@@ -9,7 +9,7 @@ import type { Provider } from '@cloop/shared';
 import * as WebBrowser from 'expo-web-browser';
 
 import { codeChallengeOf, randomToken } from './pkce';
-import { PROVIDER_CONFIGS, platform } from './providers';
+import { isProviderAvailable, PROVIDER_CONFIGS, platform } from './providers';
 
 /** ソーシャルログインの認可の結果（ログイン・プロバイダーの追加・退会の再認証で API に送る）。 */
 export type SocialAuthorization = components['schemas']['SocialAuthorization'];
@@ -66,7 +66,10 @@ export function queryOf(url: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const pair of query.split('&')) {
     if (!pair) continue;
-    const [key = '', value = ''] = pair.split('=');
+    // 値の中の「=」で切らないよう、最初の「=」だけで分ける
+    const separator = pair.indexOf('=');
+    const key = separator < 0 ? pair : pair.slice(0, separator);
+    const value = separator < 0 ? '' : pair.slice(separator + 1);
     values[decodeURIComponent(key.replace(/\+/g, ' '))] = decodeURIComponent(value.replace(/\+/g, ' '));
   }
   return values;
@@ -104,6 +107,8 @@ export function completeAuthorization(pending: PendingAuthorization, url: string
  * @returns 認可の結果（閉じたら cancelled）
  */
 export async function authorize(provider: Provider): Promise<AuthorizationResult> {
+  // この環境でクライアント ID が設定されていないプロバイダーは、認可画面を開けない
+  if (!isProviderAvailable(provider)) return { type: 'failed' };
   const config = PROVIDER_CONFIGS[provider];
   const pending: PendingAuthorization = {
     provider,

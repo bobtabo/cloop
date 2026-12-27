@@ -6,14 +6,15 @@
 
 /**
  * app.json に、Google のスマホ用のクライアントで戻るスキーム（クライアント ID を逆にしたもの）を加えます。
- * Android は、認可画面からアプリへ戻るスキームをアプリに登録しておく必要があるためです（iOS の認証セッションは登録しなくても戻れる）。
+ * 認可画面からアプリへ戻るスキームを、iOS 用・Android 用のクライアント ID ごとにアプリに登録します。
  *
  * @param {{ config: Record<string, unknown> }} context - app.json の内容
  * @returns {Record<string, unknown>} アプリの設定
  */
 module.exports = ({ config }) => {
-  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
-  if (!googleClientId) return config;
-  const googleScheme = googleClientId.split('.').reverse().join('.');
-  return { ...config, scheme: [config.scheme, googleScheme] };
+  const googleSchemes = [process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID, process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID]
+    .filter((clientId) => Boolean(clientId))
+    .map((clientId) => clientId.split('.').reverse().join('.'));
+  if (googleSchemes.length === 0) return config;
+  return { ...config, scheme: [config.scheme, ...new Set(googleSchemes)] };
 };

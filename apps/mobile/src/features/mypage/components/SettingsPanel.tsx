@@ -54,8 +54,9 @@ export function SettingsPanel({
                 key={value}
                 label={TemperatureTendencyEnum.label(value)}
                 selected={settings.temperature_tendency === value}
+                disabled={disabled}
                 onPress={() => {
-                  if (!disabled && settings.temperature_tendency !== value) onChangeTemperature(value);
+                  if (settings.temperature_tendency !== value) onChangeTemperature(value);
                 }}
                 role="radio"
                 style={styles.segment}

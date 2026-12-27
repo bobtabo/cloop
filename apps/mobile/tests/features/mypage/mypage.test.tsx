@@ -14,6 +14,7 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthSessionProvider } from '../../../src/features/auth/hooks/AuthSessionProvider';
 import { MyPageScreen } from '../../../src/features/mypage/components/MyPageScreen';
+import { codeChallengeOf } from '../../../src/features/auth/lib/pkce';
 import { WITHDRAWN_MESSAGE } from '../../../src/features/mypage/hooks/useMyPage';
 import { BASE, fakeFetch, json, returnWithCode, type Handler } from '../../helpers/api';
 
@@ -61,6 +62,19 @@ beforeEach(() => {
   params.mockReturnValue({});
 });
 
+/**
+ * 認可画面に渡した code_challenge が、API に送った code_verifier から作ったものかを確かめます。
+ *
+ * @param request - API に送ったリクエスト
+ * @returns 送った本文
+ */
+async function expectPkcePair(request: Request): Promise<Record<string, string>> {
+  const [url] = openAuthSession.mock.calls[0] as [string];
+  const body = (await request.json()) as Record<string, string>;
+  await expect(codeChallengeOf(body.code_verifier!)).resolves.toBe(new URL(url).searchParams.get('code_challenge'));
+  return body;
+}
+
 describe('マイページ', () => {
   it('ログイン中のプロバイダー・利用設定・ログイン方法を出す', async () => {
     await renderMyPage();
@@ -77,6 +91,8 @@ describe('マイページ', () => {
     const { sent } = await renderMyPage({ 'PUT /settings/update': () => json(200, { message: 'SUCCESS' }) });
     await fireEvent.press(screen.getByRole('radio', { name: '暑がり' }));
     expect(await screen.findByText('利用設定を保存しました')).toBeOnTheScreen();
+    // 保存し終わったら、また選べる
+    await waitFor(() => expect(screen.getByRole('radio', { name: '寒がり' })).toBeEnabled());
     expect(await sent('PUT', '/settings/update')[0]!.json()).toEqual({
       region: 'tokyo',
       temperature_tendency: 'heat_sensitive',
@@ -120,7 +136,7 @@ describe('マイページ', () => {
     const { sent } = await renderMyPage({ 'POST /providers/store': () => json(200, { message: 'SUCCESS' }) });
     await fireEvent.press(screen.getByRole('button', { name: 'LINEを追加' }));
     expect(await screen.findByText('LINEを連携しました')).toBeOnTheScreen();
-    expect(await sent('POST', '/providers/store')[0]!.json()).toMatchObject({
+    expect(await expectPkcePair(sent('POST', '/providers/store')[0]!)).toMatchObject({
       provider: 'line',
       platform: 'ios',
       code: 'code-line',
@@ -154,7 +170,7 @@ describe('マイページ', () => {
     await fireEvent.press(screen.getByRole('button', { name: '次へ' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Googleで確かめて退会する' }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
-    expect(await sent('DELETE', '/auth/me/delete')[0]!.json()).toMatchObject({
+    expect(await expectPkcePair(sent('DELETE', '/auth/me/delete')[0]!)).toMatchObject({
       provider: 'google',
       code: 'code-again',
     });

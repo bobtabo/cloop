@@ -25,6 +25,7 @@ jest.mock('expo-secure-store', () => {
 // ソーシャルログインのクライアント ID（Amazon は未設定にして、押せないことを確かめる）
 process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'test-google.apps.googleusercontent.com';
 process.env.EXPO_PUBLIC_LINE_CHANNEL_ID = 'test-line';
+process.env.EXPO_PUBLIC_AMAZON_CLIENT_ID = '';
 
 // 乱数・ハッシュは Node.js の crypto で作る
 jest.mock('expo-crypto', () => {

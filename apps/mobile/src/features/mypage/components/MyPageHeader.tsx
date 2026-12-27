@@ -5,6 +5,7 @@
  */
 
 import { Provider } from '@cloop/shared';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ProviderIcon, type AuthProvider } from '@/features/auth';
@@ -24,14 +25,21 @@ type MyPageHeaderProps = {
  * @returns 描画する要素
  */
 export function MyPageHeader({ avatarUrl, loggedInWith }: MyPageHeaderProps) {
+  // 読み込めなかった画像を描き直しのたびに読み直さないよう、URL が同じなら同じ source を渡す
+  const avatar = useMemo(() => (avatarUrl ? { uri: avatarUrl } : null), [avatarUrl]);
   return (
     <View style={styles.header}>
       <View>
         <View style={styles.avatarShadow}>
-          {avatarUrl ? (
-            <Photo source={{ uri: avatarUrl }} alt="プロフィール画像" style={styles.avatar} />
+          {avatar ? (
+            <Photo source={avatar} alt="プロフィール画像" style={styles.avatar} />
           ) : (
-            <View style={[styles.avatar, styles.noAvatar]}>
+            <View
+              style={[styles.avatar, styles.noAvatar]}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="プロフィール画像（未設定）"
+            >
               <Icon name="profile" size={48} color={colors.textMuted} />
             </View>
           )}

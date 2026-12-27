@@ -4,7 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import * as WebBrowser from 'expo-web-browser';
+
 import {
+  authorize,
   authorizeUrlOf,
   completeAuthorization,
   queryOf,
@@ -75,11 +78,22 @@ describe('認可画面', () => {
     });
   });
 
+  it('値の中の「=」で切らない', () => {
+    expect(queryOf('cloop://auth/callback?code=a%3Db=c&state=s')).toEqual({ code: 'a=b=c', state: 's' });
+  });
+
   it('state が違えば失敗、拒否されたらキャンセル、コードが無ければ失敗にする', () => {
     expect(completeAuthorization(PENDING, `${PENDING.redirectUri}?code=c&state=other`)).toEqual({ type: 'failed' });
     expect(completeAuthorization(PENDING, `${PENDING.redirectUri}?error=access_denied&state=state-1`)).toEqual({
       type: 'cancelled',
     });
     expect(completeAuthorization(PENDING, `${PENDING.redirectUri}?state=state-1`)).toEqual({ type: 'failed' });
+  });
+});
+
+describe('authorize', () => {
+  it('クライアント ID が設定されていないプロバイダーは、認可画面を開かずに失敗にする', async () => {
+    await expect(authorize('amazon')).resolves.toEqual({ type: 'failed' });
+    expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
   });
 });

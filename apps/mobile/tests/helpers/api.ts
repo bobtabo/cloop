@@ -47,7 +47,8 @@ export function fakeFetch(routes: Record<string, Handler>) {
  */
 export const returnWithCode =
   (code = 'code-1') =>
-  async (url: string, redirectUri: string) => ({
-    type: 'success' as const,
-    url: `${redirectUri}?code=${code}&state=${new URL(url).searchParams.get('state')}`,
-  });
+  async (url: string, redirectUri: string) => {
+    const state = new URL(url).searchParams.get('state') ?? '';
+    const query = `code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
+    return { type: 'success' as const, url: `${redirectUri}${redirectUri.includes('?') ? '&' : '?'}${query}` };
+  };
