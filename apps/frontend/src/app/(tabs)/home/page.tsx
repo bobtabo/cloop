@@ -4,13 +4,13 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { PageTitle } from '@/shared/components';
+import { HomeScreen } from '@/features/home';
 
 /**
- * ホームの画面のコンポーネントです（画面は機能ごとの Issue で作ります）。
+ * ホームのページです。
  *
  * @returns 描画する要素
  */
 export default function HomePage() {
-  return <PageTitle>ホーム</PageTitle>;
+  return <HomeScreen />;
 }

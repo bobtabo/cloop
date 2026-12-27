@@ -8,4 +8,5 @@
 export { ClosetScreen } from './components/ClosetScreen';
 export { ItemDetailScreen } from './components/ItemDetailScreen';
 export { ItemFields } from './components/ItemFields';
+export { useCloset } from './hooks/useCloset';
 export { type ItemAttributes, type ItemForm, toItemAttributes, toItemForm, validateItemAttributes } from './types';
