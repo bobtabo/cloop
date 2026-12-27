@@ -95,9 +95,10 @@ export function useCloset(initialCategory?: string) {
 
   /**
    * はじめから読み込み直します。quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
+   * quiet で読み込めなければ、表示中の一覧とそのカーソル（previousCursor）に戻し、エラーを出します。
    */
   const loadFirst = useCallback(
-    async (quiet = false) => {
+    async (quiet = false, previousCursor: string | null = null) => {
       const current = ++generation.current.current;
       // 読み込み直すあいだは、前のカーソルで続きを読み込めないようにする（読み込み直した一覧に、飛ばした続きを足さないため）
       setState((previous) =>
@@ -108,8 +109,12 @@ export function useCloset(initialCategory?: string) {
       setMoreError(null);
       const page = await fetchPage(null);
       if (current !== generation.current.current) return;
-      // 戻ったときの読み込み直しに失敗しても、表示中の一覧は残す
-      if (quiet && !page.ok) return;
+      // 戻ったときの読み込み直しに失敗しても、表示中の一覧は残し、続きも読み込めるようにする
+      if (quiet && !page.ok) {
+        setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: previousCursor } : previous));
+        setMoreError(page.error);
+        return;
+      }
       setState(
         page.ok
           ? { type: 'loaded', items: page.items, nextCursor: page.nextCursor }
@@ -132,12 +137,14 @@ export function useCloset(initialCategory?: string) {
   // アイテム詳細で編集・削除・お気に入りを変えて戻ったときに、一覧を読み込み直す（はじめに開いたときは上の effect が読み込む）
   const focused = useRef(false);
   const loadQuietly = useRef(loadFirst);
+  const cursor = useRef<string | null>(null);
   useEffect(() => {
     loadQuietly.current = loadFirst;
-  }, [loadFirst]);
+    cursor.current = state.type === 'loaded' ? state.nextCursor : null;
+  }, [loadFirst, state]);
   useFocusEffect(
     useCallback(() => {
-      if (focused.current) void loadQuietly.current(true);
+      if (focused.current) void loadQuietly.current(true, cursor.current);
       focused.current = true;
     }, []),
   );

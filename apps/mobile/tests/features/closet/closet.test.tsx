@@ -111,6 +111,26 @@ describe('クローゼット', () => {
     expect(api.sent('GET', '/items')).toHaveLength(2);
   });
 
+  it('戻ったときに読み込み直せなければ、一覧を残してエラーを出し、続きも読み込める', async () => {
+    let fail = false;
+    const api = await renderCloset((request) =>
+      fail
+        ? json(500, { message: 'internal_error' })
+        : new URL(request.url).searchParams.get('cursor') === 'c-2'
+          ? json(200, { items: [summary(2, 'デニム')], next_cursor: null })
+          : json(200, { items: [summary(1, 'ブルーのニット')], next_cursor: 'c-2' }),
+    );
+    expect(await screen.findByRole('button', { name: 'さらに読み込む' })).toBeOnTheScreen();
+    fail = true;
+    await act(async () => focusCallbacks.at(-1)!());
+    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'ブルーのニット' })).toBeOnTheScreen();
+    fail = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'さらに読み込む' }));
+    expect(await screen.findByRole('button', { name: 'デニム' })).toBeOnTheScreen();
+    expect(new URL(api.sent('GET', '/items').at(-1)!.url).searchParams.get('cursor')).toBe('c-2');
+  });
+
   it('遷移元から渡されたカテゴリーで絞り込む', async () => {
     const api = await renderCloset(() => json(200, { items: [], next_cursor: null }), 'bottoms');
     await waitFor(() => expect(api.sent('GET', '/items')).toHaveLength(1));
