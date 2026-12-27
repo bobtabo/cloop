@@ -54,6 +54,13 @@ export function useItemForm(
     }
   }
 
+  // 入力を変えたら、その項目のエラーと保存のエラーを消す
+  const change = (key: keyof ItemForm, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => current.filter((error) => error.field !== key));
+    setSaveError(null);
+  };
+
   const errorOf = (field: keyof ItemForm): string | null => {
     const error = errors.find((entry) => entry.field === field);
     if (!error) return null;
@@ -66,13 +73,9 @@ export function useItemForm(
     categories: Category.codes,
     colors: Color.codes,
     thicknesses: Thickness.codes,
-    setField: <K extends keyof ItemForm>(key: K, value: ItemForm[K]) => {
-      setForm((current) => ({ ...current, [key]: value }));
-      setSaveError(null);
-    },
+    setField: (key: keyof ItemForm, value: string) => change(key, value),
     /** 購入価格は数字だけ受け付ける */
-    setPurchasePrice: (value: string) =>
-      setForm((current) => ({ ...current, purchase_price: value.replace(/\D/g, '') })),
+    setPurchasePrice: (value: string) => change('purchase_price', value.replace(/\D/g, '')),
     errorOf,
     saveError,
     othersOpen,

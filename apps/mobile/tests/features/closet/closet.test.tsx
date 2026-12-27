@@ -5,7 +5,7 @@
  */
 
 import { createMemoryTokenStore } from '@cloop/api';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { ToastProvider } from '@/shared/components';
@@ -14,9 +14,20 @@ import { AuthSessionProvider } from '../../../src/features/auth/hooks/AuthSessio
 import { ClosetScreen } from '../../../src/features/closet/components/ClosetScreen';
 import { BASE, fakeFetch, json, type Handler } from '../../helpers/api';
 
-jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), setParams: jest.fn() },
-}));
+// 画面に戻ったときの処理を、テストから呼べるようにする
+const focusCallbacks: (() => void)[] = [];
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<{ useEffect: (effect: () => void, deps: unknown[]) => void }>('react');
+  return {
+    router: { push: jest.fn(), setParams: jest.fn() },
+    useFocusEffect: (callback: () => void) => {
+      useEffect(() => {
+        focusCallbacks.push(callback);
+        callback();
+      }, [callback]);
+    },
+  };
+});
 jest.mock('@/shared/hooks/useOnline', () => ({ useOnline: () => true }));
 
 const summary = (id: number, name: string, isFavorite = false) => ({
@@ -68,13 +79,24 @@ describe('クローゼット', () => {
     const api = await renderCloset(() => json(200, { items: [], next_cursor: null }));
     expect(await screen.findByText('アイテムを登録しましょう')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText('アイテムを検索'), ' ニット ');
-    await fireEvent.press(screen.getByRole('button', { name: 'トップス' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'トップス' }));
     await fireEvent.press(screen.getByRole('button', { name: 'お気に入り' }));
     await waitFor(() => expect(lastQuery(api).get('is_favorite')).toBe('true'));
     expect(lastQuery(api).get('keyword')).toBe('ニット');
     expect(lastQuery(api).getAll('categories')).toEqual(['tops']);
     // 絞り込んで見つからないときは、登録の案内ではなく該当なしを出す
     expect(await screen.findByText('条件に合うアイテムがありません。')).toBeOnTheScreen();
+  });
+
+  it('アイテム詳細から戻ったら、読み込み中を出さずに一覧を読み込み直す', async () => {
+    let items = [summary(1, 'ブルーのニット'), summary(2, 'デニム')];
+    const api = await renderCloset(() => json(200, { items, next_cursor: null }));
+    expect(await screen.findByRole('button', { name: 'デニム' })).toBeOnTheScreen();
+    items = [summary(1, 'ブルーのニット', true)];
+    await act(async () => focusCallbacks.at(-1)!());
+    expect(await screen.findByRole('button', { name: 'ブルーのニット（お気に入り）' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'デニム' })).toBeNull();
+    expect(api.sent('GET', '/items')).toHaveLength(2);
   });
 
   it('遷移元から渡されたカテゴリーで絞り込む', async () => {

@@ -168,8 +168,37 @@ describe('アイテム詳細', () => {
     await renderDetail({ 'PUT /items/7/update': () => json(409, { message: 'version_conflict' }) });
     await fireEvent.press(await screen.findByRole('button', { name: '編集' }));
     await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
-    expect(await screen.findByText(errorMessages.version_conflict)).toBeOnTheScreen();
+    expect(await screen.findAllByText(errorMessages.version_conflict)).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: '保存する' })).toBeOnTheScreen();
+    // 閉じたあとも、最新の内容を読み込める
+    await fireEvent.press(screen.getAllByRole('button', { name: '閉じる' })[0]!);
+    expect(screen.getByRole('button', { name: '最新の内容を読み込む' })).toBeOnTheScreen();
+  });
+
+  it('保存が競合したら、ダイアログの中から最新の内容を読み込み、入力欄も戻す', async () => {
+    let name = 'ブルーのニット';
+    await renderDetail({
+      'GET /items/7': () => json(200, { ...ITEM, name, version: name === 'ブルーのニット' ? 2 : 3 }),
+      'PUT /items/7/update': () => json(409, { message: 'version_conflict' }),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '編集' }));
+    await fireEvent.changeText(screen.getByLabelText('アイテム名'), '青いニット');
+    await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
+    name = 'ネイビーのニット';
+    const reloads = await screen.findAllByRole('button', { name: '最新の内容を読み込む' });
+    await fireEvent.press(reloads.at(-1)!);
+    await waitFor(() => expect(screen.getByLabelText('アイテム名')).toHaveDisplayValue('ネイビーのニット'));
+    expect(screen.queryByText(errorMessages.version_conflict)).toBeNull();
+  });
+
+  it('入力を直したら、その項目のエラーを消す', async () => {
+    await renderDetail();
+    await fireEvent.press(await screen.findByRole('button', { name: '編集' }));
+    await fireEvent.changeText(screen.getByLabelText('購入日（年/月/日）'), '2999/01/01');
+    await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
+    expect(await screen.findByText(PURCHASE_DATE_ERROR)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('購入日（年/月/日）'), '2026/01/01');
+    expect(screen.queryByText(PURCHASE_DATE_ERROR)).toBeNull();
   });
 
   it('確認してから、バージョンを付けて削除する', async () => {
@@ -212,8 +241,9 @@ describe('アイテム詳細', () => {
 
   it('確認してから商品情報の連携を解除し、競合したら最新の内容を読み込める', async () => {
     let conflict = true;
+    let version = 2;
     const api = await renderDetail({
-      'GET /items/7': () => json(200, { ...ITEM, product: PRODUCT }),
+      'GET /items/7': () => json(200, { ...ITEM, product: PRODUCT, version }),
       'DELETE /items/7/product/delete': () =>
         conflict ? json(409, { message: 'version_conflict' }) : json(200, { message: 'ok' }),
     });
@@ -221,14 +251,15 @@ describe('アイテム詳細', () => {
     expect(screen.getByText(/上書きしたアイテム情報は元に戻りません/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: '解除する' }));
     expect(await screen.findByText(errorMessages.version_conflict)).toBeOnTheScreen();
+    version = 3;
     await fireEvent.press(screen.getByRole('button', { name: '最新の内容を読み込む' }));
-    await waitFor(() => expect(api.sent('GET', '/items/7')).toHaveLength(2));
-    expect(screen.queryByText(errorMessages.version_conflict)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(errorMessages.version_conflict)).toBeNull());
 
     conflict = false;
     await fireEvent.press(screen.getByRole('button', { name: '商品情報の連携を解除' }));
     await fireEvent.press(screen.getByRole('button', { name: '解除する' }));
     expect(await screen.findByText('商品情報の連携を解除しました')).toBeOnTheScreen();
-    expect(await bodyOf(api, 'DELETE', '/items/7/product/delete')).toEqual({ version: 2 });
+    // 読み込み直した最新のバージョンで送る
+    expect(await api.sent('DELETE', '/items/7/product/delete')[1]!.json()).toEqual({ version: 3 });
   });
 });

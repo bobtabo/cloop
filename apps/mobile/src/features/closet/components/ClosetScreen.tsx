@@ -117,21 +117,25 @@ function ClosetHeader({ closet }: { closet: Closet }) {
         contentContainerStyle={styles.filters}
         accessibilityLabel="絞り込み"
       >
-        <ToggleChip
-          label="すべて"
-          selected={filter.category === null}
-          onPress={() => closet.setCategory(null)}
-          style={styles.filter}
-        />
-        {closet.categories.map((category) => (
+        <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
           <ToggleChip
-            key={category}
-            label={Category.label(category)}
-            selected={filter.category === category}
-            onPress={() => closet.setCategory(filter.category === category ? null : category)}
+            label="すべて"
+            selected={filter.category === null}
+            onPress={() => closet.setCategory(null)}
+            role="radio"
             style={styles.filter}
           />
-        ))}
+          {closet.categories.map((category) => (
+            <ToggleChip
+              key={category}
+              label={Category.label(category)}
+              selected={filter.category === category}
+              onPress={() => closet.setCategory(category)}
+              role="radio"
+              style={styles.filter}
+            />
+          ))}
+        </View>
         <ToggleChip
           label="お気に入り"
           selected={filter.favoriteOnly}

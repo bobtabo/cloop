@@ -8,7 +8,7 @@ import { Category, Color, Thickness } from '@cloop/shared';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Dialog, Icon, ToggleChip } from '@/shared/components';
+import { AppText, Dialog, Icon, PillButton, ToggleChip } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import type { ActionResult } from '../hooks/useItemDetail';
@@ -24,6 +24,8 @@ type ItemFormDialogProps = {
   onClose: () => void;
   /** 保存する処理（成功したら呼び出し元がダイアログを閉じる） */
   onSave: (attributes: ItemAttributes) => Promise<ActionResult>;
+  /** 最新の内容を読み込む処理（保存が競合したとき） */
+  onReload: () => void;
 };
 
 /**
@@ -33,7 +35,7 @@ type ItemFormDialogProps = {
  * @param props - 開いているか・アイテム・保存中か・閉じるときと保存するときの処理
  * @returns 描画する要素
  */
-export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFormDialogProps) {
+export function ItemFormDialog({ visible, item, busy, onClose, onSave, onReload }: ItemFormDialogProps) {
   const form = useItemForm(visible, item, onSave);
   const field = (key: keyof ItemForm, label: string, props: Partial<ComponentProps<typeof TextInput>> = {}) => (
     <TextField
@@ -42,6 +44,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
       value={form.form[key]}
       onChangeText={(value) => form.setField(key, value)}
       error={form.errorOf(key)}
+      editable={!busy}
       {...props}
     />
   );
@@ -68,6 +71,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
             value={form.form.category}
             onSelect={(value) => form.setField('category', value)}
             error={form.errorOf('category')}
+            disabled={busy}
           />
           <ChipField
             label="カラー"
@@ -76,6 +80,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
             // 選んでいるカラーをもう一度押すと、未設定に戻す
             onSelect={(value) => form.setField('color', form.form.color === value ? '' : value)}
             error={form.errorOf('color')}
+            disabled={busy}
           />
           {field('brand', 'ブランド', { maxLength: 100 })}
           <TextField
@@ -87,6 +92,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
             maxLength={7}
             placeholder="例: 10000（円）"
             error={form.errorOf('purchase_price')}
+            editable={!busy}
           />
           {field('purchase_date', '購入日', {
             accessibilityLabel: '購入日（年/月/日）',
@@ -96,8 +102,9 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
           })}
           <Pressable
             onPress={form.toggleOthers}
+            disabled={busy}
             accessibilityRole="button"
-            accessibilityState={{ expanded: form.othersOpen }}
+            accessibilityState={{ expanded: form.othersOpen, disabled: busy }}
             accessibilityLabel="その他の項目"
             style={({ pressed }) => [styles.others, pressed && styles.pressed]}
           >
@@ -116,6 +123,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
                 value={form.form.thickness}
                 onSelect={(value) => form.setField('thickness', form.form.thickness === value ? '' : value)}
                 error={form.errorOf('thickness')}
+                disabled={busy}
               />
               {field('size', 'サイズ', { maxLength: 20 })}
               {field('purchase_shop', '購入ショップ', { maxLength: 100 })}
@@ -123,9 +131,15 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave }: ItemFor
             </>
           )}
           {form.saveError && (
-            <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.saveError}>
-              {form.saveError.message}
-            </AppText>
+            <View style={styles.saveError}>
+              <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert">
+                {form.saveError.message}
+              </AppText>
+              {form.saveError.action === 'reload' && (
+                // 読み込み直すと、入力欄も最新の内容に戻る
+                <PillButton label="最新の内容を読み込む" icon="refresh" onPress={onReload} submit />
+              )}
+            </View>
           )}
         </View>
       </ScrollView>
@@ -176,6 +190,7 @@ type ChipFieldProps = {
   value: string;
   onSelect: (value: string) => void;
   error: string | null;
+  disabled?: boolean;
 };
 
 /**
@@ -184,7 +199,7 @@ type ChipFieldProps = {
  * @param props - 項目名・選択肢・値・選んだときの処理・エラー
  * @returns 描画する要素
  */
-function ChipField({ label, options, value, onSelect, error }: ChipFieldProps) {
+function ChipField({ label, options, value, onSelect, error, disabled }: ChipFieldProps) {
   return (
     <>
       <View style={[styles.field, styles.chipField]}>
@@ -198,6 +213,7 @@ function ChipField({ label, options, value, onSelect, error }: ChipFieldProps) {
               label={name}
               selected={value === code}
               onPress={() => onSelect(code)}
+              disabled={disabled}
               role="radio"
               style={styles.category}
             />
@@ -269,6 +285,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   saveError: {
+    gap: spacing.sm,
     marginTop: spacing.sm,
   },
   categories: {

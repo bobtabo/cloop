@@ -109,7 +109,8 @@ function specsOf(item: ItemDetail): [string, string][] {
 export function ItemDetailScreen({ id }: { id: string }) {
   const itemId = Number(id);
   if (!Number.isSafeInteger(itemId) || itemId <= 0) return <NotFound />;
-  return <ItemDetailContent id={itemId} />;
+  // 別のアイテムに移ったら作り直し、前のアイテムの状態で操作しないようにする
+  return <ItemDetailContent key={itemId} id={itemId} />;
 }
 
 /**
@@ -258,6 +259,7 @@ function ItemDetailContent({ id }: { id: number }) {
         busy={detail.busy === 'save'}
         onClose={detail.closeDialog}
         onSave={detail.save}
+        onReload={detail.reload}
       />
     </Screen>
   );

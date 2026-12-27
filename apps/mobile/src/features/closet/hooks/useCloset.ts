@@ -6,7 +6,7 @@
 
 import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
 import { Category } from '@cloop/shared';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
@@ -59,6 +59,8 @@ export function useCloset(initialCategory?: string) {
       setFilterState({ ...NO_FILTER, category: category === 'all' ? null : category });
       setLoadingMore(false);
       setMoreError(null);
+      // 前の条件のカーソルは使えないため、読み込むまでのあいだも続きを読み込めないようにする
+      setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous));
     }
   }
 
@@ -91,18 +93,28 @@ export function useCloset(initialCategory?: string) {
     [api, filter],
   );
 
-  const loadFirst = useCallback(async () => {
-    const current = ++generation.current.current;
-    setState({ type: 'loading' });
-    setMoreError(null);
-    const page = await fetchPage(null);
-    if (current !== generation.current.current) return;
-    setState(
-      page.ok
-        ? { type: 'loaded', items: page.items, nextCursor: page.nextCursor }
-        : { type: 'error', error: page.error },
-    );
-  }, [fetchPage]);
+  /**
+   * はじめから読み込み直します。quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
+   */
+  const loadFirst = useCallback(
+    async (quiet = false) => {
+      const current = ++generation.current.current;
+      if (!quiet) setState({ type: 'loading' });
+      // 続きの読み込みの途中でも、その結果は使わないため、読み込み中の表示を戻す
+      setLoadingMore(false);
+      setMoreError(null);
+      const page = await fetchPage(null);
+      if (current !== generation.current.current) return;
+      // 戻ったときの読み込み直しに失敗しても、表示中の一覧は残す
+      if (quiet && !page.ok) return;
+      setState(
+        page.ok
+          ? { type: 'loaded', items: page.items, nextCursor: page.nextCursor }
+          : { type: 'error', error: page.error },
+      );
+    },
+    [fetchPage],
+  );
 
   useEffect(() => {
     const loads = generation.current;
@@ -113,6 +125,19 @@ export function useCloset(initialCategory?: string) {
       loads.current++;
     };
   }, [loadFirst]);
+
+  // アイテム詳細で編集・削除・お気に入りを変えて戻ったときに、一覧を読み込み直す（はじめに開いたときは上の effect が読み込む）
+  const focused = useRef(false);
+  const loadQuietly = useRef(loadFirst);
+  useEffect(() => {
+    loadQuietly.current = loadFirst;
+  }, [loadFirst]);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void loadQuietly.current(true);
+      focused.current = true;
+    }, []),
+  );
 
   const loadMore = useCallback(() => {
     if (state.type !== 'loaded' || !state.nextCursor || loadingMore) return;
@@ -139,7 +164,9 @@ export function useCloset(initialCategory?: string) {
   return {
     filter,
     setKeyword: (keyword: string) => setFilter({ ...filter, keyword }),
-    setCategory: (next: Category | null) => setFilter({ ...filter, category: next }),
+    setCategory: (next: Category | null) => {
+      if (next !== filter.category) setFilter({ ...filter, category: next });
+    },
     toggleFavoriteOnly: () => setFilter({ ...filter, favoriteOnly: !filter.favoriteOnly }),
     categories: Category.codes,
     state,

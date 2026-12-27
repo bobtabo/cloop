@@ -150,6 +150,8 @@ export function useItemDetail(id: number) {
         await reload();
       },
     );
+    // 競合したら、ダイアログを閉じたあとも最新の内容を読み込めるようにする
+    if (!result.ok && result.error.action === 'reload') setError(result.error);
     return result;
   };
 
