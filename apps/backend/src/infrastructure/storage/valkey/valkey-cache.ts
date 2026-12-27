@@ -7,7 +7,7 @@
 import type { Redis } from 'ioredis';
 import type { Cache } from '../../../support/cache/cache';
 import type { UserCacheCleaner } from '../../../support/cache/user-cache-cleaner';
-import { USER_KEY_PURPOSES } from './keys';
+import { USER_KEY_PURPOSES } from '../../../support/cache/keys';
 import { command, assertTtl } from './valkey-command';
 
 /**

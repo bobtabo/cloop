@@ -18,7 +18,7 @@ import { S3ImageStorage } from './infrastructure/storage/s3/s3-image-storage';
 import { S3ImageUrlSigner } from './infrastructure/storage/s3/s3-image-url-signer';
 import { SqsJobQueue } from './infrastructure/queue/sqs/sqs-job-queue';
 import { createValkeyClient } from './infrastructure/storage/valkey/valkey-client';
-import { optionalCache } from './infrastructure/storage/valkey/optional-cache';
+import { optionalCache } from './support/cache/optional-cache';
 import { ValkeyCache } from './infrastructure/storage/valkey/valkey-cache';
 import { ApiCallPacer } from './infrastructure/gateway/common/api-call-pacer';
 import { RakutenProductSearcher } from './infrastructure/gateway/rakuten/rakuten-product-searcher';
@@ -34,7 +34,8 @@ import { createExternalFetch, type ExternalFetch } from './infrastructure/gatewa
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { RateLimitStore } from './support/cache/rate-limit-store';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
-import { createLogger, serializeError } from './infrastructure/logging/logger';
+import { createLogger } from './infrastructure/logging/logger';
+import { serializeError } from './support/logging/serialize-error';
 import { DrizzleItemImageRepository } from './infrastructure/persistence/drizzle-item-image-repository';
 import { DrizzleItemProductRepository } from './infrastructure/persistence/drizzle-item-product-repository';
 import { DrizzleItemRepository } from './infrastructure/persistence/drizzle-item-repository';

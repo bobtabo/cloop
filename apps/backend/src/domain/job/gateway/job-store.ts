@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Job, JobFailureCode } from '..';
+import type { Job, JobFailureCode } from '../job';
 
 /** ジョブを実行する権利（同じジョブを同時に 2 つ実行しないため。#13）。 */
 export type JobClaim = { job: Job; token: string };

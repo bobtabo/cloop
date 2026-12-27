@@ -7,7 +7,7 @@
 import { createMiddleware } from 'hono/factory';
 
 import type { Logger } from '../../support/logging/logger';
-import { runWithLogContext, setLogContext } from '../../infrastructure/logging/logger';
+import { runWithLogContext, setLogContext } from '../../support/logging/log-context';
 import type { AppEnv } from '../http/env';
 
 /** リクエスト ID を返すレスポンスのヘッダー（#31・#49）。 */
