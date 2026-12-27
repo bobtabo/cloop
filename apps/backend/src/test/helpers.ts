@@ -8,12 +8,12 @@ import { createMiddleware } from 'hono/factory';
 
 import { type AppDependencies, createApp } from '../app';
 import type { Logger } from '../support/logging/logger';
-import { MemoryStore } from '../infrastructure/cache/memory-store';
+import { MemoryStore } from '../infrastructure/storage/memory/memory-store';
 import { createLogger } from '../infrastructure/logging/logger';
 import type { AppEnv } from '../presentation/http/env';
 import { LoginSession } from '../presentation/http/login-session';
 import { setUserId } from '../presentation/middleware/request-context';
-import { StubProductSearcher } from '../infrastructure/product/stub-product-searcher';
+import { StubProductSearcher } from '../infrastructure/gateway/stub/stub-product-searcher';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
 import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';

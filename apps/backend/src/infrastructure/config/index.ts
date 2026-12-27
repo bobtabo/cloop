@@ -5,8 +5,8 @@
  */
 
 import type { LogLevel } from '../../support/logging/logger';
-import type { AuthServerOptions } from '../auth/authorization-server-client';
-import type { SocialLoginOptions } from '../auth/social/social-login-verifier';
+import type { AuthServerOptions } from '../gateway/authorization/authorization-server-client';
+import type { SocialLoginOptions } from '../gateway/common/social-login-verifier';
 
 /** 動かす環境（Terraform の環境と揃える。test はテスト用）。 */
 export const APP_ENVS = ['local', 'develop', 'staging', 'production', 'test'] as const;

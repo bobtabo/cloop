@@ -8,7 +8,7 @@ import { createMiddleware } from 'hono/factory';
 
 import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import { RateLimitError } from '../../errors/rate-limit-error';
-import { userKey } from '../../infrastructure/cache/keys';
+import { userKey } from '../../infrastructure/storage/valkey/keys';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 

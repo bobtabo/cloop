@@ -11,7 +11,7 @@ import { ExternalServiceError } from '../../errors/external-service-error';
 import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 import type { RatioBox } from '../../domain/item-analysis';
 import type { Job } from '../../domain/job';
-import { StubItemImageAnalyzer } from '../../infrastructure/ai/stub-item-image-analyzer';
+import { StubItemImageAnalyzer } from '../../infrastructure/gateway/stub/stub-item-image-analyzer';
 import { MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from '../../test/fakes';
 import { captureLogger, sequentialIds } from '../../test/helpers';
 import type { ItemImageAnalyzer } from '../../domain/item-analysis/gateway/item-image-analyzer';

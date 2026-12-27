@@ -12,11 +12,11 @@ import { ItemAnalysisRunDto } from './application/item-analysis/dto/item-analysi
 import { ItemAnalysisRun } from './application/item-analysis/item-analysis-run';
 import { ItemAnalysisService } from './application/item-analysis/item-analysis-service';
 import { type JobHandlers, JobRun } from './application/job/job-run';
-import { GeminiClient } from './infrastructure/ai/gemini-client';
-import { GeminiItemImageAnalyzer } from './infrastructure/ai/gemini-item-image-analyzer';
-import { StubItemImageAnalyzer } from './infrastructure/ai/stub-item-image-analyzer';
-import { ValkeyCache } from './infrastructure/cache/valkey-cache';
-import { createExternalFetch } from './infrastructure/external/external-fetch';
+import { GeminiClient } from './infrastructure/gateway/gemini/gemini-client';
+import { GeminiItemImageAnalyzer } from './infrastructure/gateway/gemini/gemini-item-image-analyzer';
+import { StubItemImageAnalyzer } from './infrastructure/gateway/stub/stub-item-image-analyzer';
+import { ValkeyCache } from './infrastructure/storage/valkey/valkey-cache';
+import { createExternalFetch } from './infrastructure/gateway/common/external-fetch';
 import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
 import { createSqsJobHandler } from './presentation/job/sqs-job-handler';
