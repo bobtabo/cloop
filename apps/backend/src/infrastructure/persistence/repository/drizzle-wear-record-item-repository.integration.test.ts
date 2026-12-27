@@ -6,10 +6,10 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { WearRecordItemCondition } from '../../domain/wear-record/condition/wear-record-item-condition';
-import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { items, users, wearRecordItems, wearRecords } from '../model';
-import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import { WearRecordItemCondition } from '../../../domain/wear-record/condition/wear-record-item-condition';
+import { connectTestDatabase, truncateAll } from '../../../test/integration/helpers';
+import { items, users, wearRecordItems, wearRecords } from '../../model';
+import { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 import { DrizzleWearRecordItemRepository } from './drizzle-wear-record-item-repository';
 
 const database = connectTestDatabase();

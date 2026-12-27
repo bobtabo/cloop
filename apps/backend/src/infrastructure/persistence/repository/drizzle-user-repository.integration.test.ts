@@ -6,18 +6,18 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { AccountAlreadyExistsError } from '../../domain/user/account-already-exists-error';
-import { UserCondition } from '../../domain/user/condition/user-condition';
-import { UserProviderCondition } from '../../domain/user/condition/user-provider-condition';
-import { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
-import { User } from '../../domain/user/entity/user';
-import { UserProvider } from '../../domain/user/entity/user-provider';
-import { UserSetting } from '../../domain/user/entity/user-setting';
-import type { SocialIdentity } from '../../domain/user/valueobject/social-identity';
-import { ConflictError } from '../../errors/conflict-error';
-import { NotFoundError } from '../../errors/not-found-error';
-import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import { AccountAlreadyExistsError } from '../../../domain/user/account-already-exists-error';
+import { UserCondition } from '../../../domain/user/condition/user-condition';
+import { UserProviderCondition } from '../../../domain/user/condition/user-provider-condition';
+import { UserSettingCondition } from '../../../domain/user/condition/user-setting-condition';
+import { User } from '../../../domain/user/entity/user';
+import { UserProvider } from '../../../domain/user/entity/user-provider';
+import { UserSetting } from '../../../domain/user/entity/user-setting';
+import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
+import { ConflictError } from '../../../errors/conflict-error';
+import { NotFoundError } from '../../../errors/not-found-error';
+import { connectTestDatabase, truncateAll } from '../../../test/integration/helpers';
+import { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 import { DrizzleUserProviderRepository } from './drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './drizzle-user-repository';
 import { DrizzleUserSettingRepository } from './drizzle-user-setting-repository';

@@ -7,13 +7,13 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { ItemImageCondition } from '../../domain/item/condition/item-image-condition';
-import { ItemProductCondition } from '../../domain/item/condition/item-product-condition';
-import { Item } from '../../domain/item/entity/item';
-import { ItemImage } from '../../domain/item/entity/item-image';
-import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { itemImages, itemProducts, users } from '../model';
-import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import { ItemImageCondition } from '../../../domain/item/condition/item-image-condition';
+import { ItemProductCondition } from '../../../domain/item/condition/item-product-condition';
+import { Item } from '../../../domain/item/entity/item';
+import { ItemImage } from '../../../domain/item/entity/item-image';
+import { connectTestDatabase, truncateAll } from '../../../test/integration/helpers';
+import { itemImages, itemProducts, users } from '../../model';
+import { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 import { DrizzleItemImageRepository } from './drizzle-item-image-repository';
 import { DrizzleItemProductRepository } from './drizzle-item-product-repository';
 import { DrizzleItemRepository } from './drizzle-item-repository';

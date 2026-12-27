@@ -62,7 +62,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
    - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
    - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
-   - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/`（例：`DrizzleItemImageRepository`）
+   - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/repository/`（例：`DrizzleItemImageRepository`）
    - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
    - リポジトリの検索・削除は、コンディションを 1 つ受け取ります（項目がバラバラの引数にしないため、条件が増えてもインタフェースが変わりません）
    - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
@@ -159,7 +159,8 @@ apps/backend/src/
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── logging/                # 構造化ログの出力（JSON 1 行）
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
-    ├── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリと、その共通の処理（columnValues・conditionWhere）
+    ├── persistence/            # DB 操作の共通処理（接続・トランザクション・楽観排他ロック・DB のエラーの判定・columnValues・conditionWhere）
+    │   └── repository/         # リポジトリの実装（Drizzle ORM）
     ├── queue/
     │   └── sqs/                # SQS のクライアント・ジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
     └── storage/
