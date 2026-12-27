@@ -6,7 +6,7 @@
 
 import { type DateString, Region, type WeatherCondition } from '@cloop/shared';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import type { WeatherProvider } from '../../domain/weather/gateway/weather-provider';
 import { WeatherForecastVo } from '../../domain/weather/valueobject/weather-forecast-vo';
 import { WeatherObservationVo } from '../../domain/weather/valueobject/weather-observation-vo';

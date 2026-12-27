@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BusinessRuleError, ExternalServiceError } from '../domain/error';
+import { BusinessRuleError } from '../support/errors/business-rule-error';
+import { ExternalServiceError } from '../support/errors/external-service-error';
 import { JpegSanitizer } from '../infrastructure/image/jpeg-sanitizer';
 import { MemoryImageStorage, MemoryJobQueue, MemoryJobStore } from '../test/fakes';
 import { captureLogger, sequentialIds } from '../test/helpers';

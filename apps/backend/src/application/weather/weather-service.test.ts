@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { MemoryCache } from '../../test/auth-fakes';
 import { FakeWeatherProvider } from '../../test/fakes';
 import { captureLogger } from '../../test/helpers';

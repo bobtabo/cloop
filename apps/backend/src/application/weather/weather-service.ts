@@ -6,7 +6,7 @@
 
 import { type DateString, type Region, today, tomorrow } from '@cloop/shared';
 
-import { BusinessRuleError } from '../../domain/error';
+import { BusinessRuleError } from '../../support/errors/business-rule-error';
 import { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
 import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
 import type { WeatherProvider } from '../../domain/weather/gateway/weather-provider';

@@ -6,7 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import type { Job, JobMessage } from '../../domain/job';
 import { MemoryJobStore } from '../../test/fakes';
 import { captureLogger } from '../../test/helpers';

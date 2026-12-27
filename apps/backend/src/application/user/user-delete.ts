@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { BusinessRuleError } from '../../domain/error';
+import { BusinessRuleError } from '../../support/errors/business-rule-error';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import type { UserDeleteDto } from './dto/user-delete-dto';
 import type { UserService } from './user-service';

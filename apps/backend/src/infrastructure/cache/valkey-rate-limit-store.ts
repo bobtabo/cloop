@@ -6,7 +6,7 @@
 
 import type { Redis } from 'ioredis';
 import type { RateLimitStore } from '../../support/cache/rate-limit-store';
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { command, assertTtl } from './valkey-command';
 
 /**

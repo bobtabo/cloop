@@ -7,7 +7,8 @@
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import type { MySqlColumn, MySqlTable } from 'drizzle-orm/mysql-core';
 
-import { ConflictError, NotFoundError } from '../../domain/error';
+import { ConflictError } from '../../support/errors/conflict-error';
+import { NotFoundError } from '../../support/errors/not-found-error';
 import type { Executor } from './database';
 
 /** 楽観排他ロックの対象のテーブル（version・updated_at を持つ。#20・#31）。 */

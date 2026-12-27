@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { type Job, JOB_FAILURE_CODES, type JobType } from '../../domain/job';
 import type { JobFinish, JobStore } from '../../domain/job/gateway/job-store';
 import type { Logger } from '../../support/logging/logger';

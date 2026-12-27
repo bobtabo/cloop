@@ -6,7 +6,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import type { RateLimitStore } from '../../support/cache/rate-limit-store';
 import type { Logger } from '../../support/logging/logger';
 

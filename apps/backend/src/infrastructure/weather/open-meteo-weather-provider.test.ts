@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import type { ExternalFetch, ExternalFetchOptions } from '../external/external-fetch';
 import { OpenMeteoWeatherProvider, weatherConditionFromCode } from './open-meteo-weather-provider';
 

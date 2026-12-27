@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { BusinessRuleError } from '../../domain/error';
+import { BusinessRuleError } from '../../support/errors/business-rule-error';
 import { isUploadKeyOf, itemImageKey, uploadImageKey } from '../../domain/image';
 import type { ImageSanitizer } from '../../domain/image/gateway/image-sanitizer';
 import type { ImageStorage } from '../../domain/image/gateway/image-storage';

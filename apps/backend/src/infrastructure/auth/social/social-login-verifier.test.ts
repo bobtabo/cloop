@@ -8,7 +8,8 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
-import { BusinessRuleError, ExternalServiceError } from '../../../domain/error';
+import { BusinessRuleError } from '../../../support/errors/business-rule-error';
+import { ExternalServiceError } from '../../../support/errors/external-service-error';
 import { captureLogger } from '../../../test/helpers';
 import type { ExternalFetch } from '../../external/external-fetch';
 import { type SocialLoginOptions, SocialLoginVerifier } from './social-login-verifier';

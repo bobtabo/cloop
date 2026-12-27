@@ -87,7 +87,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
    - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
    - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
-7. **ファイル名は、定義するクラス・インタフェースの名前**（ケバブケース）にします。関連する型をまとめるファイル（エラーの種類・テストの偽物）は除きます
+7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`test/*-fakes.ts`）だけは除きます
 8. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コメントの書き方」）
 
 ### ドメイン一覧
@@ -133,9 +133,9 @@ apps/backend/src/
 │   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
 │   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
 │   ├── logging/                # ロガーのインタフェース
+│   ├── errors/                 # エラーのクラス（1 クラス 1 ファイル。HTTP を知らない。#33）と、エラーの種類・値の型（index.ts）
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
-│   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
@@ -215,7 +215,7 @@ app.post(
 
 ### エラー
 
-Domain・Application は、`domain/error` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+Domain・Application・Infrastructure は、`support/errors` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
 
 | エラー | HTTP | ログのレベル |
 |---|---|---|

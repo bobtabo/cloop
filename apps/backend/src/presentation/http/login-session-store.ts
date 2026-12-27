@@ -10,7 +10,7 @@ import { Provider } from '@cloop/shared';
 
 import type { Cache } from '../../support/cache/cache';
 import type { UserCacheCleaner } from '../../support/cache/user-cache-cleaner';
-import { UnauthenticatedError } from '../../domain/error';
+import { UnauthenticatedError } from '../../support/errors/unauthenticated-error';
 import { userKey } from '../../infrastructure/cache/keys';
 import { LoginSession } from './login-session';
 

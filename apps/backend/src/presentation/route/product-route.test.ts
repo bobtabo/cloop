@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProductSearcher } from '../../domain/product/gateway/product-searcher';
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { ProductVo } from '../../domain/product/valueobject/product-vo';
 import { ItemCondition } from '../../domain/item/condition/item-condition';
 import { Item, type ItemAttributes } from '../../domain/item/entity/item';

@@ -6,7 +6,8 @@
 
 import { Provider } from '@cloop/shared';
 
-import { ConflictError, UnauthenticatedError } from '../../domain/error';
+import { ConflictError } from '../../support/errors/conflict-error';
+import { UnauthenticatedError } from '../../support/errors/unauthenticated-error';
 import { UserCondition } from '../../domain/user/condition/user-condition';
 import { UserProviderCondition } from '../../domain/user/condition/user-provider-condition';
 import { UserSettingCondition } from '../../domain/user/condition/user-setting-condition';
