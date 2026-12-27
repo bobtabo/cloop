@@ -1,12 +1,32 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, ItemCollage, Panel, PillButton, Screen, ScreenHeader, type IconName } from '@/shared/components';
+import {
+  AppText,
+  Icon,
+  ItemCollage,
+  Panel,
+  PillButton,
+  Screen,
+  ScreenHeader,
+  type IconName,
+} from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionResult } from '../hooks/useSuggestionResult';
 import { ItemPickerDialog } from './ItemPickerDialog';
 
-/** 提案結果・再提案の画面（#2 §2.4・§3）。 */
+/**
+ * 提案結果・再提案の画面のコンポーネントです（#2 §2.4・§3）。
+ *
+ * @returns 描画する要素
+ */
 export function SuggestionResultScreen() {
   const screen = useSuggestionResult();
   const { result } = screen;
@@ -31,7 +51,7 @@ export function SuggestionResultScreen() {
           {result.items.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               <AppText size="xs" color={colors.textMuted} style={styles.category}>
-                {item.category}
+                {Category.label(item.category)}
               </AppText>
               <AppText size="sm" weight="bold" style={styles.itemName}>
                 {item.name}
@@ -41,7 +61,11 @@ export function SuggestionResultScreen() {
         </View>
       </View>
 
-      <Panel title={result.reproposals > 0 ? `提案理由（再提案 ${result.reproposals} 回目）` : '提案理由'} icon="bot" style={styles.panel}>
+      <Panel
+        title={result.reproposals > 0 ? `提案理由（再提案 ${result.reproposals} 回目）` : '提案理由'}
+        icon="bot"
+        style={styles.panel}
+      >
         <AppText size="md" style={styles.reason} accessibilityLiveRegion="polite">
           {result.reason}
         </AppText>
@@ -65,7 +89,13 @@ export function SuggestionResultScreen() {
         </View>
       </Panel>
 
-      <PillButton label="この服装で着用履歴に登録" variant="primary" size="lg" onPress={screen.record} style={styles.submit} />
+      <PillButton
+        label="この服装で着用履歴に登録"
+        variant="primary"
+        size="lg"
+        onPress={screen.record}
+        style={styles.submit}
+      />
 
       <ItemPickerDialog
         visible={screen.dialog !== null}
@@ -74,7 +104,7 @@ export function SuggestionResultScreen() {
         isSelected={screen.isTarget}
         onToggle={screen.toggleTarget}
         onClose={screen.closeDialog}
-        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog }}
+        submit={{ label: '再提案する', onPress: screen.submitDialog, disabled: !screen.canSubmitDialog, network: true }}
       />
     </Screen>
   );
@@ -82,6 +112,12 @@ export function SuggestionResultScreen() {
 
 type ReproposalOptionProps = { icon: IconName; title: string; description?: string; onPress: () => void };
 
+/**
+ * 再提案の選択肢のコンポーネントです。
+ *
+ * @param props - アイコン・見出し・説明・押したときの処理
+ * @returns 描画する要素
+ */
 function ReproposalOption({ icon, title, description, onPress }: ReproposalOptionProps) {
   return (
     <Pressable

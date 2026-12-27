@@ -1,6 +1,12 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, Photo, PillButton, Screen, WarmSurface } from '@/shared/components';
+import { EmptyState, Photo, PillButton, Screen } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useAlbum } from '../hooks/useAlbum';
@@ -13,7 +19,12 @@ const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
 const GAP = spacing.sm;
 
-/** 画像の選択画面（アルバムから複数枚選べる）。アルバムはモックの画像を表示する。 */
+/**
+ * 画像の選択画面のコンポーネントです（アルバムから複数枚選べます）。アルバムは、モックの画像を表示します。
+ *
+ * @param props - 確認画面からの画像の追加か
+ * @returns 描画する要素
+ */
 export function AlbumScreen({ adding = false }: { adding?: boolean }) {
   const album = useAlbum(adding);
 
@@ -27,18 +38,17 @@ export function AlbumScreen({ adding = false }: { adding?: boolean }) {
         columnWrapperStyle={styles.row}
         showsVerticalScrollIndicator={false}
         style={styles.grid}
-        ListHeaderComponent={<StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />}
+        ListHeaderComponent={
+          <StepHeading title="画像を選択" description={'登録したい画像を選びます。\n複数枚選べます。'} />
+        }
         ListEmptyComponent={
-          <WarmSurface style={styles.empty}>
-            <Icon name="image" size={36} />
-            <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
-              画像がありません
-            </AppText>
-            <AppText size="sm" align="center" style={styles.emptyMessage}>
-              {'アルバムに画像がありません。\nカメラで撮影して登録できます。'}
-            </AppText>
-            <PillButton label="カメラで撮影" icon="camera" variant="primary" onPress={album.openCamera} />
-          </WarmSurface>
+          <EmptyState
+            icon="image"
+            title="画像がありません"
+            message={'アルバムに画像がありません。\nカメラで撮影して登録できます。'}
+            action={<PillButton label="カメラで撮影" icon="camera" variant="primary" onPress={album.openCamera} />}
+            style={styles.empty}
+          />
         }
         renderItem={({ item }) => (
           <AlbumTile photo={item} selected={album.isSelected(item.id)} onPress={() => album.toggle(item.id)} />
@@ -58,6 +68,12 @@ export function AlbumScreen({ adding = false }: { adding?: boolean }) {
   );
 }
 
+/**
+ * アルバムの画像の 1 枚のコンポーネントです。
+ *
+ * @param props - 画像・選択中か・押したときの処理
+ * @returns 描画する要素
+ */
 function AlbumTile({ photo, selected, onPress }: { photo: RegistrationPhoto; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -81,17 +97,7 @@ function AlbumTile({ photo, selected, onPress }: { photo: RegistrationPhoto; sel
 
 const styles = StyleSheet.create({
   empty: {
-    alignItems: 'center',
     marginHorizontal: GAP / 2,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    marginTop: spacing.sm,
-  },
-  emptyMessage: {
-    marginTop: 9,
-    marginBottom: spacing.lg,
   },
   grid: {
     marginHorizontal: -GAP / 2,

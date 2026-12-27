@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Item } from '@/features/closet/types';
 import { toDateString, weekdayOf } from '@/features/history/types/date';
 import {
@@ -29,9 +35,19 @@ const wardrobe = {
   hot: { tops: ['shirt'], outers: [], bottoms: ['pants', 'skirt', 'denim'] },
 } as const;
 
-const memos = ['朝は寒かったが、日中は暑かった', '風が強く、羽織りがあって助かった', '雨で足元が濡れた', '室内が暑かった'];
+const memos = [
+  '朝は寒かったが、日中は暑かった',
+  '風が強く、羽織りがあって助かった',
+  '雨で足元が濡れた',
+  '室内が暑かった',
+];
 
-/** 線形合同法の乱数（0 以上 1 未満） */
+/**
+ * 線形合同法の乱数（0 以上 1 未満）を返す関数を作ります。
+ *
+ * @param seed - 乱数の種
+ * @returns 乱数を返す関数
+ */
 function createRandom(seed: number) {
   let state = seed;
   return () => {
@@ -40,16 +56,33 @@ function createRandom(seed: number) {
   };
 }
 
-const toWornItem = (item: Item): WornItem => ({ id: item.id, name: item.name, category: item.category, image: item.image });
+/**
+ * アイテムを、着用したアイテムにします。
+ *
+ * @param item - アイテム
+ * @returns 着用したアイテム
+ */
+const toWornItem = (item: Item): WornItem => ({
+  id: item.id,
+  name: item.name,
+  category: item.category,
+  image: item.image,
+});
 
+/**
+ * モックの着用履歴を作ります（決まった種の乱数で、毎回同じ内容にします）。
+ *
+ * @returns 着用履歴の一覧
+ */
 function buildMockWearHistory(): WearRecord[] {
   const random = createRandom(20260101);
-  const pick = <T,>(values: readonly T[]) => values[Math.floor(random() * values.length)];
+  const pick = <T>(values: readonly T[]) => values[Math.floor(random() * values.length)];
   const itemsById = new Map(mockItems.map((item) => [item.id, item]));
   const records: WearRecord[] = [];
 
   for (let month = 1; month <= LAST_DATE.month; month++) {
-    const lastDay = month === LAST_DATE.month ? LAST_DATE.day : new Date(Date.UTC(LAST_DATE.year, month, 0)).getUTCDate();
+    const lastDay =
+      month === LAST_DATE.month ? LAST_DATE.day : new Date(Date.UTC(LAST_DATE.year, month, 0)).getUTCDate();
     for (let day = 1; day <= lastDay; day++) {
       if (random() > 0.6) continue;
       const date = toDateString(LAST_DATE.year, month, day);
@@ -65,7 +98,7 @@ function buildMockWearHistory(): WearRecord[] {
 
       const roll = random();
       const condition: WeatherCondition =
-        (month <= 2 && roll < 0.05) ? '雪' : roll < 0.55 ? '晴れ' : roll < 0.85 ? 'くもり' : '雨';
+        month <= 2 && roll < 0.05 ? 'snowy' : roll < 0.55 ? 'sunny' : roll < 0.85 ? 'cloudy' : 'rainy';
 
       // 体感評価は「ちょうど良かった」を中心に、夏は暑い側・冬は寒い側に寄せる
       const lean = kind === 'hot' ? -1 : kind === 'cold' ? 1 : 0;
@@ -80,8 +113,8 @@ function buildMockWearHistory(): WearRecord[] {
           const item = itemsById.get(id);
           return item ? [toWornItem(item)] : [];
         }),
-        area: '東京都',
-        scene: weekday === 0 || weekday === 6 ? pick(['休日', '外出'] as const) : '通勤・仕事',
+        area: 'tokyo',
+        scene: weekday === 0 || weekday === 6 ? pick(['holiday', 'outing'] as const) : 'work',
         weather: { condition, highCelsius: high, lowCelsius: Math.min(low, high - 3) },
         feeling,
         satisfaction: pick([3, 4, 5] as const),

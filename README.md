@@ -56,7 +56,7 @@
 | クラウド構成（設計のみ） | AWS Lambda / API Gateway / RDS / ElastiCache / S3 |
 | ローカル開発 | Docker / LocalStack |
 | インフラ設計 | Terraform |
-| テスト | Vitest / Playwright |
+| テスト | Vitest / Playwright（Web）/ Jest・Testing Library（スマホ） |
 | プロジェクト管理 | GitHub Projects |
 
 > [!IMPORTANT]
@@ -80,6 +80,44 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - 生成 AI を開発に活用し、採用技術や設計判断、試行錯誤も記録します。
 - ソースコードは MIT ライセンスで公開しますが、第三者向けの運用環境やサポートは提供しません。
 
+### コーディング規約
+
+バックエンド・Web・スマホ・共通パッケージで共通の決まりです。
+
+#### ファイルの分け方
+
+- **`index.ts` はエクスポート専用**にします。実装・型定義は書かず、ほかのファイルを再エクスポートするだけにします（例：`packages/shared/src/date/index.ts` は `jst-date.ts` を再エクスポートするだけ）
+- **実装・型定義は、責務が分かる名前のファイル**に置きます（例：`error-messages.ts`・`validate-request.ts`・`wear-record.ts`）
+- **関連する型定義は、無理に 1 つずつのファイルに分けなくてよい**です（例：着用履歴の型をまとめた `wear-record.ts`）
+- 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。Expo Router の画面のファイル（`apps/mobile/src/app/**/index.tsx`）は、ファイルの名前がそのまま画面のパスになる決まりのため対象外です
+
+#### テストの置き場所
+
+- **テストのコードは、`src/` と同じ階層の `tests/` に置きます**。`src/` には実装のコードだけを置きます
+- `tests/` の下は、原則としてテストの対象のディレクトリ構成に合わせます（例：`apps/backend/src/support/cache/keys.ts` のテストは `apps/backend/tests/support/cache/keys.test.ts`）
+- テスト専用の偽物・ヘルパー・セットアップも `tests/` に置きます（例：`apps/backend/tests/helpers/`・`apps/backend/tests/integration/`・`apps/mobile/tests/setup.ts`）
+- 開発用のスクリプト（`scripts/`）のテストは `tests/scripts/` に置きます
+- E2E テストは `apps/frontend/e2e/` に置きます
+
+#### コメントの書き方
+
+TypeScript のファイルは、すべて次の形でコメントを書きます（OpenAPI から生成する `packages/api/src/generated` は除きます）。
+
+- **ファイルコメント**：ファイルの先頭に、次のブロックコメントを置きます（DBML から生成するモデルも、生成スクリプトが付けます）
+
+  ```ts
+  /**
+   * This is a program developed by BobTabo.
+   *
+   * Copyright (c) 2026 BobTabo. All Rights Reserved.
+   */
+  ```
+
+- **クラス・インタフェース**：TSDoc で「○○クラスです。」「○○インターフェースです。」と書き、`@author` を付けます
+- **メソッド・関数**：TSDoc で「○○します。」「○○を返します。」と書き、引数は `@param 名前 - 説明`、戻り値は `@returns`、投げる例外は `@throws` に書きます。コンストラクターは「コンストラクタです。」と書きます
+- **インタフェース・親クラスのメソッドの実装**：説明を繰り返さず、`{@inheritDoc UserRepository.findById}` で元の説明を引き継ぎます
+- テストのファイルは、ファイルコメントだけを書きます
+
 ## 📁 プロジェクト構成
 
 本プロジェクトはモノレポで構成します。
@@ -88,7 +126,7 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 cloop/
 ├── .claude/                   # Claude Code のスキル・設定
 ├── .devin/                    # Devin の設定
-├── .github/                   # GitHub Actions、Issue テンプレート
+├── .github/                   # GitHub Actions（CI・API 仕様の公開）、Issue テンプレート
 ├── apps/
 │   ├── frontend/              # Web アプリケーション
 │   ├── mobile/                # モバイルアプリケーション
@@ -139,9 +177,19 @@ cloop/
 
 ## 🚀 開発環境
 
-開発環境の構築手順は、実装が進んだ段階で追記します。
+Node.js 24（`.nvmrc`）・pnpm・Docker・Terraform を使います。コマンドはリポジトリのルートで実行します。
 
-現時点ではアプリケーションのセットアップ手順や動作保証は提供していません。
+```bash
+pnpm install
+pnpm local env     # .env を作る
+pnpm local up      # MySQL・Valkey・LocalStack を起動し、API Gateway・Lambda・S3・SQS を作る
+pnpm local check   # API の動作を確かめる
+```
+
+詳しい手順（停止・破棄、認可サーバーとの接続、スマホの実機からの接続）は [`infra/docker/`](./infra/docker/README.md) を参照してください。<br/>
+各アプリの起動は、それぞれの README を参照してください。
+
+現時点では雛形だけで、業務機能はまだ実装していません。
 
 ## 📄 ライセンス
 

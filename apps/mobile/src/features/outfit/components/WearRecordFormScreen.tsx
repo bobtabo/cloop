@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Feeling, Region, Scene } from '@cloop/shared';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { FeelingIcon } from '@/features/history';
@@ -10,7 +17,11 @@ import { useWearRecordForm } from '../hooks/useWearRecordForm';
 
 const satisfactions: Satisfaction[] = [1, 2, 3, 4, 5];
 
-/** 提案結果からの着用履歴の登録画面（#2 §4・#3 §3・§4）。評価は任意。 */
+/**
+ * 提案結果からの着用履歴の登録画面のコンポーネントです（#2 §4・#3 §3・§4）。評価は任意です。
+ *
+ * @returns 描画する要素
+ */
 export function WearRecordFormScreen() {
   const form = useWearRecordForm();
 
@@ -32,8 +43,8 @@ export function WearRecordFormScreen() {
         <ItemCollage items={form.items} style={styles.collage} />
         <View style={styles.info}>
           <InfoRow icon="calendar" text={formatDate(form.date)} />
-          <InfoRow icon="pin" text={form.area} />
-          <InfoRow icon="temperature" text={form.scene} />
+          <InfoRow icon="pin" text={Region.label(form.area)} />
+          <InfoRow icon="temperature" text={Scene.label(form.scene)} />
         </View>
       </View>
 
@@ -52,12 +63,12 @@ export function WearRecordFormScreen() {
               onPress={() => form.toggleFeeling(feeling)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel={feeling}
+              accessibilityLabel={Feeling.label(feeling)}
               style={[styles.feeling, selected && styles.selected]}
             >
               <FeelingIcon feeling={feeling} size={26} />
               <AppText size="xs" weight={selected ? 'bold' : 'regular'} align="center">
-                {feeling}
+                {Feeling.label(feeling)}
               </AppText>
             </Pressable>
           );
@@ -80,7 +91,12 @@ export function WearRecordFormScreen() {
               hitSlop={4}
               style={styles.star}
             >
-              <Icon name="star" size={32} color={filled ? colors.star : colors.starEmpty} fill={filled ? colors.star : undefined} />
+              <Icon
+                name="star"
+                size={32}
+                color={filled ? colors.star : colors.starEmpty}
+                fill={filled ? colors.star : undefined}
+              />
             </Pressable>
           );
         })}
@@ -106,6 +122,12 @@ export function WearRecordFormScreen() {
   );
 }
 
+/**
+ * 引き継いだ情報の 1 行（アイコンと文言）のコンポーネントです。
+ *
+ * @param props - アイコン・文言
+ * @returns 描画する要素
+ */
 function InfoRow({ icon, text }: { icon: 'calendar' | 'pin' | 'temperature'; text: string }) {
   return (
     <View style={styles.infoRow}>

@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Category, Feeling, Region, Scene, WeatherCondition } from '@cloop/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,7 +15,12 @@ import { useWearRecord } from '../hooks/useWearRecord';
 import { formatDate } from '../types/date';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
-/** 着用履歴詳細。着用情報・気象情報・評価情報を表示する（#3 §5.3）。 */
+/**
+ * 着用履歴詳細のコンポーネントです。着用情報・気象情報・評価情報を表示します（#3 §5.3）。
+ *
+ * @param props - 着用履歴 ID
+ * @returns 描画する要素
+ */
 export function WearRecordScreen({ id }: { id: string }) {
   const detail = useWearRecord(id);
   const { record } = detail;
@@ -43,7 +55,7 @@ export function WearRecordScreen({ id }: { id: string }) {
                 onPress={() => detail.openItem(item.id)}
                 disabled={!openable}
                 accessibilityRole={openable ? 'button' : undefined}
-                accessibilityLabel={`${item.name}、${item.category}${openable ? '' : '（クローゼットに無いアイテム）'}`}
+                accessibilityLabel={`${item.name}、${Category.label(item.category)}${openable ? '' : '（クローゼットに無いアイテム）'}`}
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}
               >
                 <Photo source={item.image} fit="contain" style={styles.itemPhoto} />
@@ -52,7 +64,9 @@ export function WearRecordScreen({ id }: { id: string }) {
                     {item.name}
                   </AppText>
                   <AppText size="sm" color={colors.textMuted}>
-                    {openable ? item.category : `${item.category}（クローゼットに無い）`}
+                    {openable
+                      ? Category.label(item.category)
+                      : `${Category.label(item.category)}（クローゼットに無い）`}
                   </AppText>
                 </View>
                 {openable && <Icon name="right" size={18} />}
@@ -63,11 +77,15 @@ export function WearRecordScreen({ id }: { id: string }) {
       </Panel>
 
       <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
-        <Row label="活動地域" value={record.area} />
-        <Row label="着用シーン" value={record.scene ?? '未登録'} muted={!record.scene} />
+        <Row label="活動地域" value={Region.label(record.area)} />
+        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '未登録'} muted={!record.scene} />
         {weather ? (
           <>
-            <Row label="天候" value={weather.condition} leading={<WeatherIcon condition={weather.condition} size={20} />} />
+            <Row
+              label="天候"
+              value={WeatherCondition.label(weather.condition)}
+              leading={<WeatherIcon condition={weather.condition} size={20} />}
+            />
             <Row label="最高／最低気温" value={`${weather.highCelsius}°C / ${weather.lowCelsius}°C`} last />
           </>
         ) : (
@@ -78,11 +96,15 @@ export function WearRecordScreen({ id }: { id: string }) {
       <Panel title="評価" icon="like" style={styles.panel}>
         <Row
           label="体感評価"
-          value={feeling ?? '未登録'}
+          value={feeling ? Feeling.label(feeling) : '未登録'}
           muted={!feeling}
           leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
         />
-        <View style={styles.row} accessible accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}>
+        <View
+          style={styles.row}
+          accessible
+          accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}
+        >
           <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
             満足度
           </AppText>
@@ -119,6 +141,12 @@ type RowProps = {
   last?: boolean;
 };
 
+/**
+ * 詳細の 1 行（項目名と値）のコンポーネントです。
+ *
+ * @param props - 項目名・値・薄く表示するか・前に置く要素・最後の行か
+ * @returns 描画する要素
+ */
 function Row({ label, value, muted, leading, last }: RowProps) {
   return (
     <View style={[styles.row, last && styles.lastRow]} accessible accessibilityLabel={`${label}：${value}`}>

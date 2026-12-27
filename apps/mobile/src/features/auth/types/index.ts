@@ -1,4 +1,7 @@
-export const authProviders = ['Google', 'LINE', 'Amazon'] as const;
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
 
-/** ソーシャルログインのプロバイダー。 */
-export type AuthProvider = (typeof authProviders)[number];
+export * from './auth-provider';

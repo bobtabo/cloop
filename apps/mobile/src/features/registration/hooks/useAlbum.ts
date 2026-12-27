@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -9,11 +15,21 @@ import { useRegistration } from './useRegistration';
 /** 一度に登録に使える画像の枚数 */
 export const MAX_PHOTOS = 10;
 
+/**
+ * アルバムの画像かを判定します。
+ *
+ * @param id - 画像 ID
+ * @returns アルバムの画像なら true
+ */
 const isAlbumPhoto = (id: string) => mockAlbumPhotos.some((photo) => photo.id === id);
 
 /**
- * 画像の選択画面のロジック。アルバムはモックの画像を表示し、複数枚を選べる。
- * adding のときは確認画面の「＋」から開いた画像の追加で、撮影した画像は残したままアルバムの画像を選び直す。
+ * 画像の選択画面のロジックです。アルバムはモックの画像を表示し、複数枚を選べます。
+ *
+ * adding のときは確認画面の「＋」から開いた画像の追加で、撮影した画像は残したまま、アルバムの画像を選び直します。
+ *
+ * @param adding - 確認画面からの画像の追加か
+ * @returns 画面の状態と操作
  */
 export function useAlbum(adding: boolean) {
   const registration = useRegistration();

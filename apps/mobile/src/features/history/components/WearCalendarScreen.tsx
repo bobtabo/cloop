@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, IconButton, ItemCollage, Screen, ScreenHeader } from '@/shared/components';
@@ -6,11 +12,20 @@ import { colors, radius, spacing } from '@/shared/theme';
 import { useWearCalendar, type CalendarDay } from '../hooks/useWearCalendar';
 import { formatDate, formatMonth, weekdayLabels } from '../types/date';
 
-/** 曜日の文字色（日曜は赤、土曜は青） */
+/**
+ * 曜日の文字色（日曜は赤、土曜は青）を返します。
+ *
+ * @param weekday - 曜日（0：日曜）
+ * @returns 文字色
+ */
 const weekdayColor = (weekday: number) =>
   weekday === 0 ? colors.sunday : weekday === 6 ? colors.saturday : colors.text;
 
-/** 着用履歴カレンダー。月単位で、日付ごとの着用アイテムを表示する（#3 §5.2）。 */
+/**
+ * 着用履歴カレンダーのコンポーネントです。月単位で、日付ごとの着用アイテムを表示します（#3 §5.2）。
+ *
+ * @returns 描画する要素
+ */
 export function WearCalendarScreen() {
   const calendar = useWearCalendar();
 
@@ -27,7 +42,14 @@ export function WearCalendarScreen() {
       <View style={styles.calendar}>
         <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {weekdayLabels.map((label, index) => (
-            <AppText key={label} size="md" weight="bold" align="center" color={weekdayColor(index)} style={styles.weekday}>
+            <AppText
+              key={label}
+              size="md"
+              weight="bold"
+              align="center"
+              color={weekdayColor(index)}
+              style={styles.weekday}
+            >
               {label}
             </AppText>
           ))}
@@ -44,6 +66,12 @@ export function WearCalendarScreen() {
   );
 }
 
+/**
+ * カレンダーの 1 日のコンポーネントです。
+ *
+ * @param props - 日・押したときの処理
+ * @returns 描画する要素
+ */
 function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
   const worn = day.records.length > 0;
   const items = day.records[day.records.length - 1]?.items ?? [];

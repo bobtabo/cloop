@@ -1,0 +1,18 @@
+# Node.js・pnpm を用意し、依存パッケージをインストールする（ci.yml の各ジョブで共通）。
+# バージョンはリポジトリの指定（.nvmrc・package.json の packageManager）から取る（#56）。
+name: Setup
+description: Node.js・pnpm の用意と依存パッケージのインストール
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

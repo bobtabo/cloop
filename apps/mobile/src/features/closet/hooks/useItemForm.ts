@@ -1,4 +1,11 @@
-import { useEffect, useState } from 'react';
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Color } from '@cloop/shared';
+import { useState } from 'react';
 
 import { daysInMonth, today } from '@/features/history/types/date';
 
@@ -7,6 +14,12 @@ import { itemCategories, type Item, type ItemEditInput, type ItemInput } from '.
 /** 編集フォームの入力値。購入価格・購入日は入力中の文字のまま持ち、保存時に変換する */
 type FormInput = ItemInput & { purchasePrice: string; purchaseDate: string };
 
+/**
+ * アイテムを、フォームの入力値にします。
+ *
+ * @param item - アイテム
+ * @returns フォームの入力値
+ */
 const toInput = (item: Item): FormInput => ({
   name: item.name,
   category: item.category,
@@ -17,7 +30,12 @@ const toInput = (item: Item): FormInput => ({
   purchaseDate: item.purchaseDate?.replaceAll('-', '/') ?? '',
 });
 
-/** 購入日の入力（YYYY/MM/DD）を YYYY-MM-DD にする。空なら null、日付として正しくなければ undefined */
+/**
+ * 購入日の入力（YYYY/MM/DD）を、YYYY-MM-DD にします。
+ *
+ * @param value - 購入日の入力
+ * @returns 日付。空なら null、日付として正しくなければ undefined
+ */
 const parsePurchaseDate = (value: string): string | null | undefined => {
   const trimmed = value.trim();
   if (trimmed === '') return null;
@@ -30,13 +48,22 @@ const parsePurchaseDate = (value: string): string | null | undefined => {
   return date <= today() ? date : undefined;
 };
 
-/** アイテムの編集フォームの入力値。ダイアログを開くたびにアイテムの値に戻す。 */
+/**
+ * アイテムの編集フォームの入力値を扱います。ダイアログを開くたびに、アイテムの値に戻します。
+ *
+ * @param visible - ダイアログが開いているか
+ * @param item - アイテム
+ * @returns 入力値と操作
+ */
 export function useItemForm(visible: boolean, item: Item) {
   const [input, setInput] = useState<FormInput>(() => toInput(item));
 
-  useEffect(() => {
+  // 開いたとき・開いたままアイテムが変わったときに、描画の中で入力値を戻す（effect での描画のやり直しを避ける）
+  const [source, setSource] = useState({ visible, item });
+  if (source.visible !== visible || source.item !== item) {
+    setSource({ visible, item });
     if (visible) setInput(toInput(item));
-  }, [visible, item]);
+  }
 
   const purchaseDate = parsePurchaseDate(input.purchaseDate);
   const dateError = purchaseDate === undefined;
@@ -44,9 +71,12 @@ export function useItemForm(visible: boolean, item: Item) {
   return {
     input,
     categories: itemCategories,
-    setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) => setInput((current) => ({ ...current, [key]: value })),
+    colors: Color.codes,
+    setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) =>
+      setInput((current) => ({ ...current, [key]: value })),
     /** 購入価格は数字だけ受け付ける */
-    setPurchasePrice: (value: string) => setInput((current) => ({ ...current, purchasePrice: value.replace(/[^0-9]/g, '') })),
+    setPurchasePrice: (value: string) =>
+      setInput((current) => ({ ...current, purchasePrice: value.replace(/[^0-9]/g, '') })),
     /** 購入日が日付として正しくない（例: 2026/02/30、未来の日付） */
     dateError,
     /** アイテム名は必須。購入日は空か正しい日付 */

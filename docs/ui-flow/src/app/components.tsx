@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, RotateCcw } from "lucide-react";
 
@@ -26,7 +32,12 @@ type ScreenProps = {
   large?: boolean;
 };
 
-/** 画面のキャプチャ */
+/**
+ * 画面のキャプチャのコンポーネントです。
+ *
+ * @param props - 画面名・パス・画像・色・補足・大きく表示するか
+ * @returns 描画する要素
+ */
 export function Screen({ title, path, image, accent, note, large = false }: ScreenProps) {
   const style = accents[accent];
   return (
@@ -41,7 +52,12 @@ export function Screen({ title, path, image, accent, note, large = false }: Scre
   );
 }
 
-/** 横向きの遷移（label は遷移の契機） */
+/**
+ * 横向きの遷移のコンポーネントです（label は遷移の契機）。
+ *
+ * @param props - 遷移の契機・文字色
+ * @returns 描画する要素
+ */
 export function Next({ label, tone = "text-indigo-600" }: { label: string; tone?: string }) {
   return (
     <div className="shrink-0 self-center flex flex-col items-center gap-1 w-24">
@@ -51,7 +67,12 @@ export function Next({ label, tone = "text-indigo-600" }: { label: string; tone?
   );
 }
 
-/** 縦向きの遷移 */
+/**
+ * 縦向きの遷移のコンポーネントです。
+ *
+ * @param props - 遷移の契機・文字色
+ * @returns 描画する要素
+ */
 export function Down({ label, tone = "text-indigo-600" }: { label: string; tone?: string }) {
   return (
     <div className="flex flex-col items-center gap-1">
@@ -61,7 +82,12 @@ export function Down({ label, tone = "text-indigo-600" }: { label: string; tone?
   );
 }
 
-/** 同じ画面に戻る操作（再提案など） */
+/**
+ * 同じ画面に戻る操作（再提案など）のコンポーネントです。
+ *
+ * @param props - 操作の名前
+ * @returns 描画する要素
+ */
 export function Loop({ label }: { label: string }) {
   return (
     <div className="flex items-center justify-center gap-1 text-xs font-semibold text-rose-600">
@@ -71,7 +97,12 @@ export function Loop({ label }: { label: string }) {
   );
 }
 
-/** 起点・終点などの文字だけの枠 */
+/**
+ * 起点・終点などの、文字だけの枠のコンポーネントです。
+ *
+ * @param props - 見出し・説明・色
+ * @returns 描画する要素
+ */
 export function Point({ title, description, accent }: { title: string; description?: string; accent: Accent }) {
   const style = accents[accent];
   return (
@@ -90,7 +121,12 @@ type SectionProps = {
   children: ReactNode;
 };
 
-/** 機能ごとのまとまり。横に長いフローは折り返して表示する */
+/**
+ * 機能ごとのまとまりのコンポーネントです。横に長いフローは、折り返して表示します。
+ *
+ * @param props - 見出し・入り口・色・中身
+ * @returns 描画する要素
+ */
 export function Section({ title, entry, accent, children }: SectionProps) {
   const style = accents[accent];
   return (
@@ -104,7 +140,12 @@ export function Section({ title, entry, accent, children }: SectionProps) {
   );
 }
 
-/** 矢印と遷移先をひとまとまりにする（折り返しても、矢印が遷移先と離れないように） */
+/**
+ * 矢印と遷移先をひとまとまりにするコンポーネントです（折り返しても、矢印が遷移先と離れないようにします）。
+ *
+ * @param props - 矢印と遷移先
+ * @returns 描画する要素
+ */
 export function Step({ children }: { children: ReactNode }) {
   return <div className="flex items-start gap-2">{children}</div>;
 }

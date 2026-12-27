@@ -1,15 +1,36 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Category, Color } from '@cloop/shared';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Dialog, fieldStyles, Icon, OptionList, Photo, PillButton, Screen, SelectField } from '@/shared/components';
+import {
+  AppText,
+  Dialog,
+  fieldStyles,
+  Icon,
+  OptionList,
+  Photo,
+  PillButton,
+  Screen,
+  SelectField,
+} from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useEditItems } from '../hooks/useEditItems';
-import { itemColorSwatches, type ItemColor } from '../types';
+import { type ItemColor } from '../types';
 import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
-/** アイテム情報の確認・編集画面。選んだアイテムを 1 件ずつ確認・編集して登録する。 */
+/**
+ * アイテム情報の確認・編集画面のコンポーネントです。選んだアイテムを 1 件ずつ確認・編集して登録します。
+ *
+ * @returns 描画する要素
+ */
 export function EditItemsScreen() {
   return (
     <RequirePhoto>
@@ -18,6 +39,11 @@ export function EditItemsScreen() {
   );
 }
 
+/**
+ * アイテム情報の確認・編集画面の中身のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function EditItemsContent() {
   const edit = useEditItems();
   const { current, draft, position } = edit;
@@ -75,10 +101,14 @@ function EditItemsContent() {
             style={[fieldStyles.control, styles.input]}
           />
         </View>
-        <SelectField label="カテゴリ" value={draft.category} onPress={() => edit.openDialog('category')} />
+        <SelectField
+          label="カテゴリ"
+          value={Category.label(draft.category)}
+          onPress={() => edit.openDialog('category')}
+        />
         <SelectField
           label="カラー"
-          value={draft.color}
+          value={Color.label(draft.color)}
           leading={<Swatch color={draft.color} />}
           onPress={() => edit.openDialog('color')}
         />
@@ -92,7 +122,13 @@ function EditItemsContent() {
           style={styles.prev}
         />
         {edit.isLast ? (
-          <PillButton label="この内容で登録する" variant="primary" disabled={!edit.canProceed} onPress={edit.submit} style={styles.next} />
+          <PillButton
+            label="この内容で登録する"
+            variant="primary"
+            disabled={!edit.canProceed}
+            onPress={edit.submit}
+            style={styles.next}
+          />
         ) : (
           <PillButton
             label={`次へ（${position.current + 1}/${position.total}）`}
@@ -107,6 +143,7 @@ function EditItemsContent() {
       <Dialog visible={edit.dialog === 'category'} title="カテゴリ" onClose={edit.closeDialog}>
         <OptionList
           options={edit.categories}
+          labelOf={Category.label}
           selected={draft.category}
           onSelect={(value) => {
             edit.setField('category', value);
@@ -131,7 +168,7 @@ function EditItemsContent() {
               >
                 <Swatch color={color} />
                 <AppText size="sm" weight={selected ? 'bold' : 'regular'}>
-                  {color}
+                  {Color.label(color)}
                 </AppText>
               </Pressable>
             );
@@ -142,9 +179,14 @@ function EditItemsContent() {
   );
 }
 
-/** カラーの見本 */
+/**
+ * カラーの見本のコンポーネントです。
+ *
+ * @param props - カラー
+ * @returns 描画する要素
+ */
 function Swatch({ color }: { color: ItemColor }) {
-  return <View style={[styles.swatch, { backgroundColor: itemColorSwatches[color] }]} />;
+  return <View style={[styles.swatch, { backgroundColor: Color.get(color).swatch ?? colors.surfaceMuted }]} />;
 }
 
 const styles = StyleSheet.create({
@@ -182,7 +224,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     borderWidth: 1,

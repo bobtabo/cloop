@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { WeatherCondition } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { WeatherIcon } from '@/features/history';
@@ -6,7 +13,12 @@ import { colors, spacing } from '@/shared/theme';
 
 import type { HourlyForecast } from '../types';
 
-/** 今日の気温の変化（朝・昼・夕方・夜）。朝晩の冷え込みや雨具の要否を、服を選ぶ前に確認できる。 */
+/**
+ * 今日の気温の変化（朝・昼・夕方・夜）のコンポーネントです。朝晩の冷え込みや雨具の要否を、服を選ぶ前に確認できます。
+ *
+ * @param props - 時間帯ごとの予報
+ * @returns 描画する要素
+ */
 export function HourlyTemperature({ forecasts }: { forecasts: HourlyForecast[] }) {
   const temperatures = forecasts.map((forecast) => forecast.celsius);
   const range = Math.max(...temperatures) - Math.min(...temperatures);
@@ -19,7 +31,7 @@ export function HourlyTemperature({ forecasts }: { forecasts: HourlyForecast[] }
             key={forecast.label}
             style={styles.cell}
             accessible
-            accessibilityLabel={`${forecast.label} ${forecast.hour}時 ${forecast.condition} ${forecast.celsius}度 降水確率${forecast.precipitation}パーセント`}
+            accessibilityLabel={`${forecast.label} ${forecast.hour}時 ${WeatherCondition.label(forecast.condition)} ${forecast.celsius}度 降水確率${forecast.precipitation}パーセント`}
           >
             <AppText size="sm" weight="bold">
               {forecast.label}

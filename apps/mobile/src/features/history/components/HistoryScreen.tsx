@@ -1,13 +1,23 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Icon, IconButton, Screen, WarmSurface } from '@/shared/components';
+import { AppText, Icon, IconButton, Screen, EmptyState } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, shadow, spacing } from '@/shared/theme';
 
 import { useWearHistory } from '../hooks/useWearHistory';
 import { WearFilterDialog } from './WearFilterDialog';
 import { WearRecordCard } from './WearRecordCard';
 
-/** 着用履歴画面（一覧）。1 件以上あれば検索・絞り込み・カレンダーを使える。 */
+/**
+ * 着用履歴画面（一覧）のコンポーネントです。1 件以上あれば、検索・絞り込み・カレンダーを使えます。
+ *
+ * @returns 描画する要素
+ */
 export function HistoryScreen() {
   const history = useWearHistory();
 
@@ -59,22 +69,20 @@ export function HistoryScreen() {
         }
         ListEmptyComponent={
           history.isEmpty ? (
-            <WarmSurface style={styles.empty}>
-              <Icon name="history" size={36} />
-              <AppText size="xl" weight="extrabold" align="center" style={styles.emptyTitle}>
-                着用履歴はまだありません
-              </AppText>
-              <AppText size="sm" align="center" style={styles.emptyMessage}>
-                {'コーディネート提案の結果から\n着用したコーデを登録できます。'}
-              </AppText>
-            </WarmSurface>
+            <EmptyState
+              icon="history"
+              title="着用履歴はまだありません"
+              message={'コーディネート提案の結果から\n着用したコーデを登録できます。'}
+            />
           ) : (
             <AppText size="sm" align="center" style={styles.noResult}>
               該当する着用履歴はありません。
             </AppText>
           )
         }
-        renderItem={({ item: record }) => <WearRecordCard record={record} onPress={() => history.openRecord(record.id)} />}
+        renderItem={({ item: record }) => (
+          <WearRecordCard record={record} onPress={() => history.openRecord(record.id)} />
+        )}
       />
       <WearFilterDialog
         visible={history.filterOpen}
@@ -129,17 +137,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.lg,
     color: colors.text,
-  },
-  empty: {
-    alignItems: 'center',
-    paddingVertical: 28,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    marginTop: spacing.sm,
-  },
-  emptyMessage: {
-    marginTop: 9,
   },
   noResult: {
     paddingVertical: 25,

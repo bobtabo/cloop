@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Category, Color } from '@cloop/shared';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -9,7 +16,11 @@ import { useComplete } from '../hooks/useComplete';
 import { RegistrationHeader } from './RegistrationHeader';
 import { StepHeading } from './StepHeading';
 
-/** 登録完了画面。登録したアイテムを一覧で表示する。 */
+/**
+ * 登録完了画面のコンポーネントです。登録したアイテムを一覧で表示します。
+ *
+ * @returns 描画する要素
+ */
 export function CompleteScreen() {
   const complete = useComplete();
 
@@ -26,14 +37,19 @@ export function CompleteScreen() {
       </AppText>
       <View style={styles.list}>
         {complete.registered.map((item) => (
-          <View key={item.id} style={styles.row} accessible accessibilityLabel={`${item.name}、${item.category}、${item.color}`}>
+          <View
+            key={item.id}
+            style={styles.row}
+            accessible
+            accessibilityLabel={`${item.name}、${Category.label(item.category)}、${Color.label(item.color)}`}
+          >
             <Photo source={item.image} style={styles.photo} />
             <View style={styles.text}>
               <AppText size="lg" weight="extrabold">
                 {item.name}
               </AppText>
               <AppText size="sm" color={colors.textMuted}>
-                {item.category} / {item.color}
+                {Category.label(item.category)} / {Color.label(item.color)}
               </AppText>
             </View>
           </View>
@@ -47,11 +63,23 @@ export function CompleteScreen() {
   );
 }
 
-/** 完了を表すチェックマーク（装飾） */
+/**
+ * 完了を表すチェックマーク（装飾）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function CompleteMark() {
   return (
     <View style={styles.mark} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Svg width={140} height={80} viewBox="0 0 140 80" fill="none" stroke={colors.primary} strokeWidth={3} strokeLinecap="round">
+      <Svg
+        width={140}
+        height={80}
+        viewBox="0 0 140 80"
+        fill="none"
+        stroke={colors.primary}
+        strokeWidth={3}
+        strokeLinecap="round"
+      >
         <Path d="M26 22l12 6M22 40h13M26 58l12-6M114 22l-12 6M118 40h-13M114 58l-12-6" />
       </Svg>
       <View style={styles.markCircle}>

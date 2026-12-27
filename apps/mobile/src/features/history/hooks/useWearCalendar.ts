@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -16,7 +22,11 @@ export type CalendarDay = {
   records: WearRecord[];
 };
 
-/** 着用履歴カレンダーのロジック。最初は直近の着用履歴の月を表示する。 */
+/**
+ * 着用履歴カレンダーのロジックです。最初は、直近の着用履歴の月を表示します。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useWearCalendar() {
   const { wearHistory } = useMockStore();
   const [month, setMonth] = useState<YearMonth>(() => {
@@ -34,7 +44,14 @@ export function useWearCalendar() {
 
     const toDay = ({ year, month: value }: YearMonth, day: number, inMonth: boolean): CalendarDay => {
       const date = toDateString(year, value, day);
-      return { date, day, inMonth, weekday: weekdayOf(date), isToday: date === currentDate, records: byDate.get(date) ?? [] };
+      return {
+        date,
+        day,
+        inMonth,
+        weekday: weekdayOf(date),
+        isToday: date === currentDate,
+        records: byDate.get(date) ?? [],
+      };
     };
 
     // 日曜始まりで、前後の月の日付も含めて週ごとに並べる

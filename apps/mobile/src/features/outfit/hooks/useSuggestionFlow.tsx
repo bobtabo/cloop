@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { Item, ItemCategory } from '@/features/closet/types';
@@ -61,7 +67,14 @@ const MAX_REPROPOSAL_ATTEMPTS = 10;
 /** 1 カテゴリに表示する入れ替え候補の数 */
 const CANDIDATES_PER_CATEGORY = 3;
 
-/** 提案に入れ替えを反映する（カテゴリの並びは提案どおり。提案に無いカテゴリは後ろに足す） */
+/**
+ * 提案に入れ替えを反映します（カテゴリーの並びは提案どおり。提案に無いカテゴリーは後ろに足します）。
+ *
+ * @param proposal - 提案のアイテム
+ * @param overrides - カテゴリーごとの入れ替え
+ * @param items - すべてのアイテム
+ * @returns 入れ替えた組み合わせ
+ */
 const applyOverrides = (proposal: Item[], overrides: SuggestionFlowState['overrides'], items: Item[]) => {
   const byId = (id: string) => items.find((item) => item.id === id);
   const replaced = proposal.flatMap((item) => {
@@ -78,7 +91,12 @@ const applyOverrides = (proposal: Item[], overrides: SuggestionFlowState['overri
   return [...replaced, ...added];
 };
 
-/** コーディネート提案フローの状態。フロー内の画面で共有し、フローを抜けると破棄される。 */
+/**
+ * コーディネート提案フローの状態を持つコンポーネントです。フロー内の画面で共有し、フローを抜けると破棄されます。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ */
 export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
   const { items, settings } = useMockStore();
   const [state, setState] = useState<SuggestionFlowState>(() => ({
@@ -86,7 +104,7 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
       day: 'today',
       // 普段の活動地域を初期値にし、毎回の入力を減らす（#2 §2.2）
       area: settings.region,
-      scene: '通勤・仕事',
+      scene: 'work',
       wantItemIds: [],
       avoidItemIds: [],
     },
@@ -155,7 +173,11 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
             const key = (outfit: Item[]) => outfit.map((item) => item.id).join(',');
             const previousKey = key(previous.items);
             next = previous.items;
-            for (let round = current.proposalRound + 1; round <= current.proposalRound + MAX_REPROPOSAL_ATTEMPTS; round += 1) {
+            for (
+              let round = current.proposalRound + 1;
+              round <= current.proposalRound + MAX_REPROPOSAL_ATTEMPTS;
+              round += 1
+            ) {
               const proposals = proposeOutfits(current.conditions, items, round);
               const index = proposals.findIndex((proposal) => key(proposal.items) !== previousKey);
               if (index >= 0) {
@@ -169,7 +191,9 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
           } else {
             // 特定のアイテムを変更：指定したアイテムを変える。維持：指定した以外のアイテムを変える
             const changeIds =
-              pattern === 'change' ? itemIds : previous.items.map((item) => item.id).filter((id) => !itemIds.includes(id));
+              pattern === 'change'
+                ? itemIds
+                : previous.items.map((item) => item.id).filter((id) => !itemIds.includes(id));
             next = replaceItems(current.conditions, items, previous.items, changeIds);
           }
           return {
@@ -190,6 +214,12 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
   return <SuggestionFlowContext.Provider value={value}>{children}</SuggestionFlowContext.Provider>;
 }
 
+/**
+ * コーディネート提案フローの状態と操作を返します。SuggestionFlowProvider の中で使います。
+ *
+ * @returns フローの状態と操作
+ * @throws Error SuggestionFlowProvider の外で使ったとき
+ */
 export function useSuggestionFlow() {
   const flow = useContext(SuggestionFlowContext);
   if (!flow) throw new Error('useSuggestionFlow は SuggestionFlowProvider の中で使う');

@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, Panel, ToggleChip } from '@/shared/components';
@@ -12,11 +19,27 @@ type SettingsPanelProps = {
   onChangeTemperature: (value: UserSettings['temperatureTendency']) => void;
 };
 
-/** 利用設定（活動地域・体感の傾向・ライフスタイル）。 */
-export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onChangeTemperature }: SettingsPanelProps) {
+/**
+ * 利用設定（活動地域・体感の傾向・ライフスタイル）のコンポーネントです。
+ *
+ * @param props - 利用設定・各項目を選ぶときの処理
+ * @returns 描画する要素
+ */
+export function SettingsPanel({
+  settings,
+  onSelectRegion,
+  onSelectLifestyle,
+  onChangeTemperature,
+}: SettingsPanelProps) {
   return (
     <Panel title="利用設定" icon="settings">
-      <MyPageRow first leading={<Icon name="pin" />} label="活動地域" value={settings.region} onPress={onSelectRegion} />
+      <MyPageRow
+        first
+        leading={<Icon name="pin" />}
+        label="活動地域"
+        value={Region.label(settings.region)}
+        onPress={onSelectRegion}
+      />
       <MyPageRow
         leading={<Icon name="temperature" />}
         label="体感の傾向"
@@ -25,7 +48,7 @@ export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onC
             {temperatureTendencies.map((value) => (
               <ToggleChip
                 key={value}
-                label={value}
+                label={TemperatureTendency.label(value)}
                 selected={settings.temperatureTendency === value}
                 onPress={() => onChangeTemperature(value)}
                 role="radio"
@@ -35,7 +58,12 @@ export function SettingsPanel({ settings, onSelectRegion, onSelectLifestyle, onC
           </View>
         }
       />
-      <MyPageRow leading={<Icon name="bell" />} label="ライフスタイル" value={settings.lifestyle} onPress={onSelectLifestyle} />
+      <MyPageRow
+        leading={<Icon name="bell" />}
+        label="ライフスタイル"
+        value={Lifestyle.label(settings.lifestyle)}
+        onPress={onSelectLifestyle}
+      />
     </Panel>
   );
 }

@@ -1,7 +1,7 @@
 ---
 name: handle-pr-feedback
 description: >-
-  cloop の PR を作成した後、CI の結果を監視して失敗に対応し、cubic（AI レビュー）・Claude Code・人のレビュー指摘に対応する手順。
+  cloop の PR を作成した後、CI の結果を監視して失敗に対応し、AI レビュー（cubic・Codex）・Claude Code・人のレビュー指摘に対応する手順。
   「CI を確認して」「レビュー指摘に対応して」等の指示、および implement-issue で PR を作成した後に使う。
 ---
 
@@ -13,12 +13,13 @@ PR 作成後、CI とレビューが収束するまで対応する手順（Issue
 
 ## 大前提
 
-- AI は PR の承認・マージを行わない。収束したら報告し、人の最終レビューとマージを待つ。
+- AI は PR を承認（Approve）しない。収束したら、ユーザーに確認せずに `develop` へマージする（#10・#11）。
+- マージするのは `develop` 向けの PR だけとする。`main` への PR の作成・マージは行わない。
 - 人のレビュアーの承認を催促しない。
 
 ## 1. CI を監視する
 
-- CI の構成は Issue #56 で設計中。ワークフロー名やトリガー条件は、実際の `.github/workflows/` を読んで判断する。
+- CI は `.github/workflows/ci.yml`（設計は Issue #56）。変更されたパスに応じてジョブを選び、結果を `ci-success` にまとめる。API 仕様の検証は `.github/workflows/api-spec.yml`。ジョブの中身は、実際の `.github/workflows/` を読んで判断する。
 - すべてのチェックが完了するまで待つ。`success` / `neutral` / `skipped` 以外の結果は失敗として扱う。
 - チェックが 1 件も無い場合は `no checks reported` と表示される。`.github/workflows/` を確認し、この PR に該当するワークフローが無ければ「CI 対象外」として CI の条件は満たしたものとし、その旨を報告に書く。
 
@@ -36,7 +37,14 @@ gh pr checks "$PR" --repo bobtabo/cloop --watch --interval 15
 
 ## 2. レビュー指摘に対応する
 
-AI レビューは cubic（`cubic-dev-ai[bot]`）が主担当で、Claude Code も併用する（#11・#65）。cubic の指摘には `P0`〜`P3` の重要度が付く。人のレビュー指摘も同じ手順で扱う。
+AI レビューは cubic（`cubic-dev-ai[bot]`）が主担当で、Claude Code も併用する（#11・#65）。
+cubic がレビューの上限に達している間は、Codex（`chatgpt-codex-connector[bot]`）が担当する。
+担当は、その PR に最初にレビューした AI で決める（PR を作ると、有効な方が自動でレビューする）。
+
+- cubic：PR レビューがある、または `cubic · AI code reviewer` のチェックが skipping 以外。
+- Codex：PR レビュー、サマリのコメント（`codex-review-state`）、PR や `@codex review` のコメントへのリアクションのどれかがある。Codex は指摘が無いと、PR レビューを残さずに 👍 だけを付けることがある。
+- どちらも無く、cubic のチェックが skipping（cubic が止まっている）なら、Codex が担当。PR に `@codex review` とコメントして頼む（Codex は作成時の自動レビューが走らないこともある）。
+cubic の指摘には `P0`〜`P3`、Codex の指摘には `P1`〜`P3` の重要度が付く。人のレビュー指摘も同じ手順で扱う。
 
 指摘ごとに次のどれかを判断する。
 
@@ -54,7 +62,12 @@ AI レビューは cubic（`cubic-dev-ai[bot]`）が主担当で、Claude Code �
 ## 3. 再確認する
 
 修正した後は、必要なテストと CI を再実行する（#10「PR 規約」7）。
-cubic の再レビューが走らない場合は、PR に `@cubic-dev-ai review this PR` とコメントして再トリガーする。
+再レビューの頼み方は担当で違う。
+
+- **cubic**：push のたびに自動で再レビューする。走らない場合は、PR に `@cubic-dev-ai review this PR` とコメントする。
+- **Codex**：push 後に自動では再レビューしない。**修正を push するたびに**、PR に `@codex review` とコメントする。
+  - レビューの状態は、Codex のサマリのコメントの `codex-review-state` で確かめる。`commit_sha` が最後に push したコミットで、`status` が `completed` ならレビューが終わっている。`has_unresolved_findings` が `true` なら未解決の指摘が残っている。
+  - 指摘が無いときは、`@codex review` のコメントに 👍 のリアクションだけが付くこともある（👀 はレビュー中）。
 
 次のすべてを満たしたら収束とする。
 
@@ -67,19 +80,32 @@ cubic の再レビューが走らない場合は、PR に `@cubic-dev-ai review 
 
 5 ラウンド前後で収束しない場合は打ち切り、未解決の点をまとめて人の判断を求める。
 
-## 4. 報告する
+## 4. 報告してマージする
 
-収束したら、PR に次をコメントして人のマージを待つ。
+収束したら、PR に次をコメントする。
 
 - CI の結果
 - 対応した指摘と、対応しなかった指摘（理由つき）の要約
-- 人に確認してほしい点
+- 人に確認してほしい点（あれば）
+
+そのうえで `develop` へマージし、マージ元の `feature` ブランチを削除する。
+
+```bash
+PR=1   # 対象 PR 番号に置き換える
+# マージ先が develop であることを確かめてからマージする
+[ "$(gh pr view "$PR" --repo bobtabo/cloop --json baseRefName --jq .baseRefName)" = "develop" ] || { echo "develop 向けの PR ではありません" >&2; exit 1; }
+gh pr merge "$PR" --repo bobtabo/cloop --merge --delete-branch
+```
+
+- 後続の PR がこの PR の `feature` ブランチをマージ先にしている場合は、マージする前に後続の PR のマージ先を `develop` に変える（`gh pr edit <後続の PR> --base develop`）。ブランチを削除すると、後続の PR が自動で閉じるため。
+- 「人に確認してほしい点」が設計の判断に関わる（基本設計に影響する）場合は、マージせずに人の判断を待つ。
 
 マージ後の作業は close-issue-after-merge を使う。
 
 ## やってはいけないこと
 
-- PR の承認・マージ
+- PR の承認（Approve）
+- 収束していない PR のマージ、`develop` 以外へのマージ
 - 指摘に返信せずに放置する
 - テストを通すためにテスト自体を書き換える
 - スコープ外の不具合をこの PR で直す

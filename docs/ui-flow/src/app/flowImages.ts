@@ -1,4 +1,15 @@
-/** `public/flow/*.png` をルートから配信。`BASE_URL` でサブパスデプロイにも対応。 */
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
+ * `public/flow/*.png` の URL を返します（ルートから配信します。`BASE_URL` で、サブパスへのデプロイにも対応します）。
+ *
+ * @param file - ファイル名
+ * @returns 画像の URL
+ */
 function flowAsset(file: string): string {
   return `${import.meta.env.BASE_URL}flow/${file}`;
 }

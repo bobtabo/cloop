@@ -1,17 +1,33 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { AppText, Gradient, Icon, Photo } from '@/shared/components';
-import { colors, radius, spacing } from '@/shared/theme';
+import { colors, radius } from '@/shared/theme';
 
 type SuggestionHeroProps = {
   image: ImageSourcePropType;
   onPress: () => void;
 };
 
-/** 「コーディネートを提案」の大きなバナー。 */
+/**
+ * 「コーディネートを提案」の大きなバナーのコンポーネントです。
+ *
+ * @param props - 画像・押したときの処理
+ * @returns 描画する要素
+ */
 export function SuggestionHero({ image, onPress }: SuggestionHeroProps) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="コーディネートを提案" style={styles.hero}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="コーディネートを提案"
+      style={styles.hero}
+    >
       <Photo source={image} alt="アイボリーのニットとネイビーのジャケット" style={styles.photo} />
       <Gradient
         from={{ x: 0, y: 0.5 }}

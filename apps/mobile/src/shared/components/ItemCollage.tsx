@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius } from '@/shared/theme';
@@ -11,7 +17,12 @@ type ItemCollageProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** コーデのアイテムを並べた写真（2 列）。読み上げは親で行う。 */
+/**
+ * コーデのアイテムを並べた写真（2 列）のコンポーネントです。読み上げは親で行います。
+ *
+ * @param props - アイテム・最大の枚数
+ * @returns 描画する要素
+ */
 export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
   const shown = items.slice(0, max);
   // 1 点は全面、2 点は左右に並べ、3 点以上は 2×2 に並べる
@@ -22,9 +33,7 @@ export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
       {shown.length === 0 ? (
         <Photo style={styles.full} />
       ) : (
-        shown.map((item) => (
-          <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />
-        ))
+        shown.map((item) => <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />)
       )}
     </View>
   );

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/shared/theme';
@@ -13,7 +19,12 @@ type AiProgressProps = {
   steps: ProgressStep[];
 };
 
-/** AI の処理中の表示（アイコン・回転するインジケーター・段階ごとの進み具合）。 */
+/**
+ * AI の処理中の表示（アイコン・回転するインジケーター・段階ごとの進み具合）のコンポーネントです。
+ *
+ * @param props - 見出し・段階の一覧
+ * @returns 描画する要素
+ */
 export function AiProgress({ title, steps }: AiProgressProps) {
   return (
     <View>
@@ -42,7 +53,11 @@ export function AiProgress({ title, steps }: AiProgressProps) {
               {step.status === 'running' && <ActivityIndicator size="small" color={colors.primary} />}
               {step.status === 'waiting' && <View style={styles.waiting} />}
             </View>
-            <AppText size="md" weight={step.status === 'waiting' ? 'regular' : 'bold'} color={step.status === 'waiting' ? colors.textMuted : colors.text}>
+            <AppText
+              size="md"
+              weight={step.status === 'waiting' ? 'regular' : 'bold'}
+              color={step.status === 'waiting' ? colors.textMuted : colors.text}
+            >
               {step.label}
             </AppText>
           </View>

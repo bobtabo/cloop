@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 export { RegistrationProvider } from './hooks/useRegistration';
 export { AlbumScreen } from './components/AlbumScreen';
 export { AnalyzingScreen } from './components/AnalyzingScreen';

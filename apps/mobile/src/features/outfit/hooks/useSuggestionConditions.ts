@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -10,7 +16,11 @@ import { useSuggestionFlow } from './useSuggestionFlow';
 
 type ConditionDialog = 'area' | 'scene' | 'want' | 'avoid' | null;
 
-/** 提案条件の入力画面のロジック。 */
+/**
+ * 提案条件の入力画面のロジックです。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useSuggestionConditions() {
   const flow = useSuggestionFlow();
   const { conditions, closetItems } = flow;
@@ -39,7 +49,9 @@ export function useSuggestionConditions() {
     avoidItems: toItems(conditions.avoidItemIds),
     /** 選択ダイアログに出すアイテム（もう一方で指定済みのアイテムは除く） */
     pickableItems: (key: 'want' | 'avoid') =>
-      closetItems.filter((item) => !(key === 'want' ? conditions.avoidItemIds : conditions.wantItemIds).includes(item.id)),
+      closetItems.filter(
+        (item) => !(key === 'want' ? conditions.avoidItemIds : conditions.wantItemIds).includes(item.id),
+      ),
     setCondition: flow.setCondition,
     toggleWant: (id: string) => toggle('wantItemIds', id),
     toggleAvoid: (id: string) => toggle('avoidItemIds', id),

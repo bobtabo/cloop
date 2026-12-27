@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Photo, PillButton, Screen } from '@/shared/components';
@@ -9,7 +15,11 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
-/** 登録対象の選択画面。検出されたアイテムから登録するものを選ぶ。 */
+/**
+ * 登録対象の選択画面のコンポーネントです。検出されたアイテムから、登録するものを選びます。
+ *
+ * @returns 描画する要素
+ */
 export function SelectItemsScreen() {
   return (
     <RequirePhoto>
@@ -18,6 +28,11 @@ export function SelectItemsScreen() {
   );
 }
 
+/**
+ * 登録対象の選択画面の中身のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function SelectItemsContent() {
   const select = useSelectItems();
 

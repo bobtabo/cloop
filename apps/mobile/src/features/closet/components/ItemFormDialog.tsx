@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Category, Color } from '@cloop/shared';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, Dialog, ToggleChip } from '@/shared/components';
@@ -16,12 +23,16 @@ type ItemFormDialogProps = {
 
 const textFields = [
   ['name', 'アイテム名'],
-  ['color', 'カラー'],
   ['material', '素材'],
   ['brand', 'ブランド'],
 ] as const;
 
-/** アイテムの編集ダイアログ（追加はアイテム登録フローで行う）。 */
+/**
+ * アイテムの編集ダイアログのコンポーネントです（追加はアイテム登録フローで行います）。
+ *
+ * @param props - 開いているか・アイテム・閉じるときと保存するときの処理
+ * @returns 描画する要素
+ */
 export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDialogProps) {
   const form = useItemForm(visible, item);
 
@@ -30,7 +41,12 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
       visible={visible}
       title="アイテムを編集"
       onClose={onClose}
-      submit={{ label: '保存する', onPress: () => onSubmit(form.toEditInput()), disabled: !form.canSubmit }}
+      submit={{
+        label: '保存する',
+        onPress: () => onSubmit(form.toEditInput()),
+        disabled: !form.canSubmit,
+        network: true,
+      }}
     >
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.fields}>
@@ -86,17 +102,34 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
               購入日は「2026/03/01」の形で、今日までの日付を入力してください。
             </AppText>
           )}
-          <View style={styles.field}>
-            <AppText size="sm" style={styles.label}>
+          <View style={[styles.field, styles.chipField]}>
+            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
               カテゴリー
             </AppText>
             <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
               {form.categories.map((category) => (
                 <ToggleChip
                   key={category}
-                  label={category}
+                  label={Category.label(category)}
                   selected={form.input.category === category}
                   onPress={() => form.setField('category', category)}
+                  role="radio"
+                  style={styles.category}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={[styles.field, styles.chipField]}>
+            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
+              カラー
+            </AppText>
+            <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カラー">
+              {form.colors.map((color) => (
+                <ToggleChip
+                  key={color}
+                  label={Color.label(color)}
+                  selected={form.input.color === color}
+                  onPress={() => form.setField('color', color)}
                   role="radio"
                   style={styles.category}
                 />
@@ -123,6 +156,13 @@ const styles = StyleSheet.create({
   },
   label: {
     width: 86,
+  },
+  // 選択肢が複数行になっても、項目名を 1 行目の選択肢の高さに揃える
+  chipField: {
+    alignItems: 'flex-start',
+  },
+  chipLabel: {
+    paddingTop: 12,
   },
   input: {
     flex: 1,

@@ -1,3 +1,10 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Provider } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -11,7 +18,11 @@ import { ProviderPanel } from './ProviderPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WardrobePanel } from './WardrobePanel';
 
-/** マイページ。 */
+/**
+ * マイページのコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export function MyPageScreen() {
   const myPage = useMyPage();
   const loggedIn = myPage.loggedInWith !== null;
@@ -47,7 +58,12 @@ export function MyPageScreen() {
   );
 }
 
-/** マイページのダイアログ（プロバイダー連携・設定の選択・ログアウト・退会）。 */
+/**
+ * マイページのダイアログ（プロバイダー連携・設定の選択・ログアウト・退会）のコンポーネントです。
+ *
+ * @param props - マイページの状態と操作
+ * @returns 描画する要素
+ */
 function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
   const { dialog, closeDialog } = myPage;
 
@@ -55,7 +71,7 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
     const { provider } = dialog;
     if (provider === myPage.loggedInWith) {
       return (
-        <Dialog visible title={provider} onClose={closeDialog}>
+        <Dialog visible title={Provider.label(provider)} onClose={closeDialog}>
           <DialogMessage>デモでログイン中のプロバイダーです。</DialogMessage>
         </Dialog>
       );
@@ -64,9 +80,13 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
     return (
       <Dialog
         visible
-        title={provider}
+        title={Provider.label(provider)}
         onClose={closeDialog}
-        submit={{ label: linked ? '連携を解除' : '連携する', onPress: () => myPage.toggleProviderLink(provider) }}
+        submit={{
+          label: linked ? '連携を解除' : '連携する',
+          onPress: () => myPage.toggleProviderLink(provider),
+          network: true,
+        }}
       >
         <DialogMessage>{`デモの連携を${linked ? '解除' : '有効化'}します。`}</DialogMessage>
       </Dialog>
@@ -75,11 +95,12 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
 
   if (dialog.type === 'setting') {
     const { setting } = dialog;
-    const { title, options } = myPage.settingOptions[setting];
+    const { title, options, labelOf } = myPage.settingOptions[setting];
     return (
       <Dialog visible title={title} onClose={closeDialog}>
         <OptionList
           options={options}
+          labelOf={labelOf}
           selected={myPage.settings[setting]}
           onSelect={(value) => myPage.selectSetting(setting, value)}
         />
@@ -101,9 +122,11 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
         visible
         title="退会"
         onClose={closeDialog}
-        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger' }}
+        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger', network: true }}
       >
-        <DialogMessage>このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。</DialogMessage>
+        <DialogMessage>
+          このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。
+        </DialogMessage>
       </Dialog>
     );
   }
@@ -111,7 +134,11 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
   return null;
 }
 
-/** 画面上部の空色のぼかし（Figma の radial-gradient を再現）。 */
+/**
+ * 画面上部の空色のぼかしのコンポーネントです（Figma の radial-gradient を再現します）。
+ *
+ * @returns 描画する要素
+ */
 function SkyBackground() {
   return (
     <View style={styles.sky} pointerEvents="none">

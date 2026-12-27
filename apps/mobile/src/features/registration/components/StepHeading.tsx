@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/shared/components';
@@ -8,7 +14,12 @@ type StepHeadingProps = {
   description?: string;
 };
 
-/** 登録の各段階の見出しと説明。 */
+/**
+ * 登録の各段階の見出しと説明のコンポーネントです。
+ *
+ * @param props - 見出し・説明
+ * @returns 描画する要素
+ */
 export function StepHeading({ title, description }: StepHeadingProps) {
   return (
     <View style={styles.heading}>

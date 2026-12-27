@@ -4,7 +4,7 @@ description: >-
   cloop の Issue・コミット・PR の書き方と、マージ後の Issue クローズ手順に従って作業する際に使う。
   「Issue を作って」「コミットして」「PR を出して」「Issue をクローズして」等の指示、
   およびクローズ前のチェックリスト更新で使う。
-  ブランチの流れ・PR 後の CI / cubic（AI レビュー）対応は git-branch-strategy Skill を参照。
+  ブランチの流れ・PR 後の CI / AI レビュー（cubic・Codex）対応は git-branch-strategy Skill を参照。
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(mktemp:*), Bash(cat:*), Bash(printf:*)
 ---
 
@@ -16,11 +16,11 @@ bobtabo/cloop における Issue → コミット → PR → Issue クローズ�
 
 ## 大前提（勝手にやらないこと）
 
-- `feature/issue-<N>` ブランチへのコミット・push は、ユーザーに確認せずに行ってよい。行ったことは報告する。
-- PR の作成は、ユーザーに確認してから行う。
+- `feature/issue-<N>` ブランチへのコミット・push と PR の作成は、ユーザーに確認せずに行ってよい。行ったことは報告する。
+- `develop` へのマージは、CI が成功し AI レビューが収束したら、ユーザーに確認せずに行ってよい。`main` へのマージはユーザーに確認してから行う（git-branch-strategy Skill 参照）。
 - PR がマージされたら、対応する Issue はユーザーに確認せずにクローズしてよい（手順 4）。
-- `develop` / `main` への操作（直接 push、`develop` → `main` の PR 作成）は行わない、またはユーザーの明示的な指示があるときだけ行う（git-branch-strategy Skill 参照）。
-- AI は PR の承認・マージを行わない。マージは人が行う。
+- `develop` / `main` への直接 push は行わない。
+- AI は PR を承認（Approve）しない。
 - Issue の要件・設計にない変更を独断で行わない。必要な場合は報告して判断を求める。
 
 ## 1. Issue
@@ -159,11 +159,11 @@ EOF
 gh pr create --repo bobtabo/cloop --base develop --head "$BRANCH" --title "$TITLE" --body-file "$BODY_FILE"
 ```
 
-PR 作成後の CI 待ち・cubic の指摘対応は git-branch-strategy Skill「3. レビュー監視・対応」を参照。
+PR 作成後の CI 待ち・AI レビュー（cubic・Codex）の指摘対応は git-branch-strategy Skill「3. レビュー監視・対応」を参照。
 
 ## 4. Issue クローズ（マージ後）
 
-人が PR をマージした後に、実装担当 AI が行う。順序を守る（チェックリスト更新 → コメント → クローズ）。
+PR を `develop` にマージした後に、実装担当 AI が行う。順序を守る（チェックリスト更新 → コメント → クローズ）。
 
 1. Issue 本文の `- [ ]` を実態に合わせて `- [x]` に更新する。未対応の項目は `- [ ]` のまま残し、理由をコメントに書く。
 2. 対応内容のコメントを付ける。含める情報: 実施内容の要約 / マージされた PR のリンク / 特記事項（見つけたスコープ外の不具合等）。
@@ -206,7 +206,7 @@ gh issue close "$NUM" --repo bobtabo/cloop
 ## やってはいけないこと
 
 - `develop` / `main` への直接 push（必ず feature ブランチ経由の PR）
-- PR の承認・マージ
+- PR の承認（Approve）、ユーザーに確認しない `main` へのマージ
 - 自動クローズの記法を PR 本文やコミットメッセージに書く
 - 実態と合わないチェックリスト更新（未対応項目を `- [x]` にする）
 - テストを通すためにテスト自体を書き換える

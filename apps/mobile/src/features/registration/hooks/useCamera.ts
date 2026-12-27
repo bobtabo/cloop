@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useRef } from 'react';
@@ -10,8 +16,12 @@ import { useRegistration } from './useRegistration';
 let shotSequence = 0;
 
 /**
- * 撮影画面のロジック。カメラはモックで、撮影すると常にサンプル画像になる。
- * adding のときは確認画面の「＋」から開いた画像の追加で、撮影した画像を加えて確認画面に戻る。
+ * 撮影画面のロジックです。カメラはモックで、撮影すると常にサンプル画像になります。
+ *
+ * adding のときは確認画面の「＋」から開いた画像の追加で、撮影した画像を加えて確認画面に戻ります。
+ *
+ * @param adding - 確認画面からの画像の追加か
+ * @returns 画面の状態と操作
  */
 export function useCamera(adding: boolean) {
   const { photos, setPhotos, updatePhotos } = useRegistration();

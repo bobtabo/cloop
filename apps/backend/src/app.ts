@@ -1,0 +1,198 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { Hono } from 'hono';
+
+import type { ProductSearcher } from './domain/product/gateway/product-searcher';
+import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
+
+import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
+import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
+import type { Cache } from './support/cache/cache';
+import type { UserCacheCleaner } from './support/cache/user-cache-cleaner';
+import type { IdempotencyStore } from './support/cache/idempotency-store';
+import type { ImageSanitizer } from './domain/image/gateway/image-sanitizer';
+import type { ImageStorage } from './domain/image/gateway/image-storage';
+import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { JobQueue } from './domain/job/gateway/job-queue';
+import type { JobStore } from './domain/job/gateway/job-store';
+import type { Logger } from './support/logging/logger';
+import type { RateLimitStore } from './support/cache/rate-limit-store';
+import type { TransactionRunner } from './support/database/transaction-runner';
+import type { ItemImageRepository } from './domain/item/repository/item-image-repository';
+import type { ItemProductRepository } from './domain/item/repository/item-product-repository';
+import type { ItemRepository } from './domain/item/repository/item-repository';
+import type { UserProviderRepository } from './domain/user/repository/user-provider-repository';
+import type { UserRepository } from './domain/user/repository/user-repository';
+import type { UserSettingRepository } from './domain/user/repository/user-setting-repository';
+import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
+import type { Config } from './infrastructure/config';
+import type { AppEnv } from './presentation/http/env';
+import { LoginSessionStore } from './presentation/http/login-session-store';
+import { accessLog } from './presentation/middleware/access-log';
+import { corsPolicy } from './presentation/middleware/cors';
+import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
+import { requestContext } from './presentation/middleware/request-context';
+import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
+import { securityHeaders } from './presentation/middleware/security-headers';
+import { authRoute } from './presentation/route/auth-route';
+import { healthRoute } from './presentation/route/health-route';
+import { itemRoute } from './presentation/route/item-route';
+import { jobRoute } from './presentation/route/job-route';
+import { providerRoute } from './presentation/route/provider-route';
+import { settingRoute } from './presentation/route/setting-route';
+import { uploadRoute } from './presentation/route/upload-route';
+import { productRoute } from './presentation/route/product-route';
+import { weatherRoute } from './presentation/route/weather-route';
+
+/** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
+export type AppDependencies = {
+  config: Pick<Config, 'webOrigins'>;
+  logger: Logger;
+  rateLimitStore: RateLimitStore;
+  idempotencyStore: IdempotencyStore;
+  /** 認証の差し替え（テスト用）。省略するとログイン状態の認証にする。 */
+  authenticate?: Authenticator;
+  /** 認証・利用設定・プロバイダーの連携・退会。 */
+  auth: {
+    /** ソーシャルログイン（Google・LINE・Amazon）の認証結果の検証。 */
+    verifier: SocialAuthVerifier;
+    /** 認可サーバー（ログインのときに JWT を発行・検証する）。 */
+    authorizationServer: AuthorizationServer;
+    users: UserRepository;
+    userProviders: UserProviderRepository;
+    userSettings: UserSettingRepository;
+    transactions: TransactionRunner;
+    /** ログイン状態の置き場所（キャッシュ）。 */
+    sessionCache: Cache & UserCacheCleaner;
+    /** 退会の後片付けのキュー。 */
+    jobQueue: Pick<JobQueue, 'sendAccountCleanup'>;
+  };
+  imageStorage: ImageStorage;
+  /** 画像の EXIF の除去・形式の確認（#24）。 */
+  imageSanitizer: ImageSanitizer;
+  /** アイテム（items・item_images・item_products。#134）。 */
+  items: ItemRepository;
+  itemImages: ItemImageRepository;
+  itemProducts: ItemProductRepository;
+  /** 着用履歴のアイテム（着用の集計・画像の参照）。 */
+  wearRecordItems: WearRecordItemRepository;
+  /** 画像を表示するための署名付き URL（#24）。 */
+  imageUrlSigner: ImageUrlSigner;
+  jobStore: JobStore;
+  jobQueue: JobQueue;
+  /** 商品検索（検索する順。楽天市場 → Yahoo!ショッピング。#35）。 */
+  productSearchers: readonly ProductSearcher[];
+  /** 気象の取得（#35）。 */
+  weather: WeatherProvider;
+  /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
+  sharedCache: Cache;
+  /** ID（画像のキー・ジョブ ID）の作り方。 */
+  createId: () => string;
+  /** 現在の時刻（テストで固定する）。 */
+  now?: () => Date;
+  /** リクエスト ID の作り方（Lambda を介さないとき）。 */
+  createRequestId?: () => string;
+};
+
+/**
+ * API のアプリを作ります（#15・#31）。パスはすべて /api から始めます。
+ *
+ * ミドルウェアの順は、リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルートです。
+ * 認証・回数制限・冪等キー・形式の検証は、ルートごとに付けます。
+ *
+ * @param deps - アプリが使う部品
+ * @returns Hono のアプリ
+ */
+export function createApp(deps: AppDependencies) {
+  const app = new Hono<AppEnv>().basePath('/api');
+
+  app.use('*', requestContext(deps.logger, deps.createRequestId));
+  app.use('*', accessLog());
+  app.use('*', securityHeaders());
+  app.use('*', corsPolicy(deps.config.webOrigins));
+
+  const now = deps.now ?? (() => new Date());
+  const sessions = new LoginSessionStore(deps.auth.sessionCache, now);
+  const authenticate = deps.authenticate ?? sessionAuthenticator({ sessions, webOrigins: deps.config.webOrigins });
+
+  app.route('/', healthRoute);
+  app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
+  app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
+  app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
+  app.route(
+    '/',
+    uploadRoute({
+      authenticate,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+    }),
+  );
+  app.route(
+    '/',
+    itemRoute({
+      authenticate,
+      idempotencyStore: deps.idempotencyStore,
+      imageUrlSigner: deps.imageUrlSigner,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      itemProducts: deps.itemProducts,
+      wearRecordItems: deps.wearRecordItems,
+      transactions: deps.auth.transactions,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    productRoute({
+      authenticate,
+      imageUrlSigner: deps.imageUrlSigner,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      itemProducts: deps.itemProducts,
+      wearRecordItems: deps.wearRecordItems,
+      transactions: deps.auth.transactions,
+      storage: deps.imageStorage,
+      sanitizer: deps.imageSanitizer,
+      createId: deps.createId,
+      productSearchers: deps.productSearchers,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    jobRoute({
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      store: deps.jobStore,
+      queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
+      createId: deps.createId,
+      now,
+    }),
+  );
+
+  app.route(
+    '/',
+    weatherRoute({
+      authenticate,
+      weather: deps.weather,
+      cache: deps.sharedCache,
+      userSettings: deps.auth.userSettings,
+      now,
+    }),
+  );
+
+  app.onError(errorHandler);
+  app.notFound(notFoundHandler);
+  return app;
+}
+
+export type App = ReturnType<typeof createApp>;

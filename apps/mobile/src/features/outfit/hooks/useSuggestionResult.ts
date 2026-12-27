@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -7,7 +13,11 @@ import { useSuggestionFlow } from './useSuggestionFlow';
 
 type ReproposalDialog = 'change' | 'keep' | null;
 
-/** 提案結果・再提案の画面のロジック（#2 §3）。 */
+/**
+ * 提案結果・再提案の画面のロジックです（#2 §3）。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useSuggestionResult() {
   const flow = useSuggestionFlow();
   const { showToast } = useToast();

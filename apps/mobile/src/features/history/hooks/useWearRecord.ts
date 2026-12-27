@@ -1,8 +1,19 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 
 import { useMockStore } from '@/mocks/MockStore';
 
-/** 着用履歴詳細のロジック。 */
+/**
+ * 着用履歴詳細のロジックです。
+ *
+ * @param id - 着用履歴 ID
+ * @returns 画面の状態と操作
+ */
 export function useWearRecord(id: string) {
   const { wearHistory, items } = useMockStore();
   const record = wearHistory.find((value) => value.id === id);

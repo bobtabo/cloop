@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,7 +12,12 @@ import { colors, radius, spacing } from '@/shared/theme';
 
 import { useCamera } from '../hooks/useCamera';
 
-/** 撮影画面。カメラはモックで、ファインダーにはサンプル画像を表示する。 */
+/**
+ * 撮影画面のコンポーネントです。カメラはモックで、ファインダーにはサンプル画像を表示します。
+ *
+ * @param props - 確認画面からの画像の追加か
+ * @returns 描画する要素
+ */
 export function CameraScreen({ adding = false }: { adding?: boolean }) {
   const camera = useCamera(adding);
 
@@ -16,7 +27,12 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
         <IconButton icon="back" label="戻る" color={colors.cameraGuide} onPress={camera.back} />
         <View style={styles.topActions}>
           <IconButton icon="flashOff" label="フラッシュ" color={colors.cameraGuide} onPress={camera.notSupported} />
-          <IconButton icon="flipCamera" label="カメラを切り替え" color={colors.cameraGuide} onPress={camera.notSupported} />
+          <IconButton
+            icon="flipCamera"
+            label="カメラを切り替え"
+            color={colors.cameraGuide}
+            onPress={camera.notSupported}
+          />
         </View>
       </View>
       <View style={styles.viewfinder} accessible accessibilityLabel="カメラのプレビュー（モック）">
@@ -28,7 +44,13 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
         <View style={[styles.corner, styles.bottomRight]} />
       </View>
       <View style={styles.bottomBar}>
-        <IconButton icon="image" label="アルバムから選択" size={30} color={colors.cameraGuide} onPress={camera.openAlbum} />
+        <IconButton
+          icon="image"
+          label="アルバムから選択"
+          size={30}
+          color={colors.cameraGuide}
+          onPress={camera.openAlbum}
+        />
         <Pressable
           onPress={camera.shoot}
           accessibilityRole="button"

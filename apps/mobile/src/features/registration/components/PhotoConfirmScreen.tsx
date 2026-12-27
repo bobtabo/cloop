@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon, Photo, PillButton, Screen } from '@/shared/components';
@@ -8,7 +14,11 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
-/** 撮影・選択した画像の確認画面。複数の画像はサムネイルで切り替える。 */
+/**
+ * 撮影・選択した画像の確認画面のコンポーネントです。複数の画像は、サムネイルで切り替えます。
+ *
+ * @returns 描画する要素
+ */
 export function PhotoConfirmScreen() {
   return (
     <RequirePhoto>
@@ -17,6 +27,11 @@ export function PhotoConfirmScreen() {
   );
 }
 
+/**
+ * 画像の確認画面の中身のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function PhotoConfirmContent() {
   const confirm = usePhotoConfirm();
   const total = confirm.photos.length;
@@ -45,7 +60,8 @@ function PhotoConfirmContent() {
                   onPress={() => confirm.remove(photo.id)}
                   accessibilityRole="button"
                   accessibilityLabel={`${photo.alt}（${index + 1}/${total}）を削除`}
-                  hitSlop={10}
+                  // 見た目は 20pt の丸、押せる範囲は 44pt 四方にする
+                  hitSlop={12}
                   style={styles.remove}
                 >
                   <Icon name="close" size={12} color={colors.textOnPrimary} strokeWidth={3} />

@@ -1,6 +1,8 @@
 // DBML（@dbml/core）から Drizzle ORM の MySQL スキーマ（mysql-core）を生成するスクリプト。
-// 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output.ts>
-// 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model/schema.ts
+// 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output-dir>
+// 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model
+// 1 テーブルを 1 ファイル（テーブル名のケバブケース。例: item_images → item-images.ts）に出力し、
+// index.ts で全テーブルを再エクスポートする（Drizzle Kit・drizzle() にはまとめて渡す）。
 // 依存: @dbml/core（apps/backend の devDependencies に追加する）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +10,7 @@ import { Parser } from '@dbml/core';
 
 const [, , input, output] = process.argv;
 if (!input || !output) {
-  console.error('usage: node dbml-to-drizzle.mjs <input.dbml> <output.ts>');
+  console.error('usage: node dbml-to-drizzle.mjs <input.dbml> <output-dir>');
   process.exit(2);
 }
 
@@ -27,10 +29,23 @@ const tables = Object.values(model.tables);
 const fields = model.fields;
 const enums = model.enums;
 const errors = [];
-const imports = new Set(['mysqlTable']);
-let usesSql = false;
+// 生成するファイルの先頭のファイルコメント（手で書くファイルと同じ）
+const FILE_HEADER = [
+  '/**',
+  ' * This is a program developed by BobTabo.',
+  ' *',
+  ' * Copyright (c) 2026 BobTabo. All Rights Reserved.',
+  ' */',
+  '',
+].join('\n');
+
+// import はテーブル（ファイル）ごとに集める（列の型を組み立てるたびに足す）
+let imports;
+let localImports;
+let usesSql;
 
 const camel = (s) => s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+const kebab = (s) => s.replace(/_/g, '-');
 const str = (s) => JSON.stringify(s);
 const doc = (note, indent) => (note ? `${indent}/** ${note.replace(/\*\//g, '*\\/').replace(/\n/g, ' ')} */\n` : '');
 
@@ -65,27 +80,53 @@ function columnBuilder(field, tableName) {
     return null;
   }
   switch (base.trim()) {
-    case 'bigint': return use('bigint', { mode: 'number', unsigned: u });
-    case 'int': case 'integer': return use('int', { unsigned: u });
-    case 'smallint': return use('smallint', { unsigned: u });
-    case 'tinyint': return use('tinyint', { unsigned: u });
-    case 'mediumint': return use('mediumint', { unsigned: u });
-    case 'boolean': case 'bool': return use('boolean');
+    case 'bigint':
+      return use('bigint', { mode: 'number', unsigned: u });
+    case 'int':
+    case 'integer':
+      return use('int', { unsigned: u });
+    case 'smallint':
+      return use('smallint', { unsigned: u });
+    case 'tinyint':
+      return use('tinyint', { unsigned: u });
+    case 'mediumint':
+      return use('mediumint', { unsigned: u });
+    case 'boolean':
+    case 'bool':
+      return use('boolean');
     case 'varchar':
-      if (!args[0]) { errors.push(`${tableName}.${field.name}: varchar に長さがありません`); return null; }
+      if (!args[0]) {
+        errors.push(`${tableName}.${field.name}: varchar に長さがありません`);
+        return null;
+      }
       return use('varchar', { length: args[0] });
-    case 'char': return use('char', { length: args[0] });
-    case 'text': return use('text');
-    case 'mediumtext': return use('mediumtext');
-    case 'longtext': return use('longtext');
-    case 'decimal': return use('decimal', { precision: args[0], scale: args[1] });
-    case 'float': return use('float');
-    case 'double': return use('double');
-    case 'date': return use('date', { mode: 'string' });
-    case 'datetime': return use('datetime', { mode: 'date', fsp: args[0] });
-    case 'timestamp': return use('timestamp', { mode: 'date', fsp: args[0] });
-    case 'time': return use('time', { fsp: args[0] });
-    case 'json': return use('json');
+    case 'char':
+      return use('char', { length: args[0] });
+    case 'text':
+      return use('text');
+    case 'mediumtext':
+      return use('mediumtext');
+    case 'longtext':
+      return use('longtext');
+    case 'decimal':
+      return use('decimal', { precision: args[0], scale: args[1] });
+    case 'float':
+      return use('float');
+    case 'double':
+      return use('double');
+    case 'date':
+      return use('date', { mode: 'string' });
+    // 日時は日本時間で保存する（#20）。Drizzle の datetime は UTC とみなすため、日本時間で変換する型（model/types.ts）を使う
+    case 'datetime':
+      localImports.add('jstDatetime');
+      return `jstDatetime(${name}${opt({ fsp: args[0] })})`;
+    case 'timestamp':
+      localImports.add('jstTimestamp');
+      return `jstTimestamp(${name}${opt({ fsp: args[0] })})`;
+    case 'time':
+      return use('time', { fsp: args[0] });
+    case 'json':
+      return use('json');
     default:
       errors.push(`${tableName}.${field.name}: 型 '${raw}' は未対応です`);
       return null;
@@ -117,7 +158,10 @@ function isUnique(endpoint) {
   }
   return table.indexIds.some((id) => {
     const idx = model.indexes[id];
-    const cols = idx.columnIds.map((cid) => model.indexColumns[cid].value).sort().join(',');
+    const cols = idx.columnIds
+      .map((cid) => model.indexColumns[cid].value)
+      .sort()
+      .join(',');
     return (idx.pk || idx.unique) && cols === names;
   });
 }
@@ -151,15 +195,21 @@ for (const ref of Object.values(model.refs)) {
   // 子（外部キーを持つ側）= relation が '*' の側。1 対 1（-）は @dbml/core の SQL 出力に合わせて右辺を子とする
   const [child, parent] = a.relation === '*' ? [a, b] : [b, a];
   if (a.relation === '1' && b.relation === '1' && !isUnique(child)) {
-    errors.push(`Ref${ref.name ? ` ${ref.name}` : ''}: 1 対 1（-）の ${child.tableName}(${child.fieldNames.join(', ')}) に pk / unique がありません`);
+    errors.push(
+      `Ref${ref.name ? ` ${ref.name}` : ''}: 1 対 1（-）の ${child.tableName}(${child.fieldNames.join(', ')}) に pk / unique がありません`,
+    );
   }
   const list = fksByTable.get(child.tableName) ?? [];
   list.push({ name: ref.name, child, parent, onDelete: ref.onDelete, onUpdate: ref.onUpdate });
   fksByTable.set(child.tableName, list);
 }
 
-const body = [];
+const files = [];
 for (const table of tables) {
+  imports = new Set(['mysqlTable']);
+  localImports = new Set();
+  usesSql = false;
+  const parents = new Set();
   const v = camel(table.name);
   const cols = [];
   for (const id of table.fieldIds) {
@@ -189,7 +239,8 @@ for (const table of tables) {
       imports.add('primaryKey');
       extras.push(`primaryKey({ ${idx.name ? `name: ${str(idx.name)}, ` : ''}columns: [${on}] })`);
     } else {
-      if (!idx.name) errors.push(`${table.name}: インデックス (${cs.map((c) => c.value).join(', ')}) に name がありません`);
+      if (!idx.name)
+        errors.push(`${table.name}: インデックス (${cs.map((c) => c.value).join(', ')}) に name がありません`);
       const fn = idx.unique ? 'uniqueIndex' : 'index';
       imports.add(fn);
       extras.push(`${fn}(${str(idx.name ?? '')}).on(${on})`);
@@ -198,13 +249,28 @@ for (const table of tables) {
   for (const fk of fksByTable.get(table.name) ?? []) {
     imports.add('foreignKey');
     const p = camel(fk.parent.tableName);
+    if (fk.parent.tableName !== table.name) parents.add(fk.parent.tableName);
     let s = `foreignKey({ ${fk.name ? `name: ${str(fk.name)}, ` : ''}columns: [${fk.child.fieldNames.map((n) => `t.${camel(n)}`).join(', ')}], foreignColumns: [${fk.parent.fieldNames.map((n) => `${p}.${camel(n)}`).join(', ')}] })`;
     if (fk.onDelete) s += `.onDelete(${str(fk.onDelete)})`;
     if (fk.onUpdate) s += `.onUpdate(${str(fk.onUpdate)})`;
     extras.push(s);
   }
   const tail = extras.length ? `, (t) => [\n${extras.map((e) => `  ${e},`).join('\n')}\n]` : '';
-  body.push(`${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`);
+  const header = [
+    FILE_HEADER,
+    `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
+    usesSql ? `import { sql } from 'drizzle-orm';` : null,
+    `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
+    localImports.size || parents.size ? '' : null,
+    ...[...parents].sort().map((name) => `import { ${camel(name)} } from './${kebab(name)}';`),
+    localImports.size ? `import { ${[...localImports].sort().join(', ')} } from './types';` : null,
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
+  files.push({
+    name: kebab(table.name),
+    content: `${header}\n\n${doc(table.note, '')}export const ${v} = mysqlTable(${str(table.name)}, {\n${cols.join('\n')}\n}${tail});\n`,
+  });
 }
 
 if (errors.length) {
@@ -212,12 +278,15 @@ if (errors.length) {
   process.exit(1);
 }
 
-const header = [
+fs.mkdirSync(output, { recursive: true });
+for (const file of files) {
+  fs.writeFileSync(path.join(output, `${file.name}.ts`), file.content);
+  console.log(path.join(output, `${file.name}.ts`));
+}
+const index = [
+  FILE_HEADER,
   `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
-  usesSql ? `import { sql } from 'drizzle-orm';` : null,
-  `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
-].filter(Boolean).join('\n');
-
-fs.mkdirSync(path.dirname(output), { recursive: true });
-fs.writeFileSync(output, `${header}\n\n${body.join('\n')}`);
-console.log(output);
+  ...files.map((file) => `export * from './${file.name}';`),
+].join('\n');
+fs.writeFileSync(path.join(output, 'index.ts'), `${index}\n`);
+console.log(path.join(output, 'index.ts'));

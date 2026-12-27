@@ -1,8 +1,8 @@
 ---
 name: pr-review-checklist
 description: >-
-  cloop の PR をレビューする際に使う（自分の PR の自己点検、cubic（AI レビュー）の指摘の切り分け、他の AI や人の PR のレビュー）。
-  「PR をレビューして」「cubic の指摘を見て」「差分を確認して」等の指示で使う。
+  cloop の PR をレビューする際に使う（自分の PR の自己点検、AI レビュー（cubic・Codex）の指摘の切り分け、他の AI や人の PR のレビュー）。
+  「PR をレビューして」「cubic の指摘を見て」「Codex の指摘を見て」「差分を確認して」等の指示で使う。
   Issue の要件・設計、アーキテクチャ（Issue #15〜#17）、開発規約（Issue #10）との整合を確認する。
   CI 待ちや指摘への返信操作は git-branch-strategy Skill を参照。
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(rg:*), Bash(mktemp:*), Bash(cat:*)
@@ -72,7 +72,7 @@ git diff --stat "$BASE_REV...$REV"
 
 ## 3. 指摘の切り分け（この PR の問題か、既存の問題か）
 
-cubic や他のレビューで指摘を受けたら、まず「その挙動はこの PR で変わったのか」を確認する。
+cubic・Codex や他のレビューで指摘を受けたら、まず「その挙動はこの PR で変わったのか」を確認する。
 
 ```bash
 set -euo pipefail
@@ -126,4 +126,4 @@ git log --oneline --follow -5 "$REV" -- "$FILE"
 - 他の PR をレビューする場合は、該当行へのレビューコメントとして残す。
 - 自分の PR の自己点検結果は、PR 本文の「テスト」に追記する。
 - スコープ外の不具合を見つけた場合は、その PR で直させず別 Issue 化を提案する。
-- AI は PR を承認（Approve）・マージしない。最終判断は人が行う。
+- AI は PR を承認（Approve）しない。マージの担当は git-branch-strategy Skill「マージの担当」に従う（`develop` へは収束後に AI がマージし、`main` へはユーザーに確認する）。

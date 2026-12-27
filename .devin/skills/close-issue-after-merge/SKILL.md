@@ -1,13 +1,13 @@
 ---
 name: close-issue-after-merge
 description: >-
-  人が cloop の PR をマージした後に、対応内容を Issue に記録して Issue をクローズする手順。
+  cloop の PR を develop にマージした後に、対応内容を Issue に記録して Issue をクローズする手順。
   「Issue をクローズして」「マージしたので後処理して」等の指示、または担当した PR のマージを確認したときに使う。
 ---
 
 # close-issue-after-merge
 
-人が PR をマージした後に、実装担当 AI が Issue に対応内容を記録してクローズする手順（Issue #10「PR 規約」9、#11 開発フロー 5）。
+PR を `develop` にマージした後に（handle-pr-feedback「4. 報告してマージする」）、実装担当 AI が Issue に対応内容を記録してクローズする手順（Issue #10「PR 規約」9、#11 開発フロー 5）。
 
 > `.claude/skills/` は Claude Code 用の Skill。Devin は `.devin/skills/` の Skill に従う。
 
