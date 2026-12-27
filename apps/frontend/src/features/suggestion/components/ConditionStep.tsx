@@ -35,101 +35,104 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
   const weather = useWeather(flow.targetDate, flow.region);
   const [picker, setPicker] = useState<'wanted' | 'avoided' | null>(null);
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        flow.suggest();
-      }}
-    >
-      {flow.notice && (
-        <p
-          role="alert"
-          className="rounded-md border border-danger bg-surface-bright px-3 py-2 text-sm font-bold text-danger"
-        >
-          {flow.notice}
-        </p>
-      )}
-      {flow.previous && <Button label="前回の提案結果を見る" icon="refresh" onClick={flow.showPrevious} />}
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-bold">着用予定日</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {DAYS.map((option) => (
-            <label
-              key={option.value}
-              className={cx(
-                'flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border font-bold has-focus-visible:outline-2 has-focus-visible:outline-primary',
-                flow.day === option.value
-                  ? 'border-primary bg-primary text-text-on-primary'
-                  : 'border-border-control bg-surface-bright',
-              )}
-            >
-              <input
-                type="radio"
-                name="target-day"
-                className="sr-only"
-                checked={flow.day === option.value}
-                onChange={() => flow.setDay(option.value)}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-        <p className="text-sm text-text-muted">{formatJapaneseDate(flow.targetDate, { weekday: true })}</p>
-      </fieldset>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold">活動地域</span>
-        <select
-          className={selectClass}
-          value={flow.region ?? ''}
-          onChange={(event) => flow.setRegion((event.target.value || null) as RegionCode | null)}
-        >
-          {!flow.region && <option value="">選んでください</option>}
-          {Region.items.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <WeatherCard state={weather.state} onRetry={weather.reload} />
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold">着用シーン（任意）</span>
-        <select
-          className={selectClass}
-          value={flow.scene ?? ''}
-          onChange={(event) => flow.setScene((event.target.value || null) as SceneCode | null)}
-        >
-          <option value="">指定しない</option>
-          {Scene.items.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <PickedList
-        title="着用したいアイテム（任意）"
-        items={flow.wanted}
-        onRemove={flow.toggleWanted}
-        onAdd={() => setPicker('wanted')}
-      />
-      <PickedList
-        title="避けたいアイテム（任意）"
-        items={flow.avoided}
-        onRemove={flow.toggleAvoided}
-        onAdd={() => setPicker('avoided')}
-      />
-      <Button
-        type="submit"
-        label="提案する"
-        icon="sparkle"
-        variant="primary"
-        size="lg"
-        submit
-        disabled={!flow.region}
-      />
+    <>
+      <form
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          flow.suggest();
+        }}
+      >
+        {flow.notice && (
+          <p
+            role="alert"
+            className="rounded-md border border-danger bg-surface-bright px-3 py-2 text-sm font-bold text-danger"
+          >
+            {flow.notice}
+          </p>
+        )}
+        {flow.previous && <Button label="前回の提案結果を見る" icon="refresh" onClick={flow.showPrevious} />}
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-bold">着用予定日</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {DAYS.map((option) => (
+              <label
+                key={option.value}
+                className={cx(
+                  'flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border font-bold has-focus-visible:outline-2 has-focus-visible:outline-primary',
+                  flow.day === option.value
+                    ? 'border-primary bg-primary text-text-on-primary'
+                    : 'border-border-control bg-surface-bright',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="target-day"
+                  className="sr-only"
+                  checked={flow.day === option.value}
+                  onChange={() => flow.setDay(option.value)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+          <p className="text-sm text-text-muted">{formatJapaneseDate(flow.targetDate, { weekday: true })}</p>
+        </fieldset>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">活動地域</span>
+          <select
+            className={selectClass}
+            value={flow.region ?? ''}
+            onChange={(event) => flow.setRegion((event.target.value || null) as RegionCode | null)}
+          >
+            {!flow.region && <option value="">選んでください</option>}
+            {Region.items.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <WeatherCard state={weather.state} onRetry={weather.reload} />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">着用シーン（任意）</span>
+          <select
+            className={selectClass}
+            value={flow.scene ?? ''}
+            onChange={(event) => flow.setScene((event.target.value || null) as SceneCode | null)}
+          >
+            <option value="">指定しない</option>
+            {Scene.items.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <PickedList
+          title="着用したいアイテム（任意）"
+          items={flow.wanted}
+          onRemove={flow.toggleWanted}
+          onAdd={() => setPicker('wanted')}
+        />
+        <PickedList
+          title="避けたいアイテム（任意）"
+          items={flow.avoided}
+          onRemove={flow.toggleAvoided}
+          onAdd={() => setPicker('avoided')}
+        />
+        <Button
+          type="submit"
+          label="提案する"
+          icon="sparkle"
+          variant="primary"
+          size="lg"
+          submit
+          disabled={!flow.region}
+        />
+      </form>
+      {/* 検索欄で Enter を押しても条件を送らないよう、フォームの外に置く */}
       <ItemPickerDialog
         open={picker !== null}
         title={picker === 'avoided' ? '避けたいアイテム' : '着用したいアイテム'}
@@ -138,7 +141,7 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
         onToggle={picker === 'avoided' ? flow.toggleAvoided : flow.toggleWanted}
         onClose={() => setPicker(null)}
       />
-    </form>
+    </>
   );
 }
 

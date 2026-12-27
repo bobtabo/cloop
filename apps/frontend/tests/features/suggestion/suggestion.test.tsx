@@ -117,6 +117,9 @@ describe('提案の条件', () => {
     await screen.findByDisplayValue('東京都');
     const wanted = screen.getByRole('region', { name: '着用したいアイテム（任意）' });
     await u.click(within(wanted).getByRole('button', { name: 'アイテムを選ぶ' }));
+    // 検索欄で Enter を押しても、提案を始めない
+    await u.type(screen.getByLabelText('キーワードで絞り込む'), 'シャツ{Enter}');
+    expect(sent('POST', '/suggestions/store')).toHaveLength(0);
     await u.click(await screen.findByRole('checkbox', { name: /白シャツ/ }));
     await u.click(screen.getByRole('button', { name: '決定' }));
     expect(within(wanted).getByText('白シャツ')).toBeInTheDocument();
