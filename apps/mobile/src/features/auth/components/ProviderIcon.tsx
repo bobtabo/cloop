@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -12,8 +18,12 @@ type ProviderIconProps = {
 };
 
 /**
- * ソーシャルログインのプロバイダーのアイコン（Figma Make の簡易表現を再現）。
- * 正式なロゴは各プロバイダーのブランドガイドラインに従って実装時に差し替える。
+ * ソーシャルログインのプロバイダーのアイコンのコンポーネントです（Figma Make の簡易表現を再現します）。
+ *
+ * 正式なロゴは、各プロバイダーのブランドガイドラインに従って実装時に差し替えます。
+ *
+ * @param props - プロバイダー・大きさ
+ * @returns 描画する要素
  */
 export function ProviderIcon({ provider, size = 26 }: ProviderIconProps) {
   if (provider === 'google') {

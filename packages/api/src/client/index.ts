@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 export { describeApiError, type ErrorAction, type ErrorDescription, isRetryable } from './describe';
 export { type ApiError, groupFieldErrors, toApiError } from './errors';
 export { createIdempotencyKey, IDEMPOTENCY_KEY_HEADER } from './idempotency';

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 /** 区分値の 1 件。コードは DB・API に保存・送受信する値、表示名は画面に出す値。 */
 export type EnumItem<Code extends string> = {
   readonly code: Code;
@@ -19,8 +25,12 @@ export type EnumDefinition<Code extends string, Item extends EnumItem<Code>> = {
 };
 
 /**
- * 区分値を定義する。
- * コードは英小文字の snake_case とし、一度使ったコードは変えない（DB に保存されるため）。
+ * 区分値を定義します。
+ *
+ * コードは英小文字の snake_case とし、一度使ったコードは変えません（DB に保存されるためです）。
+ *
+ * @param items - 区分値の一覧（コード・表示名など）
+ * @returns 区分値の定義
  */
 export function defineEnum<const Item extends EnumItem<string>>(
   items: readonly Item[],

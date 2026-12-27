@@ -1,4 +1,10 @@
 /**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
  * モック用の画像（Figma Make のサンプル画像）。
  * バックエンド連携後は、API が返す画像 URL（{ uri }）に置き換える。
  */

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import {
   NotoSansJP_400Regular,
   NotoSansJP_500Medium,
@@ -19,6 +25,11 @@ import { colors } from '@/shared/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * アプリ全体のレイアウト（フォント・共通の状態）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     NotoSansJP_400Regular,
@@ -50,7 +61,11 @@ export default function RootLayout() {
   );
 }
 
-/** 画面の積み重ね。使っている途中でログインが切れたら、ログイン画面へ戻す。 */
+/**
+ * 画面の積み重ねのコンポーネントです。使っている途中でログインが切れたら、ログイン画面へ戻します。
+ *
+ * @returns 描画する要素
+ */
 function AppStack() {
   useSessionExpiry();
   return (

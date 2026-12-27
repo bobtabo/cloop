@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -8,8 +14,11 @@ import { useToast } from '@/shared/components';
 import { useSuggestionFlow } from './useSuggestionFlow';
 
 /**
- * 提案結果からの着用履歴の登録画面のロジック（#2 §4・#3 §3）。
- * 提案結果のアイテム・着用予定日・活動地域・着用シーンを引き継ぎ、評価（任意）を付けて登録する。
+ * 提案結果からの着用履歴の登録画面のロジックです（#2 §4・#3 §3）。
+ *
+ * 提案結果のアイテム・着用予定日・活動地域・着用シーンを引き継ぎ、評価（任意）を付けて登録します。
+ *
+ * @returns 画面の状態と操作
  */
 export function useWearRecordForm() {
   const flow = useSuggestionFlow();

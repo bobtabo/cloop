@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Provider } from '@cloop/shared';
 
 import type { SocialIdentity } from '../valueobject/social-identity';
@@ -18,7 +24,11 @@ export type UserProviderFields = {
   updatedAt: Date;
 };
 
-/** 認証プロバイダーの連携（user_providers の 1 行）。 */
+/**
+ * 認証プロバイダーの連携（user_providers の 1 行）のエンティティクラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class UserProvider {
   id!: number | null;
   userId!: number;
@@ -30,11 +40,24 @@ export class UserProvider {
   createdAt!: Date;
   updatedAt!: Date;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 列の値
+   */
   constructor(fields: UserProviderFields) {
     assign(this, fields);
   }
 
-  /** 新しい連携（未登録）。ログインで作るときは最終ログイン日時も入れる。 */
+  /**
+   * 新しい連携（未登録）を作ります。ログインで作るときは、最終ログイン日時も入れます。
+   *
+   * @param userId - ユーザー ID
+   * @param identity - ソーシャルログインの本人の情報
+   * @param now - 現在の日時
+   * @param options - ログインで作るか
+   * @returns 未登録の連携
+   */
   static create(userId: number, identity: SocialIdentity, now: Date, options: { login: boolean }): UserProvider {
     return new UserProvider({
       id: null,
@@ -49,7 +72,12 @@ export class UserProvider {
     });
   }
 
-  /** ログイン：プロバイダーから取得したメールアドレス・アバター URL と、最終ログイン日時を上書きする。 */
+  /**
+   * ログインを記録します。プロバイダーから取得したメールアドレス・アバター URL と、最終ログイン日時を上書きします。
+   *
+   * @param identity - ソーシャルログインの本人の情報
+   * @param now - 現在の日時
+   */
   recordLogin(identity: SocialIdentity, now: Date): void {
     this.email = identity.email;
     this.avatarUrl = identity.avatarUrl;
@@ -57,7 +85,12 @@ export class UserProvider {
     this.updatedAt = now;
   }
 
-  /** 登録済みの ID（未登録で呼んだら誤り）。 */
+  /**
+   * 登録済みの ID を返します。
+   *
+   * @returns 連携の ID
+   * @throws Error 未登録のとき（呼び出しの誤り）
+   */
   get requiredId(): number {
     if (this.id === null) throw new Error('未登録の連携です');
     return this.id;

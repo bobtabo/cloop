@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,8 +23,11 @@ import { colors, radius, shadow, spacing } from '@/shared/theme';
 import { useSuggestionProposal } from '../hooks/useSuggestionProposal';
 
 /**
- * コーディネート提案の画面。全身コーディネートの提案と、カテゴリごとのアイテム候補を 1 画面にまとめ、
- * 提案を選んだうえで、候補からアイテムを入れ替えて組み合わせを決める（#2 §2.3 の 2 方式を統合）。
+ * コーディネート提案の画面のコンポーネントです。全身コーディネートの提案と、カテゴリーごとのアイテム候補を 1 画面にまとめます。
+ *
+ * 提案を選んだうえで、候補からアイテムを入れ替えて組み合わせを決めます（#2 §2.3 の 2 方式を統合）。
+ *
+ * @returns 描画する要素
  */
 export function SuggestionProposalScreen() {
   const screen = useSuggestionProposal();

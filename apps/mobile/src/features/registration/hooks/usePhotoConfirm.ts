@@ -1,10 +1,20 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { MAX_PHOTOS } from './useAlbum';
 import { useRegistration } from './useRegistration';
 
-/** 撮影・選択した画像の確認画面のロジック。複数の画像を切り替えて確認し、追加・削除できる。 */
+/**
+ * 撮影・選択した画像の確認画面のロジックです。複数の画像を切り替えて確認し、追加・削除できます。
+ *
+ * @returns 画面の状態と操作
+ */
 export function usePhotoConfirm() {
   const { source, photos, removePhoto } = useRegistration();
   const fromCamera = source === 'camera';

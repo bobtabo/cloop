@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,7 +19,12 @@ type SettingsPanelProps = {
   onChangeTemperature: (value: UserSettings['temperatureTendency']) => void;
 };
 
-/** 利用設定（活動地域・体感の傾向・ライフスタイル）。 */
+/**
+ * 利用設定（活動地域・体感の傾向・ライフスタイル）のコンポーネントです。
+ *
+ * @param props - 利用設定・各項目を選ぶときの処理
+ * @returns 描画する要素
+ */
 export function SettingsPanel({
   settings,
   onSelectRegion,

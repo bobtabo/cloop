@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Feeling, Scene, WeatherCondition as WeatherConditionEnum, type CodeOf } from '@cloop/shared';
 import type { ImageSourcePropType } from 'react-native';
 

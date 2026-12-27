@@ -1,9 +1,19 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Stack } from 'expo-router';
 
 import { SuggestionFlowProvider } from '@/features/outfit';
 import { colors } from '@/shared/theme';
 
-/** コーディネート提案フロー。フロー内の画面で提案条件・提案結果を共有する。 */
+/**
+ * コーディネート提案フローのレイアウトのコンポーネントです。フロー内の画面で、提案条件・提案結果を共有します。
+ *
+ * @returns 描画する要素
+ */
 export default function SuggestionLayout() {
   return (
     <SuggestionFlowProvider>

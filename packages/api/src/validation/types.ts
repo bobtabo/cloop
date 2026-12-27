@@ -1,4 +1,10 @@
 /**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
  * 入力の検証のルール。OpenAPI のスキーマのうち、検証に使うキーワードだけを持つ（scripts/rules.ts が作る）。
  * `$ref` は components.schemas の名前（`#/components/schemas/` を除いたもの）。
  */

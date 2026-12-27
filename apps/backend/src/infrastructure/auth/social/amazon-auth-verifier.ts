@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
@@ -17,15 +23,27 @@ const PROFILE_URL = 'https://api.amazon.com/user/profile';
 export type AmazonOptions = { clientId: string; clientSecret: string };
 
 /**
- * Amazon（OAuth 2.0。OIDC ではない）の認証結果の検証。
- * 交換で得たアクセストークンでプロフィール API を呼び、user_id を得る（#25）。アバターは取得できない。
+ * Amazon（OAuth 2.0。OIDC ではない）の認証結果を検証するクラスです。
+ *
+ * 交換で得たアクセストークンでプロフィール API を呼び、user_id を得ます（#25）。アバターは取得できません。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class AmazonAuthVerifier implements SocialAuthVerifier {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・ロガー
+   * @param options - クライアント ID・シークレット
+   */
   constructor(
     private readonly deps: ProviderDeps,
     private readonly options: AmazonOptions,
   ) {}
 
+  /**
+   * {@inheritDoc SocialAuthVerifier.verify}
+   */
   async verify(authorization: SocialAuthorization): Promise<SocialIdentity> {
     const { deps, options } = this;
     const tokens = await exchangeCode(deps, 'amazon', TOKEN_URL, {

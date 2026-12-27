@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Provider } from '@cloop/shared';
 
 import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
@@ -19,12 +25,21 @@ export type SocialLoginOptions = {
 };
 
 /**
- * ソーシャルログインの認証結果の検証（#25）。プロバイダーごとの検証のクラスに振り分け、DB の列に入らない値を null にする。
- * 登録の無いプロバイダーは invalid_authorization にする（クライアントは登録したプロバイダーだけを出す）。
+ * ソーシャルログインの認証結果を検証するクラスです（#25）。プロバイダーごとの検証のクラスに振り分け、DB の列に入らない値を null にします。
+ *
+ * 登録の無いプロバイダーは invalid_authorization にします（クライアントは登録したプロバイダーだけを出します）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class SocialLoginVerifier implements SocialAuthVerifier {
   private readonly verifiers: Record<Provider, SocialAuthVerifier | null>;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・ロガー
+   * @param options - プロバイダーごとの登録
+   */
   constructor(
     private readonly deps: ProviderDeps,
     options: SocialLoginOptions,
@@ -36,6 +51,9 @@ export class SocialLoginVerifier implements SocialAuthVerifier {
     };
   }
 
+  /**
+   * {@inheritDoc SocialAuthVerifier.verify}
+   */
   async verify(authorization: SocialAuthorization) {
     const verifier = this.verifiers[authorization.provider];
     if (!verifier) throw invalidAuthorization(this.deps.logger, authorization.provider, 'provider_not_configured');

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Color, Thickness } from '@cloop/shared';
 import { and, eq, isNull, or, type SQL, sql } from 'drizzle-orm';
 
@@ -14,7 +20,12 @@ import { updateWithVersion } from './optimistic-lock';
 
 type ItemRow = typeof items.$inferSelect;
 
-/** 行をエンティティにする。 */
+/**
+ * 行をエンティティにします。
+ *
+ * @param row - items の行
+ * @returns アイテムのエンティティ
+ */
 const toEntity = (row: ItemRow): Item =>
   new Item({
     ...row,
@@ -23,7 +34,12 @@ const toEntity = (row: ItemRow): Item =>
     thickness: enumOrNull(Thickness, row.thickness, 'items.thickness'),
   });
 
-/** 保存する属性の列（持ち主・お気に入り・version・日時は、それぞれの保存で扱う）。 */
+/**
+ * 保存する属性の列を返します（持ち主・お気に入り・version・日時は、それぞれの保存で扱います）。
+ *
+ * @param item - アイテム
+ * @returns 属性の列の値
+ */
 const attributeColumns = (item: Item) => columnValues(items, item.attributes(), []);
 
 /**
@@ -40,7 +56,12 @@ const lastWornOnSql = sql<string | null>`(
   WHERE ${wearRecordItems.itemId} = ${outerItemId}
 )`;
 
-/** 並び替えの値（ItemCursor の値と同じ。未着用の最終着用日は空文字）。 */
+/**
+ * 並び替えの値の SQL を作ります（ItemCursor の値と同じ。未着用の最終着用日は空文字）。
+ *
+ * @param sort - 並び順の項目
+ * @returns 並び替えの値の SQL
+ */
 const sortValueSql = (sort: ItemSort): SQL<string> => {
   switch (sort) {
     case 'created_at':
@@ -52,15 +73,31 @@ const sortValueSql = (sort: ItemSort): SQL<string> => {
   }
 };
 
-/** 保存するアイテムの行（本人の、論理削除されていないもの）。 */
+/**
+ * 保存するアイテムの行（本人の、論理削除されていないもの）の条件を作ります。
+ *
+ * @param item - アイテム
+ * @returns WHERE の条件
+ */
 const ownedActive = (item: Item) =>
   and(eq(items.id, item.requiredId), eq(items.userId, item.userId), isNull(items.deletedAt))!;
 
-/** Condition の項目で絞る（カテゴリーは「いずれか」。論理削除済みは、条件にかかわらず含めない）。 */
+/**
+ * Condition の項目で絞る条件を作ります（カテゴリーは「いずれか」。論理削除済みは、条件にかかわらず含めません）。
+ *
+ * @param condition - 検索条件
+ * @param extra - 足す条件
+ * @returns WHERE の条件
+ */
 const whereOf = (condition: ItemCondition, extra: readonly SQL[]) =>
   conditionWhere(items, condition, { convert: { categories: 'category' }, extra: [isNull(items.deletedAt), ...extra] });
 
-/** テーブルの列にない条件（キーワード）。 */
+/**
+ * テーブルの列にない条件（キーワード）を作ります。
+ *
+ * @param condition - 検索条件
+ * @returns 条件の一覧
+ */
 function searchFilters(condition: ItemCondition): SQL[] {
   const filters: SQL[] = [];
   const pattern = condition.keywordPattern();
@@ -77,14 +114,31 @@ function searchFilters(condition: ItemCondition): SQL[] {
   return filters;
 }
 
-/** アイテム（items）の DB のリポジトリ。 */
+/**
+ * アイテム（items）の DB の Repository クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class DrizzleItemRepository implements ItemRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param transactions - トランザクションの実行
+   */
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
 
+  /**
+   * いまのクエリの投げ先を返します（トランザクションの中なら同じトランザクション）。
+   *
+   * @returns クエリの投げ先
+   */
   private get db() {
     return this.transactions.executor();
   }
 
+  /**
+   * {@inheritDoc ItemRepository.findById}
+   */
   async findById(condition: ItemCondition): Promise<Item | null> {
     const [row] = await this.db
       .select()
@@ -94,6 +148,9 @@ export class DrizzleItemRepository implements ItemRepository {
     return row ? toEntity(row) : null;
   }
 
+  /**
+   * {@inheritDoc ItemRepository.findByCondition}
+   */
   async findByCondition(condition: ItemCondition): Promise<Item[]> {
     if (matchesNothing(condition)) return [];
     const sortValue = sortValueSql(condition.sort);
@@ -118,11 +175,17 @@ export class DrizzleItemRepository implements ItemRepository {
     return rows.map(toEntity);
   }
 
+  /**
+   * {@inheritDoc ItemRepository.create}
+   */
   async create(item: Item): Promise<Item> {
     const [result] = await this.db.insert(items).values(columnValues(items, item));
     return new Item({ ...item, id: result.insertId });
   }
 
+  /**
+   * {@inheritDoc ItemRepository.update}
+   */
   async update(item: Item, version: number): Promise<void> {
     // ほかのユーザーの・論理削除済みは 404、version の違いは 409（updatedAt は updateWithVersion が入れる）
     await updateWithVersion(this.db, items, {
@@ -132,6 +195,9 @@ export class DrizzleItemRepository implements ItemRepository {
     });
   }
 
+  /**
+   * {@inheritDoc ItemRepository.updateFavorite}
+   */
   async updateFavorite(item: Item): Promise<void> {
     await this.db.update(items).set({ isFavorite: item.isFavorite }).where(ownedActive(item));
   }

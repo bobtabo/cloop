@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Feeling, Region, Scene } from '@cloop/shared';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -11,7 +17,11 @@ import { useWearRecordForm } from '../hooks/useWearRecordForm';
 
 const satisfactions: Satisfaction[] = [1, 2, 3, 4, 5];
 
-/** 提案結果からの着用履歴の登録画面（#2 §4・#3 §3・§4）。評価は任意。 */
+/**
+ * 提案結果からの着用履歴の登録画面のコンポーネントです（#2 §4・#3 §3・§4）。評価は任意です。
+ *
+ * @returns 描画する要素
+ */
 export function WearRecordFormScreen() {
   const form = useWearRecordForm();
 
@@ -112,6 +122,12 @@ export function WearRecordFormScreen() {
   );
 }
 
+/**
+ * 引き継いだ情報の 1 行（アイコンと文言）のコンポーネントです。
+ *
+ * @param props - アイコン・文言
+ * @returns 描画する要素
+ */
 function InfoRow({ icon, text }: { icon: 'calendar' | 'pin' | 'temperature'; text: string }) {
   return (
     <View style={styles.infoRow}>

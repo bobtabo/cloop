@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Region, Scene } from '@cloop/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -23,7 +29,11 @@ import { colors, radius, spacing } from '@/shared/theme';
 import { useSuggestionConditions } from '../hooks/useSuggestionConditions';
 import { ItemPickerDialog } from './ItemPickerDialog';
 
-/** 提案条件の入力画面（#2 §2.2）。 */
+/**
+ * 提案条件の入力画面のコンポーネントです（#2 §2.2）。
+ *
+ * @returns 描画する要素
+ */
 export function SuggestionConditionScreen() {
   const form = useSuggestionConditions();
   const { conditions } = form;
@@ -139,6 +149,12 @@ export function SuggestionConditionScreen() {
   );
 }
 
+/**
+ * 入力項目（アイコン・項目名・入力欄）のコンポーネントです。
+ *
+ * @param props - アイコン・項目名・入力欄
+ * @returns 描画する要素
+ */
 function Field({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
@@ -155,7 +171,12 @@ function Field({ icon, label, children }: { icon: IconName; label: string; child
 
 type ItemListProps = { items: Item[]; onRemove: (id: string) => void; onAdd: () => void; addLabel: string };
 
-/** 指定したアイテムの一覧（× で外す）と、追加ボタン */
+/**
+ * 指定したアイテムの一覧（× で外す）と、追加ボタンのコンポーネントです。
+ *
+ * @param props - アイテム・外すときと追加するときの処理・追加ボタンの文言
+ * @returns 描画する要素
+ */
 function ItemList({ items, onRemove, onAdd, addLabel }: ItemListProps) {
   return (
     <View style={styles.itemList}>

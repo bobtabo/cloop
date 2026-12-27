@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Context } from 'hono';
 
 import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
@@ -35,21 +41,38 @@ export type AuthControllerDeps = Omit<UserServiceDeps, 'logger'> & {
 };
 
 /**
- * 認証の API。外部の API（ソーシャルログイン・認可サーバー）はここで呼び、結果を DTO にしてユースケースに渡す。
- * - Web アプリには JWT とユーザー ID を HttpOnly のクッキーで返し、本文には含めない
- * - スマホアプリには本文で返す
+ * 認証の API の Controller クラスです。外部の API（ソーシャルログイン・認可サーバー）はここで呼び、結果を DTO にしてユースケースに渡します。
+ *
+ * - Web アプリには JWT とユーザー ID を HttpOnly のクッキーで返し、本文には含めません
+ * - スマホアプリには本文で返します
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class AuthController {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: AuthControllerDeps) {}
 
-  /** リクエストのロガーを使う Service。 */
+  /**
+   * リクエストのロガーを使う Service を作ります。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns ユーザーの Service
+   */
   private service(c: Context<AppEnv>): UserService {
     return new UserService({ ...this.deps, logger: c.get('logger') });
   }
 
   /**
-   * ユーザー登録・ログイン。ソーシャルログインの結果でユーザーを特定（または登録）し、
-   * 認可サーバーで JWT を発行・検証して、ユーザー ID と組でログイン状態として保存する。
+   * ユーザー登録・ログインをします。
+   *
+   * ソーシャルログインの結果でユーザーを特定（または登録）し、認可サーバーで JWT を発行・検証して、ユーザー ID と組でログイン状態として保存します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns ログインの応答
    */
   async login(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'login'>;
@@ -81,13 +104,24 @@ export class AuthController {
     return c.json(AuthResponse.login(session, login.isNewUser));
   }
 
-  /** ログアウト。そのログイン状態を消す（Web アプリはクッキーも消す）。 */
+  /**
+   * ログアウトします。そのログイン状態を消します（Web アプリはクッキーも消します）。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 成功の応答
+   */
   async logout(c: Context<AppEnv>) {
     await this.deps.sessions.end(requireLoginSession(c));
     if (hasSessionCookie(c)) clearSessionCookie(c);
     return c.json({ message: 'SUCCESS' });
   }
 
+  /**
+   * ログイン中のユーザーを返します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns ログイン中のユーザーの応答
+   */
   async me(c: Context<AppEnv>) {
     const session = requireLoginSession(c);
     const vo = await new UserMe(this.service(c)).execute(new UserMeDto(session.userId, session.provider));
@@ -95,8 +129,12 @@ export class AuthController {
   }
 
   /**
-   * 退会。ソーシャルログインで再認証してから消す。消したら、すべての端末のログイン状態をその場で消す
-   * （消せなくても退会は済んでいるため成功とし、後片付けで消える）。
+   * 退会します。ソーシャルログインで再認証してから消します。
+   *
+   * 消したら、すべての端末のログイン状態をその場で消します（消せなくても退会は済んでいるため成功とし、後片付けで消えます）。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 成功の応答
    */
   async delete(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'deleteMe'>;

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { WeatherCondition } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +13,12 @@ import { colors, spacing } from '@/shared/theme';
 
 import type { HourlyForecast } from '../types';
 
-/** 今日の気温の変化（朝・昼・夕方・夜）。朝晩の冷え込みや雨具の要否を、服を選ぶ前に確認できる。 */
+/**
+ * 今日の気温の変化（朝・昼・夕方・夜）のコンポーネントです。朝晩の冷え込みや雨具の要否を、服を選ぶ前に確認できます。
+ *
+ * @param props - 時間帯ごとの予報
+ * @returns 描画する要素
+ */
 export function HourlyTemperature({ forecasts }: { forecasts: HourlyForecast[] }) {
   const temperatures = forecasts.map((forecast) => forecast.celsius);
   const range = Math.max(...temperatures) - Math.min(...temperatures);

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Tabs } from 'expo-router';
 
 import { AppText, Icon, type IconName } from '@/shared/components';
@@ -10,7 +16,11 @@ const tabs: { name: string; title: string; icon: IconName; filledWhenActive?: bo
   { name: 'mypage', title: 'マイページ', icon: 'profile', filledWhenActive: true },
 ];
 
-/** メインメニュー（下部のタブ）。 */
+/**
+ * メインメニュー（下部のタブ）のレイアウトのコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export default function TabsLayout() {
   return (
     <Tabs

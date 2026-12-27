@@ -1,9 +1,18 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // 結合テストの前に、テスト用の DB を空にして、全マイグレーションを空の DB から適用する（#22・#52）。
 import mysql from 'mysql2/promise';
 
 import { runMigrations } from '../../../scripts/migrate';
 import { connectionConfigFromEnv, connectionOptions } from '../../infrastructure/persistence/connection';
 
+/**
+ * 結合テストの前に、テスト用の DB を空にして、全マイグレーションを空の DB から適用します（#22・#52）。
+ */
 export default async function setup(): Promise<void> {
   await import('./env');
   const connection = await mysql.createConnection(connectionOptions(connectionConfigFromEnv(process.env)));

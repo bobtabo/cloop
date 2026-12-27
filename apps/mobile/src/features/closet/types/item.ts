@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, type CodeOf, type Color, type ExternalService } from '@cloop/shared';
 import type { ImageSourcePropType } from 'react-native';
 
@@ -12,7 +18,12 @@ export type ItemColor = CodeOf<typeof Color>;
 export type CategoryFilter = 'all' | ItemCategory;
 export const categoryFilters: readonly CategoryFilter[] = ['all', 'tops', 'bottoms', 'outer'];
 
-/** 絞り込みの表示名。 */
+/**
+ * 絞り込みの表示名を返します。
+ *
+ * @param filter - 絞り込み
+ * @returns 表示名
+ */
 export const categoryFilterLabel = (filter: CategoryFilter) => (filter === 'all' ? 'すべて' : Category.label(filter));
 
 /** 服（アイテム）。 */

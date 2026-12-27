@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 import type { Config } from '../config';
@@ -12,9 +18,14 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type Executor = Database | Transaction;
 
 /**
- * DB に接続する（#20・#22）。
- * - 日時は日本時間で保存する（接続のタイムゾーンを +09:00 にする。#20 の記述規約）
- * - Lambda は実行環境ごとに 1 つずつリクエストを処理するため、接続の数を少なくする
+ * DB に接続します（#20・#22）。
+ *
+ * - 日時は日本時間で保存します（接続のタイムゾーンを +09:00 にします）
+ * - Lambda は実行環境ごとに 1 つずつリクエストを処理するため、接続の数を少なくします
+ *
+ * @param config - DB の設定
+ * @param options - 接続の数の上限
+ * @returns Drizzle の DB と、接続のプール
  */
 export function createDatabase(config: Config['db'], options: { connectionLimit?: number } = {}) {
   const pool = mysql.createPool({

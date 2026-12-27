@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -7,7 +13,11 @@ import { Button, ConfirmDialog, useToast } from '@/shared/components';
 
 import { useAuth } from '../hooks/AuthProvider';
 
-/** ログアウトのボタン。確認のダイアログを出してからログアウトし、ログイン画面へ移る（#41）。 */
+/**
+ * ログアウトのボタンのコンポーネントです。確認のダイアログを出してからログアウトし、ログイン画面へ移ります（#41）。
+ *
+ * @returns 描画する要素
+ */
 export function LogoutButton() {
   const { signOut } = useAuth();
   const router = useRouter();

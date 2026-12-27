@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius } from '@/shared/theme';
@@ -18,7 +24,12 @@ type IconButtonProps = {
   flipped?: boolean;
 };
 
-/** アイコンだけのボタン。タップ領域は 44×44 を確保する。 */
+/**
+ * アイコンだけのボタンのコンポーネントです。タップ領域は 44×44 を確保します。
+ *
+ * @param props - アイコン・読み上げの文言・押したときの処理・選択中か・バッジ・大きさ など
+ * @returns 描画する要素
+ */
 export function IconButton({
   icon,
   label,

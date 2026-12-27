@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
@@ -16,7 +22,12 @@ type WardrobePanelProps = {
   onSelect: (category: CategoryFilter) => void;
 };
 
-/** カテゴリごとのアイテム数。タップするとクローゼットをそのカテゴリで開く。 */
+/**
+ * カテゴリーごとのアイテム数のコンポーネントです。タップすると、クローゼットをそのカテゴリーで開きます。
+ *
+ * @param props - カテゴリーごとのアイテム数・選んだときの処理
+ * @returns 描画する要素
+ */
 export function WardrobePanel({ wardrobe, onSelect }: WardrobePanelProps) {
   return (
     <Panel title="マイワードローブ" icon="shirt">

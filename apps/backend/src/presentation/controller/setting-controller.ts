@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Context } from 'hono';
 
 import { UserSettingDetailDto } from '../../application/user/dto/user-setting-detail-dto';
@@ -11,20 +17,46 @@ import { SettingResponse } from '../response/setting-response';
 
 export type SettingControllerDeps = Omit<UserServiceDeps, 'logger'>;
 
-/** 利用設定の API。 */
+/**
+ * 利用設定の API の Controller クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class SettingController {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: SettingControllerDeps) {}
 
-  /** リクエストのロガーを使う Service。 */
+  /**
+   * リクエストのロガーを使う Service を作ります。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns ユーザーの Service
+   */
   private service(c: Context<AppEnv>): UserService {
     return new UserService({ ...this.deps, logger: c.get('logger') });
   }
 
+  /**
+   * 利用設定を返します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 利用設定の応答
+   */
   async detail(c: Context<AppEnv>) {
     const vo = await new UserSettingDetail(this.service(c)).execute(new UserSettingDetailDto(requireUserId(c)));
     return c.json(SettingResponse.detail(vo));
   }
 
+  /**
+   * 利用設定を保存します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 成功の応答
+   */
   async update(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'updateSettings'>;
     const change = {

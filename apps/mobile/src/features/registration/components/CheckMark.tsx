@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/shared/components';
@@ -8,7 +14,12 @@ type CheckMarkProps = {
   size?: number;
 };
 
-/** チェックボックスの見た目（読み上げは親の Pressable で扱う）。 */
+/**
+ * チェックボックスの見た目のコンポーネントです（読み上げは親の Pressable で扱います）。
+ *
+ * @param props - チェックしているか・大きさ
+ * @returns 描画する要素
+ */
 export function CheckMark({ checked, size = 24 }: CheckMarkProps) {
   return (
     <View

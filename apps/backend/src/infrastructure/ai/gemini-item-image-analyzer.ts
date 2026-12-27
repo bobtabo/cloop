@@ -1,11 +1,29 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ItemImageAnalyzer } from '../../domain/item-analysis/gateway/item-image-analyzer';
 import type { GeminiClient } from './gemini-client';
 import { ITEM_ANALYSIS_INSTRUCTION, ITEM_ANALYSIS_PROMPT_VERSION, ITEM_ANALYSIS_SCHEMA } from './prompts/item-analysis';
 
-/** 画像解析を Gemini API で行う（すべての画像をまとめて 1 回で送る。#35）。 */
+/**
+ * 画像解析を Gemini API で行うクラスです（すべての画像をまとめて 1 回で送ります。#35）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class GeminiItemImageAnalyzer implements ItemImageAnalyzer {
+  /**
+   * コンストラクタです。
+   *
+   * @param client - Gemini API のクライアント
+   */
   constructor(private readonly client: GeminiClient) {}
 
+  /**
+   * {@inheritDoc ItemImageAnalyzer.analyze}
+   */
   analyze(images: readonly Uint8Array[]): Promise<unknown> {
     return this.client.generateJson({
       purpose: 'item_analysis',

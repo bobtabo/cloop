@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -18,7 +24,12 @@ type EmptyStateProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** 空の表示（#41）。何も無いことと、次にすることを案内する。 */
+/**
+ * 空の表示のコンポーネントです（#41）。何も無いことと、次にすることを案内します。
+ *
+ * @param props - アイコン・見出し・説明・次の操作
+ * @returns 描画する要素
+ */
 export function EmptyState({ icon, title, message, action, style }: EmptyStateProps) {
   return (
     <WarmSurface style={[styles.surface, style]}>

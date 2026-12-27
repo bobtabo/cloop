@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Color } from '@cloop/shared';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +16,11 @@ import { useComplete } from '../hooks/useComplete';
 import { RegistrationHeader } from './RegistrationHeader';
 import { StepHeading } from './StepHeading';
 
-/** 登録完了画面。登録したアイテムを一覧で表示する。 */
+/**
+ * 登録完了画面のコンポーネントです。登録したアイテムを一覧で表示します。
+ *
+ * @returns 描画する要素
+ */
 export function CompleteScreen() {
   const complete = useComplete();
 
@@ -53,7 +63,11 @@ export function CompleteScreen() {
   );
 }
 
-/** 完了を表すチェックマーク（装飾） */
+/**
+ * 完了を表すチェックマーク（装飾）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function CompleteMark() {
   return (
     <View style={styles.mark} accessible={false} importantForAccessibility="no-hide-descendants">

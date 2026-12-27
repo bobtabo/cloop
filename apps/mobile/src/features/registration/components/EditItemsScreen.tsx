@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Color } from '@cloop/shared';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -20,7 +26,11 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
-/** アイテム情報の確認・編集画面。選んだアイテムを 1 件ずつ確認・編集して登録する。 */
+/**
+ * アイテム情報の確認・編集画面のコンポーネントです。選んだアイテムを 1 件ずつ確認・編集して登録します。
+ *
+ * @returns 描画する要素
+ */
 export function EditItemsScreen() {
   return (
     <RequirePhoto>
@@ -29,6 +39,11 @@ export function EditItemsScreen() {
   );
 }
 
+/**
+ * アイテム情報の確認・編集画面の中身のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function EditItemsContent() {
   const edit = useEditItems();
   const { current, draft, position } = edit;
@@ -164,7 +179,12 @@ function EditItemsContent() {
   );
 }
 
-/** カラーの見本 */
+/**
+ * カラーの見本のコンポーネントです。
+ *
+ * @param props - カラー
+ * @returns 描画する要素
+ */
 function Swatch({ color }: { color: ItemColor }) {
   return <View style={[styles.swatch, { backgroundColor: Color.get(color).swatch ?? colors.surfaceMuted }]} />;
 }

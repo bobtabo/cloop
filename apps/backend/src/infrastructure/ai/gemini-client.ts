@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Logger } from '../../support/logging/logger';
 import { InvalidAiOutputError } from '../../domain/error';
 import type { ExternalFetch } from '../external/external-fetch';
@@ -21,8 +27,17 @@ export type GeminiRequest = {
   schema: Record<string, unknown>;
 };
 
-/** 再試行しても変わらない失敗（API キー・モデル名・リクエストの誤り、安全性による拒否）。ジョブはすぐに失敗にする。 */
+/**
+ * 再試行しても変わらない失敗（API キー・モデル名・リクエストの誤り、安全性による拒否）のエラークラスです。ジョブはすぐに失敗にします。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class GeminiRequestError extends Error {
+  /**
+   * コンストラクタです。
+   *
+   * @param message - エラーの説明
+   */
   constructor(message: string) {
     super(message);
     this.name = 'GeminiRequestError';
@@ -35,24 +50,54 @@ type GenerateContentResponse = {
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number };
 };
 
+/**
+ * バイト列を Base64 の文字列にします。
+ *
+ * @param data - バイト列
+ * @returns Base64 の文字列
+ */
 const toBase64 = (data: Uint8Array) => Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString('base64');
 
+/**
+ * プロンプトの部品を、Gemini API のリクエストの形にします。
+ *
+ * @param part - テキストか画像の部品
+ * @returns リクエストの部品
+ */
 const toRequestPart = (part: GeminiPart) =>
   'text' in part ? { text: part.text } : { inlineData: { mimeType: 'image/jpeg', data: toBase64(part.image) } };
 
 /**
- * Gemini API（generateContent）を、構造化出力（JSON Schema を指定した JSON）で呼ぶ（#35）。
- * - 呼び出しの失敗・5xx・タイムアウトは ExternalServiceError、429 は ExternalServiceError（レート制限）。再試行は SQS に任せる（ここでは再試行しない）
- * - JSON として読めない・途中で切れた応答は InvalidAiOutputError（一時的な失敗。生成し直す）
- * - 400・401・403・404 と、安全性による拒否は GeminiRequestError（再試行しない）
- * - 用途・プロンプトの版・モデル・トークン数をログに出す（コストを追えるようにする。#49）。画像・プロンプト・応答の中身は出さない
+ * Gemini API（generateContent）を、構造化出力（JSON Schema を指定した JSON）で呼ぶクライアントクラスです（#35）。
+ *
+ * - 呼び出しの失敗・5xx・タイムアウトは ExternalServiceError、429 は ExternalServiceError（レート制限）にします。再試行は SQS に任せます（ここでは再試行しません）
+ * - JSON として読めない・途中で切れた応答は InvalidAiOutputError（一時的な失敗。生成し直す）にします
+ * - 400・401・403・404 と、安全性による拒否は GeminiRequestError（再試行しない）にします
+ * - 用途・プロンプトの版・モデル・トークン数をログに出します（コストを追えるようにします。#49）。画像・プロンプト・応答の中身は出しません
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class GeminiClient {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・ロガー
+   * @param options - API キー・モデル名・タイムアウト
+   */
   constructor(
     private readonly deps: { fetch: ExternalFetch; logger: Logger },
     private readonly options: GeminiOptions,
   ) {}
 
+  /**
+   * プロンプトを送り、構造化出力の JSON を受け取ります。
+   *
+   * @param request - 用途・プロンプトの版・部品・JSON Schema
+   * @returns 応答の JSON
+   * @throws ExternalServiceError 呼び出しの失敗・5xx・タイムアウト・レート制限
+   * @throws InvalidAiOutputError JSON として読めない・途中で切れた応答
+   * @throws GeminiRequestError リクエストの誤り・安全性による拒否
+   */
   async generateJson(request: GeminiRequest): Promise<unknown> {
     const { deps, options } = this;
     const response = await deps.fetch(

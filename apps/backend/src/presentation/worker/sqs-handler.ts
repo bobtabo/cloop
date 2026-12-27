@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
 import type { AccountCleanup } from '../../application/account/account-cleanup';
@@ -10,7 +16,12 @@ import { isJobType, type JobMessage } from '../../domain/job';
 import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';
 import { runWithLogContext, serializeError } from '../../infrastructure/logging/logger';
 
-/** メッセージの本文を読む。読めなければ null（再試行しても変わらないため、捨てる）。 */
+/**
+ * ジョブのメッセージの本文を読みます。
+ *
+ * @param body - メッセージの本文
+ * @returns ジョブのメッセージ。読めなければ null（再試行しても変わらないため、捨てる）
+ */
 export function parseJobMessage(body: string): JobMessage | null {
   try {
     const value = JSON.parse(body) as Partial<JobMessage>;
@@ -28,7 +39,12 @@ export function parseJobMessage(body: string): JobMessage | null {
   return null;
 }
 
-/** 退会の後片付けのメッセージを読む。後片付けのメッセージでなければ null。 */
+/**
+ * 退会の後片付けのメッセージを読みます。
+ *
+ * @param body - メッセージの本文
+ * @returns 後片付けのメッセージ。後片付けのメッセージでなければ null
+ */
 export function parseAccountCleanupMessage(body: string): AccountCleanupMessage | null {
   try {
     const value = JSON.parse(body) as Partial<AccountCleanupMessage>;
@@ -47,8 +63,12 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
 }
 
 /**
- * SQS のイベントを処理する（#13）。失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させる。
- * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決める。
+ * SQS のイベントを処理する関数を作ります（#13）。失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させます。
+ *
+ * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決めます。
+ *
+ * @param deps - ジョブの実行・退会の後片付け・キュー・ロガー
+ * @returns SQS のイベントのハンドラー
  */
 export function createSqsHandler(deps: {
   jobRun: Pick<JobRun, 'execute'>;

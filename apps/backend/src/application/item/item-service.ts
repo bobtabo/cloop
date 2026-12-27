@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { isOnOrBeforeToday } from '@cloop/shared';
 
 import { BusinessRuleError, NotFoundError, ValidationError } from '../../domain/error';
@@ -41,55 +47,111 @@ export type ItemServiceDeps = {
   logger: Logger;
 };
 
-/** アイテムのユースケースに共通の処理。 */
+/**
+ * アイテムのユースケースに共通の処理をまとめる Service クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ItemService {
   private readonly images: ImageService;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: ItemServiceDeps) {
     this.images = new ImageService(deps);
   }
 
+  /**
+   * 現在の日時を返します。
+   *
+   * @returns 現在の日時
+   */
   now(): Date {
     return this.deps.now();
   }
 
-  /** 購入日は今日以前（日本時間。#33）。field は違反の位置（例：`items[0].purchase_date`）。 */
+  /**
+   * 購入日が今日以前（日本時間。#33）かを確かめます。
+   *
+   * @param attributes - アイテムの属性
+   * @param field - 違反の位置（例：`items[0].purchase_date`）
+   * @param now - 現在の日時
+   * @throws ValidationError 購入日が今日より後のとき
+   */
   assertPurchaseDate(attributes: ItemAttributes, field: string, now: Date): void {
     if (attributes.purchaseDate !== null && !isOnOrBeforeToday(attributes.purchaseDate, { now: () => now })) {
       throw new ValidationError([{ field, code: 'out_of_range' }]);
     }
   }
 
-  /** 本人の、論理削除されていないアイテム。無ければ 404（ほかのユーザーの・論理削除済みも同じ。#29）。 */
+  /**
+   * 本人の、論理削除されていないアイテムを取得します。
+   *
+   * @param userId - ユーザー ID
+   * @param itemId - アイテム ID
+   * @returns アイテム
+   * @throws NotFoundError 無い・ほかのユーザーの・論理削除済みのとき（#29）
+   */
   async findItem(userId: number, itemId: number): Promise<Item> {
     const item = await this.deps.items.findById(new ItemCondition({ userId, id: itemId }));
     if (!item) throw new NotFoundError();
     return item;
   }
 
-  /** 検索条件に合うアイテム（limit + 1 件まで）。 */
+  /**
+   * 検索条件に合うアイテムを、limit + 1 件まで検索します。
+   *
+   * @param condition - 検索条件
+   * @returns アイテムの一覧
+   */
   findItems(condition: ItemCondition): Promise<Item[]> {
     return this.deps.items.findByCondition(condition);
   }
 
-  /** アイテムを登録し、ID を入れたアイテムを返す（トランザクションの中で呼ぶ）。 */
+  /**
+   * アイテムを登録します（トランザクションの中で呼びます）。
+   *
+   * @param item - 登録するアイテム
+   * @returns ID を入れたアイテム
+   */
   createItem(item: Item): Promise<Item> {
     return this.deps.items.create(item);
   }
 
-  /** 属性・論理削除を、楽観排他ロックで保存する。 */
+  /**
+   * 属性・論理削除を、楽観排他ロックで保存します。
+   *
+   * @param item - 保存するアイテム
+   * @param version - 更新前のバージョン（楽観排他ロック）
+   * @throws NotFoundError アイテムが無いとき
+   * @throws ConflictError version が違うとき
+   */
   updateItem(item: Item, version: number): Promise<void> {
     return this.deps.items.update(item, version);
   }
 
-  /** お気に入りだけを保存する。 */
+  /**
+   * お気に入りだけを保存します。
+   *
+   * @param item - 保存するアイテム
+   */
   updateFavorite(item: Item): Promise<void> {
     return this.deps.items.updateFavorite(item);
   }
 
   /**
-   * 一時領域の画像を、保存領域に移す（EXIF を除いて保存する。#24）。
-   * 移した画像のキーは、1 枚ごとに promoted に足す（途中の画像で失敗しても、それまでに移した画像を消せるように）。
+   * 一時領域の画像を、保存領域に移します（EXIF を除いて保存します。#24）。
+   *
+   * 移した画像のキーは、1 枚ごとに promoted に足します（途中の画像で失敗しても、それまでに移した画像を消せるようにするためです）。
+   *
+   * @param userId - ユーザー ID
+   * @param imageKeys - 一時領域の画像のキー
+   * @param promoted - 移した画像のキーを足していく配列
+   * @returns 保存領域のキー（imageKeys と同じ順）
+   * @throws BusinessRuleError 一時領域の画像が無いとき（image_not_found）
    */
   async promoteImages(userId: number, imageKeys: readonly string[], promoted: string[]): Promise<string[]> {
     const keys: string[] = [];
@@ -101,14 +163,23 @@ export class ItemService {
     return keys;
   }
 
-  /** 使われなくなった（登録・更新に失敗した）、保存領域に移した画像を消す。失敗はログだけにする。 */
+  /**
+   * 使われなくなった（登録・更新に失敗した）、保存領域に移した画像を消します。失敗はログだけにします。
+   *
+   * @param promoted - 移した画像のキー
+   */
   async discardPromoted(promoted: readonly string[]): Promise<void> {
     await this.deps.storage
       .delete(promoted)
       .catch((error: unknown) => this.deps.logger.warn('item_image_cleanup_failed', { count: promoted.length, error }));
   }
 
-  /** 保存領域の画像を消す。着用履歴から参照されている画像は残す（#24）。失敗はログだけにする（保存は確定済み）。 */
+  /**
+   * 保存領域の画像を消します。着用履歴から参照されている画像は残します（#24）。失敗はログだけにします（保存は確定済み）。
+   *
+   * @param userId - ユーザー ID
+   * @param keys - 消す画像のキー
+   */
   async deleteUnreferencedImages(userId: number, keys: readonly string[]): Promise<void> {
     if (keys.length === 0) return;
     try {
@@ -121,7 +192,13 @@ export class ItemService {
     }
   }
 
-  /** アイテムの画像を登録する（保存領域のキーの順が表示順）。 */
+  /**
+   * アイテムの画像を登録します（保存領域のキーの順が表示順）。
+   *
+   * @param item - アイテム
+   * @param storageKeys - 保存領域のキー
+   * @param now - 現在の日時
+   */
   async addImages(item: Item, storageKeys: readonly string[], now: Date): Promise<void> {
     await this.deps.itemImages.create(
       storageKeys.map((key, sortOrder) => ItemImage.create(item.requiredId, key, sortOrder, now)),
@@ -129,9 +206,16 @@ export class ItemService {
   }
 
   /**
-   * アイテムの画像を、編集後の並びにする（トランザクションの中で呼ぶ）。
-   * 送られなかった既存の画像は消し、新しい画像は登録する。そのアイテムの画像でない ID は 400（image_not_found）。
-   * 外した画像のキーを返す。
+   * アイテムの画像を、編集後の並びにします（トランザクションの中で呼びます）。
+   *
+   * 送られなかった既存の画像は消し、新しい画像は登録します。
+   *
+   * @param item - アイテム
+   * @param inputs - 編集後の画像の並び
+   * @param storageKeyOf - 一時領域のキーから保存領域のキーを引く関数
+   * @param now - 現在の日時
+   * @returns 外した画像のキー
+   * @throws BusinessRuleError そのアイテムの画像でない ID のとき（image_not_found）
    */
   async replaceImages(
     item: Item,
@@ -167,7 +251,13 @@ export class ItemService {
     return removed.map((image) => image.storageKey);
   }
 
-  /** 一覧の入力を、検索条件にする。条件の違う・形の違うカーソルは 400。 */
+  /**
+   * 一覧の入力を、検索条件にします。
+   *
+   * @param dto - 入力の DTO
+   * @returns 検索条件
+   * @throws ValidationError 条件の違う・形の違うカーソルのとき
+   */
   toCondition(dto: ItemListDto): ItemCondition {
     const after = dto.cursor === null ? null : ItemCursor.decode(dto.cursor, dto.sort, dto.sortType);
     if (dto.cursor !== null && after === null) {
@@ -185,7 +275,12 @@ export class ItemService {
     });
   }
 
-  /** アイテムの詳細にする（画像の URL・商品情報・着用の集計を足す）。 */
+  /**
+   * アイテムの詳細にします（画像の URL・商品情報・着用の集計を足します）。
+   *
+   * @param item - アイテム
+   * @returns アイテムの詳細
+   */
   async toDetailVo(item: Item): Promise<ItemDetailVo> {
     const itemId = item.requiredId;
     const [images, product, [stats]] = await Promise.all([
@@ -206,7 +301,13 @@ export class ItemService {
     });
   }
 
-  /** 一覧の 1 ページにする（limit + 1 件目があれば、次のページのカーソルを付ける）。 */
+  /**
+   * 一覧の 1 ページにします（limit + 1 件目があれば、次のページのカーソルを付けます）。
+   *
+   * @param rows - 検索したアイテム（limit + 1 件まで）
+   * @param condition - 検索条件
+   * @returns アイテムの一覧の 1 ページ
+   */
   async toListVo(rows: readonly Item[], condition: ItemCondition): Promise<ItemListVo> {
     const page = condition.limit === null ? [...rows] : rows.slice(0, condition.limit);
     const ids = page.map((item) => item.requiredId);
@@ -233,6 +334,12 @@ export class ItemService {
     return new ItemListVo(summaries, next);
   }
 
+  /**
+   * 画像の表示用の署名付き URL を作ります。
+   *
+   * @param key - 保存領域のキー
+   * @returns 署名付き URL
+   */
   private sign(key: string): Promise<string> {
     return this.deps.imageUrlSigner.sign(key, ITEM_IMAGE_URL_EXPIRES_SECONDS);
   }

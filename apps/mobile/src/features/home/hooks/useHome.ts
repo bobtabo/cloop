@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -5,7 +11,11 @@ import { mockImages } from '@/mocks/images';
 import { mockHourlyForecast, mockWeather } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 
-/** ホーム画面のロジック。天気はモックを返す。 */
+/**
+ * ホーム画面のロジックです。天気はモックを返します。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useHome() {
   const { hasUnreadNotification, markNotificationsRead, settings } = useMockStore();
   const [notificationsOpen, setNotificationsOpen] = useState(false);

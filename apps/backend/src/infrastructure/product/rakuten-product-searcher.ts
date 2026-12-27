@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ProductSearcher } from '../../domain/product/gateway/product-searcher';
 import { ProductVo } from '../../domain/product/valueobject/product-vo';
 import type { ExternalFetch } from '../external/external-fetch';
@@ -25,16 +31,30 @@ export type RakutenOptions = {
   timeoutMs: number;
 };
 
-/** 楽天市場の商品検索（#35）。楽天市場はブランドの項目を持たないため、ブランドは null にする。 */
+/**
+ * 楽天市場の商品検索のクラスです（#35）。楽天市場はブランドの項目を持たないため、ブランドは null にします。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class RakutenProductSearcher implements ProductSearcher {
   readonly service = SERVICE;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・呼び出しの間隔の管理
+   * @param options - アプリ ID・アクセスキー・許可した Web サイト・タイムアウト
+   * @param endpoint - 商品検索 API の URL
+   */
   constructor(
     private readonly deps: { fetch: ExternalFetch; pacer: ApiCallPacer },
     private readonly options: RakutenOptions,
     private readonly endpoint: string = RAKUTEN_ITEM_SEARCH_URL,
   ) {}
 
+  /**
+   * {@inheritDoc ProductSearcher.searchFirst}
+   */
   async searchFirst(keyword: string): Promise<ProductVo | null> {
     const url = new URL(this.endpoint);
     url.search = new URLSearchParams({
@@ -71,6 +91,13 @@ export class RakutenProductSearcher implements ProductSearcher {
   }
 }
 
+/**
+ * 楽天市場の商品を、正規化した商品にします。
+ *
+ * @param item - 応答の商品
+ * @returns 正規化した商品
+ * @throws ExternalServiceError 必須の項目が無い・長すぎるとき
+ */
 function toProduct(item: Record<string, unknown>): ProductVo {
   const externalId = textOrNull(item.itemCode);
   const productName = textOrNull(item.itemName);

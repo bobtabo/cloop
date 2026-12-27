@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // 画像解析のプロンプト（#35「プロンプトのバージョン管理」）。
 // 変更したら版を上げる（呼び出しのログに版を出し、出力の品質の変化と結び付けて追えるようにする）。
 // 送る情報は #50 のとおり（ユーザー ID・メールアドレス・プロバイダーの識別子は送らない）。
@@ -6,6 +12,12 @@ import { Category, Color, Thickness } from '@cloop/shared';
 
 export const ITEM_ANALYSIS_PROMPT_VERSION = 'item-analysis/1';
 
+/**
+ * 区分値の定義を、プロンプトに載せる選択肢の文字列にします。
+ *
+ * @param definition - 区分値の定義
+ * @returns 選択肢の文字列
+ */
 const choices = (definition: { items: readonly { code: string; label: string }[] }) =>
   definition.items.map((item) => `${item.code}（${item.label}）`).join('、');
 

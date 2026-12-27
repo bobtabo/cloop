@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { routePath } from 'hono/route';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -27,12 +33,17 @@ export type IdempotencyOptions = {
 export const DEFAULT_IDEMPOTENCY: IdempotencyOptions = { ttlSeconds: 24 * 60 * 60, lockSeconds: 60 };
 
 /**
- * 冪等キー（#33「二重送信の防止」）。二重に作られると困る作成の API（アイテム・着用履歴の登録）に付ける。
- * validate（Idempotency-Key ヘッダーの形式）と認証のミドルウェアの後に置く。
- * - ユーザー ID・API・冪等キーの組で、成功（2xx）した結果を保持し、同じキーのリクエストには保持した結果を返す
- * - 処理中の同じキーは 409（duplicated_request）にする
- * - 失敗（4xx・5xx・例外）したら、キーを消して同じキーで再試行できるようにする
- * - 保持先（Valkey）が使えないときは、冪等キーを確かめずに処理する（#33）
+ * 冪等キー（#33「二重送信の防止」）のミドルウェアを作ります。二重に作られると困る作成の API（アイテム・着用履歴の登録）に付けます。
+ *
+ * validate（Idempotency-Key ヘッダーの形式）と認証のミドルウェアの後に置きます。
+ * - ユーザー ID・API・冪等キーの組で、成功（2xx）した結果を保持し、同じキーのリクエストには保持した結果を返します
+ * - 処理中の同じキーは 409（duplicated_request）にします
+ * - 失敗（4xx・5xx・例外）したら、キーを消して同じキーで再試行できるようにします
+ * - 保持先（Valkey）が使えないときは、冪等キーを確かめずに処理します（#33）
+ *
+ * @param store - 冪等キーの保持先
+ * @param options - 保持期間・再送の応答の作り直し
+ * @returns ミドルウェア
  */
 export const idempotency = (store: IdempotencyStore, options: IdempotencyOptions = DEFAULT_IDEMPOTENCY) =>
   createMiddleware<AppEnv>(async (c, next) => {

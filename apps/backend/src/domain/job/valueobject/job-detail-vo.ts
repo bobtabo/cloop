@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { JobFailureCode, JobStatus, JobType } from '..';
 import type { ItemAnalysisResult } from '../../item-analysis';
 import { assign } from '../../../support/mappers/assign';
@@ -7,7 +13,11 @@ export type ItemAnalysisResultDetail = {
   detectedItems: (ItemAnalysisResult['detectedItems'][number] & { imageUrls: string[] })[];
 };
 
-/** ジョブの状態・結果（GET /jobs/{job_id}）。 */
+/**
+ * ジョブの状態・結果（GET /jobs/{job_id}）の値オブジェクトクラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class JobDetailVo {
   readonly jobId!: string;
   readonly type!: JobType;
@@ -17,6 +27,11 @@ export class JobDetailVo {
   /** 失敗したときだけの理由。失敗していなければ undefined。 */
   readonly failure!: JobFailureCode | null | undefined;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - ジョブ ID・種類・状態・結果・失敗の理由
+   */
   constructor(fields: {
     jobId: string;
     type: JobType;

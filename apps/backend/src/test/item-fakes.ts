@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ConflictError, NotFoundError } from '../domain/error';
 import type { ItemCondition } from '../domain/item/condition/item-condition';
 import type { ItemImageCondition } from '../domain/item/condition/item-image-condition';
@@ -13,7 +19,13 @@ import type { WearRecordItemCondition } from '../domain/wear-record/condition/we
 import type { WearRecordItemRepository } from '../domain/wear-record/repository/wear-record-item-repository';
 import type { WearStatsVo } from '../domain/wear-record/valueobject/wear-stats-vo';
 
-/** 最小の JPEG（形式の確認・EXIF の除去を通る。テスト用）。 */
+/**
+ * JPEG のセグメント（マーカーと長さと中身）を作ります（最小の JPEG を作るため）。
+ *
+ * @param marker - マーカー
+ * @param payload - 中身
+ * @returns セグメントのバイト列
+ */
 const segment = (marker: number, payload: number[]) => [0xff, marker, 0, payload.length + 2, ...payload];
 export const tinyJpeg = Uint8Array.from([
   0xff,
@@ -27,12 +39,30 @@ export const tinyJpeg = Uint8Array.from([
   0xd9,
 ]);
 
+/**
+ * アイテムを複製します。
+ *
+ * @param item - アイテム
+ * @returns 複製したアイテム
+ */
 const copy = (item: Item) => new Item({ ...item });
 
-/** 配列の条件（null は絞らない）に値が入っているか。 */
+/**
+ * 配列の条件（null は絞らない）に値が入っているかを判定します。
+ *
+ * @param values - 条件の値
+ * @param value - 値
+ * @returns 入っていれば true
+ */
 const within = <T>(values: readonly T[] | null, value: T) => values === null || values.includes(value);
 
-/** Condition の指定した項目（null 以外）がすべて行と等しいか（日時は時刻で比べる）。配列の項目は呼ぶ側で比べる。 */
+/**
+ * Condition の指定した項目（null 以外）がすべて行と等しいかを判定します（日時は時刻で比べます）。配列の項目は呼ぶ側で比べます。
+ *
+ * @param row - 行
+ * @param condition - 検索条件
+ * @returns すべて等しければ true
+ */
 function matches(row: object, condition: object): boolean {
   return Object.entries(condition).every(([key, value]) => {
     if (value === null || Array.isArray(value) || !(key in row)) return true;
@@ -40,15 +70,28 @@ function matches(row: object, condition: object): boolean {
     return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
   });
 }
+/**
+ * 画像を複製します。
+ *
+ * @param image - 画像
+ * @returns 複製した画像
+ */
 const copyImage = (image: ItemImage) => new ItemImage({ ...image });
 
-/** メモリーの着用履歴のアイテム（集計・参照されている画像はテストで設定する）。 */
+/**
+ * メモリーの着用履歴のアイテムの Repository クラスです（集計・参照されている画像はテストで設定します）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryWearRecordItemRepository implements WearRecordItemRepository {
   /** アイテム ID → 着用の集計。 */
   readonly stats = new Map<number, WearStatsVo>();
   /** 着用履歴から参照されている画像のキー。 */
   readonly referencedKeys = new Set<string>();
 
+  /**
+   * {@inheritDoc WearRecordItemRepository.findWearStats}
+   */
   findWearStats(condition: WearRecordItemCondition): Promise<WearStatsVo[]> {
     return Promise.resolve(
       [...this.stats.values()].filter(
@@ -58,6 +101,9 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
     );
   }
 
+  /**
+   * {@inheritDoc WearRecordItemRepository.findReferencedImageKeys}
+   */
   findReferencedImageKeys(condition: WearRecordItemCondition): Promise<Set<string>> {
     return Promise.resolve(
       new Set(
@@ -71,20 +117,40 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
 }
 
 /**
- * メモリーのアイテム（テスト用）。並び替え・キーワードは DB の実装と同じ考え方で JS で行う
- * （並び替えの値の比較は DB の照合順序と違うことがあるため、DB の動きは結合テストで確かめる）。
+ * メモリーのアイテムの Repository クラスです（テスト用）。並び替え・キーワードは DB の実装と同じ考え方で JS で行います。
+ *
+ * 並び替えの値の比較は DB の照合順序と違うことがあるため、DB の動きは結合テストで確かめます。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class MemoryItemRepository implements ItemRepository {
   readonly rows: Item[] = [];
   private nextId = 1;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param wear - 着用の集計（並び替えに使う）
+   */
   constructor(private readonly wear: MemoryWearRecordItemRepository = new MemoryWearRecordItemRepository()) {}
 
+  /**
+   * 本人のアイテムを探します。
+   *
+   * @param userId - ユーザー ID
+   * @param id - アイテム ID
+   * @returns アイテム。無ければ undefined
+   */
   private find(userId: number, id: number) {
     return this.rows.find((row) => row.id === id && row.userId === userId && row.deletedAt === null);
   }
 
-  /** 論理削除されていない、条件に合う行。 */
+  /**
+   * 論理削除されていない、条件に合う行を返します。
+   *
+   * @param condition - 検索条件
+   * @returns アイテムの一覧
+   */
   private filter(condition: ItemCondition) {
     const keyword = condition.keyword?.toLowerCase();
     return this.rows
@@ -97,11 +163,17 @@ export class MemoryItemRepository implements ItemRepository {
       );
   }
 
+  /**
+   * {@inheritDoc ItemRepository.findById}
+   */
   findById(condition: ItemCondition): Promise<Item | null> {
     const [row] = this.filter(condition);
     return Promise.resolve(row ? copy(row) : null);
   }
 
+  /**
+   * {@inheritDoc ItemRepository.findByCondition}
+   */
   findByCondition(condition: ItemCondition): Promise<Item[]> {
     const value = (row: Item) =>
       ItemCursor.of(condition.sort, condition.sortType, row, this.wear.stats.get(row.requiredId)?.lastWornOn ?? null)
@@ -121,12 +193,18 @@ export class MemoryItemRepository implements ItemRepository {
     return Promise.resolve(rows.map(copy));
   }
 
+  /**
+   * {@inheritDoc ItemRepository.create}
+   */
   create(item: Item): Promise<Item> {
     const created = new Item({ ...item, id: this.nextId++ });
     this.rows.push(created);
     return Promise.resolve(copy(created));
   }
 
+  /**
+   * {@inheritDoc ItemRepository.update}
+   */
   update(item: Item, version: number): Promise<void> {
     const row = this.find(item.userId, item.requiredId);
     if (!row) return Promise.reject(new NotFoundError());
@@ -139,6 +217,9 @@ export class MemoryItemRepository implements ItemRepository {
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc ItemRepository.updateFavorite}
+   */
   updateFavorite(item: Item): Promise<void> {
     const row = this.find(item.userId, item.requiredId);
     if (row) row.isFavorite = item.isFavorite;
@@ -146,11 +227,21 @@ export class MemoryItemRepository implements ItemRepository {
   }
 }
 
-/** メモリーのアイテムの画像。 */
+/**
+ * メモリーのアイテムの画像の Repository クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryItemImageRepository implements ItemImageRepository {
   readonly rows: ItemImage[] = [];
   private nextId = 1;
 
+  /**
+   * 条件に合う画像を返します。
+   *
+   * @param condition - 検索条件
+   * @returns 画像の一覧
+   */
   private filter(condition: ItemImageCondition) {
     return this.rows.filter(
       (row) =>
@@ -158,6 +249,9 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     );
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.findByCondition}
+   */
   findByCondition(condition: ItemImageCondition): Promise<ItemImage[]> {
     return Promise.resolve(
       this.filter(condition)
@@ -166,6 +260,9 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     );
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.findRepresentatives}
+   */
   async findRepresentatives(condition: ItemImageCondition): Promise<ItemImage[]> {
     const firsts = new Map<number, ItemImage>();
     for (const image of await this.findByCondition(condition)) {
@@ -174,11 +271,17 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     return [...firsts.values()];
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.create}
+   */
   create(images: readonly ItemImage[]): Promise<void> {
     for (const image of images) this.rows.push(new ItemImage({ ...image, id: this.nextId++ }));
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.deleteByCondition}
+   */
   deleteByCondition(condition: ItemImageCondition): Promise<void> {
     const removed = new Set(this.filter(condition));
     for (let i = this.rows.length - 1; i >= 0; i -= 1) {
@@ -187,6 +290,9 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.updateSortOrders}
+   */
   updateSortOrders(images: readonly ItemImage[]): Promise<void> {
     for (const image of images) {
       const row = this.rows.find((r) => r.itemId === image.itemId && r.id === image.id);
@@ -195,7 +301,12 @@ export class MemoryItemImageRepository implements ItemImageRepository {
     return Promise.resolve();
   }
 
-  /** アイテムの画像のキー（表示順。テストの確認用）。 */
+  /**
+   * アイテムの画像のキーを、表示順に返します（テストの確認用）。
+   *
+   * @param itemId - アイテム ID
+   * @returns 画像のキーの一覧
+   */
   keysOf(itemId: number): string[] {
     return this.rows
       .filter((row) => row.itemId === itemId)
@@ -204,26 +315,43 @@ export class MemoryItemImageRepository implements ItemImageRepository {
   }
 }
 
-/** メモリーの商品情報。 */
+/**
+ * メモリーの商品情報の Repository クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryItemProductRepository implements ItemProductRepository {
   readonly rows = new Map<number, ItemProduct>();
 
+  /**
+   * {@inheritDoc ItemProductRepository.findById}
+   */
   findById(condition: ItemProductCondition): Promise<ItemProduct | null> {
     return Promise.resolve([...this.rows.values()].find((row) => matches(row, condition)) ?? null);
   }
 
+  /**
+   * {@inheritDoc ItemProductRepository.save}
+   */
   save(product: ItemProduct): Promise<void> {
     this.rows.set(product.itemId, product);
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc ItemProductRepository.deleteByCondition}
+   */
   deleteByCondition(condition: ItemProductCondition): Promise<void> {
     for (const [key, row] of this.rows) if (matches(row, condition)) this.rows.delete(key);
     return Promise.resolve();
   }
 }
 
-/** アイテムの機能の偽物一式（着用の集計を、一覧の並び替えと共有する）。 */
+/**
+ * アイテムの機能の偽物一式を作ります（着用の集計を、一覧の並び替えと共有します）。
+ *
+ * @returns アイテム・画像・商品情報・着用の Repository の偽物
+ */
 export function memoryItemRepositories() {
   const wearRecordItems = new MemoryWearRecordItemRepository();
   return {

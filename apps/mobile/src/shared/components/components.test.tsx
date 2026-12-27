@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useOnline } from '@/shared/hooks/useOnline';

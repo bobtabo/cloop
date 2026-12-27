@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { cx } from '../lib/cx';
 import { Icon } from './Icon';
 import { Spinner } from './Spinner';
@@ -12,7 +18,12 @@ type AiProgressProps = {
 
 const statusLabel = { done: '完了', running: '処理中', waiting: '待機中' } as const;
 
-/** 非同期のジョブ（画像解析・提案）の進み具合（#41）。何 % かは出さない（#13）。 */
+/**
+ * 非同期のジョブ（画像解析・提案）の進み具合を表示するコンポーネントです（#41）。何 % かは出しません（#13）。
+ *
+ * @param props - 見出し・手順の一覧
+ * @returns 描画する要素
+ */
 export function AiProgress({ title, steps }: AiProgressProps) {
   return (
     <section aria-labelledby="ai-progress-title" aria-busy="true">

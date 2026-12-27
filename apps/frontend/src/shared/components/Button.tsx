@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import type { ButtonHTMLAttributes } from 'react';
@@ -19,7 +25,12 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   submit?: boolean;
 };
 
-/** 角丸の大きいボタン（スマホの PillButton）。primary は紺のグラデーション。 */
+/**
+ * 角丸の大きいボタンのコンポーネントです（スマホの PillButton）。primary は紺のグラデーションです。
+ *
+ * @param props - 文言・種類・アイコン・大きさ・処理中か・無効か など
+ * @returns 描画する要素
+ */
 export function Button({
   label,
   variant = 'default',

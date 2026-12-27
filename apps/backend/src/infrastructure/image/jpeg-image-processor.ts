@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import jpeg from 'jpeg-js';
 
 import type { ImageProcessor } from '../../domain/image/gateway/image-processor';
@@ -13,7 +19,12 @@ const MAX_MEMORY_MB = 512;
 
 type Raster = { width: number; height: number; data: Uint8Array };
 
-/** JPEG の APP1（EXIF）から向きを読む。無ければ 1（そのまま）。スキャンの始まりまでを見る。 */
+/**
+ * JPEG の APP1（EXIF）から向きを読みます。スキャンの始まりまでを見ます。
+ *
+ * @param data - JPEG のバイト列
+ * @returns 向き（1〜8）。無ければ 1（そのまま）
+ */
 export function readJpegOrientation(data: Uint8Array): number {
   let pos = 2;
   while (pos + 4 <= data.length && data[pos] === 0xff) {
@@ -30,6 +41,13 @@ export function readJpegOrientation(data: Uint8Array): number {
   return 1;
 }
 
+/**
+ * JPEG を画素にデコードします。
+ *
+ * @param data - JPEG のバイト列
+ * @returns 画素
+ * @throws InvalidImageError デコードできないとき
+ */
 function decode(data: Uint8Array): Raster {
   try {
     const image = jpeg.decode(data, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: MAX_MEMORY_MB });
@@ -42,11 +60,23 @@ function decode(data: Uint8Array): Raster {
 /** AI に送る縮めた画像の画質（判定に足りる画質で、送る量を抑える）。 */
 const PREVIEW_QUALITY = 85;
 
+/**
+ * 画素を JPEG にエンコードします。
+ *
+ * @param raster - 画素
+ * @param quality - JPEG の品質
+ * @returns JPEG のバイト列
+ */
 const encode = (raster: Raster, quality = QUALITY): Uint8Array => Uint8Array.from(jpeg.encode(raster, quality).data);
 
 /**
- * EXIF の向き（1〜8）を画素に反映する。
- * 元の画像の (x, y) が、表示する画像のどこに来るかを向きごとに決める（5〜8 は幅と高さが入れ替わる）。
+ * EXIF の向き（1〜8）を画素に反映します。
+ *
+ * 元の画像の (x, y) が、表示する画像のどこに来るかを向きごとに決めます（5〜8 は幅と高さが入れ替わります）。
+ *
+ * @param source - 元の値
+ * @param orientation - EXIF の向き
+ * @returns 向きを反映した画素
  */
 export function applyOrientation(source: Raster, orientation: number): Raster {
   if (orientation === 1) return source;
@@ -85,7 +115,14 @@ export function applyOrientation(source: Raster, orientation: number): Raster {
   return { width, height, data };
 }
 
-/** 比率の矩形を画素の範囲にする（少なくとも 1 画素。画像の範囲に収める）。 */
+/**
+ * 比率の矩形を、画素の範囲にします（少なくとも 1 画素。画像の範囲に収めます）。
+ *
+ * @param box - 比率の矩形
+ * @param width - 画像の幅
+ * @param height - 画像の高さ
+ * @returns 画素の範囲
+ */
 export function pixelBox(box: RatioBox, width: number, height: number) {
   const left = Math.min(width - 1, Math.max(0, Math.floor(box.x * width)));
   const top = Math.min(height - 1, Math.max(0, Math.floor(box.y * height)));
@@ -95,8 +132,13 @@ export function pixelBox(box: RatioBox, width: number, height: number) {
 }
 
 /**
- * 長辺が maxSide 以下になるよう縮める（面積の平均。縮める必要が無ければそのまま）。
- * 縮めた先の 1 画素に入る元の画素の平均をとるため、細かい柄でもちらつきにくい。
+ * 長辺が maxSide 以下になるよう縮めます（面積の平均。縮める必要が無ければそのまま）。
+ *
+ * 縮めた先の 1 画素に入る元の画素の平均をとるため、細かい柄でもちらつきにくくなります。
+ *
+ * @param source - 元の値
+ * @param maxSide - 長辺の最大の画素数
+ * @returns 縮めた画素
  */
 export function downscale(source: Raster, maxSide: number): Raster {
   const scale = maxSide / Math.max(source.width, source.height);
@@ -133,8 +175,15 @@ export function downscale(source: Raster, maxSide: number): Raster {
   return { width, height, data };
 }
 
-/** JPEG の画素を扱う（jpeg-js。ネイティブのライブラリに頼らず、Lambda でそのまま動く）。 */
+/**
+ * JPEG の画素を扱うクラスです（jpeg-js。ネイティブのライブラリに頼らず、Lambda でそのまま動きます）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class JpegImageProcessor implements ImageProcessor {
+  /**
+   * {@inheritDoc ImageProcessor.prepare}
+   */
   prepare(image: Uint8Array, maxSide: number): { image: Uint8Array; preview: Uint8Array } {
     const orientation = readJpegOrientation(image);
     const raster = decode(image);
@@ -144,6 +193,9 @@ export class JpegImageProcessor implements ImageProcessor {
     return { image: normalized, preview: small === oriented ? normalized : encode(small, PREVIEW_QUALITY) };
   }
 
+  /**
+   * {@inheritDoc ImageProcessor.crop}
+   */
   crop(image: Uint8Array, boxes: readonly RatioBox[]): Uint8Array[] {
     if (boxes.length === 0) return [];
     const source = decode(image);

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ErrorCode } from '../messages';
 import type { FieldError } from '../validation/types';
 
@@ -27,9 +33,21 @@ const STATUS_CODES: Readonly<Record<number, ErrorCode>> = {
   503: 'service_unavailable',
 };
 
+/**
+ * 値がオブジェクトかを判定します。
+ *
+ * @param value - 値
+ * @returns オブジェクトなら true
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 
-/** 応答の本文（JSON を読んだもの）から、エラーの値を取り出す。形が違うときは、ステータスに応じた値にする。 */
+/**
+ * 応答の本文（JSON を読んだもの）から、エラーの値を取り出します。形が違うときは、ステータスに応じた値にします。
+ *
+ * @param status - HTTP のステータス
+ * @param body - 応答の本文
+ * @returns API のエラー
+ */
 export function toApiError(status: number, body: unknown): ApiError {
   const message =
     isRecord(body) && typeof body.message === 'string' && body.message !== ''
@@ -47,7 +65,12 @@ export function toApiError(status: number, body: unknown): ApiError {
   return { status, message, errors };
 }
 
-/** 項目の位置ごとに違反をまとめる（入力欄の近くに表示するため）。 */
+/**
+ * 項目の位置ごとに違反をまとめます（入力欄の近くに表示するためです）。
+ *
+ * @param errors - 項目ごとの違反
+ * @returns 項目の位置ごとの違反の種類
+ */
 export function groupFieldErrors(errors: readonly FieldError[]): Record<string, FieldError['code'][]> {
   const grouped: Record<string, FieldError['code'][]> = {};
   for (const { field, code } of errors) {

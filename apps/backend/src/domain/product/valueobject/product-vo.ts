@@ -1,8 +1,18 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ExternalService } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
 
-/** 外部サービスで見つけた商品（サービスごとの応答を正規化したもの。#35）。サービス固有の項目は持たない。 */
+/**
+ * 外部サービスで見つけた商品（サービスごとの応答を正規化したもの。#35）の値オブジェクトクラスです。サービス固有の項目は持ちません。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ProductVo {
   readonly service!: ExternalService;
   /** 外部サービスの商品 ID。 */
@@ -16,6 +26,11 @@ export class ProductVo {
   /** 商品ページの URL。 */
   readonly url!: string;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 項目の値
+   */
   constructor(fields: Omit<ProductVo, never>) {
     assign(this, fields);
   }

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Hono } from 'hono';
 
 import type { IdempotencyStore } from '../../support/cache/idempotency-store';
@@ -7,7 +13,12 @@ import type { Authenticator } from '../middleware/authenticate';
 import { DEFAULT_IDEMPOTENCY, idempotency } from '../middleware/idempotency';
 import { validate } from '../middleware/validate';
 
-/** アイテム管理（クローゼット）のルート（URL・ミドルウェアと ItemController の対応付け。#32）。 */
+/**
+ * アイテム管理（クローゼット）のルート（URL・ミドルウェアと ItemController の対応付け。#32）を作ります。
+ *
+ * @param deps - Controller の部品・認証のミドルウェア・冪等キーの保持先
+ * @returns ルート
+ */
 export function itemRoute(
   deps: ItemControllerDeps & { authenticate: Authenticator; idempotencyStore: IdempotencyStore },
 ) {

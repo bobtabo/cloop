@@ -29,6 +29,16 @@ const tables = Object.values(model.tables);
 const fields = model.fields;
 const enums = model.enums;
 const errors = [];
+// 生成するファイルの先頭のファイルコメント（手で書くファイルと同じ）
+const FILE_HEADER = [
+  '/**',
+  ' * This is a program developed by BobTabo.',
+  ' *',
+  ' * Copyright (c) 2026 BobTabo. All Rights Reserved.',
+  ' */',
+  '',
+].join('\n');
+
 // import はテーブル（ファイル）ごとに集める（列の型を組み立てるたびに足す）
 let imports;
 let localImports;
@@ -247,6 +257,7 @@ for (const table of tables) {
   }
   const tail = extras.length ? `, (t) => [\n${extras.map((e) => `  ${e},`).join('\n')}\n]` : '';
   const header = [
+    FILE_HEADER,
     `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
     usesSql ? `import { sql } from 'drizzle-orm';` : null,
     `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
@@ -273,6 +284,7 @@ for (const file of files) {
   console.log(path.join(output, `${file.name}.ts`));
 }
 const index = [
+  FILE_HEADER,
   `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
   ...files.map((file) => `export * from './${file.name}';`),
 ].join('\n');

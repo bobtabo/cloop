@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Feeling, Scene } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,7 +12,12 @@ import { colors, spacing } from '@/shared/theme';
 
 import type { WearFilter } from '../hooks/useWearHistory';
 
-/** 絞り込みの選択肢の表示名（着用シーン・体感評価は区分値のコードを表示名にする）。 */
+/**
+ * 絞り込みの選択肢の表示名を返します（着用シーン・体感評価は、区分値のコードを表示名にします）。
+ *
+ * @param value - 選択肢の値
+ * @returns 表示名
+ */
 const filterLabel = (value: string) =>
   Scene.is(value) ? Scene.label(value) : Feeling.is(value) ? Feeling.label(value) : value;
 
@@ -19,7 +30,12 @@ type WearFilterDialogProps = {
   onClose: () => void;
 };
 
-/** 着用履歴の絞り込み（期間・着用シーン・体感評価）。選ぶとすぐ一覧に反映する。 */
+/**
+ * 着用履歴の絞り込み（期間・着用シーン・体感評価）のダイアログのコンポーネントです。選ぶとすぐ一覧に反映します。
+ *
+ * @param props - 開いているか・絞り込み・選択肢・変更・解除・閉じるときの処理
+ * @returns 描画する要素
+ */
 export function WearFilterDialog({ visible, filter, options, onChange, onReset, onClose }: WearFilterDialogProps) {
   const groups = [
     { key: 'period', label: '期間', values: options.periods },

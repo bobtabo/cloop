@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Lifestyle, Region } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -34,7 +40,11 @@ const settingOptions: Record<'region' | 'lifestyle', SettingOption> = {
 
 const wardrobeCategories = ['tops', 'bottoms', 'outer'] as const;
 
-/** マイページのロジック（プロバイダー連携・利用設定・ログアウト・退会のデモ）。 */
+/**
+ * マイページのロジック（プロバイダー連携・利用設定・ログアウト・退会のデモ）です。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useMyPage() {
   const store = useMockStore();
   const { showToast } = useToast();

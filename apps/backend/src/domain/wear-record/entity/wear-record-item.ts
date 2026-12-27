@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Category } from '@cloop/shared';
 import { assign } from '../../../support/mappers/assign';
 
@@ -15,7 +21,11 @@ export type WearRecordItemFields = {
   itemImageKey: string | null;
 };
 
-/** 着用したアイテム（wear_record_items の 1 行）。着用履歴の登録・編集は #138 で足す。 */
+/**
+ * 着用したアイテム（wear_record_items の 1 行）のエンティティクラスです。着用履歴の登録・編集は #138 で足します。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class WearRecordItem {
   wearRecordId!: number;
   itemId!: number;
@@ -24,6 +34,11 @@ export class WearRecordItem {
   itemCategory!: Category;
   itemImageKey!: string | null;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 列の値
+   */
   constructor(fields: WearRecordItemFields) {
     assign(this, fields);
   }

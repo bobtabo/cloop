@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { createSession, type ApiClient, type TokenStore } from '@cloop/api';
@@ -42,10 +48,14 @@ type AuthProviderProps = {
 };
 
 /**
- * API クライアントとログインの状態を持つ（#16・#28）。
- * - ログイン状態は HttpOnly のクッキーで持つ（JavaScript からは読めない）
- * - ページを開いたら、クッキーのログイン状態を確かめて戻す
- * - API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出す
+ * API クライアントとログインの状態を持つコンポーネントです（#16・#28）。
+ *
+ * - ログイン状態は HttpOnly のクッキーで持ちます（JavaScript からは読めません）
+ * - ページを開いたら、クッキーのログイン状態を確かめて戻します
+ * - API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出します
+ *
+ * @param props - 中に表示する画面・接続先・fetch・トークンの保存先
+ * @returns 描画する要素
  */
 export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
@@ -92,14 +102,23 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** ログインの状態と API クライアント。AuthProvider の中で使う。 */
+/**
+ * ログインの状態と API クライアントを返します。AuthProvider の中で使います。
+ *
+ * @returns ログインの状態と API クライアント
+ * @throws Error AuthProvider の外で使ったとき
+ */
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth は AuthProvider の中で使う');
   return context;
 }
 
-/** API クライアント（ログイン状態のクッキーを送る）。 */
+/**
+ * API クライアント（ログイン状態のクッキーを送る）を返します。
+ *
+ * @returns API クライアント
+ */
 export function useApi(): ApiClient {
   return useAuth().api;
 }

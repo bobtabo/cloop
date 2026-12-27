@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -10,7 +16,12 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-/** 操作の結果を画面の下に短いあいだ出す（#41）。アプリのルートに置く。 */
+/**
+ * 操作の結果を、画面の下に短いあいだ出すコンポーネントです（#41）。アプリのルートに置きます。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -44,6 +55,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * 短い通知を出す関数を返します。ToastProvider の中で使います。
+ *
+ * @returns 通知を出す関数
+ * @throws Error ToastProvider の外で使ったとき
+ */
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) throw new Error('useToast は ToastProvider の中で使う');

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 
 import { cx } from '../lib/cx';
@@ -11,8 +17,12 @@ type AppShellProps = {
 };
 
 /**
- * 画面の土台（#41）。1 カラムで、PC の広い画面では中央に最大幅を設ける。
- * 通信が切れたら上に「オフラインです」を出す。
+ * 画面の土台のコンポーネントです（#41）。1 カラムで、PC の広い画面では中央に最大幅を設けます。
+ *
+ * 通信が切れたら、上に「オフラインです」を出します。
+ *
+ * @param props - 中に表示する画面・タブを出すか
+ * @returns 描画する要素
  */
 export function AppShell({ children, tabs }: AppShellProps) {
   return (
@@ -26,7 +36,12 @@ export function AppShell({ children, tabs }: AppShellProps) {
   );
 }
 
-/** 画面の見出し。 */
+/**
+ * 画面の見出しのコンポーネントです。
+ *
+ * @param props - 見出しの文言
+ * @returns 描画する要素
+ */
 export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="mb-4 text-title font-extrabold">{children}</h1>;
 }

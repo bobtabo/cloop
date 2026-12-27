@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Color } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,8 +13,12 @@ import { useMockStore } from '@/mocks/MockStore';
 import { categoryFilters, type CategoryFilter } from '../types';
 
 /**
- * クローゼット画面のロジック（検索・カテゴリの絞り込み・アイテム登録への遷移）。
- * initialCategory はマイページの「マイワードローブ」から遷移したときのカテゴリ。
+ * クローゼット画面のロジック（検索・カテゴリーの絞り込み・アイテム登録への遷移）です。
+ *
+ * initialCategory は、マイページの「マイワードローブ」から遷移したときのカテゴリーです。
+ *
+ * @param initialCategory - 最初に絞り込むカテゴリー
+ * @returns 画面の状態と操作
  */
 export function useCloset(initialCategory?: string) {
   const { items } = useMockStore();

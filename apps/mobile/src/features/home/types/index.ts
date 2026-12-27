@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { WeatherCondition } from '@/features/history/types';
 
 /** ホームに表示する今日の天気。 */

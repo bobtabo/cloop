@@ -1,9 +1,31 @@
-/** スネークケースの名前をキャメルケースにする（例：purchase_date → purchaseDate）。 */
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
+ * スネークケースの名前をキャメルケースにします（例：purchase_date → purchaseDate）。
+ *
+ * @param name - 名前
+ * @returns キャメルケースの名前
+ */
 export const camelCase = (name: string): string => name.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
-/** キャメルケースの名前をスネークケースにする（例：purchaseDate → purchase_date）。 */
+/**
+ * キャメルケースの名前をスネークケースにします（例：purchaseDate → purchase_date）。
+ *
+ * @param name - 名前
+ * @returns スネークケースの名前
+ */
 export const snakeCase = (name: string): string => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
+/**
+ * 値が、入れ子を変換するオブジェクト（配列・日時・null を除く）かを判定します。
+ *
+ * @param value - 値
+ * @returns 変換するオブジェクトなら true
+ */
 const isPlainObject = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
@@ -27,8 +49,13 @@ export type ToSnakeCaseOptions = {
 };
 
 /**
- * API の応答の形にする（値オブジェクト → Response の詰め替え）。項目名をスネークケースにし、
- * 日時は文字列にする（入れ子・配列の中も）。undefined の項目は含めない。
+ * API の応答の形にします（値オブジェクト → Response の詰め替え）。
+ *
+ * 項目名をスネークケースにし、日時は文字列にします（入れ子・配列の中も）。undefined の項目は含めません。
+ *
+ * @param value - 値オブジェクト
+ * @param options - 日時の書き方・そのまま残す項目
+ * @returns API の応答の形の値
  */
 export function toSnakeCase<T>(value: T, options: ToSnakeCaseOptions = {}): SnakeCase<T> {
   const formatDate = options.formatDate ?? ((date: Date) => date.toISOString());

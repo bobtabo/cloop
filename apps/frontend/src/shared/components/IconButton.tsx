@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import type { ButtonHTMLAttributes } from 'react';
@@ -18,7 +24,12 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
   flipped?: boolean;
 };
 
-/** アイコンだけのボタン。押せる範囲は 44×44 を確保する。 */
+/**
+ * アイコンだけのボタンのコンポーネントです。押せる範囲は 44×44 を確保します。
+ *
+ * @param props - アイコン・読み上げの文言・選択中か・バッジ・大きさ など
+ * @returns 描画する要素
+ */
 export function IconButton({
   icon,
   label,

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { WearRecordItemCondition } from '../../domain/wear-record/condition/wear-record-item-condition';

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { isRetryable } from './describe';
 import { type ApiError, toApiError } from './errors';
 
@@ -15,11 +21,22 @@ export type RetryOptions = {
   sleep?: (ms: number) => Promise<void>;
 };
 
+/**
+ * 指定した時間だけ待ちます。
+ *
+ * @param ms - 待つ時間（ミリ秒）
+ * @returns 待ち終わったら解決する Promise
+ */
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * 参照（GET）を、一時的な失敗（通信の失敗・5xx）のときに数回まで自動で再試行する（#33・#41）。
- * 登録・更新は二重に送らないよう、ここでは再試行しない（冪等キーを付けて利用者の操作で送り直す）。
+ * 参照（GET）を、一時的な失敗（通信の失敗・5xx）のときに数回まで自動で再試行します（#33・#41）。
+ *
+ * 登録・更新は二重に送らないよう、ここでは再試行しません（冪等キーを付けて利用者の操作で送り直します）。
+ *
+ * @param read - 参照の処理
+ * @param options - 再試行の回数・間隔・待つ関数
+ * @returns 参照の結果
  */
 export async function readWithRetry<T>(
   read: () => Promise<ReadResult<T>>,

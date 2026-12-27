@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { Button } from './Button';
@@ -11,7 +17,12 @@ type ErrorStateProps = {
   retrying?: boolean;
 };
 
-/** 読み込みに失敗したときの表示。文言と、再試行の操作を出す。 */
+/**
+ * 読み込みに失敗したときの表示のコンポーネントです。文言と、再試行の操作を出します。
+ *
+ * @param props - 文言・再試行の処理・再試行中か
+ * @returns 描画する要素
+ */
 export function ErrorState({ message, onRetry, retrying }: ErrorStateProps) {
   return (
     <section role="alert" className="my-4 flex flex-col items-center gap-3 px-4 py-8 text-center">

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
@@ -9,7 +15,11 @@ import { useRegistration } from './useRegistration';
 
 type SelectDialog = 'category' | 'color' | null;
 
-/** アイテム情報の確認・編集画面のロジック。選んだアイテムを 1 件ずつ表示する。 */
+/**
+ * アイテム情報の確認・編集画面のロジックです。選んだアイテムを 1 件ずつ表示します。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useEditItems() {
   const registration = useRegistration();
   const { showToast } = useToast();

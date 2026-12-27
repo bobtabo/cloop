@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // 非同期ジョブ（#13）。API がジョブを登録して SQS に送り、ワーカーの Lambda が実行する。
 
 /** ジョブの種類（OpenAPI の Job.type）。 */
@@ -43,7 +49,18 @@ export type JobMessage = {
   requestId?: string;
 };
 
+/**
+ * ジョブの種類かを判定します。
+ *
+ * @param value - 値
+ * @returns ジョブの種類なら true
+ */
 export const isJobType = (value: unknown): value is JobType => JOB_TYPES.includes(value as JobType);
 
-/** 終わったジョブか（もう実行しない）。 */
+/**
+ * 終わったジョブ（もう実行しない）かを判定します。
+ *
+ * @param job - ジョブ
+ * @returns 完了・失敗なら true
+ */
 export const isFinished = (job: Pick<Job, 'status'>): boolean => job.status === 'completed' || job.status === 'failed';

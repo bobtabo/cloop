@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { useId } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -17,8 +23,12 @@ type GradientProps = {
 };
 
 /**
- * 背景のグラデーション。親要素いっぱいに敷く（親に overflow: 'hidden' と角丸を指定する）。
- * CSS の linear-gradient を react-native-svg で再現する。
+ * 背景のグラデーションのコンポーネントです。親要素いっぱいに敷きます（親に overflow: 'hidden' と角丸を指定します）。
+ *
+ * CSS の linear-gradient を react-native-svg で再現します。
+ *
+ * @param props - 色の位置・始点・終点
+ * @returns 描画する要素
  */
 export function Gradient({ stops, from = { x: 0, y: 0 }, to = { x: 1, y: 1 }, style }: GradientProps) {
   const id = useId();

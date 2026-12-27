@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Provider } from '@cloop/shared';
 import { asc, eq } from 'drizzle-orm';
 
@@ -14,24 +20,56 @@ import { isDuplicateEntry } from './errors';
 
 type Row = typeof userProviders.$inferSelect;
 
+/**
+ * 行をエンティティにします。
+ *
+ * @param row - user_providers の行
+ * @returns 連携のエンティティ
+ */
 const toEntity = (row: Row) =>
   new UserProvider({ ...row, provider: enumOf(Provider, row.provider, 'user_providers.provider') });
 
+/**
+ * Condition の項目で絞る条件を作ります。
+ *
+ * @param condition - 検索条件
+ * @returns WHERE の条件
+ */
 const whereOf = (condition: UserProviderCondition) => conditionWhere(userProviders, condition);
 
-/** 認証プロバイダーの連携（user_providers）の DB のリポジトリ。 */
+/**
+ * 認証プロバイダーの連携（user_providers）の DB の Repository クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class DrizzleUserProviderRepository implements UserProviderRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param transactions - トランザクションの実行
+   */
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
 
+  /**
+   * いまのクエリの投げ先を返します（トランザクションの中なら同じトランザクション）。
+   *
+   * @returns クエリの投げ先
+   */
   private get db() {
     return this.transactions.executor();
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.findById}
+   */
   async findById(condition: UserProviderCondition): Promise<UserProvider | null> {
     const [row] = await this.db.select().from(userProviders).where(whereOf(condition)).limit(1);
     return row ? toEntity(row) : null;
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.findByCondition}
+   */
   async findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
     const rows = await this.db
       .select()
@@ -41,6 +79,9 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
     return rows.map(toEntity);
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.create}
+   */
   async create(userProvider: UserProvider): Promise<UserProvider> {
     try {
       const [result] = await this.db.insert(userProviders).values(columnValues(userProviders, userProvider));
@@ -51,6 +92,9 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
     }
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.update}
+   */
   async update(userProvider: UserProvider): Promise<void> {
     await this.db
       .update(userProviders)
@@ -59,6 +103,9 @@ export class DrizzleUserProviderRepository implements UserProviderRepository {
       .where(eq(userProviders.id, userProvider.requiredId));
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.delete}
+   */
   async delete(userProvider: UserProvider): Promise<void> {
     await this.db.delete(userProviders).where(eq(userProviders.id, userProvider.requiredId));
   }

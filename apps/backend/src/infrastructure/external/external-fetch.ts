@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Logger } from '../../support/logging/logger';
 import { ExternalServiceError } from '../../domain/error';
 
@@ -30,9 +36,21 @@ export type ExternalFetch = (
 /** 本文を持てないステータス（Response に本文を渡すと例外になる）。 */
 const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
 
+/**
+ * 指定した時間だけ待ちます。
+ *
+ * @param ms - 待つ時間（ミリ秒）
+ * @returns 待ち終わったら解決する Promise
+ */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** ログに出す URL。秘密情報のクエリパラメーターは伏せる（トークンを含む URL はそのまま出してよい。#49）。 */
+/**
+ * ログに出す URL を作ります。秘密情報のクエリパラメーターは伏せます（#49）。
+ *
+ * @param input - 呼び出す URL
+ * @param secretQueryParams - 伏せるクエリパラメーター
+ * @returns ログに出す URL
+ */
 export function urlForLog(input: string | URL, secretQueryParams: readonly string[] = []): string {
   const url = new URL(input);
   for (const name of secretQueryParams) {
@@ -42,12 +60,17 @@ export function urlForLog(input: string | URL, secretQueryParams: readonly strin
 }
 
 /**
- * 外部 API を呼ぶ（#33・#49）。
- * - すべての呼び出しにタイムアウトを設ける
- * - 呼び出し先・メソッド・URL・ステータス・処理時間・再試行の回数をログに出す（成功は info、失敗は warn）
- * - 通信の失敗・タイムアウト・5xx は、再試行の回数を超えたら ExternalServiceError（503）にする
- * - 429 は ExternalServiceError（429）にする（再試行しない）
- * - そのほかの応答（2xx・4xx）は、本文をタイムアウトの中で読み切ってから返す（呼び出し側の json()・text() は止まらない）
+ * 外部 API を呼ぶ関数を作ります（#33・#49）。
+ *
+ * - すべての呼び出しにタイムアウトを設けます
+ * - 呼び出し先・メソッド・URL・ステータス・処理時間・再試行の回数をログに出します（成功は info、失敗は warn）
+ * - 通信の失敗・タイムアウト・5xx は、再試行の回数を超えたら ExternalServiceError（503）にします
+ * - 429 は ExternalServiceError（429）にします（再試行しません）
+ * - そのほかの応答（2xx・4xx）は、本文をタイムアウトの中で読み切ってから返します
+ *
+ * @param logger - ロガー
+ * @param fetchImpl - 使う fetch（テストで差し替える）
+ * @returns 外部 API を呼ぶ関数
  */
 export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = globalThis.fetch): ExternalFetch {
   return async (input, init, options) => {

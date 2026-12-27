@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createHash } from 'node:crypto';
 
 import { Provider } from '@cloop/shared';
@@ -17,29 +23,55 @@ const EXTEND_INTERVAL_MS = 24 * 60 * 60 * 1000;
 type StoredSession = { provider: Provider; extendedAt: string };
 
 /**
- * ログイン状態の置き場所（キャッシュ。消えてもログインし直せば戻るため）。
- * キーは「session:ユーザー ID:JWT のハッシュ」。JWT はハッシュにしてキーにだけ使い、値には持たない。
- * 退会したら、そのユーザーのログイン状態をすべて消す（endAll。失敗しても、後片付けの deleteUserKeys で消える）。
+ * ログイン状態の置き場所（キャッシュ。消えてもログインし直せば戻るため）のクラスです。
+ *
+ * キーは「session:ユーザー ID:JWT のハッシュ」です。JWT はハッシュにしてキーにだけ使い、値には持ちません。
+ * 退会したら、そのユーザーのログイン状態をすべて消します（endAll。失敗しても、後片付けの deleteUserKeys で消えます）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class LoginSessionStore {
+  /**
+   * コンストラクタです。
+   *
+   * @param cache - キャッシュ
+   * @param now - 現在の日時
+   */
   constructor(
     private readonly cache: Cache & UserCacheCleaner,
     private readonly now: () => Date,
   ) {}
 
+  /**
+   * ログイン状態のキーを作ります。
+   *
+   * @param userId - ユーザー ID
+   * @param token - トークン
+   * @returns キャッシュのキー
+   */
   private static key(userId: number, token: string): string {
     return userKey('session', userId, createHash('sha256').update(token).digest('hex'));
   }
 
-  /** ログイン状態を保存する（同じ JWT で続けてログインしたら、上書きする）。 */
+  /**
+   * ログイン状態を保存します（同じ JWT で続けてログインしたら、上書きします）。
+   *
+   * @param session - ログイン状態
+   */
   async start(session: LoginSession): Promise<void> {
     const value: StoredSession = { provider: session.provider, extendedAt: this.now().toISOString() };
     await this.cache.set(LoginSessionStore.key(session.userId, session.token), value, LOGIN_SESSION_TTL_SECONDS);
   }
 
   /**
-   * ユーザー ID と JWT の組のログイン状態。無い（ログアウト・退会・期限切れ）は 401。
-   * 前に延ばしてから 1 日たっていたら保持期間を延ばし、extended を true にする。
+   * ユーザー ID と JWT の組のログイン状態を探します。
+   *
+   * 前に延ばしてから 1 日たっていたら保持期間を延ばし、extended を true にします。
+   *
+   * @param userId - ユーザー ID
+   * @param token - トークン
+   * @returns ログイン状態と、保持期間を延ばしたか
+   * @throws UnauthenticatedError 無い（ログアウト・退会・期限切れ）とき
    */
   async find(userId: number, token: string): Promise<{ session: LoginSession; extended: boolean }> {
     const key = LoginSessionStore.key(userId, token);
@@ -58,12 +90,20 @@ export class LoginSessionStore {
     return { session: new LoginSession(userId, token, stored.provider), extended };
   }
 
-  /** ログイン状態を消す（無くても成功とする）。 */
+  /**
+   * ログイン状態を消します（無くても成功とします）。
+   *
+   * @param session - ログイン状態
+   */
   async end(session: LoginSession): Promise<void> {
     await this.cache.delete(LoginSessionStore.key(session.userId, session.token));
   }
 
-  /** ユーザーのログイン状態を、すべての端末の分を消す（退会）。 */
+  /**
+   * ユーザーのログイン状態を、すべての端末の分を消します（退会）。
+   *
+   * @param userId - ユーザー ID
+   */
   async endAll(userId: number): Promise<void> {
     await this.cache.deleteUserKeys(userId, ['session']);
   }

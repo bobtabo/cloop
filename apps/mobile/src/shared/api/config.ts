@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 /** ローカルのバックエンド（pnpm backend）の API。iOS のシミュレーターからだけ届く。 */
 const LOCAL_API_BASE_URL = 'http://localhost:8787/api';
 
@@ -8,7 +14,12 @@ const LOCAL_API_BASE_URL = 'http://localhost:8787/api';
  */
 export const apiBaseUrl: string = process.env.EXPO_PUBLIC_API_BASE_URL || LOCAL_API_BASE_URL;
 
-/** ngrok の URL か。 */
+/**
+ * ngrok の URL かを判定します。
+ *
+ * @param url - URL
+ * @returns ngrok の URL なら true
+ */
 export const isNgrokUrl = (url: string): boolean => {
   try {
     return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(url).hostname);
@@ -18,8 +29,11 @@ export const isNgrokUrl = (url: string): boolean => {
 };
 
 /**
- * API を呼ぶ fetch。ngrok の URL のときは、無料プランの警告ページを挟まないよう
- * `ngrok-skip-browser-warning` を付ける（infra/docker/README.md）。それ以外はそのままの fetch。
+ * API を呼ぶ fetch を作ります。ngrok の URL のときは、無料プランの警告ページを挟まないよう、`ngrok-skip-browser-warning` を付けます（infra/docker/README.md）。それ以外は、そのままの fetch です。
+ *
+ * @param baseUrl - API の接続先
+ * @param fetchImpl - 元の fetch
+ * @returns API を呼ぶ fetch
  */
 export function createApiFetch(baseUrl: string, fetchImpl: typeof globalThis.fetch = globalThis.fetch) {
   if (!isNgrokUrl(baseUrl)) return (input: RequestInfo | URL, init?: RequestInit) => fetchImpl(input, init);

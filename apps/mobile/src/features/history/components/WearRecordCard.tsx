@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Feeling, WeatherCondition } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,7 +14,12 @@ import type { WearRecord } from '../types';
 import { formatDate } from '../types/date';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
-/** 着用履歴一覧の 1 件（日付・アイテム・天気・気温・体感評価）。 */
+/**
+ * 着用履歴一覧の 1 件（日付・アイテム・天気・気温・体感評価）のコンポーネントです。
+ *
+ * @param props - 着用履歴・押したときの処理
+ * @returns 描画する要素
+ */
 export function WearRecordCard({ record, onPress }: { record: WearRecord; onPress: () => void }) {
   const { weather, feeling } = record;
   const summary = [

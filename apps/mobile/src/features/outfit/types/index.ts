@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Item, ItemCategory } from '@/features/closet/types';
 import type { WearScene, WearWeather } from '@/features/history/types';
 import type { Region } from '@/features/mypage/types';

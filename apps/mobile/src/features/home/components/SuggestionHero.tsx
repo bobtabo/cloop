@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { AppText, Gradient, Icon, Photo } from '@/shared/components';
@@ -8,7 +14,12 @@ type SuggestionHeroProps = {
   onPress: () => void;
 };
 
-/** 「コーディネートを提案」の大きなバナー。 */
+/**
+ * 「コーディネートを提案」の大きなバナーのコンポーネントです。
+ *
+ * @param props - 画像・押したときの処理
+ * @returns 描画する要素
+ */
 export function SuggestionHero({ image, onPress }: SuggestionHeroProps) {
   return (
     <Pressable

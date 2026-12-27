@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { AuthProvider } from '@/features/auth/types';
@@ -56,8 +62,20 @@ const initialState: MockState = {
 const MockStoreContext = createContext<MockStore | null>(null);
 
 let sequence = 0;
+/**
+ * モックのデータの ID を作ります。
+ *
+ * @param prefix - ID の接頭辞
+ * @returns ID
+ */
 const nextId = (prefix: string) => `${prefix}-${Date.now()}-${++sequence}`;
 
+/**
+ * モックのデータ（アイテム・着用履歴・利用設定など）を持つコンポーネントです（バックエンド連携までの代わり）。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ */
 export function MockStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MockState>(initialState);
 
@@ -116,6 +134,12 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
   return <MockStoreContext.Provider value={store}>{children}</MockStoreContext.Provider>;
 }
 
+/**
+ * モックのデータと操作を返します。MockStoreProvider の中で使います。
+ *
+ * @returns モックのデータと操作
+ * @throws Error MockStoreProvider の外で使ったとき
+ */
 export function useMockStore() {
   const store = useContext(MockStoreContext);
   if (!store) throw new Error('useMockStore は MockStoreProvider の中で使う');

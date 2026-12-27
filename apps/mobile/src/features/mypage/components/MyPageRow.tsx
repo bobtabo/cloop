@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -15,7 +21,12 @@ type MyPageRowProps = {
   first?: boolean;
 };
 
-/** マイページのパネル内の 1 行。onPress があれば右端に「>」を表示する。 */
+/**
+ * マイページのパネル内の 1 行のコンポーネントです。onPress があれば、右端に「>」を表示します。
+ *
+ * @param props - 前に置く要素・項目名・値・押したときの処理・危険な操作か・最初の行か
+ * @returns 描画する要素
+ */
 export function MyPageRow({ leading, label, value, onPress, danger, first }: MyPageRowProps) {
   const color = danger ? colors.danger : colors.text;
   const content = (

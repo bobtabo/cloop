@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // このファイルは schema.dbml から生成しています。直接編集しないでください。
 import { bigint, foreignKey, index, mysqlTable, primaryKey, varchar } from 'drizzle-orm/mysql-core';
 

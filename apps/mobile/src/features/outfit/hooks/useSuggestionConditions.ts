@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -10,7 +16,11 @@ import { useSuggestionFlow } from './useSuggestionFlow';
 
 type ConditionDialog = 'area' | 'scene' | 'want' | 'avoid' | null;
 
-/** 提案条件の入力画面のロジック。 */
+/**
+ * 提案条件の入力画面のロジックです。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useSuggestionConditions() {
   const flow = useSuggestionFlow();
   const { conditions, closetItems } = flow;

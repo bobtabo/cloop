@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ExternalService } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +17,12 @@ import type { ItemEditInput } from '../types';
 
 type DialogState = 'none' | 'menu' | 'confirmRemove' | 'edit';
 
-/** アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除・外部サービスの商品情報の取得）。 */
+/**
+ * アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除・外部サービスの商品情報の取得）です。
+ *
+ * @param id - アイテム ID
+ * @returns 画面の状態と操作
+ */
 export function useItemDetail(id: string) {
   const { items, favoriteItemIds, toggleFavorite, updateItem, removeItem } = useMockStore();
   const { showToast } = useToast();

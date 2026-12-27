@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { eq } from 'drizzle-orm';
 
@@ -13,6 +19,12 @@ import { updateWithVersion } from './optimistic-lock';
 
 type Row = typeof userSettings.$inferSelect;
 
+/**
+ * 行をエンティティにします。
+ *
+ * @param row - user_settings の行
+ * @returns 利用設定のエンティティ
+ */
 const toEntity = (row: Row) =>
   new UserSetting({
     ...row,
@@ -21,23 +33,46 @@ const toEntity = (row: Row) =>
     lifestyle: enumOrNull(Lifestyle, row.lifestyle, 'user_settings.lifestyle'),
   });
 
-/** 利用設定（user_settings）の DB のリポジトリ。 */
+/**
+ * 利用設定（user_settings）の DB の Repository クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class DrizzleUserSettingRepository implements UserSettingRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param transactions - トランザクションの実行
+   */
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
 
+  /**
+   * いまのクエリの投げ先を返します（トランザクションの中なら同じトランザクション）。
+   *
+   * @returns クエリの投げ先
+   */
   private get db() {
     return this.transactions.executor();
   }
 
+  /**
+   * {@inheritDoc UserSettingRepository.findById}
+   */
   async findById(condition: UserSettingCondition): Promise<UserSetting | null> {
     const [row] = await this.db.select().from(userSettings).where(conditionWhere(userSettings, condition)).limit(1);
     return row ? toEntity(row) : null;
   }
 
+  /**
+   * {@inheritDoc UserSettingRepository.create}
+   */
   async create(setting: UserSetting): Promise<void> {
     await this.db.insert(userSettings).values(columnValues(userSettings, setting, []));
   }
 
+  /**
+   * {@inheritDoc UserSettingRepository.update}
+   */
   async update(setting: UserSetting, version: number): Promise<void> {
     await updateWithVersion(this.db, userSettings, {
       where: eq(userSettings.userId, setting.userId),

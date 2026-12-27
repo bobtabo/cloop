@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -11,16 +17,36 @@ import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import type { ImageStorage, UploadPost } from '../../domain/image/gateway/image-storage';
 import { ExternalServiceError } from '../../domain/error';
 
+/**
+ * S3 の例外を、外部サービスのエラーにします。
+ *
+ * @param error - エラー
+ * @returns 外部サービスのエラー
+ */
 export const s3Error = (error: unknown) => new ExternalServiceError('s3', { cause: error });
 
-/** S3 の画像の保存先（#24。非公開のバケット）。 */
+/**
+ * S3 の画像の保存先クラスです（#24。非公開のバケット）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class S3ImageStorage implements ImageStorage {
+  /**
+   * コンストラクタです。
+   *
+   * @param clients - S3 のクライアント（サーバー用・署名付き URL 用）
+   * @param bucket - バケット名
+   * @param now - 現在の日時
+   */
   constructor(
     private readonly clients: { s3: S3Client; s3Public: S3Client },
     private readonly bucket: string,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  /**
+   * {@inheritDoc ImageStorage.createUploadPost}
+   */
   async createUploadPost(
     key: string,
     options: { contentType: string; maxBytes: number; expiresInSeconds: number },
@@ -44,6 +70,9 @@ export class S3ImageStorage implements ImageStorage {
     }
   }
 
+  /**
+   * {@inheritDoc ImageStorage.read}
+   */
   async read(key: string): Promise<Uint8Array | null> {
     try {
       const response = await this.clients.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
@@ -54,6 +83,9 @@ export class S3ImageStorage implements ImageStorage {
     }
   }
 
+  /**
+   * {@inheritDoc ImageStorage.write}
+   */
   async write(key: string, body: Uint8Array, contentType: string): Promise<void> {
     try {
       await this.clients.s3.send(
@@ -64,6 +96,9 @@ export class S3ImageStorage implements ImageStorage {
     }
   }
 
+  /**
+   * {@inheritDoc ImageStorage.delete}
+   */
   async delete(keys: readonly string[]): Promise<void> {
     // DeleteObjects は 1 回で 1,000 件まで
     for (let start = 0; start < keys.length; start += 1000) {
@@ -71,6 +106,9 @@ export class S3ImageStorage implements ImageStorage {
     }
   }
 
+  /**
+   * {@inheritDoc ImageStorage.deletePrefix}
+   */
   async deletePrefix(prefix: string): Promise<number> {
     if (!prefix.endsWith('/')) throw new Error(`接頭辞は / で終えてください: ${prefix}`);
     let deleted = 0;
@@ -105,6 +143,12 @@ export class S3ImageStorage implements ImageStorage {
     }
   }
 
+  /**
+   * オブジェクトを、まとめて削除します（1 回の上限ごとに分けます）。
+   *
+   * @param objects - 削除するオブジェクト（キーとバージョン）
+   * @throws ExternalServiceError 削除に失敗したとき
+   */
   private async deleteObjects(objects: ObjectIdentifier[]): Promise<void> {
     if (objects.length === 0) return;
     try {

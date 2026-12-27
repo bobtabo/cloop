@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import type { LogFields, Logger, LogLevel } from '../../support/logging/logger';
@@ -11,17 +17,32 @@ export type LogContext = {
 
 const storage = new AsyncLocalStorage<LogContext>();
 
-/** 文脈を設定して fn を動かす。fn の中（非同期の続きを含む）のログに、文脈の項目が付く。 */
+/**
+ * 文脈を設定して fn を動かします。fn の中（非同期の続きを含む）のログに、文脈の項目が付きます。
+ *
+ * @param context - ログの文脈（リクエスト ID・ユーザー ID・ジョブ ID）
+ * @param fn - 文脈の中で動かす処理
+ * @returns fn の戻り値
+ */
 export function runWithLogContext<T>(context: LogContext, fn: () => T): T {
   return storage.run({ ...context }, fn);
 }
 
-/** いまの文脈に項目を足す（認証の後にユーザー ID を足すなど）。文脈の外では何もしない。 */
+/**
+ * いまの文脈に項目を足します（認証の後にユーザー ID を足すなど）。文脈の外では何もしません。
+ *
+ * @param fields - 足す項目
+ */
 export function setLogContext(fields: Partial<LogContext>): void {
   const current = storage.getStore();
   if (current) Object.assign(current, fields);
 }
 
+/**
+ * いまのログの文脈を返します。
+ *
+ * @returns ログの文脈。文脈の外では undefined
+ */
 export function getLogContext(): LogContext | undefined {
   return storage.getStore();
 }
@@ -31,9 +52,20 @@ const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 
 /** ログの書き出し先（既定は標準出力。テストで差し替える）。 */
 export type LogSink = (line: string) => void;
 
+/**
+ * ログの 1 行を標準出力に書きます。
+ *
+ * @param line - ログの 1 行
+ * @returns 書き込んだら true（process.stdout.write の戻り値）
+ */
 const stdout: LogSink = (line) => process.stdout.write(`${line}\n`);
 
-/** 例外を、ログに出せる項目にする（error のときはスタックトレースを含める。#49）。 */
+/**
+ * 例外を、ログに出せる項目にします（error のときはスタックトレースを含めます。#49）。
+ *
+ * @param error - エラー
+ * @returns ログに出せる項目
+ */
 export function serializeError(error: unknown): LogFields {
   if (error instanceof Error) {
     const fields: LogFields = { name: error.name, message: error.message, stack: error.stack };
@@ -43,11 +75,21 @@ export function serializeError(error: unknown): LogFields {
   return { value: String(error) };
 }
 
+/**
+ * ログの値を、JSON にできる値にします（例外・bigint などを変換します）。
+ *
+ * @param value - 値
+ * @returns JSON にできる値
+ */
 const toJson = (value: unknown): unknown => (value instanceof Error ? serializeError(value) : value);
 
 /**
- * JSON 1 行の構造化ログ（#49）。CloudWatch Logs・コンテナの標準出力で見る。
- * 共通の項目：日時（time）・ログレベル（level）・メッセージ（message）・環境（env）・リクエスト ID・ユーザー ID・ジョブ ID。
+ * JSON 1 行の構造化ログのロガーを作ります（#49）。CloudWatch Logs・コンテナの標準出力で見ます。
+ *
+ * 共通の項目は、日時（time）・ログレベル（level）・メッセージ（message）・環境（env）・リクエスト ID・ユーザー ID・ジョブ ID です。
+ *
+ * @param options - 出力するレベル・環境・出力先・現在の日時
+ * @returns ロガー
  */
 export function createLogger(options: { level: LogLevel; env: string; sink?: LogSink; now?: () => Date }): Logger {
   const sink = options.sink ?? stdout;

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // AI 画像解析（#35「AI 画像解析」「AI 入出力制御」）。
 // 登録しようとしている画像をまとめて AI に送り、写っている服を検出して属性を判定する。
 // AI の応答はそのまま信じず、ここで形・区分値・矩形の範囲を確かめてから使う。
@@ -52,10 +58,26 @@ export type ItemAnalysisResult = {
 /** 解析のジョブに渡す値。 */
 export type ItemAnalysisPayload = { imageKeys: string[] };
 
+/**
+ * 値がオブジェクト（配列・null を除く）かを判定します。
+ *
+ * @param value - 値
+ * @returns オブジェクトなら true
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** 空白を整え、空なら null にする。上限を超える任意の項目は、判定できなかったものとして null にする。 */
+/**
+ * 任意の文字列の項目を整えます。
+ *
+ * 空白を整え、空なら null にします。上限を超える値は、判定できなかったものとして null にします。
+ *
+ * @param value - AI が返した値
+ * @param maxLength - 文字数の上限
+ * @param field - 項目の名前（エラーの位置）
+ * @returns 整えた文字列。判定できなければ null
+ * @throws InvalidAiOutputError 文字列でも null でもないとき
+ */
 function optionalText(value: unknown, maxLength: number, field: string): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') throw new InvalidAiOutputError(`${field} が文字列ではありません`);
@@ -63,6 +85,15 @@ function optionalText(value: unknown, maxLength: number, field: string): string 
   return text === '' || text.length > maxLength ? null : text;
 }
 
+/**
+ * 任意の区分値の項目を確かめます。
+ *
+ * @param value - AI が返した値
+ * @param is - 区分値かを判定する関数
+ * @param field - 項目の名前（エラーの位置）
+ * @returns 区分値。null なら null
+ * @throws InvalidAiOutputError 区分値でも null でもないとき
+ */
 function optionalCode<Code extends string>(
   value: unknown,
   is: (value: unknown) => value is Code,
@@ -73,7 +104,15 @@ function optionalCode<Code extends string>(
   return value;
 }
 
-/** AI の矩形（[上, 左, 下, 右]。0〜1000）を比率の矩形にする。範囲の外・幅や高さの無い矩形は受け付けない。 */
+/**
+ * AI の矩形（[上, 左, 下, 右]。0〜1000）を、比率の矩形にします。
+ *
+ * 範囲の外・幅や高さの無い矩形は受け付けません。
+ *
+ * @param value - AI が返した矩形
+ * @returns 比率の矩形
+ * @throws InvalidAiOutputError 矩形の形・範囲が違うとき
+ */
 function toRatioBox(value: unknown): RatioBox {
   if (
     !Array.isArray(value) ||
@@ -92,6 +131,14 @@ function toRatioBox(value: unknown): RatioBox {
   };
 }
 
+/**
+ * AI が返した、服が写っている画像と範囲を確かめます。
+ *
+ * @param value - AI が返した appearances の 1 件
+ * @param imageCount - 送った画像の枚数
+ * @returns 服が写っている画像の番号と範囲
+ * @throws InvalidAiOutputError 形・画像の番号・矩形が違うとき
+ */
 function toAppearance(value: unknown, imageCount: number): Appearance {
   if (!isRecord(value)) throw new InvalidAiOutputError('写っている場所の形が違います');
   const { image } = value;
@@ -101,6 +148,14 @@ function toAppearance(value: unknown, imageCount: number): Appearance {
   return { imageIndex: image, box: toRatioBox(value.box_2d) };
 }
 
+/**
+ * AI が返した服 1 着を確かめ、検出した服にします。
+ *
+ * @param value - AI が返した items の 1 件
+ * @param imageCount - 送った画像の枚数
+ * @returns 検出した服
+ * @throws InvalidAiOutputError 形・区分値・必須の項目が違うとき
+ */
 function toDetectedItem(value: unknown, imageCount: number): DetectedItem {
   if (!isRecord(value)) throw new InvalidAiOutputError('検出した服の形が違います');
   // 必須の項目（アイテム名・カテゴリー）は、いちばん近いものを必ず返させている
@@ -132,9 +187,15 @@ function toDetectedItem(value: unknown, imageCount: number): DetectedItem {
 }
 
 /**
- * AI の応答を確かめて、検出した服にする（#35「AI 入出力制御」）。
- * 形・区分値・必須・画像の番号・矩形の範囲を確かめ、違反は InvalidAiOutputError（一時的な失敗。再試行する）にする。
- * 検出 0 件は失敗ではなく、空の配列を返す。
+ * AI の応答を確かめて、検出した服の一覧にします（#35「AI 入出力制御」）。
+ *
+ * 形・区分値・必須・画像の番号・矩形の範囲を確かめます。
+ * 検出 0 件は失敗ではなく、空の配列を返します。
+ *
+ * @param output - AI の応答の JSON
+ * @param imageCount - 送った画像の枚数
+ * @returns 検出した服の一覧
+ * @throws InvalidAiOutputError 応答が決めた形でないとき（一時的な失敗として再試行する）
  */
 export function parseItemAnalysis(output: unknown, imageCount: number): DetectedItem[] {
   if (!isRecord(output) || !Array.isArray(output.items)) {
@@ -143,7 +204,15 @@ export function parseItemAnalysis(output: unknown, imageCount: number): Detected
   return output.items.map((item) => toDetectedItem(item, imageCount));
 }
 
-/** 切り出す範囲。矩形の幅・高さに対して余白を足し、画像の範囲に収める。 */
+/**
+ * 切り出す範囲を求めます。
+ *
+ * 矩形の幅・高さに対して余白を足し、画像の範囲に収めます。
+ *
+ * @param box - 検出した服の矩形
+ * @param marginRatio - 矩形の幅・高さに対する余白の比率
+ * @returns 切り出す範囲
+ */
 export function cropBox(box: RatioBox, marginRatio: number = CROP_MARGIN_RATIO): RatioBox {
   const marginX = box.width * marginRatio;
   const marginY = box.height * marginRatio;

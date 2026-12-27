@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Dialog, DialogMessage, Icon, IconButton, Screen, Toolbar } from '@/shared/components';
@@ -9,7 +15,11 @@ import { HourlyTemperature } from './HourlyTemperature';
 import { SuggestionHero } from './SuggestionHero';
 import { WeatherSummary } from './WeatherSummary';
 
-/** ホーム画面。 */
+/**
+ * ホーム画面のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export function HomeScreen() {
   const home = useHome();
 

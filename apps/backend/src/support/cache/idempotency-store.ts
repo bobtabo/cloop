@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 /** 冪等キーで保持する、最初のリクエストの結果。 */
 export type StoredResponse = {
   status: number;
@@ -10,15 +16,33 @@ export type IdempotencyBeginResult =
   { state: 'started' } | { state: 'processing' } | { state: 'completed'; response: StoredResponse };
 
 /**
- * 冪等キーの保持先（#33「二重送信の防止」。実装は Valkey）。
- * - begin：キーが無ければ「処理中」として保持期間（lockSeconds）付きで置き、started を返す（SET NX）。
- *   あれば、処理中か、保持した結果を返す。
- * - complete：結果を保持期間（ttlSeconds）付きで置き換える。
- * - release：処理に失敗したとき、キーを消して再試行できるようにする。
- * 使えないときは例外を投げる。呼び出し側は冪等キーを確かめずに処理する（#33）。
+ * 冪等キーの保持先のインターフェースです（#33「二重送信の防止」。実装は Valkey）。
+ *
+ * 使えないときは例外を投げます。呼び出し側は冪等キーを確かめずに処理します（#33）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export interface IdempotencyStore {
+  /**
+   * キーが無ければ「処理中」として保持期間付きで置きます（SET NX）。あれば、処理中か、保持した結果を返します。
+   *
+   * @param key - 冪等キー
+   * @param lockSeconds - 処理中の保持期間（秒）
+   * @returns started（置いた）・processing（処理中）・completed（保持した結果）のいずれか
+   */
   begin(key: string, lockSeconds: number): Promise<IdempotencyBeginResult>;
+  /**
+   * 処理の結果を、保持期間付きで置き換えます。
+   *
+   * @param key - 冪等キー
+   * @param response - 保持する応答
+   * @param ttlSeconds - 保持期間（秒）
+   */
   complete(key: string, response: StoredResponse, ttlSeconds: number): Promise<void>;
+  /**
+   * 処理に失敗したとき、キーを消して再試行できるようにします。
+   *
+   * @param key - 冪等キー
+   */
   release(key: string): Promise<void>;
 }

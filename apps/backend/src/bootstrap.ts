@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { randomUUID } from 'node:crypto';
 
 import { createApp } from './app';
@@ -42,8 +48,11 @@ import { DrizzleTransactionRunner } from './infrastructure/persistence/drizzle-t
 const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
 
 /**
- * 設定を読み込み、API とワーカーが共通で使う部品を組み立てる。
- * DB・Valkey は、最初に使うときに接続する（ヘルスチェックや、使わない API では接続しない）。
+ * 設定を読み込み、API とワーカーが共通で使う部品を組み立てます。
+ *
+ * DB・Valkey は、最初に使うときに接続します（ヘルスチェックや、使わない API では接続しません）。
+ *
+ * @returns 設定・ロガー・DB・Valkey・AWS などの部品
  */
 export async function bootstrapInfrastructure() {
   let config: Config;
@@ -92,6 +101,11 @@ export async function bootstrapInfrastructure() {
 
 export type Infrastructure = Awaited<ReturnType<typeof bootstrapInfrastructure>>;
 
+/**
+ * 認可サーバーの設定が無いときの偽物を作ります（呼ぶと 503 にします）。
+ *
+ * @returns 認可サーバーの偽物
+ */
 const authServerNotConfigured = () =>
   Promise.reject(new ExternalServiceError('auth_server', { message: 'auth_server_not_configured' }));
 
@@ -101,10 +115,15 @@ const unconfiguredAuthorizationServer: AuthorizationServer = {
   verify: authServerNotConfigured,
 };
 
-/** API のアプリを作る（Lambda・ローカルの Node.js の共通の入口）。 */
 /**
- * 商品検索のサービス（検索する順。楽天市場 → Yahoo!ショッピング。#35）。
- * キーが無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）にする。
+ * 商品検索のサービスを、検索する順（楽天市場 → Yahoo!ショッピング。#35）に作ります。
+ *
+ * キーが無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）にします。
+ *
+ * @param infra - 共通の部品
+ * @param externalFetch - 外部 API の呼び出し
+ * @param paceStore - 呼び出しの間隔の数え先
+ * @returns 商品検索のサービスの一覧
  */
 function productSearchers(
   infra: Awaited<ReturnType<typeof bootstrapInfrastructure>>,
@@ -122,6 +141,11 @@ function productSearchers(
   ];
 }
 
+/**
+ * API のアプリを作ります（Lambda・ローカルの Node.js の共通の入口）。
+ *
+ * @returns アプリと共通の部品
+ */
 export async function bootstrap() {
   const infra = await bootstrapInfrastructure();
   const externalFetch = createExternalFetch(infra.logger);

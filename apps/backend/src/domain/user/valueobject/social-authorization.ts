@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Provider } from '@cloop/shared';
 
 /** クライアントの種類（その環境の cloop のクライアント ID を選ぶため）。 */

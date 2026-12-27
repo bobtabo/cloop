@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useOnline } from '@/shared/hooks/useOnline';
@@ -24,7 +30,12 @@ type PillButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** 角丸の大きいボタン。primary は紺のグラデーション。 */
+/**
+ * 角丸の大きいボタンのコンポーネントです。primary は紺のグラデーションです。
+ *
+ * @param props - 文言・押したときの処理・種類・アイコン・大きさ・無効か・処理中か など
+ * @returns 描画する要素
+ */
 export function PillButton({
   label,
   onPress,

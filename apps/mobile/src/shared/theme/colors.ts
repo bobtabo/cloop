@@ -1,4 +1,10 @@
 /**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
  * 色のデザイントークン。
  * Figma Make のスタイルから抽出し、画面ごとに微妙に異なる値は近い値に寄せている。
  * デザインシステム（#42）で確定するまでの暫定値。

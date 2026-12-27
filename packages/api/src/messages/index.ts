@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { components } from '../generated/schema';
 import type { FieldErrorCode } from '../validation/types';
 
@@ -66,10 +72,23 @@ const fallbackMessages: Record<number, string> = {
 /** 通信できなかったときの文言。 */
 export const networkErrorMessage = '通信できませんでした。電波の状態を確認して、もう一度お試しください。';
 
+/**
+ * 値が表のキーかを判定します。
+ *
+ * @param table - 文言の表
+ * @param key - 値
+ * @returns 表のキーなら true
+ */
 const isKey = <T extends object>(table: T, key: unknown): key is keyof T =>
   typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
 
-/** エラーの値の文言。知らない値なら、HTTP のステータスごとの汎用の文言を返す。 */
+/**
+ * エラーの値の文言を返します。知らない値なら、HTTP のステータスごとの汎用の文言を返します。
+ *
+ * @param code - エラーの値
+ * @param status - HTTP のステータス
+ * @returns 文言
+ */
 export function errorMessageOf(code: string | null | undefined, status?: number): string {
   if (isKey(errorMessages, code)) {
     return errorMessages[code];
@@ -83,7 +102,12 @@ export function errorMessageOf(code: string | null | undefined, status?: number)
   return (status !== undefined ? fallbackMessages[status] : undefined) ?? errorMessages.internal_server_error;
 }
 
-/** 項目ごとの違反の文言。 */
+/**
+ * 項目ごとの違反の文言を返します。
+ *
+ * @param code - 違反の種類
+ * @returns 文言
+ */
 export function fieldErrorMessageOf(code: string): string {
   return isKey(fieldErrorMessages, code) ? fieldErrorMessages[code] : fieldErrorMessages.invalid_value;
 }

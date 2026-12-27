@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Metadata, Viewport } from 'next';
 import { Noto_Sans_JP } from 'next/font/google';
 import type { ReactNode } from 'react';
@@ -25,6 +31,12 @@ export const viewport: Viewport = {
   themeColor: '#fbf7f1',
 };
 
+/**
+ * アプリ全体のレイアウト（html・body・共通の状態）のコンポーネントです。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ja" className={notoSansJp.variable}>
