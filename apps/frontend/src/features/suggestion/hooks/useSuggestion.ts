@@ -263,8 +263,9 @@ export function useSuggestion() {
 
   const startRecord = () => {
     if (!canRecord) return;
-    // 同じ服装でもう一度開いたときは、入力した評価と、結果の分からない登録の冪等キーを残す（二重に登録しないため）
-    const outfitKey = `${set.condition.target_date}|${items.map((item) => item.id).join(',')}`;
+    // 登録する内容（着用日・活動地域・シーン・アイテム）が同じままもう一度開いたときは、
+    // 入力した評価と、結果の分からない登録の冪等キーを残す（二重に登録しないため）
+    const outfitKey = JSON.stringify(wearOf(set, items));
     if (recordFor.current !== outfitKey) {
       setRecordState(EMPTY_RECORD);
       setRecordErrors([]);
@@ -284,10 +285,7 @@ export function useSuggestion() {
   const submitRecord = () => {
     if (!set) return;
     const body = {
-      worn_on: set.condition.target_date,
-      region: set.condition.region ?? set.weather.region,
-      scene: set.condition.scene ?? null,
-      item_ids: items.map((item) => item.id),
+      ...wearOf(set, items),
       feeling: record.feeling,
       satisfaction: record.satisfaction,
       memo: record.memo.trim() === '' ? null : record.memo,
@@ -375,5 +373,21 @@ export function useSuggestion() {
     recordError,
     submitRecord,
     goTo: setStep,
+  };
+}
+
+/**
+ * 提案結果から、着用履歴に登録する着用の内容（評価を除く）を作ります。
+ *
+ * @param set - 提案結果
+ * @param items - 着用するアイテム（差し替えたあとのもの）
+ * @returns 着用日・活動地域・シーン・アイテムの ID
+ */
+function wearOf(set: SuggestionSet, items: readonly SuggestedItem[]) {
+  return {
+    worn_on: set.condition.target_date,
+    region: set.condition.region ?? set.weather.region,
+    scene: set.condition.scene ?? null,
+    item_ids: items.map((item) => item.id),
   };
 }
