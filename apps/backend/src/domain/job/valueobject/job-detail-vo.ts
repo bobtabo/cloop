@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { JobFailureCode, JobStatus, JobType } from '..';
+import type { JobFailureCode, JobStatus, JobType } from '../job';
 import type { ItemAnalysisResult } from '../../item-analysis';
 import { assign } from '../../../support/mappers/assign';
 

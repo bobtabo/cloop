@@ -13,7 +13,7 @@ import type { LogLevel } from '../../support/logging/logger';
 import type { ErrorKind } from '../../support/errors';
 import { AppError } from '../../support/errors/app-error';
 import { ExternalServiceError } from '../../errors/external-service-error';
-import { serializeError } from '../../infrastructure/logging/logger';
+import { serializeError } from '../../support/logging/serialize-error';
 import type { AppEnv } from '../http/env';
 
 /** エラーの種類ごとの HTTP のステータス（#33）。 */

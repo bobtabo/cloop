@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ErrorKind } from '.';
+import type { ErrorKind } from './error-types';
 
 /**
  * アプリケーションのエラーの基底クラスです。

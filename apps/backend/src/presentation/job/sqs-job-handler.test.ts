@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { JobOutcome } from '../../application/job/job-run';
 import { captureLogger } from '../../test/helpers';
-import { getLogContext } from '../../infrastructure/logging/logger';
+import { getLogContext } from '../../support/logging/log-context';
 import { createSqsJobHandler, parseJobMessage } from './sqs-job-handler';
 
 const record = (id: string, body: unknown, receiveCount = 1): SQSRecord =>

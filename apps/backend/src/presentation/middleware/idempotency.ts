@@ -10,8 +10,8 @@ import { createMiddleware } from 'hono/factory';
 
 import type { IdempotencyStore } from '../../support/cache/idempotency-store';
 import { ConflictError } from '../../errors/conflict-error';
-import { userKey } from '../../infrastructure/storage/valkey/keys';
-import { serializeError } from '../../infrastructure/logging/logger';
+import { userKey } from '../../support/cache/keys';
+import { serializeError } from '../../support/logging/serialize-error';
 import type { AppEnv } from '../http/env';
 
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';

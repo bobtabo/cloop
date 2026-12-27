@@ -4,10 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Cache } from '../../../support/cache/cache';
-import type { Logger } from '../../../support/logging/logger';
-import { ExternalServiceError } from '../../../errors/external-service-error';
-import { serializeError } from '../../logging/logger';
+import type { Cache } from './cache';
+import type { Logger } from '../logging/logger';
+import { ExternalServiceError } from '../../errors/external-service-error';
+import { serializeError } from '../logging/serialize-error';
 
 /**
  * キャッシュなしで続けられる用途のキャッシュを作ります（#23「キャッシュが使えなくても機能を止めない」）。

@@ -14,7 +14,7 @@ import { ConflictError } from '../errors/conflict-error';
 import { ExternalServiceError } from '../errors/external-service-error';
 import { NotFoundError } from '../errors/not-found-error';
 import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';
-import { USER_KEY_PURPOSES } from '../infrastructure/storage/valkey/keys';
+import { USER_KEY_PURPOSES } from '../support/cache/keys';
 import type { UserCondition } from '../domain/user/condition/user-condition';
 import type { UserProviderCondition } from '../domain/user/condition/user-provider-condition';
 import type { UserSettingCondition } from '../domain/user/condition/user-setting-condition';

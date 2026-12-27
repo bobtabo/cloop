@@ -13,7 +13,8 @@ import type { JobRun } from '../../application/job/job-run';
 import type { Logger } from '../../support/logging/logger';
 import { isJobType, type AccountCleanupMessage, type JobMessage } from '../../domain/job';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
-import { runWithLogContext, serializeError } from '../../infrastructure/logging/logger';
+import { runWithLogContext } from '../../support/logging/log-context';
+import { serializeError } from '../../support/logging/serialize-error';
 
 /**
  * ジョブのメッセージの本文を読みます。

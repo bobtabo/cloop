@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Config } from '.';
+import type { Config } from './config';
 
 /**
  * AWS の SDK のクライアントの共通の設定を作ります。ローカルは LocalStack に向けます（AWS_ENDPOINT_URL）。

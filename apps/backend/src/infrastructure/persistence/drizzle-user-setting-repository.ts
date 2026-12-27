@@ -11,8 +11,8 @@ import type { UserSettingCondition } from '../../domain/user/condition/user-sett
 import { UserSetting } from '../../domain/user/entity/user-setting';
 import type { UserSettingRepository } from '../../domain/user/repository/user-setting-repository';
 import { userSettings } from '../model';
-import { columnValues } from '../../support/repositories/column-values';
-import { conditionWhere } from '../../support/repositories/condition-where';
+import { columnValues } from './column-values';
+import { conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { enumOf, enumOrNull } from '../../support/enums/enum-guard';
 import { updateWithVersion } from './optimistic-lock';

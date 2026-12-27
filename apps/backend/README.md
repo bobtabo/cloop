@@ -81,14 +81,16 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
    - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
 5. **外部への接続は、接続先ごとのクラス**にします（例：`GoogleAuthVerifier`・`GeminiClient`・`S3ImageStorage`・`ValkeyCache`）。Controller・Service に URL や HTTP の処理を書きません
-6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`support/repositories/`）
+6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`infrastructure/persistence/` の `columnValues`・`conditionWhere`）
    - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
    - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
    - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
    - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
    - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
 7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`test/*-fakes.ts`）だけは除きます
-8. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コメントの書き方」）
+8. **Support と Infrastructure の分け方**：Support には特定の実装技術（Drizzle・Valkey・AWS など）に依存しない共通処理と横断的なインタフェースを、Infrastructure には特定の実装技術に依存する処理を置きます。依存の向きは Presentation → Application → Domain で、Infrastructure は Domain・Support のインタフェースを実装します。Support・Domain・Application・Presentation から Infrastructure は参照しません（組み立ては `bootstrap.ts`・`worker.ts`）
+9. **`index.ts` はエクスポート専用**にし、実装は責務ごとのファイルに分けます（例：`domain/job/index.ts` は `job.ts`・`job-message.ts` を再エクスポートするだけ）
+10. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コメントの書き方」）
 
 ### ドメイン一覧
 
@@ -128,13 +130,12 @@ apps/backend/src/
 │   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）・退会の後片付け（AccountCleanup・AccountCleanupService）
 │   ├── product/                # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
 │   └── weather/                # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
-├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
+├── support/                    # 特定の実装技術に依存しない共通処理・横断的なインタフェース（クラスのカテゴリごと）
 │   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
 │   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）
-│   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
-│   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
-│   ├── logging/                # ロガーのインタフェース
-│   ├── errors/                 # エラーの基底クラス（AppError）と、エラーの種類・値の型（index.ts）
+│   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース・キーの組み立て（keys.ts）・使えなくても止めないキャッシュ（optional-cache.ts）
+│   ├── logging/                # ロガーのインタフェース・ログの文脈（log-context.ts）・エラーのログの項目（serialize-error.ts）
+│   ├── errors/                 # エラーの基底クラス（AppError）と、エラーの種類・値の型（error-types.ts）
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
@@ -156,15 +157,15 @@ apps/backend/src/
     │   ├── common/             # 共通の呼び出し（external-fetch。タイムアウト・再試行・ログ）・呼び出しの間隔（ApiCallPacer）・応答の取り出し・ソーシャルログインの振り分け（SocialLoginVerifier）
     │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
-    ├── logging/                # 構造化ログ（JSON 1 行）
+    ├── logging/                # 構造化ログの出力（JSON 1 行）
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
-    ├── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
+    ├── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリと、その共通の処理（columnValues・conditionWhere）
     ├── queue/
     │   └── sqs/                # SQS のクライアント・ジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
     └── storage/
         ├── s3/                 # S3 のクライアント・画像の保存（S3ImageStorage）・署名付き URL（ローカル）
         ├── cloudfront/         # CloudFront の署名付き URL（AWS）
-        ├── valkey/             # Valkey のクライアント・キャッシュ・回数制限・冪等キー・ジョブの状態・キーの組み立て
+        ├── valkey/             # Valkey のクライアント・キャッシュ・回数制限・冪等キー・ジョブの状態
         └── memory/             # メモリの回数制限・冪等キー（テスト・Valkey の無い環境）
 ```
 
@@ -275,7 +276,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### キャッシュ（Valkey）
 
 - 用途は、回数制限・冪等キー・ログイン状態・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
-- キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/storage/valkey/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
+- キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`support/cache/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
 - Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）。ログイン状態は確かめられないため、認証が要る API は 503 になります
 - 接続は最初に使うときに張ります
 

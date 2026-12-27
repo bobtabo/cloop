@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AccountCleanupMessage, JobMessage } from '..';
+import type { AccountCleanupMessage, JobMessage } from '../job-message';
 
 /**
  * ジョブのキューのインターフェースです（#13。実装は SQS）。

@@ -11,7 +11,7 @@ import type { Redis } from 'ioredis';
 import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../../../domain/job/gateway/job-store';
 import { ExternalServiceError } from '../../../errors/external-service-error';
 import { isFinished, type Job, type JobFailureCode } from '../../../domain/job';
-import { userKey } from './keys';
+import { userKey } from '../../../support/cache/keys';
 
 /** ジョブの状態の保持期間（#13・#23。画像解析の結果は登録の確定前の一時データで、失われても再実行で戻せる）。 */
 export const JOB_TTL_SECONDS = 24 * 60 * 60;

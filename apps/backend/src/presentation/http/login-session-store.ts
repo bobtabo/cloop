@@ -11,7 +11,7 @@ import { Provider } from '@cloop/shared';
 import type { Cache } from '../../support/cache/cache';
 import type { UserCacheCleaner } from '../../support/cache/user-cache-cleaner';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
-import { userKey } from '../../infrastructure/storage/valkey/keys';
+import { userKey } from '../../support/cache/keys';
 import { LoginSession } from './login-session';
 
 /** ログイン状態の保持期間（秒。使うたびに延ばす）。 */

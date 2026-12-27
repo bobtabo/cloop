@@ -10,8 +10,8 @@ import type { ItemProductCondition } from '../../domain/item/condition/item-prod
 import { ItemProduct } from '../../domain/item/entity/item-product';
 import type { ItemProductRepository } from '../../domain/item/repository/item-product-repository';
 import { itemProducts } from '../model';
-import { columnValues } from '../../support/repositories/column-values';
-import { conditionWhere } from '../../support/repositories/condition-where';
+import { columnValues } from './column-values';
+import { conditionWhere } from './condition-where';
 import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 import { enumOf } from '../../support/enums/enum-guard';
 

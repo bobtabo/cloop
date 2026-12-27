@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { createLogger, runWithLogContext, setLogContext } from './logger';
+import { createLogger } from './logger';
+import { runWithLogContext, setLogContext } from '../../support/logging/log-context';
 
 const collect = (level: 'debug' | 'info' | 'warn' | 'error' = 'debug') => {
   const lines: string[] = [];

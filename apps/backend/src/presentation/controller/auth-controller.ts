@@ -20,7 +20,7 @@ import { UserLogin } from '../../application/user/user-login';
 import { UserMe } from '../../application/user/user-me';
 import { UserService, type UserServiceDeps } from '../../application/user/user-service';
 import { ExternalServiceError } from '../../errors/external-service-error';
-import { serializeError } from '../../infrastructure/logging/logger';
+import { serializeError } from '../../support/logging/serialize-error';
 import type { AppEnv, BodyOf } from '../http/env';
 import { LoginSession } from '../http/login-session';
 import type { LoginSessionStore } from '../http/login-session-store';
