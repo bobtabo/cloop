@@ -5,7 +5,7 @@
  */
 
 import { today } from '@cloop/shared';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -247,13 +247,16 @@ describe('着用履歴の詳細', () => {
     const { sent } = renderWith(<WearRecordDetailScreen />, {
       'GET /wear-records/1': () => json(200, latest ? record(1, { version: 4 }) : record(1)),
       'DELETE /wear-records/1/delete': (request) =>
-        request.json().then((body: { version: number }) => {
-          if (body.version === 3) {
-            latest = true;
-            return json(409, { message: 'version_conflict' });
-          }
-          return json(200, { message: 'ok' });
-        }),
+        request
+          .clone()
+          .json()
+          .then((body: { version: number }) => {
+            if (body.version === 3) {
+              latest = true;
+              return json(409, { message: 'version_conflict' });
+            }
+            return json(200, { message: 'ok' });
+          }),
     });
     const u = user();
     await u.click(await screen.findByRole('button', { name: '削除' }));
@@ -267,7 +270,10 @@ describe('着用履歴の詳細', () => {
       within(screen.getByRole('dialog', { name: '着用履歴を削除' })).getByRole('button', { name: '削除する' }),
     );
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/history'));
-    expect(sent('DELETE', '/delete')).toHaveLength(2);
+    const versions = await Promise.all(
+      sent('DELETE', '/delete').map((request) => request.json().then((body: { version: number }) => body.version)),
+    );
+    expect(versions).toEqual([3, 4]);
   });
 
   it('着用情報を編集する。着用日を変えると、気象を取り直す旨を出す', async () => {
@@ -293,6 +299,17 @@ describe('着用履歴の詳細', () => {
       item_ids: [1],
       version: 3,
     });
+  });
+
+  it('編集中にアイテムを選ぶダイアログを Esc で閉じても、編集のダイアログは閉じない', async () => {
+    renderWith(<WearRecordDetailScreen />, { 'GET /wear-records/1': () => json(200, record(1)) });
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: '着用情報を編集' }));
+    await u.click(screen.getByRole('button', { name: 'アイテムを選ぶ' }));
+    const picker = await screen.findByRole('dialog', { name: '着用したアイテム' });
+    fireEvent(picker, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog', { name: '着用したアイテム' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '着用情報を編集' })).toBeInTheDocument();
   });
 
   it('確認してから削除し、一覧へ戻る', async () => {

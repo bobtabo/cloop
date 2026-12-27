@@ -51,6 +51,8 @@ export function Dialog({ open, title, onClose, children, submit }: DialogProps) 
       aria-labelledby={titleId}
       // Esc キーでは閉じる状態を親に任せる（open と表示を食い違わせない）
       onCancel={(event) => {
+        // 重ねて開いた別のダイアログ（ポータルで出したものも React の上では子になる）の Esc では閉じない
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
