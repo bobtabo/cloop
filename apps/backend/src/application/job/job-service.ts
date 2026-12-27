@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { NotFoundError } from '../../domain/error';
+import { NotFoundError } from '../../support/errors/not-found-error';
 import type { ImageUrlSigner } from '../../domain/image/gateway/image-url-signer';
 import type { ItemAnalysisResult } from '../../domain/item-analysis';
 import { type Job, JOB_FAILURE_CODES, type JobMessage, type JobType } from '../../domain/job';

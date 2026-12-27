@@ -7,7 +7,8 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { ConflictError, NotFoundError } from '../../domain/error';
+import { ConflictError } from '../../support/errors/conflict-error';
+import { NotFoundError } from '../../support/errors/not-found-error';
 import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
 import { items, userProviders, users, wearRecordItems, wearRecords } from '../model';
 import { DrizzleTransactionRunner } from './drizzle-transaction-runner';

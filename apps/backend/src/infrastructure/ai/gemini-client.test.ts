@@ -6,10 +6,12 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { ExternalServiceError, InvalidAiOutputError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
 import { captureLogger } from '../../test/helpers';
 import type { ExternalFetch } from '../external/external-fetch';
-import { GeminiClient, GeminiRequestError } from './gemini-client';
+import { GeminiClient } from './gemini-client';
+import { GeminiRequestError } from './gemini-request-error';
 import { GeminiItemImageAnalyzer } from './gemini-item-image-analyzer';
 import { ITEM_ANALYSIS_PROMPT_VERSION } from './prompts/item-analysis';
 

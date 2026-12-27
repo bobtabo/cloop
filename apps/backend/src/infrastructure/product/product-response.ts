@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 
 /**
  * 外部の応答の値を、文字列（空は null）にします。

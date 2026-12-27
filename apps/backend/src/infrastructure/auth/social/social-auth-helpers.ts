@@ -5,7 +5,8 @@
  */
 
 import type { Logger } from '../../../support/logging/logger';
-import { BusinessRuleError, ExternalServiceError } from '../../../domain/error';
+import { BusinessRuleError } from '../../../support/errors/business-rule-error';
+import { ExternalServiceError } from '../../../support/errors/external-service-error';
 import type { ExternalFetch } from '../../external/external-fetch';
 
 /** プロバイダーの呼び出しのタイムアウト。同期の API（API Gateway の 29 秒）に、交換・検証の 2 回を収める。 */

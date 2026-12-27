@@ -10,7 +10,9 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 import type { LogLevel } from '../../support/logging/logger';
-import { AppError, type ErrorKind, ExternalServiceError } from '../../domain/error';
+import type { ErrorKind } from '../../support/errors';
+import { AppError } from '../../support/errors/app-error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 

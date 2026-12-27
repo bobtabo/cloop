@@ -5,8 +5,9 @@
  */
 
 import type { Logger } from '../../support/logging/logger';
-import { InvalidAiOutputError } from '../../domain/error';
+import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
 import type { ExternalFetch } from '../external/external-fetch';
+import { GeminiRequestError } from './gemini-request-error';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -26,23 +27,6 @@ export type GeminiRequest = {
   /** 応答の JSON Schema（構造化出力）。 */
   schema: Record<string, unknown>;
 };
-
-/**
- * 再試行しても変わらない失敗（API キー・モデル名・リクエストの誤り、安全性による拒否）のエラークラスです。ジョブはすぐに失敗にします。
- *
- * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
- */
-export class GeminiRequestError extends Error {
-  /**
-   * コンストラクタです。
-   *
-   * @param message - エラーの説明
-   */
-  constructor(message: string) {
-    super(message);
-    this.name = 'GeminiRequestError';
-  }
-}
 
 type GenerateContentResponse = {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];

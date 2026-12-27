@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ExternalServiceError } from '../../domain/error';
+import { ExternalServiceError } from '../../support/errors/external-service-error';
 import { fakeAuthDeps } from '../../test/auth-fakes';
 import { testApp } from '../../test/helpers';
 import { LOGIN_SESSION_TTL_SECONDS } from '../http/login-session-store';
