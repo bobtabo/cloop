@@ -5,7 +5,7 @@
  */
 
 import type { Logger } from '../../support/logging/logger';
-import type { JobOutcome } from '../job/job-run';
+import type { JobOutcome } from './job-run';
 import type { AccountCleanupService } from './account-cleanup-service';
 import type { AccountCleanupDto } from './dto/account-cleanup-dto';
 

@@ -9,27 +9,28 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from './app';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
-import { AuthorizationServerClient } from './infrastructure/auth/authorization-server-client';
-import { SocialLoginVerifier } from './infrastructure/auth/social/social-login-verifier';
-import { createAwsClients } from './infrastructure/aws/clients';
-import { CloudFrontImageUrlSigner } from './infrastructure/aws/cloud-front-image-url-signer';
-import { S3ImageStorage } from './infrastructure/aws/s3-image-storage';
-import { S3ImageUrlSigner } from './infrastructure/aws/s3-image-url-signer';
-import { SqsJobQueue } from './infrastructure/job/sqs-job-queue';
-import { createValkeyClient } from './infrastructure/cache/valkey-client';
-import { optionalCache } from './infrastructure/cache/optional-cache';
-import { ValkeyCache } from './infrastructure/cache/valkey-cache';
-import { ApiCallPacer } from './infrastructure/product/api-call-pacer';
-import { RakutenProductSearcher } from './infrastructure/product/rakuten-product-searcher';
-import { StubProductSearcher } from './infrastructure/product/stub-product-searcher';
-import { YahooProductSearcher } from './infrastructure/product/yahoo-product-searcher';
-import { OpenMeteoWeatherProvider } from './infrastructure/weather/open-meteo-weather-provider';
-import { ValkeyIdempotencyStore } from './infrastructure/cache/valkey-idempotency-store';
-import { ValkeyRateLimitStore } from './infrastructure/cache/valkey-rate-limit-store';
-import { ValkeyJobStore } from './infrastructure/cache/valkey-job-store';
+import { AuthorizationServerClient } from './infrastructure/gateway/authorization/authorization-server-client';
+import { SocialLoginVerifier } from './infrastructure/gateway/common/social-login-verifier';
+import { createS3Clients } from './infrastructure/storage/s3/s3-clients';
+import { createSqsClient } from './infrastructure/queue/sqs/sqs-client';
+import { CloudFrontImageUrlSigner } from './infrastructure/storage/cloudfront/cloud-front-image-url-signer';
+import { S3ImageStorage } from './infrastructure/storage/s3/s3-image-storage';
+import { S3ImageUrlSigner } from './infrastructure/storage/s3/s3-image-url-signer';
+import { SqsJobQueue } from './infrastructure/queue/sqs/sqs-job-queue';
+import { createValkeyClient } from './infrastructure/storage/valkey/valkey-client';
+import { optionalCache } from './infrastructure/storage/valkey/optional-cache';
+import { ValkeyCache } from './infrastructure/storage/valkey/valkey-cache';
+import { ApiCallPacer } from './infrastructure/gateway/common/api-call-pacer';
+import { RakutenProductSearcher } from './infrastructure/gateway/rakuten/rakuten-product-searcher';
+import { StubProductSearcher } from './infrastructure/gateway/stub/stub-product-searcher';
+import { YahooProductSearcher } from './infrastructure/gateway/yahoo/yahoo-product-searcher';
+import { OpenMeteoWeatherProvider } from './infrastructure/gateway/open-meteo/open-meteo-weather-provider';
+import { ValkeyIdempotencyStore } from './infrastructure/storage/valkey/valkey-idempotency-store';
+import { ValkeyRateLimitStore } from './infrastructure/storage/valkey/valkey-rate-limit-store';
+import { ValkeyJobStore } from './infrastructure/storage/valkey/valkey-job-store';
 import { type Config, loadConfig } from './infrastructure/config';
 import { ExternalServiceError } from './errors/external-service-error';
-import { createExternalFetch, type ExternalFetch } from './infrastructure/external/external-fetch';
+import { createExternalFetch, type ExternalFetch } from './infrastructure/gateway/common/external-fetch';
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { RateLimitStore } from './support/cache/rate-limit-store';
 import { JpegSanitizer } from './infrastructure/image/jpeg-sanitizer';
@@ -78,10 +79,10 @@ export async function bootstrapInfrastructure() {
   });
 
   const database = createDatabase(config.db);
-  const aws = createAwsClients(config.aws);
+  const s3 = createS3Clients(config.aws);
   const imageUrlSigner: ImageUrlSigner = config.cloudFront
     ? new CloudFrontImageUrlSigner(config.cloudFront)
-    : new S3ImageUrlSigner(aws.s3Public, config.aws.imagesBucket);
+    : new S3ImageUrlSigner(s3.s3Public, config.aws.imagesBucket);
 
   return {
     config,
@@ -89,12 +90,12 @@ export async function bootstrapInfrastructure() {
     valkey,
     database,
     transactions: new DrizzleTransactionRunner(database.db),
-    aws,
-    imageStorage: new S3ImageStorage(aws, config.aws.imagesBucket),
+    s3,
+    imageStorage: new S3ImageStorage(s3, config.aws.imagesBucket),
     imageUrlSigner,
     imageSanitizer: new JpegSanitizer(),
     jobStore: new ValkeyJobStore(valkey),
-    jobQueue: new SqsJobQueue(aws.sqs, config.aws.jobsQueueUrl),
+    jobQueue: new SqsJobQueue(createSqsClient(config.aws), config.aws.jobsQueueUrl),
     createId: randomUUID,
   };
 }

@@ -145,20 +145,27 @@ apps/backend/src/
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
 │   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
-└── infrastructure/
-    ├── aws/                    # AWS のクライアント・S3（画像の保存・署名付き URL）・CloudFront の署名
-    ├── job/                    # SQS のジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
-    ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/。プロバイダーごとのクラスと、振り分けの SocialLoginVerifier）
-    ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
+└── infrastructure/             # 直下は技術的な責務、その下はサービス・実装技術で分ける
+    ├── config/                 # 設定の読み込み（.env・Secrets Manager）・AWS のクライアントの共通の設定
+    ├── gateway/                # 外部の API（サービスごと）
+    │   ├── amazon/ google/ line/   # ソーシャルログインの検証（AmazonAuthVerifier など）
+    │   ├── authorization/      # 認可サーバーのクライアント（AuthorizationServerClient）
+    │   ├── gemini/             # Gemini API のクライアント・画像解析・用途ごとのプロンプト（prompts/）
+    │   ├── open-meteo/         # 気象の取得（OpenMeteoWeatherProvider）
+    │   ├── rakuten/ yahoo/     # 商品検索（RakutenProductSearcher・YahooProductSearcher）
+    │   ├── common/             # 共通の呼び出し（external-fetch。タイムアウト・再試行・ログ）・呼び出しの間隔（ApiCallPacer）・応答の取り出し・ソーシャルログインの振り分け（SocialLoginVerifier）
+    │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
-    ├── config/                 # 設定の読み込み（.env・Secrets Manager）
     ├── logging/                # 構造化ログ（JSON 1 行）
-    ├── external/               # 外部 API の呼び出し（タイムアウト・再試行・ログ）
-    ├── weather/                # 気象のクライアント（OpenMeteoWeatherProvider）
-    ├── product/                # 商品検索のクライアント（RakutenProductSearcher・YahooProductSearcher）・呼び出しの間隔（ApiCallPacer）・偽物（スタブ）
-    ├── cache/                  # Valkey（キャッシュ・回数制限・冪等キー・ジョブの状態）とキーの組み立て
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
-    └── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
+    ├── persistence/            # DB の接続・トランザクション・楽観排他ロック・DB のエラーの判定・リポジトリ
+    ├── queue/
+    │   └── sqs/                # SQS のクライアント・ジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
+    └── storage/
+        ├── s3/                 # S3 のクライアント・画像の保存（S3ImageStorage）・署名付き URL（ローカル）
+        ├── cloudfront/         # CloudFront の署名付き URL（AWS）
+        ├── valkey/             # Valkey のクライアント・キャッシュ・回数制限・冪等キー・ジョブの状態・キーの組み立て
+        └── memory/             # メモリの回数制限・冪等キー（テスト・Valkey の無い環境）
 ```
 
 データベース関連の配置は次のとおりです（[#22](https://github.com/bobtabo/cloop/issues/22)）。
@@ -268,7 +275,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### キャッシュ（Valkey）
 
 - 用途は、回数制限・冪等キー・ログイン状態・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます
-- キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/cache/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
+- キーは `用途:識別子`、ユーザーに紐づくものは `用途:ユーザー ID:...` にします（`infrastructure/storage/valkey/keys.ts` の `userKey`）。ユーザーに紐づく用途は `USER_KEY_PURPOSES` に足し、退会時に `deleteUserKeys` で消します
 - Valkey が使えないときは、すぐに 503（`external_service`）にします。キャッシュなしで続けられる用途は `optionalCache` で包みます。回数制限・冪等キーは、使えなければ確かめずに続けます（warn のログを出す）。ログイン状態は確かめられないため、認証が要る API は 503 になります
 - 接続は最初に使うときに張ります
 
@@ -320,7 +327,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - AI の呼び出しは用途ごとのインタフェース（`domain/item-analysis/gateway/item-image-analyzer.ts`）にし、Gemini 固有の型を Application 層に出しません（[#35](https://github.com/bobtabo/cloop/issues/35)）
 - Gemini API は `generateContent` を構造化出力（JSON Schema を指定した JSON）で呼びます。モデル名は `GEMINI_MODEL` で決め、コードには書きません
 - AI の応答はそのまま使わず、形・区分値・必須・画像の番号・矩形の範囲を確かめます。違反・読めない JSON・通信の失敗・レート制限・タイムアウトは一時的な失敗として、SQS の再配信で再試行します。API キー・モデル名の誤りと安全性による拒否は、再試行せずにジョブを失敗にします
-- プロンプトは用途ごとのファイル（`infrastructure/ai/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）
+- プロンプトは用途ごとのファイル（`infrastructure/gateway/gemini/prompts/`）に置き、版を付けます。変えたら版を上げます。呼び出しのログ（`ai_call`）に、用途・版・モデル・トークン数を出します（画像・プロンプト・応答の中身・API キーは出しません）
 - `GEMINI_API_KEY` が無いとき（ローカル・テスト）は、外部に画像を送らない偽物（スタブ）で解析します。画像ごとに中央のアイテムを 1 つ検出したことにします
 
 ### AI 画像解析
@@ -357,7 +364,7 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 | `ioredis` | Valkey（Redis 互換）のクライアント |
 | `vitest` | テスト |
 
-Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/external/external-fetch.ts`）で呼び、`GeminiClient` が組み立てます。
+Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/gateway/common/external-fetch.ts`）で呼び、`GeminiClient` が組み立てます。
 
 ## :rocket: セットアップ
 
