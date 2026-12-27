@@ -6,13 +6,13 @@
 
 import { and, asc, eq, sql } from 'drizzle-orm';
 
-import type { ItemImageCondition } from '../../domain/item/condition/item-image-condition';
-import { ItemImage } from '../../domain/item/entity/item-image';
-import type { ItemImageRepository } from '../../domain/item/repository/item-image-repository';
-import { itemImages } from '../model';
-import { columnValues } from './column-values';
-import { conditionWhere, matchesNothing } from './condition-where';
-import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import type { ItemImageCondition } from '../../../domain/item/condition/item-image-condition';
+import { ItemImage } from '../../../domain/item/entity/item-image';
+import type { ItemImageRepository } from '../../../domain/item/repository/item-image-repository';
+import { itemImages } from '../../model';
+import { columnValues } from '../column-values';
+import { conditionWhere, matchesNothing } from '../condition-where';
+import type { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
 const SORT_ORDER_SHIFT = 100;

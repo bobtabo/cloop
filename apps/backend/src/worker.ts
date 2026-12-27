@@ -17,7 +17,7 @@ import { GeminiItemImageAnalyzer } from './infrastructure/gateway/gemini/gemini-
 import { StubItemImageAnalyzer } from './infrastructure/gateway/stub/stub-item-image-analyzer';
 import { ValkeyCache } from './infrastructure/storage/valkey/valkey-cache';
 import { createExternalFetch } from './infrastructure/gateway/common/external-fetch';
-import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
+import { DrizzleUserRepository } from './infrastructure/persistence/repository/drizzle-user-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
 import { createSqsJobHandler } from './presentation/job/sqs-job-handler';
 

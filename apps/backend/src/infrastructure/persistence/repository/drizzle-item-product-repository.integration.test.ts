@@ -6,14 +6,14 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { ItemProductCondition } from '../../domain/item/condition/item-product-condition';
-import { Item } from '../../domain/item/entity/item';
-import { ItemProduct } from '../../domain/item/entity/item-product';
-import { connectTestDatabase, truncateAll } from '../../test/integration/helpers';
-import { users } from '../model';
+import { ItemProductCondition } from '../../../domain/item/condition/item-product-condition';
+import { Item } from '../../../domain/item/entity/item';
+import { ItemProduct } from '../../../domain/item/entity/item-product';
+import { connectTestDatabase, truncateAll } from '../../../test/integration/helpers';
+import { users } from '../../model';
 import { DrizzleItemProductRepository } from './drizzle-item-product-repository';
 import { DrizzleItemRepository } from './drizzle-item-repository';
-import { DrizzleTransactionRunner } from './drizzle-transaction-runner';
+import { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 
 const database = connectTestDatabase();
 const { db } = database;
