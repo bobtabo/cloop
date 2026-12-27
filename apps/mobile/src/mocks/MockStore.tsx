@@ -19,7 +19,6 @@ import { mockWearHistory } from './wearHistory';
  */
 type MockState = {
   items: Item[];
-  favoriteItemIds: string[];
   wearHistory: WearRecord[];
   hasUnreadNotification: boolean;
 };
@@ -27,10 +26,6 @@ type MockState = {
 type MockActions = {
   /** アイテムを追加する。image は登録時の写真（未指定なら「画像なし」） */
   addItem: (input: ItemInput & Pick<Item, 'image'>) => Item;
-  /** アイテムを更新する（編集の入力項目・外部サービスの商品情報） */
-  updateItem: (id: string, input: Partial<Omit<Item, 'id'>>) => void;
-  removeItem: (id: string) => void;
-  toggleFavorite: (id: string) => void;
   addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
   markNotificationsRead: () => void;
 };
@@ -39,7 +34,6 @@ type MockStore = MockState & MockActions;
 
 const initialState: MockState = {
   items: mockItems,
-  favoriteItemIds: [],
   wearHistory: mockWearHistory,
   hasUnreadNotification: true,
 };
@@ -75,19 +69,6 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
         update((current) => ({ items: [...current.items, item] }));
         return item;
       },
-      updateItem: (id, input) =>
-        update((current) => ({ items: current.items.map((item) => (item.id === id ? { ...item, ...input } : item)) })),
-      removeItem: (id) =>
-        update((current) => ({
-          items: current.items.filter((item) => item.id !== id),
-          favoriteItemIds: current.favoriteItemIds.filter((favoriteId) => favoriteId !== id),
-        })),
-      toggleFavorite: (id) =>
-        update((current) => ({
-          favoriteItemIds: current.favoriteItemIds.includes(id)
-            ? current.favoriteItemIds.filter((favoriteId) => favoriteId !== id)
-            : [...current.favoriteItemIds, id],
-        })),
       addWearRecord: (record) =>
         update((current) => ({ wearHistory: [{ ...record, id: nextId('wear') }, ...current.wearHistory] })),
       markNotificationsRead: () => update(() => ({ hasUnreadNotification: false })),

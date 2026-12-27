@@ -4,37 +4,50 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Category, Color } from '@cloop/shared';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Category, Color, Thickness } from '@cloop/shared';
+import type { ComponentProps } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Dialog, ToggleChip } from '@/shared/components';
+import { AppText, Dialog, Icon, PillButton, ToggleChip } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
+import type { ActionResult } from '../hooks/useItemDetail';
 import { useItemForm } from '../hooks/useItemForm';
-import type { Item, ItemEditInput } from '../types';
+import type { ItemAttributes, ItemDetail, ItemForm } from '../types';
 
 type ItemFormDialogProps = {
   visible: boolean;
   /** 編集するアイテム */
-  item: Item;
+  item: ItemDetail;
+  /** 保存の途中なら true */
+  busy: boolean;
   onClose: () => void;
-  onSubmit: (input: ItemEditInput) => void;
+  /** 保存する処理（成功したら呼び出し元がダイアログを閉じる） */
+  onSave: (attributes: ItemAttributes) => Promise<ActionResult>;
+  /** 最新の内容を読み込む処理（保存が競合したとき） */
+  onReload: () => void;
 };
-
-const textFields = [
-  ['name', 'アイテム名'],
-  ['material', '素材'],
-  ['brand', 'ブランド'],
-] as const;
 
 /**
  * アイテムの編集ダイアログのコンポーネントです（追加はアイテム登録フローで行います）。
+ * 柄・素材・生地の厚さ・サイズ・購入ショップ・メモは「その他の項目」としてたたんで出します（#41）。
  *
- * @param props - 開いているか・アイテム・閉じるときと保存するときの処理
+ * @param props - 開いているか・アイテム・保存中か・閉じるときと保存するときの処理
  * @returns 描画する要素
  */
-export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDialogProps) {
-  const form = useItemForm(visible, item);
+export function ItemFormDialog({ visible, item, busy, onClose, onSave, onReload }: ItemFormDialogProps) {
+  const form = useItemForm(visible, item, onSave);
+  const field = (key: keyof ItemForm, label: string, props: Partial<ComponentProps<typeof TextInput>> = {}) => (
+    <TextField
+      key={key}
+      label={label}
+      value={form.form[key]}
+      onChangeText={(value) => form.setField(key, value)}
+      error={form.errorOf(key)}
+      editable={!busy}
+      {...props}
+    />
+  );
 
   return (
     <Dialog
@@ -43,102 +56,176 @@ export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDia
       onClose={onClose}
       submit={{
         label: '保存する',
-        onPress: () => onSubmit(form.toEditInput()),
-        disabled: !form.canSubmit,
+        onPress: () => void form.submit(),
+        disabled: form.form.name.trim() === '',
+        busy,
         network: true,
       }}
     >
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.fields}>
-          {textFields.map(([key, label]) => (
-            <View key={key} style={styles.field}>
-              <AppText size="sm" style={styles.label}>
-                {label}
-              </AppText>
-              <TextInput
-                value={form.input[key]}
-                onChangeText={(value) => form.setField(key, value)}
-                maxLength={60}
-                accessibilityLabel={label}
-                placeholder={key === 'name' ? '必須（入力すると保存できます）' : undefined}
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
+          {field('name', 'アイテム名', { maxLength: 100, placeholder: '必須（入力すると保存できます）' })}
+          <ChipField
+            label="カテゴリー"
+            options={form.categories.map((code) => [code, Category.label(code)])}
+            value={form.form.category}
+            onSelect={(value) => form.setField('category', value)}
+            error={form.errorOf('category')}
+            disabled={busy}
+          />
+          <ChipField
+            label="カラー"
+            options={form.colors.map((code) => [code, Color.label(code)])}
+            value={form.form.color}
+            // 選んでいるカラーをもう一度押すと、未設定に戻す
+            onSelect={(value) => form.setField('color', form.form.color === value ? '' : value)}
+            error={form.errorOf('color')}
+            disabled={busy}
+          />
+          {field('brand', 'ブランド', { maxLength: 100 })}
+          <TextField
+            label="購入価格"
+            accessibilityLabel="購入価格（円）"
+            value={form.form.purchase_price}
+            onChangeText={form.setPurchasePrice}
+            keyboardType="number-pad"
+            maxLength={7}
+            placeholder="例: 10000（円）"
+            error={form.errorOf('purchase_price')}
+            editable={!busy}
+          />
+          {field('purchase_date', '購入日', {
+            accessibilityLabel: '購入日（年/月/日）',
+            keyboardType: 'numbers-and-punctuation',
+            maxLength: 10,
+            placeholder: '例: 2026/03/01',
+          })}
+          <Pressable
+            onPress={form.toggleOthers}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: form.othersOpen, disabled: busy }}
+            accessibilityLabel="その他の項目"
+            style={({ pressed }) => [styles.others, pressed && styles.pressed]}
+          >
+            <AppText size="sm" weight="bold">
+              その他の項目
+            </AppText>
+            <Icon name={form.othersOpen ? 'down' : 'right'} size={18} />
+          </Pressable>
+          {form.othersOpen && (
+            <>
+              {field('pattern', '柄', { maxLength: 50 })}
+              {field('material', '素材', { maxLength: 100 })}
+              <ChipField
+                label="生地の厚さ"
+                options={form.thicknesses.map((code) => [code, Thickness.label(code)])}
+                value={form.form.thickness}
+                onSelect={(value) => form.setField('thickness', form.form.thickness === value ? '' : value)}
+                error={form.errorOf('thickness')}
+                disabled={busy}
               />
-            </View>
-          ))}
-          <View style={styles.field}>
-            <AppText size="sm" style={styles.label}>
-              購入価格
-            </AppText>
-            <TextInput
-              value={form.input.purchasePrice}
-              onChangeText={form.setPurchasePrice}
-              keyboardType="number-pad"
-              maxLength={8}
-              accessibilityLabel="購入価格（円）"
-              placeholder="例: 10000（円）"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-            />
-          </View>
-          <View style={styles.field}>
-            <AppText size="sm" style={styles.label}>
-              購入日
-            </AppText>
-            <TextInput
-              value={form.input.purchaseDate}
-              onChangeText={(value) => form.setField('purchaseDate', value)}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-              accessibilityLabel="購入日（年/月/日）"
-              accessibilityHint={form.dateError ? '日付を正しく入力してください' : undefined}
-              placeholder="例: 2026/03/01"
-              placeholderTextColor={colors.textMuted}
-              style={[styles.input, form.dateError && styles.inputError]}
-            />
-          </View>
-          {form.dateError && (
-            <AppText size="xs" color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
-              購入日は「2026/03/01」の形で、今日までの日付を入力してください。
-            </AppText>
+              {field('size', 'サイズ', { maxLength: 20 })}
+              {field('purchase_shop', '購入ショップ', { maxLength: 100 })}
+              {field('memo', 'メモ', { maxLength: 1000, multiline: true, style: [styles.input, styles.multiline] })}
+            </>
           )}
-          <View style={[styles.field, styles.chipField]}>
-            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
-              カテゴリー
-            </AppText>
-            <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
-              {form.categories.map((category) => (
-                <ToggleChip
-                  key={category}
-                  label={Category.label(category)}
-                  selected={form.input.category === category}
-                  onPress={() => form.setField('category', category)}
-                  role="radio"
-                  style={styles.category}
-                />
-              ))}
+          {form.saveError && (
+            <View style={styles.saveError}>
+              <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert">
+                {form.saveError.message}
+              </AppText>
+              {form.saveError.action === 'reload' && (
+                // 読み込み直すと、入力欄も最新の内容に戻る
+                <PillButton label="最新の内容を読み込む" icon="refresh" onPress={onReload} disabled={busy} submit />
+              )}
             </View>
-          </View>
-          <View style={[styles.field, styles.chipField]}>
-            <AppText size="sm" style={[styles.label, styles.chipLabel]}>
-              カラー
-            </AppText>
-            <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel="カラー">
-              {form.colors.map((color) => (
-                <ToggleChip
-                  key={color}
-                  label={Color.label(color)}
-                  selected={form.input.color === color}
-                  onPress={() => form.setField('color', color)}
-                  role="radio"
-                  style={styles.category}
-                />
-              ))}
-            </View>
-          </View>
+          )}
         </View>
       </ScrollView>
     </Dialog>
+  );
+}
+
+type TextFieldProps = ComponentProps<typeof TextInput> & {
+  label: string;
+  /** 入力欄の下に出すエラー */
+  error: string | null;
+};
+
+/**
+ * 項目名付きの入力欄のコンポーネントです。
+ *
+ * @param props - 項目名・エラー・TextInput の props
+ * @returns 描画する要素
+ */
+function TextField({ label, error, style, accessibilityLabel, ...props }: TextFieldProps) {
+  return (
+    <>
+      <View style={[styles.field, props.multiline && styles.chipField]}>
+        <AppText size="sm" style={[styles.label, props.multiline && styles.chipLabel]}>
+          {label}
+        </AppText>
+        <TextInput
+          accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={error ?? undefined}
+          placeholderTextColor={colors.textMuted}
+          style={[style ?? styles.input, error !== null && styles.inputError]}
+          {...props}
+        />
+      </View>
+      {error && (
+        <AppText size="xs" color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </AppText>
+      )}
+    </>
+  );
+}
+
+type ChipFieldProps = {
+  label: string;
+  /** 値とラベルの組 */
+  options: (readonly [string, string])[];
+  value: string;
+  onSelect: (value: string) => void;
+  error: string | null;
+  disabled?: boolean;
+};
+
+/**
+ * 項目名付きの、1 つ選ぶ選択肢のコンポーネントです。
+ *
+ * @param props - 項目名・選択肢・値・選んだときの処理・エラー
+ * @returns 描画する要素
+ */
+function ChipField({ label, options, value, onSelect, error, disabled }: ChipFieldProps) {
+  return (
+    <>
+      <View style={[styles.field, styles.chipField]}>
+        <AppText size="sm" style={[styles.label, styles.chipLabel]}>
+          {label}
+        </AppText>
+        <View style={styles.categories} accessibilityRole="radiogroup" accessibilityLabel={label}>
+          {options.map(([code, name]) => (
+            <ToggleChip
+              key={code}
+              label={name}
+              selected={value === code}
+              onPress={() => onSelect(code)}
+              disabled={disabled}
+              role="radio"
+              style={styles.category}
+            />
+          ))}
+        </View>
+      </View>
+      {error && (
+        <AppText size="xs" color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </AppText>
+      )}
+    </>
   );
 }
 
@@ -181,6 +268,25 @@ const styles = StyleSheet.create({
   },
   error: {
     marginLeft: 91,
+  },
+  multiline: {
+    minHeight: 88,
+    paddingVertical: spacing.sm,
+    textAlignVertical: 'top',
+  },
+  others: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  saveError: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   categories: {
     flex: 1,

@@ -4,91 +4,94 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Color } from '@cloop/shared';
+import { type ErrorDescription, type FieldError, fieldErrorMessageOf } from '@cloop/api';
+import { Category, Color, Thickness } from '@cloop/shared';
 import { useState } from 'react';
 
-import { daysInMonth, today } from '@/features/history/types/date';
+import {
+  type ItemAttributes,
+  type ItemDetail,
+  type ItemForm,
+  OTHER_FIELDS,
+  toItemAttributes,
+  toItemForm,
+  validateItemAttributes,
+} from '../types';
+import type { ActionResult } from './useItemDetail';
 
-import { itemCategories, type Item, type ItemEditInput, type ItemInput } from '../types';
-
-/** 編集フォームの入力値。購入価格・購入日は入力中の文字のまま持ち、保存時に変換する */
-type FormInput = ItemInput & { purchasePrice: string; purchaseDate: string };
-
-/**
- * アイテムを、フォームの入力値にします。
- *
- * @param item - アイテム
- * @returns フォームの入力値
- */
-const toInput = (item: Item): FormInput => ({
-  name: item.name,
-  category: item.category,
-  color: item.color,
-  material: item.material,
-  brand: item.brand,
-  purchasePrice: item.purchasePrice === undefined ? '' : String(item.purchasePrice),
-  purchaseDate: item.purchaseDate?.replaceAll('-', '/') ?? '',
-});
+/** 購入日の入力の誤りの案内。 */
+export const PURCHASE_DATE_ERROR = '購入日は「2026/03/01」の形で、今日までの日付を入力してください。';
 
 /**
- * 購入日の入力（YYYY/MM/DD）を、YYYY-MM-DD にします。
+ * アイテムの編集のダイアログのロジックです。開いたときにアイテムの値を入れ、保存の前に形式を確かめます。
  *
- * @param value - 購入日の入力
- * @returns 日付。空なら null、日付として正しくなければ undefined
+ * @param visible - 開いているか
+ * @param item - 編集するアイテム
+ * @param onSave - 保存する処理（送る属性を受け取る）
+ * @returns 入力の状態と操作
  */
-const parsePurchaseDate = (value: string): string | null | undefined => {
-  const trimmed = value.trim();
-  if (trimmed === '') return null;
-  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(trimmed);
-  if (!match) return undefined;
-  const [year, month, day] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth({ year, month })) return undefined;
-  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  // 未来の日付は購入日にできない
-  return date <= today() ? date : undefined;
-};
-
-/**
- * アイテムの編集フォームの入力値を扱います。ダイアログを開くたびに、アイテムの値に戻します。
- *
- * @param visible - ダイアログが開いているか
- * @param item - アイテム
- * @returns 入力値と操作
- */
-export function useItemForm(visible: boolean, item: Item) {
-  const [input, setInput] = useState<FormInput>(() => toInput(item));
+export function useItemForm(
+  visible: boolean,
+  item: ItemDetail,
+  onSave: (attributes: ItemAttributes) => Promise<ActionResult>,
+) {
+  const [form, setForm] = useState<ItemForm>(() => toItemForm(item));
+  const [errors, setErrors] = useState<FieldError[]>([]);
+  const [saveError, setSaveError] = useState<ErrorDescription | null>(null);
+  // 値が入っていれば、その他の項目をはじめから開く
+  const [othersOpen, setOthersOpen] = useState(false);
 
   // 開いたとき・開いたままアイテムが変わったときに、描画の中で入力値を戻す（effect での描画のやり直しを避ける）
   const [source, setSource] = useState({ visible, item });
   if (source.visible !== visible || source.item !== item) {
     setSource({ visible, item });
-    if (visible) setInput(toInput(item));
+    if (visible) {
+      const next = toItemForm(item);
+      setForm(next);
+      setErrors([]);
+      setSaveError(null);
+      setOthersOpen(OTHER_FIELDS.some((field) => next[field] !== ''));
+    }
   }
 
-  const purchaseDate = parsePurchaseDate(input.purchaseDate);
-  const dateError = purchaseDate === undefined;
+  // 入力を変えたら、その項目のエラーと保存のエラーを消す
+  const change = (key: keyof ItemForm, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => current.filter((error) => error.field !== key));
+    setSaveError(null);
+  };
+
+  const errorOf = (field: keyof ItemForm): string | null => {
+    const error = errors.find((entry) => entry.field === field);
+    if (!error) return null;
+    // 購入日は、形と範囲のどちらの誤りでも、入力の形を案内する
+    return field === 'purchase_date' ? PURCHASE_DATE_ERROR : fieldErrorMessageOf(error.code);
+  };
 
   return {
-    input,
-    categories: itemCategories,
+    form,
+    categories: Category.codes,
     colors: Color.codes,
-    setField: <K extends keyof FormInput>(key: K, value: FormInput[K]) =>
-      setInput((current) => ({ ...current, [key]: value })),
+    thicknesses: Thickness.codes,
+    setField: (key: keyof ItemForm, value: string) => change(key, value),
     /** 購入価格は数字だけ受け付ける */
-    setPurchasePrice: (value: string) =>
-      setInput((current) => ({ ...current, purchasePrice: value.replace(/[^0-9]/g, '') })),
-    /** 購入日が日付として正しくない（例: 2026/02/30、未来の日付） */
-    dateError,
-    /** アイテム名は必須。購入日は空か正しい日付 */
-    canSubmit: input.name.trim().length > 0 && !dateError,
-    /** 保存する値（空の購入価格・購入日は未入力にする） */
-    toEditInput: (): ItemEditInput => {
-      const { purchasePrice, purchaseDate: _date, ...rest } = input;
-      return {
-        ...rest,
-        purchasePrice: purchasePrice === '' ? undefined : Number(purchasePrice),
-        purchaseDate: purchaseDate ?? undefined,
-      };
+    setPurchasePrice: (value: string) => change('purchase_price', value.replace(/\D/g, '')),
+    errorOf,
+    saveError,
+    othersOpen,
+    toggleOthers: () => setOthersOpen((open) => !open),
+    /** 確かめてから保存する。エラーがあれば送らずに各入力欄の下に出す */
+    submit: async () => {
+      const attributes = toItemAttributes(form);
+      const found = validateItemAttributes(attributes);
+      setErrors(found);
+      if (found.length > 0) {
+        // その他の項目のエラーは、たたんでいても見えるように開く
+        if (found.some((error) => (OTHER_FIELDS as readonly string[]).includes(error.field))) setOthersOpen(true);
+        return;
+      }
+      const result = await onSave(attributes as ItemAttributes);
+      if (!result.ok) setSaveError(result.error);
     },
   };
 }
