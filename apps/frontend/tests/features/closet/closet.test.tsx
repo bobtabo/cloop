@@ -106,6 +106,7 @@ describe('一覧', () => {
       const params = new URL(request.url).searchParams;
       // 前の条件の続きは返さない（止まったまま）
       if (params.get('cursor') === 'old') return new Promise<Response>(() => undefined);
+      if (params.get('cursor') === 'new') return json(200, { items: [summary(3)], next_cursor: null });
       return params.has('is_favorite')
         ? json(200, { items: [summary(2)], next_cursor: 'new' })
         : json(200, { items: [summary(1)], next_cursor: 'old' });
@@ -113,7 +114,9 @@ describe('一覧', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'もっと見る' }));
     await userEvent.click(screen.getByRole('button', { name: 'お気に入り' }));
     await screen.findByRole('link', { name: /アイテム 2/ });
-    expect(screen.getByRole('button', { name: 'もっと見る' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'もっと見る' }));
+    expect(await screen.findByRole('link', { name: /アイテム 3/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /アイテム 1/ })).not.toBeInTheDocument();
   });
 
   it('画像を読み込めなければ、画像なしの表示にする', async () => {

@@ -279,6 +279,15 @@ describe('商品情報', () => {
     expect(await sent('DELETE', '/product/delete')[0]!.json()).toEqual({ version: 2 });
   });
 
+  it('ほかの操作を送っているあいだは、連携の解除を押せない', async () => {
+    renderDetail({
+      'GET /items/7': () => json(200, { ...ITEM, product: PRODUCT }),
+      'PATCH /items/7/favorite': () => new Promise<Response>(() => undefined),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'お気に入りに登録' }));
+    expect(screen.getByRole('button', { name: '商品情報の連携を解除' })).toBeDisabled();
+  });
+
   it('商品ページの URL が http・https でなければ、リンクにしない', async () => {
     renderDetail({ 'GET /items/7': () => json(200, { ...ITEM, product: { ...PRODUCT, url: 'javascript:alert(1)' } }) });
     const panel = (await screen.findByRole('heading', { name: '商品情報' })).closest('section')!;

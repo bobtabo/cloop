@@ -120,7 +120,8 @@ export function useItemDetail(id: number): ItemDetail {
     void run('favorite', () => api.PATCH('/items/{id}/favorite', { ...path, body: { is_favorite: next } })).then(
       (result) => {
         if (result.ok) {
-          // 送っているあいだに読み込み直していても、送った値を出す
+          // 送っているあいだに始まった読み込みの結果は使わず（古い値で上書きしないように）、送った値を出す
+          generation.current.current++;
           setState((previous) =>
             previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: next } } : previous,
           );

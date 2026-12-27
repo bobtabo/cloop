@@ -134,7 +134,9 @@ function ItemDetailContent({ id }: { id: number }) {
         </dl>
         {item.memo && <p className="pb-2 text-md whitespace-pre-wrap">{item.memo}</p>}
       </Panel>
-      {item.product ? <ProductPanel product={item.product} onUnlink={() => setDialog('unlink')} /> : null}
+      {item.product ? (
+        <ProductPanel product={item.product} disabled={busy} onUnlink={() => setDialog('unlink')} />
+      ) : null}
       <div className="flex flex-col gap-2.5">
         <Button label="商品情報を取得" icon="search" submit disabled={busy} onClick={() => setDialog('product')} />
         <p className="text-center text-sm text-text-muted">
