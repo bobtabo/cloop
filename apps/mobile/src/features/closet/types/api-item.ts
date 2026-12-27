@@ -40,3 +40,6 @@ export const NO_FILTER: ClosetFilter = { keyword: '', category: null, favoriteOn
  */
 export const isFiltered = (filter: ClosetFilter): boolean =>
   filter.keyword.trim() !== '' || filter.category !== null || filter.favoriteOnly;
+
+/** 選んだアイテム（コーディネート提案の着用したい・避けたいアイテムなど）。 */
+export type PickedItem = Pick<ItemSummary, 'id' | 'name' | 'category' | 'image_url'>;

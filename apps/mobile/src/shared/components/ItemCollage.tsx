@@ -11,7 +11,8 @@ import { colors, radius } from '@/shared/theme';
 import { Photo } from './Photo';
 
 type ItemCollageProps = {
-  items: { id: string; image?: ImageSourcePropType }[];
+  /** アイテム（画像は image か、API の署名付き URL の image_url） */
+  items: readonly { id: string | number; image?: ImageSourcePropType; image_url?: string | null }[];
   /** 表示するアイテムの数（多い場合は先頭から） */
   max?: number;
   style?: StyleProp<ViewStyle>;
@@ -33,11 +34,20 @@ export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
       {shown.length === 0 ? (
         <Photo style={styles.full} />
       ) : (
-        shown.map((item) => <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />)
+        shown.map((item) => <Photo key={item.id} source={sourceOf(item)} fit="contain" style={cellStyle} />)
       )}
     </View>
   );
 }
+
+/**
+ * アイテムの画像を、Photo に渡す形にします。
+ *
+ * @param item - アイテム
+ * @returns 画像（無ければ undefined）
+ */
+const sourceOf = (item: ItemCollageProps['items'][number]): ImageSourcePropType | undefined =>
+  item.image ?? (item.image_url ? { uri: item.image_url } : undefined);
 
 const styles = StyleSheet.create({
   collage: {

@@ -4,11 +4,12 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Region, Scene } from '@cloop/shared';
+import { Region } from '@cloop/shared';
 import type { ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { Item } from '@/features/closet/types';
+import { ItemPickerDialog } from '@/features/closet';
 import {
   AppText,
   Dialog,
@@ -21,40 +22,30 @@ import {
   ScreenHeader,
   SelectField,
   ToggleChip,
-  EmptyState,
   type IconName,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useSuggestionConditions } from '../hooks/useSuggestionConditions';
-import { ItemPickerDialog } from './ItemPickerDialog';
+import type { PickedItem } from '../types';
 
 /**
  * 提案条件の入力画面のコンポーネントです（#2 §2.2）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionConditionScreen() {
   const form = useSuggestionConditions();
-  const { conditions } = form;
-
-  if (form.closetEmpty) {
-    return (
-      <Screen edges={['top', 'bottom']}>
-        <ScreenHeader title="コーディネート提案" onBack={form.back} />
-        <EmptyState
-          icon="closet"
-          title="アイテムがありません"
-          message={'コーディネートを提案するには、\nクローゼットにアイテムを登録してください。'}
-          action={<PillButton label="アイテムを登録" icon="plus" variant="primary" onPress={form.openRegistration} />}
-        />
-      </Screen>
-    );
-  }
 
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title="コーディネート提案" onBack={form.back} />
+      {form.notice && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.notice}>
+          {form.notice}
+        </AppText>
+      )}
 
       <Field icon="calendar" label="着用予定日">
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="着用予定日">
@@ -63,8 +54,8 @@ export function SuggestionConditionScreen() {
               key={option.value}
               label={option.label}
               role="radio"
-              selected={conditions.day === option.value}
-              onPress={() => form.setCondition('day', option.value)}
+              selected={form.day === option.value}
+              onPress={() => form.setDay(option.value)}
               style={styles.chip}
             />
           ))}
@@ -72,25 +63,17 @@ export function SuggestionConditionScreen() {
       </Field>
 
       <Field icon="pin" label="活動地域">
-        <SelectField
-          accessibilityLabel="活動地域"
-          value={Region.label(conditions.area)}
-          onPress={() => form.openDialog('area')}
-        />
+        <SelectField accessibilityLabel="活動地域" value={form.regionLabel} onPress={() => form.openDialog('area')} />
       </Field>
 
-      <Field icon="temperature" label="着用シーン（TPO）">
-        <SelectField
-          accessibilityLabel="着用シーン"
-          value={Scene.label(conditions.scene)}
-          onPress={() => form.openDialog('scene')}
-        />
+      <Field icon="temperature" label="着用シーン（任意）">
+        <SelectField accessibilityLabel="着用シーン" value={form.sceneLabel} onPress={() => form.openDialog('scene')} />
       </Field>
 
       <Field icon="closet" label="着用したいアイテム（任意）">
         <ItemList
-          items={form.wantItems}
-          onRemove={form.toggleWant}
+          items={form.wanted}
+          onRemove={form.toggleWanted}
           onAdd={() => form.openDialog('want')}
           addLabel="着用したいアイテムを追加"
         />
@@ -98,51 +81,40 @@ export function SuggestionConditionScreen() {
 
       <Field icon="close" label="避けたいアイテム（任意）">
         <ItemList
-          items={form.avoidItems}
-          onRemove={form.toggleAvoid}
+          items={form.avoided}
+          onRemove={form.toggleAvoided}
           onAdd={() => form.openDialog('avoid')}
           addLabel="避けたいアイテムを追加"
         />
       </Field>
 
-      <PillButton label="提案する" variant="primary" size="lg" onPress={form.submit} style={styles.submit} />
+      <PillButton label="提案する" variant="primary" size="lg" onPress={form.submit} submit style={styles.submit} />
+      {form.hasPrevious && (
+        <PillButton label="前回の提案結果を見る" icon="history" onPress={form.showPrevious} style={styles.previous} />
+      )}
 
       <Dialog visible={form.dialog === 'area'} title="活動地域" onClose={form.closeDialog}>
-        <OptionList
-          options={form.areas}
-          labelOf={Region.label}
-          selected={conditions.area}
-          onSelect={(value) => {
-            form.setCondition('area', value);
-            form.closeDialog();
-          }}
-        />
+        <OptionList options={form.areas} labelOf={Region.label} selected={form.region} onSelect={form.setRegion} />
       </Dialog>
       <Dialog visible={form.dialog === 'scene'} title="着用シーン" onClose={form.closeDialog}>
-        <OptionList
-          options={form.scenes}
-          labelOf={Scene.label}
-          selected={conditions.scene}
-          onSelect={(value) => {
-            form.setCondition('scene', value);
-            form.closeDialog();
-          }}
-        />
+        <OptionList options={form.scenes} labelOf={form.sceneLabelOf} selected={form.scene} onSelect={form.setScene} />
       </Dialog>
       <ItemPickerDialog
         visible={form.dialog === 'want'}
         title="着用したいアイテム"
-        items={form.pickableItems('want')}
-        isSelected={(id) => conditions.wantItemIds.includes(id)}
-        onToggle={form.toggleWant}
+        selected={form.wanted}
+        excluded={form.avoided}
+        max={form.maxPicked}
+        onToggle={form.toggleWanted}
         onClose={form.closeDialog}
       />
       <ItemPickerDialog
         visible={form.dialog === 'avoid'}
         title="避けたいアイテム"
-        items={form.pickableItems('avoid')}
-        isSelected={(id) => conditions.avoidItemIds.includes(id)}
-        onToggle={form.toggleAvoid}
+        selected={form.avoided}
+        excluded={form.wanted}
+        max={form.maxPicked}
+        onToggle={form.toggleAvoided}
         onClose={form.closeDialog}
       />
     </Screen>
@@ -169,7 +141,12 @@ function Field({ icon, label, children }: { icon: IconName; label: string; child
   );
 }
 
-type ItemListProps = { items: Item[]; onRemove: (id: string) => void; onAdd: () => void; addLabel: string };
+type ItemListProps = {
+  items: readonly PickedItem[];
+  onRemove: (item: PickedItem) => void;
+  onAdd: () => void;
+  addLabel: string;
+};
 
 /**
  * 指定したアイテムの一覧（× で外す）と、追加ボタンのコンポーネントです。
@@ -181,13 +158,7 @@ function ItemList({ items, onRemove, onAdd, addLabel }: ItemListProps) {
   return (
     <View style={styles.itemList}>
       {items.map((item) => (
-        <View key={item.id} style={styles.itemRow}>
-          <Photo source={item.image} alt={item.name} fit="contain" style={styles.itemPhoto} />
-          <AppText size="md" weight="semibold" style={styles.itemName}>
-            {item.name}
-          </AppText>
-          <IconButton icon="close" label={`${item.name}を外す`} size={20} onPress={() => onRemove(item.id)} />
-        </View>
+        <PickedRow key={item.id} item={item} onRemove={() => onRemove(item)} />
       ))}
       <Pressable
         onPress={onAdd}
@@ -200,6 +171,25 @@ function ItemList({ items, onRemove, onAdd, addLabel }: ItemListProps) {
           追加
         </AppText>
       </Pressable>
+    </View>
+  );
+}
+
+/**
+ * 指定したアイテムの 1 行のコンポーネントです。
+ *
+ * @param props - アイテム・外すときの処理
+ * @returns 描画する要素
+ */
+function PickedRow({ item, onRemove }: { item: PickedItem; onRemove: () => void }) {
+  const source = useMemo(() => (item.image_url ? { uri: item.image_url } : undefined), [item.image_url]);
+  return (
+    <View style={styles.itemRow}>
+      <Photo source={source} alt={item.name} fit="contain" style={styles.itemPhoto} />
+      <AppText size="md" weight="semibold" style={styles.itemName}>
+        {item.name}
+      </AppText>
+      <IconButton icon="close" label={`${item.name}を外す`} size={20} onPress={onRemove} />
     </View>
   );
 }
@@ -261,5 +251,12 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: spacing.sm,
+  },
+  previous: {
+    marginTop: spacing.sm,
+  },
+  notice: {
+    marginBottom: spacing.md,
+    marginHorizontal: spacing.xs,
   },
 });

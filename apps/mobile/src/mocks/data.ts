@@ -5,8 +5,6 @@
  */
 
 import type { Item } from '@/features/closet/types';
-import type { HourlyForecast, Weather } from '@/features/home/types';
-import type { Region } from '@/features/mypage/types';
 
 import { mockImages } from './images';
 
@@ -100,25 +98,6 @@ export const mockItems: Item[] = [
     image: mockImages.bag,
   },
 ];
-
-export const mockWeather: Weather = {
-  area: '東京',
-  highCelsius: 18,
-  lowCelsius: 8,
-  condition: 'sunny',
-  advice: '今日は\n軽めのアウターで\n快適に過ごせます',
-};
-
-/** 今日の時間帯ごとの天気（最高・最低気温は mockWeather に合わせる） */
-export const mockHourlyForecast: HourlyForecast[] = [
-  { label: '朝', hour: 7, celsius: 8, condition: 'sunny', precipitation: 0 },
-  { label: '昼', hour: 13, celsius: 18, condition: 'sunny', precipitation: 0 },
-  { label: '夕方', hour: 17, celsius: 14, condition: 'cloudy', precipitation: 10 },
-  { label: '夜', hour: 21, celsius: 10, condition: 'cloudy', precipitation: 20 },
-];
-
-/** 活動地域（ホーム・提案を API につなぐまでの仮の値）。 */
-export const mockRegion: Region = 'tokyo';
 
 /** マイワードローブに表示するカテゴリの代表画像。 */
 export const mockWardrobeThumbnails = {

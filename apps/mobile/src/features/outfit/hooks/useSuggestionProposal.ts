@@ -10,45 +10,59 @@ import { router } from 'expo-router';
 import type { ItemCategory } from '@/features/closet/types';
 import { useToast } from '@/shared/components';
 
-import { useSuggestionFlow } from './useSuggestionFlow';
+import type { SuggestedItem } from '../types';
+import { type ChangeResult, useSuggestionFlow } from './useSuggestionFlow';
 
 /**
- * コーディネート提案の画面のロジックです。全身コーディネートの提案を切り替え、カテゴリーごとの候補からアイテムを入れ替えて組み合わせを決めます。
+ * 提案結果がなくなっていたら、条件の入力に戻ります（案内は条件の画面に出す）。
+ *
+ * @param result - 再提案・元に戻すの結果
+ * @returns 続けられるか
+ */
+export function handleChange(result: ChangeResult): boolean {
+  if (result === 'gone') router.dismissTo('/suggest');
+  return result === 'ok';
+}
+
+/**
+ * コーディネート提案の画面のロジックです。全身コーディネートの案を切り替え、カテゴリーごとの候補からアイテムを入れ替えて組み合わせを決めます。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionProposal() {
   const flow = useSuggestionFlow();
   const { showToast } = useToast();
-  const total = flow.proposals.length;
-  const index = Math.min(flow.proposalIndex, total - 1);
-  const proposal = flow.proposals[index];
-  /** 提案から入れ替えたか（入れ替えた場合は、提案のポイントは参考として表示する） */
-  const customized = Object.keys(flow.overrides).length > 0;
+  const total = flow.outfits.length;
+  const index = Math.min(flow.outfitIndex, Math.max(total - 1, 0));
 
   return {
-    /** 条件に合うアイテムが無く、組み合わせを作れない（避けたいアイテムを指定しすぎた等） */
-    unavailable: flow.proposals.every((item) => item.items.length === 0),
-    outfit: flow.outfit,
-    points: proposal?.points ?? [],
-    customized,
+    /** 提案結果を持っていない（フローの途中から開いた） */
+    missing: flow.set === null,
+    /** 条件に合うコーディネートが無い（避けたいアイテムを指定しすぎた等） */
+    unavailable: flow.set !== null && total === 0,
+    items: flow.items,
+    reason: flow.outfit?.reason ?? null,
+    customized: flow.customized,
     index,
     total,
-    select: flow.selectProposal,
-    prev: () => flow.selectProposal((index - 1 + total) % total),
-    next: () => flow.selectProposal((index + 1) % total),
-    candidates: flow.candidates,
-    isInOutfit: (itemId: string) => flow.outfit.some((item) => item.id === itemId),
-    toggleCandidate: flow.toggleCandidate,
-    reshuffle: (category: ItemCategory) => {
-      flow.reshuffleCandidates(category);
-      showToast(`${Category.label(category)}の候補を出し直しました`);
+    select: flow.selectOutfit,
+    prev: () => flow.selectOutfit((index - 1 + total) % total),
+    next: () => flow.selectOutfit((index + 1) % total),
+    candidates: flow.set?.latest.candidates ?? [],
+    isInOutfit: (itemId: number) => flow.items.some((item) => item.id === itemId),
+    toggleCandidate: (item: SuggestedItem) => flow.toggleCandidate(item),
+    working: flow.working,
+    error: flow.resultError,
+    reshuffle: async (category: ItemCategory) => {
+      if (handleChange(await flow.regenerate({ pattern: 'category', category }))) {
+        showToast(`${Category.label(category)}の候補を出し直しました`);
+      }
     },
-    resetCustomization: () => flow.selectProposal(index),
+    resetCustomization: flow.resetCustom,
     back: () => router.back(),
     decide: () => {
-      if (flow.outfit.length === 0) return;
-      flow.decide();
+      if (flow.items.length === 0) return;
       router.push('/suggest/result');
     },
   };

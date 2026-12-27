@@ -25,7 +25,7 @@ const satisfactions: Satisfaction[] = [1, 2, 3, 4, 5];
 export function WearRecordFormScreen() {
   const form = useWearRecordForm();
 
-  if (form.items.length === 0) {
+  if (form.missing) {
     return (
       <Screen edges={['top', 'bottom']}>
         <ScreenHeader title="着用履歴の登録" onBack={form.back} />
@@ -43,8 +43,8 @@ export function WearRecordFormScreen() {
         <ItemCollage items={form.items} style={styles.collage} />
         <View style={styles.info}>
           <InfoRow icon="calendar" text={formatDate(form.date)} />
-          <InfoRow icon="pin" text={Region.label(form.area)} />
-          <InfoRow icon="temperature" text={Scene.label(form.scene)} />
+          {form.area && <InfoRow icon="pin" text={Region.label(form.area)} />}
+          <InfoRow icon="temperature" text={form.scene ? Scene.label(form.scene) : 'シーンの指定なし'} />
         </View>
       </View>
 
@@ -80,7 +80,7 @@ export function WearRecordFormScreen() {
       </AppText>
       <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel="満足度">
         {satisfactions.map((value) => {
-          const filled = form.satisfaction !== undefined && value <= form.satisfaction;
+          const filled = form.satisfaction !== null && value <= form.satisfaction;
           return (
             <Pressable
               key={value}
@@ -112,12 +112,31 @@ export function WearRecordFormScreen() {
         placeholderTextColor={colors.textMuted}
         accessibilityLabel="メモ"
         multiline
-        maxLength={200}
+        maxLength={MEMO_MAX_LENGTH}
         textAlignVertical="top"
         style={[fieldStyles.control, styles.memo]}
       />
 
-      <PillButton label="登録する" variant="primary" size="lg" onPress={form.submit} style={styles.submit} />
+      {form.memoError && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert">
+          {form.memoError}
+        </AppText>
+      )}
+      {form.error && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
+          {form.error.message}
+        </AppText>
+      )}
+
+      <PillButton
+        label="登録する"
+        variant="primary"
+        size="lg"
+        busy={form.recording}
+        submit
+        onPress={() => void form.submit()}
+        style={styles.submit}
+      />
     </Screen>
   );
 }
@@ -139,7 +158,13 @@ function InfoRow({ icon, text }: { icon: 'calendar' | 'pin' | 'temperature'; tex
   );
 }
 
+/** メモの文字数の上限（着用履歴の API の上限） */
+const MEMO_MAX_LENGTH = 1000;
+
 const styles = StyleSheet.create({
+  alert: {
+    marginTop: spacing.sm,
+  },
   empty: {
     paddingVertical: 25,
   },

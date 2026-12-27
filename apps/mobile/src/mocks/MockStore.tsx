@@ -24,7 +24,6 @@ type MockState = {
 };
 
 type MockActions = {
-  addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
   markNotificationsRead: () => void;
 };
 
@@ -37,15 +36,6 @@ const initialState: MockState = {
 };
 
 const MockStoreContext = createContext<MockStore | null>(null);
-
-let sequence = 0;
-/**
- * モックのデータの ID を作ります。
- *
- * @param prefix - ID の接頭辞
- * @returns ID
- */
-const nextId = (prefix: string) => `${prefix}-${Date.now()}-${++sequence}`;
 
 /**
  * モックのデータ（アイテム・着用履歴・利用設定など）を持つコンポーネントです（バックエンド連携までの代わり）。
@@ -62,8 +52,6 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
 
     return {
       ...state,
-      addWearRecord: (record) =>
-        update((current) => ({ wearHistory: [{ ...record, id: nextId('wear') }, ...current.wearHistory] })),
       markNotificationsRead: () => update(() => ({ hasUnreadNotification: false })),
     };
   }, [state]);
