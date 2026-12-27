@@ -6,18 +6,16 @@
 
 import { ChangeMessageVisibilityCommand, SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 
-import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
-import type { AccountCleanupMessage } from '../../domain/account';
 import { ExternalServiceError } from '../../domain/error';
-import type { JobMessage } from '../../domain/job';
+import type { AccountCleanupMessage, JobMessage } from '../../domain/job';
 
 /**
  * SQS のジョブのキュークラスです（#13）。退会の後片付け（#30）も同じキューに送ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
+export class SqsJobQueue implements JobQueue {
   /**
    * コンストラクタです。
    *
@@ -37,7 +35,7 @@ export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
   }
 
   /**
-   * {@inheritDoc AccountCleanupQueue.sendAccountCleanup}
+   * {@inheritDoc JobQueue.sendAccountCleanup}
    */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
     return this.sendMessage(message);
@@ -58,10 +56,7 @@ export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
   }
 
   /**
-   * 再試行までの間隔（受け取ったメッセージが、次に受け取れるようになるまでの時間）を決めます。
-   *
-   * @param receiptHandle - 受け取ったメッセージの受信ハンドル
-   * @param seconds - 間隔（秒）
+   * {@inheritDoc JobQueue.delay}
    */
   async delay(receiptHandle: string, seconds: number): Promise<void> {
     try {

@@ -119,13 +119,12 @@ apps/backend/src/
 │   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
-│   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
+│   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付けに振り分け、失敗したメッセージだけを返す）
 ├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
-│   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
-│   ├── account/                # 退会の後片付け（AccountCleanup）
+│   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）・退会の後片付け（AccountCleanup・AccountCleanupService）
 │   ├── product/                # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
 │   └── weather/                # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
 ├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
@@ -136,18 +135,18 @@ apps/backend/src/
 │   ├── logging/                # ロガーのインタフェース
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
-│   ├── account/                # 退会の後片付けのメッセージ・キュー（gateway/）
 │   ├── error/                  # エラーの種類（HTTP を知らない。#33）
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
-│   ├── job/                    # ジョブの種類・状態・保持先とキュー（gateway/）
+│   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付けを含む）・保持先とキュー（gateway/）
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
 │   ├── wear-record/            # 着用履歴（entity/・condition/・repository/・valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/
-    ├── aws/                    # S3（画像の保存・署名付き URL）・CloudFront の署名・SQS
+    ├── aws/                    # AWS のクライアント・S3（画像の保存・署名付き URL）・CloudFront の署名
+    ├── job/                    # SQS のジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
     ├── auth/                   # 認可サーバーのクライアント・ソーシャルログインの検証（social/。プロバイダーごとのクラスと、振り分けの SocialLoginVerifier）
     ├── ai/                     # Gemini API のクライアント・用途ごとのプロンプト（prompts/）・偽物（スタブ）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し

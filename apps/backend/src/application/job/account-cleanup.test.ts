@@ -9,9 +9,9 @@ import { describe, expect, it } from 'vitest';
 import { User } from '../../domain/user/entity/user';
 import { MemoryImageStorage } from '../../test/fakes';
 import { captureLogger } from '../../test/helpers';
-import type { AccountCleanupMessage } from '../../domain/account';
+import type { AccountCleanupMessage } from '../../domain/job';
 import { AccountCleanup } from './account-cleanup';
-import { AccountService } from './account-service';
+import { AccountCleanupService } from './account-cleanup-service';
 import { AccountCleanupDto } from './dto/account-cleanup-dto';
 
 function setup(options: { exists?: boolean; failStorage?: boolean } = {}) {
@@ -20,7 +20,7 @@ function setup(options: { exists?: boolean; failStorage?: boolean } = {}) {
   const deletedKeysOf: number[] = [];
   if (options.failStorage) storage.deletePrefix = () => Promise.reject(new Error('s3 down'));
   const worker = new AccountCleanup(
-    new AccountService({
+    new AccountCleanupService({
       users: { findById: () => Promise.resolve(options.exists ? User.create(new Date()) : null) },
       storage,
       cache: {

@@ -6,7 +6,7 @@
 
 import type { Logger } from '../../support/logging/logger';
 import type { JobOutcome } from '../job/job-run';
-import type { AccountService } from './account-service';
+import type { AccountCleanupService } from './account-cleanup-service';
 import type { AccountCleanupDto } from './dto/account-cleanup-dto';
 
 export type AccountCleanupOptions = {
@@ -44,7 +44,7 @@ export class AccountCleanup {
    * @param options - 再試行の回数の上限・待ち時間
    */
   constructor(
-    private readonly service: AccountService,
+    private readonly service: AccountCleanupService,
     private readonly logger: Logger,
     private readonly options: AccountCleanupOptions,
   ) {

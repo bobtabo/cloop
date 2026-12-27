@@ -132,7 +132,7 @@ describe('DELETE /api/auth/me/delete', () => {
     const response = await call('/api/auth/me/delete', 'DELETE', authorization('google', 'code-g1'));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'SUCCESS' });
-    expect(auth.cleanupQueue.messages).toEqual([{ kind: 'account_cleanup', userId: 1, requestId: 'req-test' }]);
+    expect(auth.jobQueue.cleanupMessages).toEqual([{ kind: 'account_cleanup', userId: 1, requestId: 'req-test' }]);
     expect(auth.store.providers).toEqual([]);
     // すべての端末のログイン状態を、その場で消す
     expect(auth.sessionCache.liveKeys()).toEqual([]);
@@ -151,10 +151,10 @@ describe('DELETE /api/auth/me/delete', () => {
     expect(await other.json()).toEqual({ message: 'invalid_authorization' });
 
     const { ExternalServiceError } = await import('../../domain/error');
-    auth.cleanupQueue.failure = new ExternalServiceError('sqs');
+    auth.jobQueue.failWith = new ExternalServiceError('sqs');
     expect((await call('/api/auth/me/delete', 'DELETE', authorization('google', 'code-g1'))).status).toBe(503);
     expect(auth.store.providers).toHaveLength(1);
-    expect(auth.cleanupQueue.messages).toEqual([]);
+    expect(auth.jobQueue.cleanupMessages).toEqual([]);
   });
 
   it('Web アプリは、ログイン状態のクッキーを消す', async () => {

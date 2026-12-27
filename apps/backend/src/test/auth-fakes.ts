@@ -4,13 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AccountCleanupQueue } from '../domain/account/gateway/account-cleanup-queue';
 import type { Cache } from '../support/cache/cache';
 import type { UserCacheCleaner } from '../support/cache/user-cache-cleaner';
 import type { AuthorizationServer } from '../domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from '../domain/user/gateway/social-auth-verifier';
 import type { TransactionRunner } from '../support/database/transaction-runner';
-import type { AccountCleanupMessage } from '../domain/account';
 import { BusinessRuleError, ConflictError, ExternalServiceError, NotFoundError } from '../domain/error';
 import { AccountAlreadyExistsError } from '../domain/user/account-already-exists-error';
 import { USER_KEY_PURPOSES } from '../infrastructure/cache/keys';
@@ -24,6 +22,7 @@ import type { UserProviderRepository } from '../domain/user/repository/user-prov
 import type { UserRepository } from '../domain/user/repository/user-repository';
 import type { UserSettingRepository } from '../domain/user/repository/user-setting-repository';
 import type { SocialAuthorization } from '../domain/user/valueobject/social-authorization';
+import { MemoryJobQueue } from './fakes';
 
 /**
  * メモリーのユーザー・連携・利用設定のクラスです（テスト用）。
@@ -325,25 +324,6 @@ export class MemoryCache implements Cache, UserCacheCleaner {
   }
 }
 
-/**
- * 退会の後片付けのキュークラスです（送ったメッセージを持ちます。テスト用）。
- *
- * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
- */
-export class MemoryAccountCleanupQueue implements AccountCleanupQueue {
-  readonly messages: AccountCleanupMessage[] = [];
-  failure: Error | null = null;
-
-  /**
-   * {@inheritDoc AccountCleanupQueue.sendAccountCleanup}
-   */
-  sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
-    if (this.failure) return Promise.reject(this.failure);
-    this.messages.push(message);
-    return Promise.resolve();
-  }
-}
-
 /** そのまま実行するトランザクション（テスト用）。 */
 export const immediateTransactions: TransactionRunner = { run: (fn) => fn() };
 
@@ -394,6 +374,6 @@ export function fakeAuthDeps(now: () => Date = () => new Date()) {
     userSettings: new MemoryUserSettingRepository(store),
     transactions: immediateTransactions,
     sessionCache: new MemoryCache(now),
-    cleanupQueue: new MemoryAccountCleanupQueue(),
+    jobQueue: new MemoryJobQueue(),
   };
 }

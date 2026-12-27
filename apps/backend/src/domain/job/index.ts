@@ -50,6 +50,12 @@ export type JobMessage = {
 };
 
 /**
+ * 退会したユーザーの画像・キャッシュを消すメッセージ（#30）。
+ * 画像解析などのジョブ（Valkey に状態を持つ）とは違い、状態を持たず、ユーザー ID だけを持つ。
+ */
+export type AccountCleanupMessage = { kind: 'account_cleanup'; userId: number; requestId?: string };
+
+/**
  * ジョブの種類かを判定します。
  *
  * @param value - 値
