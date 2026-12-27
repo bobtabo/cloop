@@ -6,14 +6,13 @@
 
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
-import type { AccountCleanup } from '../../application/account/account-cleanup';
-import { AccountCleanupDto } from '../../application/account/dto/account-cleanup-dto';
+import type { AccountCleanup } from '../../application/job/account-cleanup';
+import { AccountCleanupDto } from '../../application/job/dto/account-cleanup-dto';
 import { JobRunDto } from '../../application/job/dto/job-run-dto';
 import type { JobRun } from '../../application/job/job-run';
 import type { Logger } from '../../support/logging/logger';
-import type { AccountCleanupMessage } from '../../domain/account';
-import { isJobType, type JobMessage } from '../../domain/job';
-import type { SqsJobQueue } from '../../infrastructure/aws/sqs-job-queue';
+import { isJobType, type AccountCleanupMessage, type JobMessage } from '../../domain/job';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import { runWithLogContext, serializeError } from '../../infrastructure/logging/logger';
 
 /**
@@ -70,11 +69,11 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
  * @param deps - ジョブの実行・退会の後片付け・キュー・ロガー
  * @returns SQS のイベントのハンドラー
  */
-export function createSqsHandler(deps: {
+export function createSqsJobHandler(deps: {
   jobRun: Pick<JobRun, 'execute'>;
   /** 退会の後片付け（#30）。 */
   accountCleanup: Pick<AccountCleanup, 'execute'>;
-  queue: Pick<SqsJobQueue, 'delay'>;
+  queue: Pick<JobQueue, 'delay'>;
   logger: Logger;
 }) {
   const delay = async (record: SQSRecord, seconds: number) => {

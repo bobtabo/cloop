@@ -6,8 +6,8 @@
 
 import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
-import { AccountCleanup } from './application/account/account-cleanup';
-import { AccountService } from './application/account/account-service';
+import { AccountCleanup } from './application/job/account-cleanup';
+import { AccountCleanupService } from './application/job/account-cleanup-service';
 import { ItemAnalysisRunDto } from './application/item-analysis/dto/item-analysis-run-dto';
 import { ItemAnalysisRun } from './application/item-analysis/item-analysis-run';
 import { ItemAnalysisService } from './application/item-analysis/item-analysis-service';
@@ -19,7 +19,7 @@ import { ValkeyCache } from './infrastructure/cache/valkey-cache';
 import { createExternalFetch } from './infrastructure/external/external-fetch';
 import { DrizzleUserRepository } from './infrastructure/persistence/drizzle-user-repository';
 import { JpegImageProcessor } from './infrastructure/image/jpeg-image-processor';
-import { createSqsHandler } from './presentation/worker/sqs-handler';
+import { createSqsJobHandler } from './presentation/job/sqs-job-handler';
 
 const infra = await bootstrapInfrastructure();
 
@@ -47,13 +47,13 @@ const handlers: JobHandlers = {
 };
 
 /** SQS → ワーカーの Lambda の入口（LocalStack・AWS）。 */
-export const handler = createSqsHandler({
+export const handler = createSqsJobHandler({
   jobRun: new JobRun(
     { store: infra.jobStore, handlers, logger: infra.logger },
     { maxReceiveCount: infra.config.jobs.maxReceiveCount, leaseSeconds: infra.config.jobs.leaseSeconds },
   ),
   accountCleanup: new AccountCleanup(
-    new AccountService({
+    new AccountCleanupService({
       users: new DrizzleUserRepository(infra.transactions),
       storage: infra.imageStorage,
       cache: new ValkeyCache(infra.valkey),

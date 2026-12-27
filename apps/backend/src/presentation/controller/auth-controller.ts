@@ -6,7 +6,7 @@
 
 import type { Context } from 'hono';
 
-import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import type { AuthorizationServer } from '../../domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from '../../domain/user/gateway/social-auth-verifier';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
@@ -35,7 +35,7 @@ export type AuthControllerDeps = Omit<UserServiceDeps, 'logger'> & {
   verifier: SocialAuthVerifier;
   /** 認可サーバー（ログインのときだけ呼ぶ）。 */
   authorizationServer: AuthorizationServer;
-  cleanupQueue: AccountCleanupQueue;
+  jobQueue: Pick<JobQueue, 'sendAccountCleanup'>;
   /** ログイン状態の置き場所。 */
   sessions: LoginSessionStore;
 };
@@ -140,7 +140,7 @@ export class AuthController {
     const body = c.get('input').body as BodyOf<'deleteMe'>;
     const userId = requireUserId(c);
     const identity = await this.deps.verifier.verify(toSocialAuthorization(body));
-    await new UserDelete(this.service(c), this.deps.cleanupQueue).execute(
+    await new UserDelete(this.service(c), this.deps.jobQueue).execute(
       new UserDeleteDto(userId, identity, c.get('requestId')),
     );
     try {

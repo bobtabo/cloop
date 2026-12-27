@@ -9,7 +9,6 @@ import { Hono } from 'hono';
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
 
-import type { AccountCleanupQueue } from './domain/account/gateway/account-cleanup-queue';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
 import type { Cache } from './support/cache/cache';
@@ -70,7 +69,7 @@ export type AppDependencies = {
     /** ログイン状態の置き場所（キャッシュ）。 */
     sessionCache: Cache & UserCacheCleaner;
     /** 退会の後片付けのキュー。 */
-    cleanupQueue: AccountCleanupQueue;
+    jobQueue: Pick<JobQueue, 'sendAccountCleanup'>;
   };
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */

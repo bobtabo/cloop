@@ -13,7 +13,7 @@ import type { ImageStorage, UploadPost } from '../domain/image/gateway/image-sto
 import type { ImageUrlSigner } from '../domain/image/gateway/image-url-signer';
 import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../domain/job/gateway/job-store';
 import type { JobQueue } from '../domain/job/gateway/job-queue';
-import { isFinished, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
+import { isFinished, type AccountCleanupMessage, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
 
 /**
  * メモリーの画像の保存先クラスです（テスト用）。
@@ -161,12 +161,14 @@ export class MemoryJobStore implements JobStore {
 }
 
 /**
- * 送ったメッセージを集めるキュークラスです（テスト用）。
+ * 送ったメッセージを集めるキュークラスです（テスト用）。failWith を入れると、送るときにその例外を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class MemoryJobQueue implements JobQueue {
   readonly messages: JobMessage[] = [];
+  readonly cleanupMessages: AccountCleanupMessage[] = [];
+  readonly delays: { receiptHandle: string; seconds: number }[] = [];
   failWith: Error | null = null;
 
   /**
@@ -175,6 +177,23 @@ export class MemoryJobQueue implements JobQueue {
   send(message: JobMessage): Promise<void> {
     if (this.failWith) return Promise.reject(this.failWith);
     this.messages.push(message);
+    return Promise.resolve();
+  }
+
+  /**
+   * {@inheritDoc JobQueue.sendAccountCleanup}
+   */
+  sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
+    if (this.failWith) return Promise.reject(this.failWith);
+    this.cleanupMessages.push(message);
+    return Promise.resolve();
+  }
+
+  /**
+   * {@inheritDoc JobQueue.delay}
+   */
+  delay(receiptHandle: string, seconds: number): Promise<void> {
+    this.delays.push({ receiptHandle, seconds });
     return Promise.resolve();
   }
 }

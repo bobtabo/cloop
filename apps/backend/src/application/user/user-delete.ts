@@ -5,7 +5,7 @@
  */
 
 import { BusinessRuleError } from '../../domain/error';
-import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import type { UserDeleteDto } from './dto/user-delete-dto';
 import type { UserService } from './user-service';
 
@@ -22,11 +22,11 @@ export class UserDelete {
    * コンストラクタです。
    *
    * @param service - ユーザーの Service
-   * @param cleanupQueue - 退会の後片付けのキュー
+   * @param jobQueue - ジョブのキュー（退会の後片付けを送る）
    */
   constructor(
     private readonly service: UserService,
-    private readonly cleanupQueue: AccountCleanupQueue,
+    private readonly jobQueue: Pick<JobQueue, 'sendAccountCleanup'>,
   ) {}
 
   /**
@@ -42,7 +42,7 @@ export class UserDelete {
     const owner = await this.service.findAccount(dto.identity);
     if (owner?.userId !== dto.userId) throw new BusinessRuleError('invalid_authorization');
 
-    await this.cleanupQueue.sendAccountCleanup({
+    await this.jobQueue.sendAccountCleanup({
       kind: 'account_cleanup',
       userId: dto.userId,
       requestId: dto.requestId,

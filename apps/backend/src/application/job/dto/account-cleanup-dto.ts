@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AccountCleanupMessage } from '../../../domain/account';
+import type { AccountCleanupMessage } from '../../../domain/job';
 
 /**
  * 退会の後片付けの入力（SQS のメッセージと受信回数）の DTO クラスです。

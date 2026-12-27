@@ -15,7 +15,7 @@ import { createAwsClients } from './infrastructure/aws/clients';
 import { CloudFrontImageUrlSigner } from './infrastructure/aws/cloud-front-image-url-signer';
 import { S3ImageStorage } from './infrastructure/aws/s3-image-storage';
 import { S3ImageUrlSigner } from './infrastructure/aws/s3-image-url-signer';
-import { SqsJobQueue } from './infrastructure/aws/sqs-job-queue';
+import { SqsJobQueue } from './infrastructure/job/sqs-job-queue';
 import { createValkeyClient } from './infrastructure/cache/valkey-client';
 import { optionalCache } from './infrastructure/cache/optional-cache';
 import { ValkeyCache } from './infrastructure/cache/valkey-cache';
@@ -167,7 +167,7 @@ export async function bootstrap() {
       userSettings: new DrizzleUserSettingRepository(transactions),
       transactions,
       sessionCache: new ValkeyCache(infra.valkey),
-      cleanupQueue: infra.jobQueue,
+      jobQueue: infra.jobQueue,
     },
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,

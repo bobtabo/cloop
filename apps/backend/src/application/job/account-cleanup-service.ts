@@ -10,7 +10,7 @@ import { UserCondition } from '../../domain/user/condition/user-condition';
 import type { UserRepository } from '../../domain/user/repository/user-repository';
 import type { UserCacheCleaner } from '../../support/cache/user-cache-cleaner';
 
-export type AccountServiceDeps = {
+export type AccountCleanupServiceDeps = {
   users: Pick<UserRepository, 'findById'>;
   storage: Pick<ImageStorage, 'deletePrefix'>;
   cache: UserCacheCleaner;
@@ -21,13 +21,13 @@ export type AccountServiceDeps = {
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class AccountService {
+export class AccountCleanupService {
   /**
    * コンストラクタです。
    *
    * @param deps - 依存する部品
    */
-  constructor(private readonly deps: AccountServiceDeps) {}
+  constructor(private readonly deps: AccountCleanupServiceDeps) {}
 
   /**
    * ユーザーがまだいるか（退会の DB の削除が済んでいないか）を確かめます。

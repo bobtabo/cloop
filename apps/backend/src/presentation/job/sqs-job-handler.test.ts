@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { JobOutcome } from '../../application/job/job-run';
 import { captureLogger } from '../../test/helpers';
 import { getLogContext } from '../../infrastructure/logging/logger';
-import { createSqsHandler, parseJobMessage } from './sqs-handler';
+import { createSqsJobHandler, parseJobMessage } from './sqs-job-handler';
 
 const record = (id: string, body: unknown, receiveCount = 1): SQSRecord =>
   ({
@@ -31,14 +31,14 @@ describe('parseJobMessage', () => {
   });
 });
 
-describe('createSqsHandler', () => {
+describe('createSqsJobHandler', () => {
   const setup = (outcome: (id: string) => Promise<JobOutcome>) => {
     const { logger, lines } = captureLogger();
     const delay = vi.fn(() => Promise.resolve());
     const processJob = vi.fn((dto: { message: { jobId: string } }) => outcome(dto.message.jobId));
     const cleanupAccount = vi.fn((dto: { message: { userId: number } }) => outcome(`cleanup-${dto.message.userId}`));
     return {
-      handler: createSqsHandler({
+      handler: createSqsJobHandler({
         jobRun: { execute: processJob },
         accountCleanup: { execute: cleanupAccount },
         queue: { delay },
