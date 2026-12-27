@@ -75,7 +75,7 @@ export class SuggestionRun {
     const output = await this.suggester.suggest(input);
     const plan = parseSuggestion(output, service.rules(owned, condition.avoidedItemIds, [], true));
     const suggestion = service.toSuggestion(plan, owned);
-    const set: SuggestionSet = { condition, weather, initial: suggestion, latest: suggestion };
+    const set: SuggestionSet = { suggestionId: job.jobId, condition, weather, initial: suggestion, latest: suggestion };
     await service.saveSet(job.userId, set);
     service.logger.info('suggestion_generated', {
       pattern: 'initial',

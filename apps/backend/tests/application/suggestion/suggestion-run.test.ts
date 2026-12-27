@@ -143,8 +143,10 @@ async function setup() {
   return { service, cache, repos, weather, lines };
 }
 
+const JOB_ID = '00000000-0000-4000-8000-000000000001';
+
 const job = (type: Job['type'], payload: unknown): Job => ({
-  jobId: '00000000-0000-4000-8000-000000000001',
+  jobId: JOB_ID,
   userId: 1,
   type,
   status: 'processing',
@@ -309,7 +311,7 @@ describe('SuggestionRegenerationRun', () => {
     );
     const suggester = new RecordingSuggester(response);
     const set = await new SuggestionRegenerationRun(env.service, suggester).execute(
-      new SuggestionRunDto(job('suggestion_regeneration', { regeneration })),
+      new SuggestionRunDto(job('suggestion_regeneration', { suggestionId: JOB_ID, regeneration })),
     );
     return { ...env, initial, set, input: suggester.inputs[0]! };
   };
@@ -375,13 +377,19 @@ describe('SuggestionRegenerationRun', () => {
     );
     const kept = await new SuggestionRegenerationRun(env.service, stub).execute(
       new SuggestionRunDto(
-        job('suggestion_regeneration', { regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [3] } }),
+        job('suggestion_regeneration', {
+          suggestionId: JOB_ID,
+          regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [3] },
+        }),
       ),
     );
     expect(kept.latest.outfits[0]!.items.map((item) => item.id)).toContain(3);
     const changed = await new SuggestionRegenerationRun(env.service, stub).execute(
       new SuggestionRunDto(
-        job('suggestion_regeneration', { regeneration: { pattern: 'change_items', outfitIndex: 0, itemIds: [1] } }),
+        job('suggestion_regeneration', {
+          suggestionId: JOB_ID,
+          regeneration: { pattern: 'change_items', outfitIndex: 0, itemIds: [1] },
+        }),
       ),
     );
     expect(changed.latest.outfits[0]!.items.map((item) => item.id)).not.toContain(1);
@@ -393,7 +401,7 @@ describe('SuggestionRegenerationRun', () => {
     const suggester = new RecordingSuggester(output);
     const run = (regeneration: SuggestionRegeneration) =>
       new SuggestionRegenerationRun(env.service, suggester).execute(
-        new SuggestionRunDto(job('suggestion_regeneration', { regeneration })),
+        new SuggestionRunDto(job('suggestion_regeneration', { suggestionId: JOB_ID, regeneration })),
       );
     await expect(run({ pattern: 'all' })).rejects.toThrow(NotFoundError);
     await new SuggestionRun(env.service, suggester).execute(
@@ -438,7 +446,10 @@ describe('SuggestionRegenerationRun', () => {
     });
     const set = await new SuggestionRegenerationRun(env.service, suggester).execute(
       new SuggestionRunDto(
-        job('suggestion_regeneration', { regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [5] } }),
+        job('suggestion_regeneration', {
+          suggestionId: JOB_ID,
+          regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [5] },
+        }),
       ),
     );
     expect(suggester.inputs[0]!.previous!.outfits).toEqual([{ itemIds: [5], reason: '表示では案 0' }]);
@@ -463,7 +474,9 @@ describe('SuggestionRegenerationRun', () => {
     await env.cache.set(suggestionCacheKey(1), { ...newer, condition: condition() }, 3600);
     await expect(
       new SuggestionRegenerationRun(env.service, new InterleavedSuggester(output)).execute(
-        new SuggestionRunDto(job('suggestion_regeneration', { regeneration: { pattern: 'all' } })),
+        new SuggestionRunDto(
+          job('suggestion_regeneration', { suggestionId: JOB_ID, regeneration: { pattern: 'all' } }),
+        ),
       ),
     ).rejects.toThrow(ConflictError);
     expect(await env.cache.get(suggestionCacheKey(1))).toEqual(JSON.parse(JSON.stringify(newer)));
@@ -482,6 +495,27 @@ describe('SuggestionRegenerationRun', () => {
     expect(reads).toBe(2);
     const reverted = (await env.cache.get<SuggestionSet>(suggestionCacheKey(1)))!;
     expect(reverted.latest).toEqual(reverted.initial);
+  });
+
+  it('登録した後に新しい提案結果に変わっていたら、新しい提案結果に効かせずに失敗にする', async () => {
+    const env = await setup();
+    await new SuggestionRun(env.service, new RecordingSuggester(output)).execute(
+      new SuggestionRunDto(job('suggestion', { condition: condition() })),
+    );
+    const before = await env.cache.get(suggestionCacheKey(1));
+    const suggester = new RecordingSuggester(output);
+    await expect(
+      new SuggestionRegenerationRun(env.service, suggester).execute(
+        new SuggestionRunDto(
+          job('suggestion_regeneration', {
+            suggestionId: 'older-suggestion',
+            regeneration: { pattern: 'category', category: 'tops' },
+          }),
+        ),
+      ),
+    ).rejects.toThrow(ConflictError);
+    expect(suggester.inputs).toHaveLength(0);
+    expect(await env.cache.get(suggestionCacheKey(1))).toEqual(before);
   });
 
   it('提案結果のキーは、退会の後片付けで消える', async () => {

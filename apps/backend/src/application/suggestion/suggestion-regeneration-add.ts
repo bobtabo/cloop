@@ -45,7 +45,7 @@ export class SuggestionRegenerationAdd {
     if (!isRegenerationTargetOf(set.latest, regeneration)) {
       throw new BusinessRuleError('invalid_regeneration_target');
     }
-    const payload: SuggestionRegenerationPayload = { regeneration };
+    const payload: SuggestionRegenerationPayload = { suggestionId: set.suggestionId, regeneration };
     return this.jobs.enqueue({
       userId: dto.userId,
       type: 'suggestion_regeneration',

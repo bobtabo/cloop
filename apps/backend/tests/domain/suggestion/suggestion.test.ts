@@ -201,6 +201,7 @@ describe('toSuggestionSetDetail', () => {
     const signed: string[] = [];
     const detail = await toSuggestionSetDetail(
       {
+        suggestionId: 'job-1',
         condition: { targetDate: '2026-12-27', region: 'tokyo', scene: null, wantedItemIds: [], avoidedItemIds: [] },
         weather: {
           region: 'tokyo',

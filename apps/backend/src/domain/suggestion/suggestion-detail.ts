@@ -16,7 +16,7 @@ export type SuggestionDetail = {
 };
 
 /** 応答に載せる提案結果（OpenAPI の SuggestionSet）。 */
-export type SuggestionSetDetail = Omit<SuggestionSet, 'initial' | 'latest'> & {
+export type SuggestionSetDetail = Omit<SuggestionSet, 'suggestionId' | 'initial' | 'latest'> & {
   initial: SuggestionDetail;
   latest: SuggestionDetail;
 };

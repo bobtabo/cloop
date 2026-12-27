@@ -25,7 +25,7 @@ export type SuggestionRegeneration =
 export type SuggestionPayload = { condition: SuggestionCondition };
 
 /** 再提案のジョブに渡す値。 */
-export type SuggestionRegenerationPayload = { regeneration: SuggestionRegeneration };
+export type SuggestionRegenerationPayload = { suggestionId: string; regeneration: SuggestionRegeneration };
 
 /**
  * 再提案の対象（案の番号・アイテム）が、直前の提案結果にあるかを判定します。

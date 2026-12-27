@@ -29,6 +29,7 @@ const item = (id: number, category: Category, imageKey: string | null = null): S
 });
 
 const suggestionSet = (): SuggestionSet => ({
+  suggestionId: 'suggestion-job-1',
   condition: { targetDate: '2026-12-27', region: 'tokyo', scene: 'work', wantedItemIds: [], avoidedItemIds: [3] },
   weather: {
     region: 'tokyo',
@@ -184,6 +185,7 @@ describe('POST /api/suggestion-regenerations/store', () => {
     const { job_id: jobId } = (await res.json()) as { job_id: string };
     expect(jobQueue.messages[0]).toMatchObject({ type: 'suggestion_regeneration' });
     expect((await jobStore.get(1, jobId))!.payload).toEqual({
+      suggestionId: 'suggestion-job-1',
       regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [1] },
     });
     const category = await request('POST', '/suggestion-regenerations/store', {

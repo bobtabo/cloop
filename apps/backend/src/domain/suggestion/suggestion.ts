@@ -49,8 +49,12 @@ export type CandidateGroup = { category: Category; items: SuggestedItem[] };
 /** 1 回の提案の結果（全身のコーディネートの案と、カテゴリーごとの候補）。 */
 export type Suggestion = { outfits: Outfit[]; candidates: CandidateGroup[] };
 
-/** ユーザーの提案結果（初回と直前の 1 組）。weather は提案に使った天気予報。 */
+/**
+ * ユーザーの提案結果（初回と直前の 1 組）。weather は提案に使った天気予報。
+ * suggestionId は、この組を作った提案のジョブ ID（再提案のジョブが、登録時と同じ組に効くかを確かめる。応答には出さない）。
+ */
 export type SuggestionSet = {
+  suggestionId: string;
   condition: SuggestionCondition;
   weather: WeatherForecastVo;
   initial: Suggestion;

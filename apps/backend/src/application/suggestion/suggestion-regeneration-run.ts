@@ -5,6 +5,7 @@
  */
 
 import { BusinessRuleError } from '../../errors/business-rule-error';
+import { ConflictError } from '../../errors/conflict-error';
 import type { OutfitSuggester } from '../../domain/suggestion/gateway/outfit-suggester';
 import {
   isRegenerationTargetOf,
@@ -26,6 +27,7 @@ import type { SuggestionService } from './suggestion-service';
 const isPayload = (value: unknown): value is SuggestionRegenerationPayload =>
   typeof value === 'object' &&
   value !== null &&
+  typeof (value as SuggestionRegenerationPayload).suggestionId === 'string' &&
   typeof (value as SuggestionRegenerationPayload).regeneration === 'object' &&
   (value as SuggestionRegenerationPayload).regeneration !== null;
 
@@ -56,7 +58,7 @@ export class SuggestionRegenerationRun {
    * @returns 更新した提案結果
    * @throws NotFoundError 提案結果がなくなったとき（再試行しない）
    * @throws BusinessRuleError 対象の案・アイテムがなくなったとき（削除されたアイテムを含む案もなくなったものとします。invalid_regeneration_target。再試行しない）
-   * @throws ConflictError AI の呼び出しの間に、提案結果がなくなった・変わったとき（ほかの提案・復帰を上書きしない。再試行しない）
+   * @throws ConflictError 登録した後に新しい提案結果に変わったとき・AI の呼び出しの間に、提案結果がなくなった・変わったとき（ほかの提案・復帰を上書きしない。再試行しない）
    * @throws ExternalServiceError AI の呼び出し・応答の検証に失敗したとき（再試行する）
    */
   async execute(dto: SuggestionRunDto): Promise<SuggestionSet> {
@@ -64,9 +66,12 @@ export class SuggestionRegenerationRun {
     if (!isPayload(job.payload)) {
       throw new Error('再提案のジョブの値の形が違います');
     }
-    const { regeneration } = job.payload;
+    const { suggestionId, regeneration } = job.payload;
     const { service } = this;
     const { stored, set, owned } = await service.findVerifiedSet(job.userId);
+    if (set.suggestionId !== suggestionId) {
+      throw new ConflictError('version_conflict', '登録した後に、新しい提案結果に変わりました');
+    }
     if (!isRegenerationTargetOf(set.latest, regeneration)) {
       throw new BusinessRuleError('invalid_regeneration_target');
     }
