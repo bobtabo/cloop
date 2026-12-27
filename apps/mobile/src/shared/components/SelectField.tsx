@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -16,7 +22,12 @@ type SelectFieldProps = {
   leading?: ReactNode;
 };
 
-/** 選択式の入力欄（Web の select の置き換え）。タップで選択肢のダイアログを開く。 */
+/**
+ * 選択式の入力欄のコンポーネントです（Web の select の置き換え）。タップで選択肢のダイアログを開きます。
+ *
+ * @param props - 項目名・読み上げの文言・値・押したときの処理・前に置く要素
+ * @returns 描画する要素
+ */
 export function SelectField({ label, accessibilityLabel, value, onPress, leading }: SelectFieldProps) {
   const name = label ?? accessibilityLabel ?? '';
   return (

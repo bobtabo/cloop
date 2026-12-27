@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createApiClient, type ApiClient } from './client';
 import { type Credentials, createMemoryTokenStore, type TokenStore } from './tokens';
 
@@ -33,11 +39,16 @@ export type Session = {
 };
 
 /**
- * ログインのセッション。API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせる。
- * 画面の状態（React など）はアプリ側で持ち、subscribe・restore の結果に合わせて変える。
- * - Web：ログイン状態は HttpOnly のクッキーで持つ（JavaScript からは読めない）
- * - スマホ：ユーザー ID と JWT の組を、端末の安全な保存領域（tokenStore）に持つ
- * ログイン状態はログアウト・退会・期限切れまで続き、取り直し（リフレッシュ）はしない。
+ * ログインのセッションを作ります。API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせます。
+ *
+ * 画面の状態（React など）はアプリ側で持ち、subscribe・restore の結果に合わせて変えます。
+ * - Web：ログイン状態は HttpOnly のクッキーで持ちます（JavaScript からは読めません）
+ * - スマホ：ユーザー ID と JWT の組を、端末の安全な保存領域（tokenStore）に持ちます
+ *
+ * ログイン状態はログアウト・退会・期限切れまで続き、取り直し（リフレッシュ）はしません。
+ *
+ * @param options - 接続先・プラットフォーム・fetch・トークンの保存先
+ * @returns セッション
  */
 export function createSession({ baseUrl, platform, fetch, tokenStore }: SessionOptions): Session {
   const store = tokenStore ?? createMemoryTokenStore();

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, Screen, type IconName } from '@/shared/components';
@@ -7,7 +13,11 @@ import { useMethodSelect } from '../hooks/useMethodSelect';
 import { RegistrationHeader } from './RegistrationHeader';
 import { StepHeading } from './StepHeading';
 
-/** 登録方法の選択画面（カメラで撮影／画像を選択）。 */
+/**
+ * 登録方法の選択画面（カメラで撮影／画像を選択）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export function MethodScreen() {
   const method = useMethodSelect();
 
@@ -43,6 +53,12 @@ type MethodOptionProps = {
   onPress: () => void;
 };
 
+/**
+ * 登録方法の選択肢のコンポーネントです。
+ *
+ * @param props - アイコン・見出し・説明・色合い・押したときの処理
+ * @returns 描画する要素
+ */
 function MethodOption({ icon, title, description, tone, onPress }: MethodOptionProps) {
   const blue = tone === 'blue';
   const accent = blue ? colors.primary : colors.green;

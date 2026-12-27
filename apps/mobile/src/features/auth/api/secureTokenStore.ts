@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Credentials, TokenStore } from '@cloop/api';
 import * as SecureStore from 'expo-secure-store';
 
@@ -15,7 +21,12 @@ const OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
-/** 保存した値を組に戻す（形が違えば null）。 */
+/**
+ * 保存した値を、ユーザー ID と JWT の組に戻します。
+ *
+ * @param raw - 保存した値
+ * @returns 組。形が違えば null
+ */
 function parse(raw: string | null): Credentials | null {
   if (raw === null) return null;
   try {
@@ -29,8 +40,11 @@ function parse(raw: string | null): Credentials | null {
 }
 
 /**
- * ログインで受け取ったユーザー ID と JWT を、端末の安全な保存領域（iOS の Keychain・Android の Keystore）に持つ（#28）。
- * 読むたびに保存領域を開かないよう、読んだ値はメモリにも持つ。
+ * ログインで受け取ったユーザー ID と JWT を、端末の安全な保存領域（iOS の Keychain・Android の Keystore）に持つ保存先を作ります（#28）。
+ *
+ * 読むたびに保存領域を開かないよう、読んだ値はメモリにも持ちます。
+ *
+ * @returns トークンの保存先
  */
 export function createSecureTokenStore(): TokenStore {
   let cache: { credentials: Credentials | null } | null = null;

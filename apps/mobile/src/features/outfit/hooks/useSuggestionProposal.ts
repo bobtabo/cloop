@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category } from '@cloop/shared';
 import { router } from 'expo-router';
 
@@ -7,8 +13,9 @@ import { useToast } from '@/shared/components';
 import { useSuggestionFlow } from './useSuggestionFlow';
 
 /**
- * コーディネート提案の画面のロジック。全身コーディネートの提案を切り替え、
- * カテゴリごとの候補からアイテムを入れ替えて組み合わせを決める。
+ * コーディネート提案の画面のロジックです。全身コーディネートの提案を切り替え、カテゴリーごとの候補からアイテムを入れ替えて組み合わせを決めます。
+ *
+ * @returns 画面の状態と操作
  */
 export function useSuggestionProposal() {
   const flow = useSuggestionFlow();

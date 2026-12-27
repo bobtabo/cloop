@@ -1,13 +1,34 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { type FieldViolation, ValidationError } from '../../domain/error';
 import { isUploadContentType } from '../../domain/image';
 import type { UploadVo } from '../../domain/image/valueobject/upload-vo';
 import type { ImageUploadAddDto } from './dto/image-upload-add-dto';
 import { type ImageService, UPLOAD_LIMITS } from './image-service';
 
-/** 画像の枚数分、一時領域へアップロードする署名付き URL（POST）を発行する（#24）。 */
+/**
+ * 画像の枚数分、一時領域へアップロードする署名付き URL（POST）を発行する UseCase クラスです（#24）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ImageUploadAdd {
+  /**
+   * コンストラクタです。
+   *
+   * @param service - 画像の Service
+   */
   constructor(private readonly service: ImageService) {}
 
+  /**
+   * 画像の枚数分、アップロードの署名付き URL を発行します。
+   *
+   * @param dto - 入力の DTO
+   * @returns 画像ごとのアップロードの受け付け
+   */
   async execute(dto: ImageUploadAddDto): Promise<UploadVo[]> {
     const violations: FieldViolation[] = [];
     if (dto.contentTypes.length > UPLOAD_LIMITS.maxFiles) {

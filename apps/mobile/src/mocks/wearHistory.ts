@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Item } from '@/features/closet/types';
 import { toDateString, weekdayOf } from '@/features/history/types/date';
 import {
@@ -36,7 +42,12 @@ const memos = [
   '室内が暑かった',
 ];
 
-/** 線形合同法の乱数（0 以上 1 未満） */
+/**
+ * 線形合同法の乱数（0 以上 1 未満）を返す関数を作ります。
+ *
+ * @param seed - 乱数の種
+ * @returns 乱数を返す関数
+ */
 function createRandom(seed: number) {
   let state = seed;
   return () => {
@@ -45,6 +56,12 @@ function createRandom(seed: number) {
   };
 }
 
+/**
+ * アイテムを、着用したアイテムにします。
+ *
+ * @param item - アイテム
+ * @returns 着用したアイテム
+ */
 const toWornItem = (item: Item): WornItem => ({
   id: item.id,
   name: item.name,
@@ -52,6 +69,11 @@ const toWornItem = (item: Item): WornItem => ({
   image: item.image,
 });
 
+/**
+ * モックの着用履歴を作ります（決まった種の乱数で、毎回同じ内容にします）。
+ *
+ * @returns 着用履歴の一覧
+ */
 function buildMockWearHistory(): WearRecord[] {
   const random = createRandom(20260101);
   const pick = <T>(values: readonly T[]) => values[Math.floor(random() * values.length)];

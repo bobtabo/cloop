@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 
 import { cx } from '../lib/cx';
@@ -10,7 +16,12 @@ type PanelProps = {
   className?: string;
 };
 
-/** 角丸・影付きのカード。見出し（アイコン付き）を任意で表示する。 */
+/**
+ * 角丸・影付きのカードのコンポーネントです。見出し（アイコン付き）を任意で表示します。
+ *
+ * @param props - 見出し・アイコン・中身
+ * @returns 描画する要素
+ */
 export function Panel({ title, icon, children, className }: PanelProps) {
   return (
     <section

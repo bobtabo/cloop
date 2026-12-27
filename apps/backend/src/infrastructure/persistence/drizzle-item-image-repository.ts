@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { ItemImageCondition } from '../../domain/item/condition/item-image-condition';
@@ -11,20 +17,48 @@ import type { DrizzleTransactionRunner } from './drizzle-transaction-runner';
 /** 表示順を入れ替えるときに、一時的に足す値（一意の制約 (item_id, sort_order) に当たらないようにする）。 */
 const SORT_ORDER_SHIFT = 100;
 
+/**
+ * 行をエンティティにします。
+ *
+ * @param row - item_images の行
+ * @returns 画像のエンティティ
+ */
 const toEntity = (row: typeof itemImages.$inferSelect): ItemImage => new ItemImage(row);
 
-/** 配列の項目は「いずれか」。 */
+/**
+ * Condition の項目で絞る条件を作ります（配列の項目は「いずれか」）。
+ *
+ * @param condition - 検索条件
+ * @returns WHERE の条件
+ */
 const whereOf = (condition: ItemImageCondition) =>
   conditionWhere(itemImages, condition, { convert: { ids: 'id', itemIds: 'itemId' } });
 
-/** アイテムの画像（item_images）の DB のリポジトリ。 */
+/**
+ * アイテムの画像（item_images）の DB の Repository クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class DrizzleItemImageRepository implements ItemImageRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param transactions - トランザクションの実行
+   */
   constructor(private readonly transactions: DrizzleTransactionRunner) {}
 
+  /**
+   * いまのクエリの投げ先を返します（トランザクションの中なら同じトランザクション）。
+   *
+   * @returns クエリの投げ先
+   */
   private get db() {
     return this.transactions.executor();
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.findByCondition}
+   */
   async findByCondition(condition: ItemImageCondition): Promise<ItemImage[]> {
     if (matchesNothing(condition)) return [];
     const rows = await this.db
@@ -35,6 +69,9 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
     return rows.map(toEntity);
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.findRepresentatives}
+   */
   async findRepresentatives(condition: ItemImageCondition): Promise<ItemImage[]> {
     if (matchesNothing(condition)) return [];
     // アイテムごとに表示順が最小の画像
@@ -54,16 +91,25 @@ export class DrizzleItemImageRepository implements ItemImageRepository {
     return rows.map((row) => toEntity(row.image));
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.create}
+   */
   async create(images: readonly ItemImage[]): Promise<void> {
     if (images.length === 0) return;
     await this.db.insert(itemImages).values(images.map((image) => columnValues(itemImages, image)));
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.deleteByCondition}
+   */
   async deleteByCondition(condition: ItemImageCondition): Promise<void> {
     if (matchesNothing(condition)) return;
     await this.db.delete(itemImages).where(whereOf(condition));
   }
 
+  /**
+   * {@inheritDoc ItemImageRepository.updateSortOrders}
+   */
   async updateSortOrders(images: readonly ItemImage[]): Promise<void> {
     const [first] = images;
     if (first === undefined) return;

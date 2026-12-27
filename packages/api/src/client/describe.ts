@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { errorMessageOf } from '../messages';
 import type { ApiError } from './errors';
 
@@ -15,12 +21,22 @@ export type ErrorAction = 'retry' | 'reload' | 'back' | 'settings' | 'reselectIm
 
 export type ErrorDescription = { message: string; action: ErrorAction };
 
-/** 再試行で直る見込みのあるエラー（通信の失敗・429 以外の 5xx）。 */
+/**
+ * 再試行で直る見込みのあるエラー（通信の失敗・429 以外の 5xx）かを判定します。
+ *
+ * @param error - API のエラー
+ * @returns 再試行で直る見込みがあれば true
+ */
 export function isRetryable(error: ApiError): boolean {
   return error.status === 0 || error.status >= 500;
 }
 
-/** API のエラーを、画面に出す文言と次の操作にする（#33・#41。Web・スマホ）。 */
+/**
+ * API のエラーを、画面に出す文言と次の操作にします（#33・#41。Web・スマホ）。
+ *
+ * @param error - API のエラー
+ * @returns 文言と次の操作
+ */
 export function describeApiError(error: ApiError): ErrorDescription {
   const message = errorMessageOf(error.message, error.status);
   switch (error.message) {

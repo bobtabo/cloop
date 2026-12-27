@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Context } from 'hono';
 
 import { Provider } from '@cloop/shared';
@@ -22,15 +28,35 @@ export type ProviderControllerDeps = Omit<UserServiceDeps, 'logger'> & {
   verifier: SocialAuthVerifier;
 };
 
-/** 認証プロバイダーの連携の API。 */
+/**
+ * 認証プロバイダーの連携の API の Controller クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ProviderController {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: ProviderControllerDeps) {}
 
-  /** リクエストのロガーを使う Service。 */
+  /**
+   * リクエストのロガーを使う Service を作ります。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns ユーザーの Service
+   */
   private service(c: Context<AppEnv>): UserService {
     return new UserService({ ...this.deps, logger: c.get('logger') });
   }
 
+  /**
+   * 認証プロバイダーの連携の状態を返します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 連携の状態の応答
+   */
   async list(c: Context<AppEnv>) {
     const session = requireLoginSession(c);
     const vos = await new UserProviderList(this.service(c)).execute(
@@ -39,7 +65,12 @@ export class ProviderController {
     return c.json(ProviderResponse.list(vos));
   }
 
-  /** プロバイダーの追加。追加するプロバイダーで認証してから紐付ける。 */
+  /**
+   * プロバイダーを追加します。追加するプロバイダーで認証してから紐付けます。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 追加したプロバイダーの応答
+   */
   async add(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'createProvider'>;
     const session = requireLoginSession(c);
@@ -50,6 +81,12 @@ export class ProviderController {
     return c.json(ProviderResponse.link(vo));
   }
 
+  /**
+   * プロバイダーを解除します。
+   *
+   * @param c - リクエストのコンテキスト
+   * @returns 成功の応答
+   */
   async delete(c: Context<AppEnv>) {
     const { provider } = c.get('input').path as { provider: unknown };
     // validate が区分値を確かめる（ここは型を絞るだけ）

@@ -1,11 +1,22 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Cache } from '../../support/cache/cache';
 import type { Logger } from '../../support/logging/logger';
 import { ExternalServiceError } from '../../domain/error';
 import { serializeError } from '../logging/logger';
 
 /**
- * キャッシュなしで続けられる用途のキャッシュ（#23「キャッシュが使えなくても機能を止めない」）。
- * 使えないときは、読み込みは null（キャッシュなし）、書き込み・削除は何もしない。どちらも warn のログを出す。
+ * キャッシュなしで続けられる用途のキャッシュを作ります（#23「キャッシュが使えなくても機能を止めない」）。
+ *
+ * 使えないときは、読み込みは null（キャッシュなし）、書き込み・削除は何もしません。どちらも warn のログを出します。
+ *
+ * @param cache - 元のキャッシュ
+ * @param logger - ロガー
+ * @returns 失敗しないキャッシュ
  */
 export function optionalCache(cache: Cache, logger: Logger): Cache {
   const warn = (operation: string, error: unknown) =>

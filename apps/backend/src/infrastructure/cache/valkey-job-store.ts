@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { randomUUID } from 'node:crypto';
 
 import type { Redis } from 'ioredis';
@@ -24,13 +30,30 @@ if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) 
 return 0
 `;
 
+/**
+ * Valkey の例外を、外部サービスのエラーにします。
+ *
+ * @param error - エラー
+ * @returns 外部サービスのエラー
+ */
 const valkeyError = (error: unknown) => new ExternalServiceError('valkey', { cause: error });
 
 /**
- * ジョブの状態の保持先（Valkey）。
- * キーは job:{ユーザー ID}:{ジョブ ID}、実行する権利は job:{ユーザー ID}:{ジョブ ID}:lock（どちらも退会時に消える）。
+ * ジョブの状態の保持先クラスです（Valkey）。
+ *
+ * キーは job:{ユーザー ID}:{ジョブ ID}、実行する権利は job:{ユーザー ID}:{ジョブ ID}:lock です（どちらも退会時に消えます）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ValkeyJobStore implements JobStore {
+  /**
+   * コンストラクタです。
+   *
+   * @param client - Valkey のクライアント
+   * @param now - 現在の日時
+   * @param ttlSeconds - ジョブの保持期間（秒）
+   * @param createToken - 権利のトークンを作る関数
+   */
   constructor(
     private readonly client: Redis,
     private readonly now: () => Date = () => new Date(),
@@ -38,11 +61,21 @@ export class ValkeyJobStore implements JobStore {
     private readonly createToken: () => string = randomUUID,
   ) {}
 
+  /**
+   * ジョブと実行する権利のキーを作ります。
+   *
+   * @param userId - ユーザー ID
+   * @param jobId - ジョブ ID
+   * @returns ジョブのキーと権利のキー
+   */
   private keys(userId: number, jobId: string) {
     const job = userKey('job', userId, jobId);
     return { job, lock: `${job}:lock` };
   }
 
+  /**
+   * {@inheritDoc JobStore.create}
+   */
   async create(job: Job): Promise<void> {
     let result: string | null;
     try {
@@ -59,6 +92,9 @@ export class ValkeyJobStore implements JobStore {
     if (result !== 'OK') throw new Error(`ジョブ ID が重複しました: ${job.jobId}`);
   }
 
+  /**
+   * {@inheritDoc JobStore.get}
+   */
   async get(userId: number, jobId: string): Promise<Job | null> {
     let raw: string | null;
     try {
@@ -69,6 +105,9 @@ export class ValkeyJobStore implements JobStore {
     return raw === null ? null : (JSON.parse(raw) as Job);
   }
 
+  /**
+   * {@inheritDoc JobStore.claim}
+   */
   async claim(userId: number, jobId: string, leaseSeconds: number): Promise<ClaimResult> {
     const keys = this.keys(userId, jobId);
     const token = this.createToken();
@@ -90,6 +129,9 @@ export class ValkeyJobStore implements JobStore {
     }
   }
 
+  /**
+   * {@inheritDoc JobStore.finish}
+   */
   async finish(claim: JobClaim, change: JobFinish): Promise<boolean> {
     const keys = this.keys(claim.job.userId, claim.job.jobId);
     const finished: Job = { ...claim.job, ...change, updatedAt: this.now().toISOString() };
@@ -102,6 +144,9 @@ export class ValkeyJobStore implements JobStore {
     }
   }
 
+  /**
+   * {@inheritDoc JobStore.release}
+   */
   async release(claim: JobClaim): Promise<void> {
     try {
       await this.client.eval(RELEASE_SCRIPT, 1, this.keys(claim.job.userId, claim.job.jobId).lock, claim.token);
@@ -110,6 +155,9 @@ export class ValkeyJobStore implements JobStore {
     }
   }
 
+  /**
+   * {@inheritDoc JobStore.failQueued}
+   */
   async failQueued(job: Job, failure: JobFailureCode): Promise<boolean> {
     // ワーカーと同じ権利を取ってから確かめる（取っている間は、ワーカーは書き換えない）
     const claimed = await this.claimIf(job.userId, job.jobId, 30, (current) => current.status === 'queued');
@@ -117,7 +165,15 @@ export class ValkeyJobStore implements JobStore {
     return this.finish(claimed, { status: 'failed', failure });
   }
 
-  /** 権利を取り、条件に合わなければ返す。 */
+  /**
+   * 権利を取り、条件に合わなければ返します。
+   *
+   * @param userId - ユーザー ID
+   * @param jobId - ジョブ ID
+   * @param leaseSeconds - 権利の期限（秒）
+   * @param condition - ジョブの条件
+   * @returns 取った権利。取れなかったら null
+   */
   private async claimIf(
     userId: number,
     jobId: string,

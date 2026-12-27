@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -24,7 +30,12 @@ type DialogProps = {
   };
 };
 
-/** 画面中央のダイアログ。背景のタップか「閉じる」で閉じる。 */
+/**
+ * 画面中央のダイアログのコンポーネントです。背景のタップか「閉じる」で閉じます。
+ *
+ * @param props - 開いているか・見出し・閉じるときの処理・中身・確定の操作
+ * @returns 描画する要素
+ */
 export function Dialog({ visible, title, onClose, children, submit }: DialogProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -56,7 +67,12 @@ export function Dialog({ visible, title, onClose, children, submit }: DialogProp
   );
 }
 
-/** ダイアログ内の説明文。 */
+/**
+ * ダイアログ内の説明文のコンポーネントです。
+ *
+ * @param props - 説明文
+ * @returns 描画する要素
+ */
 export function DialogMessage({ children }: { children: ReactNode }) {
   return (
     <AppText size="md" style={styles.message}>

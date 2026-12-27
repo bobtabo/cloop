@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 
 import type { paths } from '../generated/schema';
@@ -29,9 +35,13 @@ export type ApiClient = Client<paths>;
 const PUBLIC_PATHS: ReadonlySet<string> = new Set(['/auth/login']);
 
 /**
- * API クライアントを作る。
- * - Web はすべてのリクエストでクッキーを送り、スマホはユーザー ID と JWT の組を付ける（ログインを除く）
- * - `401` を受けたら、保存した組を消して onUnauthenticated を呼ぶ（取り直しはしない。ログインし直す）
+ * API クライアントを作ります。
+ *
+ * - Web はすべてのリクエストでクッキーを送り、スマホはユーザー ID と JWT の組を付けます（ログインを除く）
+ * - `401` を受けたら、保存した組を消して onUnauthenticated を呼びます（取り直しはしません。ログインし直します）
+ *
+ * @param options - 接続先・プラットフォーム・fetch・トークンの保存先・未認証のときの処理
+ * @returns API クライアント
  */
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
@@ -65,10 +75,19 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   return client;
 }
 
-/** openapi-fetch の結果のエラー（`{ error, response }`）を ApiError にする。 */
+/**
+ * openapi-fetch の結果のエラー（`{ error, response }`）を ApiError にします。
+ *
+ * @param result - openapi-fetch の結果
+ * @returns API のエラー
+ */
 export function apiErrorOf(result: { error?: unknown; response: Response }): ApiError {
   return toApiError(result.response.status, result.error);
 }
 
-/** 通信できなかったとき（fetch が例外を投げたとき）の ApiError。 */
+/**
+ * 通信できなかったとき（fetch が例外を投げたとき）の ApiError を作ります。
+ *
+ * @returns API のエラー
+ */
 export const networkError = (): ApiError => toApiError(0, undefined);

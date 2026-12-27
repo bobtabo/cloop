@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useId, useRef, type ReactNode } from 'react';
@@ -24,8 +30,12 @@ type DialogProps = {
 };
 
 /**
- * 画面中央のダイアログ（スマホの Dialog）。HTML の dialog 要素をモーダルで開き、
- * フォーカスをダイアログの中に閉じ込める。背景のクリック・Esc キー・「閉じる」で閉じる。
+ * 画面中央のダイアログのコンポーネントです（スマホの Dialog）。HTML の dialog 要素をモーダルで開き、フォーカスをダイアログの中に閉じ込めます。
+ *
+ * 背景のクリック・Esc キー・「閉じる」で閉じます。
+ *
+ * @param props - 開いているか・見出し・閉じるときの処理・中身・送信の操作
+ * @returns 描画する要素
  */
 export function Dialog({ open, title, onClose, children, submit }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -75,7 +85,12 @@ export function Dialog({ open, title, onClose, children, submit }: DialogProps) 
   );
 }
 
-/** ダイアログ内の説明文。 */
+/**
+ * ダイアログ内の説明文のコンポーネントです。
+ *
+ * @param props - 説明文
+ * @returns 描画する要素
+ */
 export function DialogMessage({ children }: { children: ReactNode }) {
   return <p className="my-1.5 text-md leading-[25px]">{children}</p>;
 }
@@ -94,7 +109,12 @@ type ConfirmDialogProps = {
   onClose: () => void;
 };
 
-/** 取り消せない操作（削除・連携の解除・ログアウト・退会など）の確認のダイアログ（#41）。 */
+/**
+ * 取り消せない操作（削除・連携の解除・ログアウト・退会など）の確認のダイアログのコンポーネントです（#41）。
+ *
+ * @param props - 開いているか・見出し・説明・確定の文言・種類・処理中か・確定と閉じるときの処理
+ * @returns 描画する要素
+ */
 export function ConfirmDialog({
   open,
   title,

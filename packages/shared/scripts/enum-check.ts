@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import {
   Category,
   Color,
@@ -41,9 +47,20 @@ export type Collected = {
   missing: { path: string; name: string }[];
 };
 
+/**
+ * 値がオブジェクトかを判定します。
+ *
+ * @param value - 値
+ * @returns オブジェクトなら true
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 
-/** 項目（またはその schema・items）に enum か $ref があるか。 */
+/**
+ * 項目（またはその schema・items）に、enum か $ref があるかを判定します。
+ *
+ * @param node - 項目
+ * @returns あれば true
+ */
 function hasEnumOrRef(node: unknown): boolean {
   if (!isRecord(node)) {
     return false;
@@ -53,7 +70,12 @@ function hasEnumOrRef(node: unknown): boolean {
   );
 }
 
-/** OpenAPI のドキュメントから enum を集め、区分値に対応する項目に enum が付いているかを調べる。 */
+/**
+ * OpenAPI のドキュメントから enum を集め、区分値に対応する項目に enum が付いているかを調べます。
+ *
+ * @param spec - OpenAPI のドキュメント
+ * @returns 集めた enum と、enum の無い項目
+ */
 export function collectEnums(spec: unknown): Collected {
   const enums: FoundEnum[] = [];
   const missing: Collected['missing'] = [];
@@ -96,7 +118,12 @@ export function collectEnums(spec: unknown): Collected {
   return { enums, missing };
 }
 
-/** 集めた enum を区分値と照合し、食い違いを返す。null（値がない）は照合から除く。 */
+/**
+ * 集めた enum を区分値と照合し、食い違いを返します。null（値がない）は照合から除きます。
+ *
+ * @param options - 集めた enum と、enum の無い項目
+ * @returns 食い違いの一覧
+ */
 export function compareEnums({ enums, missing }: Collected): string[] {
   const errors: string[] = missing.map(({ path, name }) => `${path}（${name}）: enum がありません`);
   const used = new Set<string>();

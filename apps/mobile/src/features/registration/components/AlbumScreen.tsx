@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyState, Photo, PillButton, Screen } from '@/shared/components';
@@ -13,7 +19,12 @@ const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
 const GAP = spacing.sm;
 
-/** 画像の選択画面（アルバムから複数枚選べる）。アルバムはモックの画像を表示する。 */
+/**
+ * 画像の選択画面のコンポーネントです（アルバムから複数枚選べます）。アルバムは、モックの画像を表示します。
+ *
+ * @param props - 確認画面からの画像の追加か
+ * @returns 描画する要素
+ */
 export function AlbumScreen({ adding = false }: { adding?: boolean }) {
   const album = useAlbum(adding);
 
@@ -57,6 +68,12 @@ export function AlbumScreen({ adding = false }: { adding?: boolean }) {
   );
 }
 
+/**
+ * アルバムの画像の 1 枚のコンポーネントです。
+ *
+ * @param props - 画像・選択中か・押したときの処理
+ * @returns 描画する要素
+ */
 function AlbumTile({ photo, selected, onPress }: { photo: RegistrationPhoto; selected: boolean; onPress: () => void }) {
   return (
     <Pressable

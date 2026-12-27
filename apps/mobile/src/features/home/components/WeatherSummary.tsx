@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { WeatherCondition } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,7 +12,12 @@ import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import type { Weather } from '../types';
 
-/** 今日の天気と、服装のアドバイス。 */
+/**
+ * 今日の天気と、服装のアドバイスのコンポーネントです。
+ *
+ * @param props - 天気
+ * @returns 描画する要素
+ */
 export function WeatherSummary({ weather }: { weather: Weather }) {
   return (
     <View style={styles.row}>

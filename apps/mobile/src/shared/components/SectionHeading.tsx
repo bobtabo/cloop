@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
@@ -11,7 +17,12 @@ type SectionHeadingProps = {
   action?: { label: string; onPress: () => void };
 };
 
-/** セクションの見出しと右端のリンク。 */
+/**
+ * セクションの見出しと、右端のリンクのコンポーネントです。
+ *
+ * @param props - 見出し・右端の操作
+ * @returns 描画する要素
+ */
 export function SectionHeading({ title, action }: SectionHeadingProps) {
   return (
     <View style={styles.row}>

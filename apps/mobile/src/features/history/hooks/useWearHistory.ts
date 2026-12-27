@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Feeling, Scene, WeatherCondition } from '@cloop/shared';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -19,6 +25,13 @@ export type WearFilter = {
 
 const defaultFilter: WearFilter = { period: 'すべて', scene: 'すべて', feeling: 'すべて' };
 
+/**
+ * 日付が期間の中かを判定します。
+ *
+ * @param date - 日付
+ * @param period - 期間
+ * @returns 期間の中なら true
+ */
 const inPeriod = (date: string, period: WearPeriod) => {
   if (period === 'すべて') return true;
   const current = parseDate(today());
@@ -28,7 +41,12 @@ const inPeriod = (date: string, period: WearPeriod) => {
   return target.year === month.year && target.month === month.month;
 };
 
-/** 検索の対象にする文字（日付・アイテム・シーン・天気・評価・メモ） */
+/**
+ * 検索の対象にする文字（日付・アイテム・シーン・天気・評価・メモ）を作ります。
+ *
+ * @param record - 着用履歴
+ * @returns 検索の対象の文字
+ */
 const searchableText = (record: WearRecord) =>
   [
     formatDate(record.date),
@@ -44,7 +62,11 @@ const searchableText = (record: WearRecord) =>
     .join(' ')
     .toLocaleLowerCase('ja');
 
-/** 着用履歴一覧のロジック（検索・絞り込み・各画面への遷移）。 */
+/**
+ * 着用履歴一覧のロジック（検索・絞り込み・各画面への遷移）です。
+ *
+ * @returns 画面の状態と操作
+ */
 export function useWearHistory() {
   const { wearHistory } = useMockStore();
   const [query, setQuery] = useState('');

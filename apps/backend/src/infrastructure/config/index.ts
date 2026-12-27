@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { LogLevel } from '../../support/logging/logger';
 import type { AuthServerOptions } from '../auth/authorization-server-client';
 import type { SocialLoginOptions } from '../auth/social/social-login-verifier';
@@ -59,7 +65,12 @@ export type Config = {
   };
 };
 
-/** スキーム・ホスト・ポートだけの URL か。 */
+/**
+ * スキーム・ホスト・ポートだけの URL かを判定します。
+ *
+ * @param value - URL
+ * @returns オリジンなら true
+ */
 const isOrigin = (value: string): boolean => {
   try {
     return new URL(value).origin === value;
@@ -71,8 +82,17 @@ const isOrigin = (value: string): boolean => {
 /** 環境変数の値（process.env と Secrets Manager の値を重ねたもの）。 */
 export type EnvSource = Readonly<Record<string, string | undefined>>;
 
-/** 設定の誤り。起動時に投げ、足りない名前をまとめて知らせる。 */
+/**
+ * 設定の誤りのエラークラスです。起動時に投げ、足りない名前をまとめて知らせます。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ConfigError extends Error {
+  /**
+   * コンストラクタです。
+   *
+   * @param problems - 誤りの一覧
+   */
   constructor(readonly problems: readonly string[]) {
     super(`設定に誤りがあります: ${problems.join(', ')}`);
     this.name = 'ConfigError';
@@ -80,8 +100,13 @@ export class ConfigError extends Error {
 }
 
 /**
- * 環境変数から設定を作る（#14・#29）。足りない値・誤った値は、まとめて ConfigError にする。
- * ローカルは `.env`（tsx の --env-file・Terraform の Lambda の環境変数）、AWS は Secrets Manager の値を重ねて渡す（loadConfig）。
+ * 環境変数から設定を作ります（#14・#29）。
+ *
+ * ローカルは `.env`（tsx の --env-file・Terraform の Lambda の環境変数）、AWS は Secrets Manager の値を重ねて渡します（loadConfig）。
+ *
+ * @param env - 環境変数
+ * @returns 設定
+ * @throws ConfigError 足りない値・誤った値があるとき（まとめて知らせる）
  */
 export function parseConfig(env: EnvSource): Config {
   const problems: string[] = [];
@@ -299,7 +324,13 @@ export function parseConfig(env: EnvSource): Config {
 /** Secrets Manager の秘密情報を読む関数（テストで差し替える）。値は「環境変数の名前 → 値」の JSON。 */
 export type SecretReader = (secretId: string, region: string | undefined) => Promise<Record<string, string>>;
 
-/** Secrets Manager から秘密情報を読む（AWS だけ。SDK は必要なときだけ読み込む）。 */
+/**
+ * Secrets Manager から秘密情報を読みます（AWS だけ。SDK は必要なときだけ読み込みます）。
+ *
+ * @param secretId - 秘密情報の ID
+ * @param region - AWS のリージョン
+ * @returns 環境変数の名前と値の組
+ */
 export const readSecretsManager: SecretReader = async (secretId, region) => {
   const { SecretsManagerClient, GetSecretValueCommand } = await import('@aws-sdk/client-secrets-manager');
   const client = new SecretsManagerClient(region ? { region } : {});
@@ -315,9 +346,15 @@ export const readSecretsManager: SecretReader = async (secretId, region) => {
 };
 
 /**
- * 設定を読み込む。
- * - `SECRETS_ID` があれば（AWS）、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねる（#14・#29）
- * - ローカルは `.env` の値だけを使う（`SECRETS_ID` は置かない）
+ * 設定を読み込みます。
+ *
+ * - `SECRETS_ID` があれば（AWS）、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねます（#14・#29）
+ * - ローカルは `.env` の値だけを使います（`SECRETS_ID` は置きません）
+ *
+ * @param env - 環境変数
+ * @param readSecret - 秘密情報を読む関数
+ * @returns 設定
+ * @throws ConfigError 足りない値・誤った値があるとき
  */
 export async function loadConfig(
   env: EnvSource = process.env,

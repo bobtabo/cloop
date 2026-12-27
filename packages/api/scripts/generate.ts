@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // OpenAPI（docs/api-spec/openapi.yml）から、API の型と入力の検証のルールを作る（#19・#127）。
 // 生成物（src/generated）はコミットし、CI の「生成物・区分値の整合」で最新かを確かめる（#56）。
 // 使い方: pnpm --filter @cloop/api generate
@@ -17,6 +23,12 @@ const outDir = new URL('../src/generated/', import.meta.url);
 
 const HEADER = '// このファイルは pnpm --filter @cloop/api generate で生成する。手で修正しない。\n\n';
 
+/**
+ * 生成したソースを、src/generated に書き出します。
+ *
+ * @param name - ファイル名
+ * @param source - ソースの文字列
+ */
 async function write(name: string, source: string): Promise<void> {
   const path = fileURLToPath(new URL(name, outDir));
   const options = (await resolveConfig(path)) ?? {};

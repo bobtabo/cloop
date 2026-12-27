@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,7 +13,11 @@ import { colors, spacing } from '@/shared/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 
-/** 通信が切れているあいだ、画面の上に「オフラインです」と出す。つながったら消す（#41）。アプリのルートに置く。 */
+/**
+ * 通信が切れているあいだ、画面の上に「オフラインです」と出すコンポーネントです。つながったら消します（#41）。アプリのルートに置きます。
+ *
+ * @returns 描画する要素
+ */
 export function OfflineBanner() {
   const online = useOnline();
   const insets = useSafeAreaInsets();

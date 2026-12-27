@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,7 +20,12 @@ type ScreenHeaderProps = {
   right?: ReactNode;
 };
 
-/** 画面名を中央に置くヘッダー（戻る・画面名・右端のボタン）。 */
+/**
+ * 画面名を中央に置くヘッダー（戻る・画面名・右端のボタン）のコンポーネントです。
+ *
+ * @param props - 画面名・戻るときの処理・右端の要素
+ * @returns 描画する要素
+ */
 export function ScreenHeader({ title, onBack, right }: ScreenHeaderProps) {
   return (
     <View style={styles.header}>

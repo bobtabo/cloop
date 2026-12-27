@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { describe, expect, it } from 'vitest';
 
 import { FORECAST_CACHE_TTL_SECONDS } from '../../application/weather/weather-service';

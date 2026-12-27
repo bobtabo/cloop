@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ItemImageFields } from '../entity/item-image';
 import { assign } from '../../../support/mappers/assign';
 
@@ -9,7 +15,13 @@ export type ItemImageSearch = {
   itemIds: readonly number[] | null;
 };
 
-/** アイテムの画像（item_images）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。 */
+/**
+ * アイテムの画像（item_images）の検索条件クラスです。
+ *
+ * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ItemImageCondition {
   readonly id: number | null = null;
   readonly itemId: number | null = null;
@@ -19,6 +31,11 @@ export class ItemImageCondition {
   readonly ids: readonly number[] | null = null;
   readonly itemIds: readonly number[] | null = null;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 指定する条件の値
+   */
   constructor(fields: Partial<ItemImageFields & ItemImageSearch> = {}) {
     assign(this, fields);
   }

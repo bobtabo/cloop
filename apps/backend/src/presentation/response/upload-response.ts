@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { UploadVo } from '../../domain/image/valueobject/upload-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 

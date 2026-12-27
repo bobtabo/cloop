@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 /** ローカルのバックエンド（pnpm backend）の API。 */
 const LOCAL_API_BASE_URL = 'http://localhost:8787/api';
 

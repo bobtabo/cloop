@@ -1,7 +1,19 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { OperationRules, ParameterRule, SchemaRule } from '../src/validation/types';
 
 type Json = Record<string, unknown>;
 
+/**
+ * 値が JSON のオブジェクトかを判定します。
+ *
+ * @param value - 値
+ * @returns オブジェクトなら true
+ */
 const isObject = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** 検証に使うキーワード。説明・例などは捨てる。 */
@@ -10,6 +22,12 @@ const NUMBER_KEYS = ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems',
 const SCHEMA_PREFIX = '#/components/schemas/';
 const PARAMETER_PREFIX = '#/components/parameters/';
 
+/**
+ * OpenAPI のスキーマを、検証のルールにします。
+ *
+ * @param node - スキーマ
+ * @returns 検証のルール
+ */
 function toRule(node: unknown): SchemaRule {
   if (!isObject(node)) {
     return {};
@@ -50,6 +68,13 @@ function toRule(node: unknown): SchemaRule {
   return rule;
 }
 
+/**
+ * OpenAPI のパラメーターを、検証のルールにします（$ref は components.parameters から引きます）。
+ *
+ * @param node - パラメーター
+ * @param parameters - components.parameters
+ * @returns パラメーターのルール。対象外なら null
+ */
 function toParameter(node: unknown, parameters: Json): ParameterRule | null {
   let parameter = node;
   if (isObject(parameter) && typeof parameter.$ref === 'string') {
@@ -66,7 +91,12 @@ function toParameter(node: unknown, parameters: Json): ParameterRule | null {
   };
 }
 
-/** OpenAPI のドキュメントから、検証のルールを作る。 */
+/**
+ * OpenAPI のドキュメントから、検証のルールを作ります。
+ *
+ * @param spec - OpenAPI のドキュメント
+ * @returns スキーマごとのルールと、操作ごとのルール
+ */
 export function buildRules(spec: unknown): {
   schemas: Record<string, SchemaRule>;
   operations: Record<string, OperationRules>;

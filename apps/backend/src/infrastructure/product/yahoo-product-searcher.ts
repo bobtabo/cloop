@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ProductSearcher } from '../../domain/product/gateway/product-searcher';
 import { ProductVo } from '../../domain/product/valueobject/product-vo';
 import type { ExternalFetch } from '../external/external-fetch';
@@ -22,16 +28,30 @@ export type YahooOptions = {
   timeoutMs: number;
 };
 
-/** Yahoo!ショッピングの商品検索（#35）。ブランドは構造化された項目（brand.name）から取る。 */
+/**
+ * Yahoo!ショッピングの商品検索のクラスです（#35）。ブランドは構造化された項目（brand.name）から取ります。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class YahooProductSearcher implements ProductSearcher {
   readonly service = SERVICE;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・呼び出しの間隔の管理
+   * @param options - Client ID・タイムアウト
+   * @param endpoint - 商品検索 API の URL
+   */
   constructor(
     private readonly deps: { fetch: ExternalFetch; pacer: ApiCallPacer },
     private readonly options: YahooOptions,
     private readonly endpoint: string = YAHOO_ITEM_SEARCH_URL,
   ) {}
 
+  /**
+   * {@inheritDoc ProductSearcher.searchFirst}
+   */
   async searchFirst(keyword: string): Promise<ProductVo | null> {
     const url = new URL(this.endpoint);
     url.search = new URLSearchParams({ query: keyword, results: '1' }).toString();
@@ -57,9 +77,22 @@ export class YahooProductSearcher implements ProductSearcher {
   }
 }
 
+/**
+ * オブジェクトの name の項目を取り出します。
+ *
+ * @param value - 値
+ * @returns 名前。無ければ null
+ */
 const nameOf = (value: unknown): string | null =>
   typeof value === 'object' && value !== null ? textOrNull((value as { name?: unknown }).name) : null;
 
+/**
+ * Yahoo!ショッピングの商品を、正規化した商品にします。
+ *
+ * @param hit - 応答の商品
+ * @returns 正規化した商品
+ * @throws ExternalServiceError 必須の項目が無い・長すぎるとき
+ */
 function toProduct(hit: Record<string, unknown>): ProductVo {
   const externalId = textOrNull(hit.code);
   const productName = textOrNull(hit.name);

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createMiddleware } from 'hono/factory';
 
 import { type AppDependencies, createApp } from '../app';
@@ -13,7 +19,11 @@ import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';
 import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
 
-/** 決まった順の UUID を返す（テスト用）。 */
+/**
+ * 決まった順の UUID を返す関数を作ります（テスト用）。
+ *
+ * @returns UUID を返す関数
+ */
 export function sequentialIds(): () => string {
   let count = 0;
   return () => {
@@ -22,7 +32,11 @@ export function sequentialIds(): () => string {
   };
 }
 
-/** ログの行を集めるロガー（テスト用）。 */
+/**
+ * ログの行を集めるロガーを作ります（テスト用）。
+ *
+ * @returns ロガーと、集めたログの行
+ */
 export function captureLogger(): { logger: Logger; lines: Record<string, unknown>[] } {
   const lines: Record<string, unknown>[] = [];
   const logger = createLogger({
@@ -33,7 +47,12 @@ export function captureLogger(): { logger: Logger; lines: Record<string, unknown
   return { logger, lines };
 }
 
-/** テスト用のアプリ。部品は偽物にし、渡したものだけ差し替える。 */
+/**
+ * テスト用のアプリを作ります。部品は偽物にし、渡したものだけ差し替えます。
+ *
+ * @param overrides - 差し替える部品
+ * @returns アプリと、偽物の部品
+ */
 export function testApp(overrides: Partial<AppDependencies> = {}) {
   const { logger, lines } = captureLogger();
   const store = new MemoryStore();

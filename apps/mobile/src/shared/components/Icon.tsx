@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -171,6 +177,12 @@ type IconProps = {
   flipped?: boolean;
 };
 
+/**
+ * SVG のアイコンのコンポーネントです。
+ *
+ * @param props - アイコンの名前・大きさ・色・塗り・線の太さ・左右の反転
+ * @returns 描画する要素
+ */
 export function Icon({ name, size = 24, color = colors.text, fill = 'none', strokeWidth = 1.8, flipped }: IconProps) {
   return (
     <Svg

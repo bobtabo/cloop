@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -9,9 +15,12 @@ import { useAuth } from '../hooks/AuthProvider';
 import { UNAVAILABLE_MESSAGE } from './RequireAuth';
 
 /**
- * ログイン画面の土台。ログイン済みならホームへ移る。ログインが切れて戻ってきたときは案内を出す（#41）。
- * 開いたときにログインの状態を確かめられなかったら（通信の失敗・5xx）、再試行の操作を出す。
- * ソーシャルログインのボタンと流れは #140 で足す。
+ * ログイン画面の土台のコンポーネントです。ログイン済みならホームへ移ります。ログインが切れて戻ってきたときは案内を出します（#41）。
+ *
+ * 開いたときにログインの状態を確かめられなかったら（通信の失敗・5xx）、再試行の操作を出します。
+ * ソーシャルログインのボタンと流れは #140 で足します。
+ *
+ * @returns 描画する要素
  */
 export function LoginScreen() {
   const { status, notice, clearNotice, restore } = useAuth();

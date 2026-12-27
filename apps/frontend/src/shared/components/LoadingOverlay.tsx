@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useRef } from 'react';
@@ -13,7 +19,12 @@ type LoadingOverlayProps = {
   description?: string;
 };
 
-/** 同期の処理中の表示（#41）。画面全体を覆い、終わるまで操作できないようにする（Esc キーでも閉じない）。 */
+/**
+ * 同期の処理中の表示のコンポーネントです（#41）。画面全体を覆い、終わるまで操作できないようにします（Esc キーでも閉じません）。
+ *
+ * @param props - 開いているか・文言・説明
+ * @returns 描画する要素
+ */
 export function LoadingOverlay({ open, message, description }: LoadingOverlayProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useModal(ref, open);

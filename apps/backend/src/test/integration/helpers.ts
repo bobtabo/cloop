@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Redis } from 'ioredis';
 import type { RowDataPacket } from 'mysql2/promise';
 
@@ -5,10 +11,18 @@ import { createValkeyClient } from '../../infrastructure/cache/valkey-client';
 import { connectionConfigFromEnv } from '../../infrastructure/persistence/connection';
 import { createDatabase } from '../../infrastructure/persistence/database';
 
-/** テスト用の DB に接続する（env.ts で替えた環境変数を使う。DB・Valkey 以外の設定は要らない）。 */
+/**
+ * テスト用の DB に接続します（env.ts で替えた環境変数を使います。DB・Valkey 以外の設定は要りません）。
+ *
+ * @returns Drizzle の DB と、接続のプール
+ */
 export const connectTestDatabase = () => createDatabase(connectionConfigFromEnv(process.env));
 
-/** テスト用の Valkey（論理 DB 15）に接続する。 */
+/**
+ * テスト用の Valkey（論理 DB 15）に接続します。
+ *
+ * @returns Valkey のクライアント
+ */
 export const connectTestValkey = (): Redis =>
   createValkeyClient(
     {
@@ -19,7 +33,11 @@ export const connectTestValkey = (): Redis =>
     { lazyConnect: false },
   );
 
-/** テーブルのデータをすべて消す（マイグレーションの履歴は残す）。テストごとの初期化に使う。 */
+/**
+ * テーブルのデータをすべて消します（マイグレーションの履歴は残します）。テストごとの初期化に使います。
+ *
+ * @param pool - 接続のプール
+ */
 export async function truncateAll(pool: ReturnType<typeof connectTestDatabase>['pool']): Promise<void> {
   // FOREIGN_KEY_CHECKS は接続ごとの設定のため、1 つの接続でまとめて行う
   const connection = await pool.getConnection();

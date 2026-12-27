@@ -1,4 +1,10 @@
 /**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
  * 外部サービス（楽天市場・Yahoo!ショッピング）の商品検索のモック。
  * 本来はアイテム名・カテゴリ・カラーをキーワードに各サービスの商品検索 API を呼ぶ（#5 §3・#37）。
  * ここでは UI の確認用に、アイテムごとに決まった商品を返す。商品名・ブランドは架空のもの。
@@ -90,7 +96,12 @@ const products: Record<string, ProductSearchResult> = {
   },
 };
 
-/** 商品を検索する。見つからなければ null（モックでは上記以外のアイテム） */
+/**
+ * 商品を検索します（モック）。
+ *
+ * @param item - アイテム
+ * @returns 商品。見つからなければ null（モックでは上記以外のアイテム）
+ */
 export function searchProduct(item: Item): Promise<ProductSearchResult | null> {
   return new Promise((resolve) => setTimeout(() => resolve(products[item.id] ?? null), SEARCH_DURATION));
 }

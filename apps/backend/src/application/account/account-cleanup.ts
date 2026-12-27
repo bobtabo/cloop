@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Logger } from '../../support/logging/logger';
 import type { JobOutcome } from '../job/job-run';
 import type { AccountService } from './account-service';
@@ -10,17 +16,33 @@ export type AccountCleanupOptions = {
   retryDelaySeconds?: (receiveCount: number) => number;
 };
 
+/**
+ * 再試行までの待ち時間（受信回数ごとに延ばす）を求めます。
+ *
+ * @param receiveCount - メッセージの受信回数
+ * @returns 待ち時間（秒）
+ */
 const defaultRetryDelay = (receiveCount: number) => Math.min(30 * 2 ** (receiveCount - 1), 900);
 
 /**
- * 退会したユーザーの画像（S3）とキャッシュ（Valkey）を消す（#30）。
- * - 何度実行しても結果は変わらない（SQS の重複配信・再試行に備える）
- * - ユーザーがまだいるときは消さない（退会の DB の削除より先に届いた・DB の削除に失敗した）。後でもう一度確かめる
- * - 失敗したら、回数の上限まで再試行する。上限に達したら、ログに残してデッドレターキューに移す（監視で検知する。#50）
+ * 退会したユーザーの画像（S3）とキャッシュ（Valkey）を消す UseCase クラスです（#30）。
+ *
+ * - 何度実行しても結果は変わりません（SQS の重複配信・再試行に備えます）
+ * - ユーザーがまだいるときは消しません（退会の DB の削除より先に届いた・DB の削除に失敗した）。後でもう一度確かめます
+ * - 失敗したら、回数の上限まで再試行します。上限に達したら、ログに残してデッドレターキューに移します（監視で検知します。#50）
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class AccountCleanup {
   private readonly retryDelay: (receiveCount: number) => number;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param service - 退会の後片付けの Service
+   * @param logger - ロガー
+   * @param options - 再試行の回数の上限・待ち時間
+   */
   constructor(
     private readonly service: AccountService,
     private readonly logger: Logger,
@@ -29,6 +51,12 @@ export class AccountCleanup {
     this.retryDelay = options.retryDelaySeconds ?? defaultRetryDelay;
   }
 
+  /**
+   * 退会したユーザーの画像とキャッシュを消します。
+   *
+   * @param dto - 入力の DTO
+   * @returns 処理の結果（完了・再試行・デッドレターキューへの移動）
+   */
   async execute(dto: AccountCleanupDto): Promise<JobOutcome> {
     const { logger } = this;
     const { userId } = dto.message;

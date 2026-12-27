@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ChangeMessageVisibilityCommand, SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 
 import type { AccountCleanupQueue } from '../../domain/account/gateway/account-cleanup-queue';
@@ -6,21 +12,43 @@ import type { AccountCleanupMessage } from '../../domain/account';
 import { ExternalServiceError } from '../../domain/error';
 import type { JobMessage } from '../../domain/job';
 
-/** SQS のジョブのキュー（#13）。退会の後片付け（#30）も同じキューに送る。 */
+/**
+ * SQS のジョブのキュークラスです（#13）。退会の後片付け（#30）も同じキューに送ります。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
+  /**
+   * コンストラクタです。
+   *
+   * @param sqs - SQS のクライアント
+   * @param queueUrl - キューの URL
+   */
   constructor(
     private readonly sqs: SQSClient,
     private readonly queueUrl: string,
   ) {}
 
+  /**
+   * {@inheritDoc JobQueue.send}
+   */
   send(message: JobMessage): Promise<void> {
     return this.sendMessage(message);
   }
 
+  /**
+   * {@inheritDoc AccountCleanupQueue.sendAccountCleanup}
+   */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
     return this.sendMessage(message);
   }
 
+  /**
+   * メッセージを JSON にしてキューに送ります。
+   *
+   * @param message - ジョブ・退会の後片付けのメッセージ
+   * @throws ExternalServiceError 送れなかったとき
+   */
   private async sendMessage(message: JobMessage | AccountCleanupMessage): Promise<void> {
     try {
       await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(message) }));
@@ -29,7 +57,12 @@ export class SqsJobQueue implements JobQueue, AccountCleanupQueue {
     }
   }
 
-  /** 再試行までの間隔を決める（受け取ったメッセージが、次に受け取れるようになるまでの時間）。 */
+  /**
+   * 再試行までの間隔（受け取ったメッセージが、次に受け取れるようになるまでの時間）を決めます。
+   *
+   * @param receiptHandle - 受け取ったメッセージの受信ハンドル
+   * @param seconds - 間隔（秒）
+   */
   async delay(receiptHandle: string, seconds: number): Promise<void> {
     try {
       await this.sqs.send(

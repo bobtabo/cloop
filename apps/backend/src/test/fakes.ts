@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { DateString, Region } from '@cloop/shared';
 
 import type { WeatherProvider } from '../domain/weather/gateway/weather-provider';
@@ -9,11 +15,18 @@ import type { ClaimResult, JobClaim, JobFinish, JobStore } from '../domain/job/g
 import type { JobQueue } from '../domain/job/gateway/job-queue';
 import { isFinished, type Job, type JobFailureCode, type JobMessage } from '../domain/job';
 
-/** メモリーの画像の保存先（テスト用）。 */
+/**
+ * メモリーの画像の保存先クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryImageStorage implements ImageStorage {
   readonly objects = new Map<string, { body: Uint8Array; contentType: string }>();
   readonly posts: { key: string; contentType: string; maxBytes: number; expiresInSeconds: number }[] = [];
 
+  /**
+   * {@inheritDoc ImageStorage.createUploadPost}
+   */
   createUploadPost(
     key: string,
     options: { contentType: string; maxBytes: number; expiresInSeconds: number },
@@ -26,19 +39,31 @@ export class MemoryImageStorage implements ImageStorage {
     });
   }
 
+  /**
+   * {@inheritDoc ImageStorage.read}
+   */
   read(key: string): Promise<Uint8Array | null> {
     return Promise.resolve(this.objects.get(key)?.body ?? null);
   }
 
+  /**
+   * {@inheritDoc ImageStorage.write}
+   */
   write(key: string, body: Uint8Array, contentType: string): Promise<void> {
     this.objects.set(key, { body, contentType });
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc ImageStorage.delete}
+   */
   delete(keys: readonly string[]): Promise<void> {
     for (const key of keys) this.objects.delete(key);
     return Promise.resolve();
   }
+  /**
+   * {@inheritDoc ImageStorage.deletePrefix}
+   */
   deletePrefix(prefix: string): Promise<number> {
     const keys = [...this.objects.keys()].filter((key) => key.startsWith(prefix));
     for (const key of keys) this.objects.delete(key);
@@ -51,25 +76,45 @@ export const fakeUrlSigner: ImageUrlSigner = {
   sign: (key, expiresInSeconds) => Promise.resolve(`https://images.example.test/${key}?expires=${expiresInSeconds}`),
 };
 
-/** メモリーのジョブの保持先（テスト用）。権利の期限は扱わない。 */
+/**
+ * メモリーのジョブの保持先クラスです（テスト用）。権利の期限は扱いません。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryJobStore implements JobStore {
   readonly jobs = new Map<string, Job>();
   readonly locks = new Map<string, string>();
   private tokens = 0;
 
+  /**
+   * ジョブのキーを作ります。
+   *
+   * @param userId - ユーザー ID
+   * @param jobId - ジョブ ID
+   * @returns キー
+   */
   private key(userId: number, jobId: string) {
     return `${userId}:${jobId}`;
   }
 
+  /**
+   * {@inheritDoc JobStore.create}
+   */
   create(job: Job): Promise<void> {
     this.jobs.set(this.key(job.userId, job.jobId), job);
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc JobStore.get}
+   */
   get(userId: number, jobId: string): Promise<Job | null> {
     return Promise.resolve(this.jobs.get(this.key(userId, jobId)) ?? null);
   }
 
+  /**
+   * {@inheritDoc JobStore.claim}
+   */
   claim(userId: number, jobId: string): Promise<ClaimResult> {
     const key = this.key(userId, jobId);
     const job = this.jobs.get(key);
@@ -83,6 +128,9 @@ export class MemoryJobStore implements JobStore {
     return Promise.resolve({ state: 'claimed', claim: { job: processing, token } });
   }
 
+  /**
+   * {@inheritDoc JobStore.finish}
+   */
   finish(claim: JobClaim, change: JobFinish): Promise<boolean> {
     const key = this.key(claim.job.userId, claim.job.jobId);
     if (this.locks.get(key) !== claim.token) return Promise.resolve(false);
@@ -91,12 +139,18 @@ export class MemoryJobStore implements JobStore {
     return Promise.resolve(true);
   }
 
+  /**
+   * {@inheritDoc JobStore.release}
+   */
   release(claim: JobClaim): Promise<void> {
     const key = this.key(claim.job.userId, claim.job.jobId);
     if (this.locks.get(key) === claim.token) this.locks.delete(key);
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc JobStore.failQueued}
+   */
   failQueued(job: Job, failure: JobFailureCode): Promise<boolean> {
     const key = this.key(job.userId, job.jobId);
     const current = this.jobs.get(key);
@@ -106,11 +160,18 @@ export class MemoryJobStore implements JobStore {
   }
 }
 
-/** 送ったメッセージを集めるキュー（テスト用）。 */
+/**
+ * 送ったメッセージを集めるキュークラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryJobQueue implements JobQueue {
   readonly messages: JobMessage[] = [];
   failWith: Error | null = null;
 
+  /**
+   * {@inheritDoc JobQueue.send}
+   */
   send(message: JobMessage): Promise<void> {
     if (this.failWith) return Promise.reject(this.failWith);
     this.messages.push(message);
@@ -118,11 +179,18 @@ export class MemoryJobQueue implements JobQueue {
   }
 }
 
-/** 決まった値を返す気象の取得。failure を入れると、その例外を投げる。 */
+/**
+ * 決まった値を返す気象の取得のクラスです（テスト用）。failure を入れると、その例外を投げます。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class FakeWeatherProvider implements WeatherProvider {
   readonly calls: { kind: 'forecast' | 'observe'; region: Region; date: DateString }[] = [];
   failure: Error | null = null;
 
+  /**
+   * {@inheritDoc WeatherProvider.forecast}
+   */
   forecast(region: Region, date: DateString): Promise<WeatherForecastVo> {
     this.calls.push({ kind: 'forecast', region, date });
     if (this.failure) return Promise.reject(this.failure);
@@ -140,6 +208,9 @@ export class FakeWeatherProvider implements WeatherProvider {
     );
   }
 
+  /**
+   * {@inheritDoc WeatherProvider.observe}
+   */
   observe(region: Region, date: DateString): Promise<WeatherObservationVo> {
     this.calls.push({ kind: 'observe', region, date });
     if (this.failure) return Promise.reject(this.failure);

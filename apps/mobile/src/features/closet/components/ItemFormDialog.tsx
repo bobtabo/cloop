@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category, Color } from '@cloop/shared';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
@@ -21,7 +27,12 @@ const textFields = [
   ['brand', 'ブランド'],
 ] as const;
 
-/** アイテムの編集ダイアログ（追加はアイテム登録フローで行う）。 */
+/**
+ * アイテムの編集ダイアログのコンポーネントです（追加はアイテム登録フローで行います）。
+ *
+ * @param props - 開いているか・アイテム・閉じるときと保存するときの処理
+ * @returns 描画する要素
+ */
 export function ItemFormDialog({ visible, item, onClose, onSubmit }: ItemFormDialogProps) {
   const form = useItemForm(visible, item);
 

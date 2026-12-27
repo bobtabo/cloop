@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { describe, expect, it, vi } from 'vitest';
 
 import type { IdempotencyStore } from '../../support/cache/idempotency-store';

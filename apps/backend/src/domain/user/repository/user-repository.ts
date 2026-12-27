@@ -1,17 +1,45 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { UserCondition } from '../condition/user-condition';
 import type { User } from '../entity/user';
 
-/** ユーザー（users）。 */
+/**
+ * ユーザー（users）の Repository インターフェースです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export interface UserRepository {
-  /** 1 件を特定して取る。 */
+  /**
+   * ユーザーを 1 件取得します。
+   *
+   * @param condition - 検索条件
+   * @returns ユーザーのエンティティ。無ければ null
+   */
   findById(condition: UserCondition): Promise<User | null>;
   /**
-   * 1 件を特定して、行をロックして取る（トランザクションの中で呼ぶ）。
-   * 同じユーザーの連携の解除を順に並べ、2 つを同時に解除して 0 件にしないため。
+   * ユーザーを 1 件、行をロックして取得します（トランザクションの中で呼びます）。
+   *
+   * 同じユーザーの連携の解除を順に並べ、2 つを同時に解除して 0 件にしないためです。
+   *
+   * @param condition - 検索条件
+   * @returns ユーザーのエンティティ。無ければ null
    */
   lockById(condition: UserCondition): Promise<User | null>;
-  /** 登録して、ID の入ったユーザーを返す。 */
+  /**
+   * ユーザーを登録します。
+   *
+   * @param user - 登録するユーザー
+   * @returns ID の入ったユーザー
+   */
   create(user: User): Promise<User>;
-  /** 物理削除する（関連する行は ON DELETE CASCADE で消える）。 */
+  /**
+   * ユーザーを物理削除します（関連する行は ON DELETE CASCADE で消えます）。
+   *
+   * @param user - 削除するユーザー
+   */
   delete(user: User): Promise<void>;
 }

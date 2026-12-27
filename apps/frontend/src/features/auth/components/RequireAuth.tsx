@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -11,7 +17,12 @@ import { useAuth } from '../hooks/AuthProvider';
 export const UNAVAILABLE_MESSAGE =
   'ログインの状態を確かめられませんでした。電波の状態を確認して、もう一度お試しください。';
 
-/** ログインが必要な画面を囲む。ログインしていなければログイン画面へ移る。 */
+/**
+ * ログインが必要な画面を囲むコンポーネントです。ログインしていなければログイン画面へ移ります。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status, restore } = useAuth();
   const router = useRouter();

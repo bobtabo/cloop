@@ -1,6 +1,15 @@
 /**
- * 冪等キーを作る（#33）。アイテム・着用履歴の登録では、操作ごとに 1 つ作り、再試行でも同じキーを送る。
- * `crypto.randomUUID` がない実行環境（React Native など）では、`crypto.getRandomValues` で UUID v4 を作る。
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
+ * 冪等キーを作ります（#33）。アイテム・着用履歴の登録では、操作ごとに 1 つ作り、再試行でも同じキーを送ります。
+ *
+ * `crypto.randomUUID` がない実行環境（React Native など）では、`crypto.getRandomValues` で UUID v4 を作ります。
+ *
+ * @returns 冪等キー（UUID v4）
  */
 export function createIdempotencyKey(): string {
   // DOM の型が無い実行環境（Node.js のバックエンド）でも使えるよう、使う関数だけの型にする

@@ -1,10 +1,21 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Redis, type RedisOptions } from 'ioredis';
 import type { Config } from '../config';
 
 /**
- * Valkey のクライアントを作る（#23。Redis 互換のため ioredis を使う）。
- * 使えないときに処理を長く止めないよう、接続・コマンドのタイムアウトを短くし、未接続のコマンドは待たずに失敗させる。
- * 接続は最初のコマンドのときに張る（Lambda のコールドスタートで待たない）。
+ * Valkey のクライアントを作ります（#23。Redis 互換のため ioredis を使います）。
+ *
+ * 使えないときに処理を長く止めないよう、接続・コマンドのタイムアウトを短くし、未接続のコマンドは待たずに失敗させます。
+ * 接続は最初のコマンドのときに張ります（Lambda のコールドスタートで待ちません）。
+ *
+ * @param config - Valkey の設定
+ * @param overrides - 上書きする ioredis の設定
+ * @returns Valkey のクライアント
  */
 export function createValkeyClient(config: Config['valkey'], overrides: RedisOptions = {}): Redis {
   return new Redis({

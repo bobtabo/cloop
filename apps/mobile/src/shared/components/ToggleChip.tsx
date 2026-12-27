@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, spacing } from '@/shared/theme';
@@ -13,7 +19,12 @@ type ToggleChipProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** 選択式のチップ（カテゴリの絞り込み、体感の傾向の切り替え）。 */
+/**
+ * 選択式のチップ（カテゴリーの絞り込み、体感の傾向の切り替え）のコンポーネントです。
+ *
+ * @param props - 文言・選択中か・押したときの処理・役割
+ * @returns 描画する要素
+ */
 export function ToggleChip({ label, selected, onPress, role = 'button', style }: ToggleChipProps) {
   return (
     <Pressable

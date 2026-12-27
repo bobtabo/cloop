@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { AccountCleanupQueue } from '../domain/account/gateway/account-cleanup-queue';
 import type { Cache } from '../support/cache/cache';
 import type { UserCacheCleaner } from '../support/cache/user-cache-cleaner';
@@ -20,8 +26,11 @@ import type { UserSettingRepository } from '../domain/user/repository/user-setti
 import type { SocialAuthorization } from '../domain/user/valueobject/social-authorization';
 
 /**
- * メモリーのユーザー・連携・利用設定（テスト用）。
- * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消す。
+ * メモリーのユーザー・連携・利用設定のクラスです（テスト用）。
+ *
+ * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消します。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class MemoryUserStore {
   readonly users = new Map<number, User>();
@@ -30,12 +39,24 @@ export class MemoryUserStore {
   private nextUserId = 1;
   private nextProviderId = 1;
 
+  /**
+   * ユーザーを ID を振って保存します。
+   *
+   * @param user - ユーザー
+   * @returns ID を振ったユーザー
+   */
   createUser(user: User): User {
     const created = new User({ ...user, id: this.nextUserId++ });
     this.users.set(created.requiredId, created);
     return created;
   }
 
+  /**
+   * 連携を ID を振って保存します。
+   *
+   * @param provider - 連携
+   * @returns ID を振った連携
+   */
   createProvider(provider: UserProvider): UserProvider {
     const duplicated = this.providers.some(
       (p) =>
@@ -48,6 +69,11 @@ export class MemoryUserStore {
     return created;
   }
 
+  /**
+   * ユーザーと、関連する行を消します。
+   *
+   * @param id - ユーザー ID
+   */
   deleteUser(id: number): void {
     this.users.delete(id);
     this.settings.delete(id);
@@ -56,10 +82,22 @@ export class MemoryUserStore {
   }
 }
 
+/**
+ * 値を複製します（呼ぶ側の変更が保存した値に及ばないようにします）。
+ *
+ * @param value - 複製する値
+ * @returns 複製した値
+ */
 const copy = <T extends object>(value: T): T =>
   Object.assign(Object.create(Object.getPrototypeOf(value) as object), value) as T;
 
-/** Condition の指定した項目（null 以外）がすべて等しいか（DB のリポジトリと同じ絞り方）。 */
+/**
+ * Condition の指定した項目（null 以外）がすべて等しいかを判定します（DB のリポジトリと同じ絞り方）。
+ *
+ * @param row - 行
+ * @param condition - 検索条件
+ * @returns すべて等しければ true
+ */
 function matches(row: object, condition: object): boolean {
   return Object.entries(condition).every(([field, value]) => {
     if (value === null) return true;
@@ -68,40 +106,81 @@ function matches(row: object, condition: object): boolean {
   });
 }
 
+/**
+ * メモリーのユーザーの Repository クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryUserRepository implements UserRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param store - メモリーの保存先
+   */
   constructor(private readonly store: MemoryUserStore) {}
 
+  /**
+   * {@inheritDoc UserRepository.findById}
+   */
   findById(condition: UserCondition): Promise<User | null> {
     const user = [...this.store.users.values()].find((u) => matches(u, condition));
     return Promise.resolve(user ? copy(user) : null);
   }
 
+  /**
+   * {@inheritDoc UserRepository.lockById}
+   */
   lockById(condition: UserCondition): Promise<User | null> {
     return this.findById(condition);
   }
 
+  /**
+   * {@inheritDoc UserRepository.create}
+   */
   create(user: User): Promise<User> {
     return Promise.resolve(this.store.createUser(user));
   }
 
+  /**
+   * {@inheritDoc UserRepository.delete}
+   */
   delete(user: User): Promise<void> {
     this.store.deleteUser(user.requiredId);
     return Promise.resolve();
   }
 }
 
+/**
+ * メモリーの認証プロバイダーの連携の Repository クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryUserProviderRepository implements UserProviderRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param store - メモリーの保存先
+   */
   constructor(private readonly store: MemoryUserStore) {}
 
+  /**
+   * {@inheritDoc UserProviderRepository.findById}
+   */
   findById(condition: UserProviderCondition): Promise<UserProvider | null> {
     const found = this.store.providers.find((p) => matches(p, condition));
     return Promise.resolve(found ? copy(found) : null);
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.findByCondition}
+   */
   findByCondition(condition: UserProviderCondition): Promise<UserProvider[]> {
     return Promise.resolve(this.store.providers.filter((p) => matches(p, condition)).map(copy));
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.create}
+   */
   create(userProvider: UserProvider): Promise<UserProvider> {
     try {
       return Promise.resolve(this.store.createProvider(userProvider));
@@ -110,12 +189,18 @@ export class MemoryUserProviderRepository implements UserProviderRepository {
     }
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.update}
+   */
   update(userProvider: UserProvider): Promise<void> {
     const found = this.store.providers.find((p) => p.id === userProvider.id);
     if (found) Object.assign(found, userProvider);
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc UserProviderRepository.delete}
+   */
   delete(userProvider: UserProvider): Promise<void> {
     const index = this.store.providers.findIndex((p) => p.id === userProvider.id);
     if (index >= 0) this.store.providers.splice(index, 1);
@@ -123,19 +208,38 @@ export class MemoryUserProviderRepository implements UserProviderRepository {
   }
 }
 
+/**
+ * メモリーの利用設定の Repository クラスです（テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryUserSettingRepository implements UserSettingRepository {
+  /**
+   * コンストラクタです。
+   *
+   * @param store - メモリーの保存先
+   */
   constructor(private readonly store: MemoryUserStore) {}
 
+  /**
+   * {@inheritDoc UserSettingRepository.findById}
+   */
   findById(condition: UserSettingCondition): Promise<UserSetting | null> {
     const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
   }
 
+  /**
+   * {@inheritDoc UserSettingRepository.create}
+   */
   create(setting: UserSetting): Promise<void> {
     this.store.settings.set(setting.userId, copy(setting));
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc UserSettingRepository.update}
+   */
   update(setting: UserSetting, version: number): Promise<void> {
     const current = this.store.settings.get(setting.userId);
     if (!current) return Promise.reject(new NotFoundError());
@@ -146,15 +250,26 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
 }
 
 /**
- * メモリーのキャッシュ（テスト用）。保持期間は、渡した時計で切れる。
- * 使えないときの確かめに、failure を入れると例外を投げる。
+ * メモリーのキャッシュクラスです（テスト用）。保持期間は、渡した時計で切れます。
+ *
+ * 使えないときの確かめに、failure を入れると例外を投げます。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class MemoryCache implements Cache, UserCacheCleaner {
   readonly entries = new Map<string, { value: string; expiresAt: number }>();
   failure: Error | null = null;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param now - 現在の日時
+   */
   constructor(private readonly now: () => Date = () => new Date()) {}
 
+  /**
+   * {@inheritDoc Cache.get}
+   */
   get<T>(key: string): Promise<T | null> {
     if (this.failure) return Promise.reject(this.failure);
     const entry = this.entries.get(key);
@@ -162,24 +277,36 @@ export class MemoryCache implements Cache, UserCacheCleaner {
     return Promise.resolve(JSON.parse(entry.value) as T);
   }
 
+  /**
+   * {@inheritDoc Cache.set}
+   */
   set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
     if (this.failure) return Promise.reject(this.failure);
     this.entries.set(key, { value: JSON.stringify(value), expiresAt: this.now().getTime() + ttlSeconds * 1000 });
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc Cache.replace}
+   */
   async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
     if ((await this.get(key)) === null) return false;
     await this.set(key, value, ttlSeconds);
     return true;
   }
 
+  /**
+   * {@inheritDoc Cache.delete}
+   */
   delete(...keys: string[]): Promise<void> {
     if (this.failure) return Promise.reject(this.failure);
     for (const key of keys) this.entries.delete(key);
     return Promise.resolve();
   }
 
+  /**
+   * {@inheritDoc UserCacheCleaner.deleteUserKeys}
+   */
   deleteUserKeys(userId: number, purposes: readonly string[] = USER_KEY_PURPOSES) {
     if (this.failure) return Promise.reject(this.failure);
     const keys = [...this.entries.keys()].filter((key) => purposes.some((p) => key.startsWith(`${p}:${userId}:`)));
@@ -187,18 +314,29 @@ export class MemoryCache implements Cache, UserCacheCleaner {
     return Promise.resolve(keys.length);
   }
 
-  /** 保持期間が切れていないキー。 */
+  /**
+   * 保持期間が切れていないキーを返します。
+   *
+   * @returns キーの一覧
+   */
   liveKeys(): string[] {
     const now = this.now().getTime();
     return [...this.entries].filter(([, entry]) => entry.expiresAt > now).map(([key]) => key);
   }
 }
 
-/** 退会の後片付けのキュー（送ったメッセージを持つ。テスト用）。 */
+/**
+ * 退会の後片付けのキュークラスです（送ったメッセージを持ちます。テスト用）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class MemoryAccountCleanupQueue implements AccountCleanupQueue {
   readonly messages: AccountCleanupMessage[] = [];
   failure: Error | null = null;
 
+  /**
+   * {@inheritDoc AccountCleanupQueue.sendAccountCleanup}
+   */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
     if (this.failure) return Promise.reject(this.failure);
     this.messages.push(message);
@@ -239,7 +377,12 @@ export const fakeSocialAuthVerifier: SocialAuthVerifier = {
   },
 };
 
-/** testApp の auth の偽物一式（store・sessionCache で中身を見る）。時計はログイン状態の保持期間に使う。 */
+/**
+ * testApp の auth の偽物一式を作ります（store・sessionCache で中身を見ます）。時計はログイン状態の保持期間に使います。
+ *
+ * @param now - 現在の日時
+ * @returns 認証の部品の偽物一式
+ */
 export function fakeAuthDeps(now: () => Date = () => new Date()) {
   const store = new MemoryUserStore();
   return {

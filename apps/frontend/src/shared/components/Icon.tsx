@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 
 /**
@@ -171,6 +177,12 @@ type IconProps = {
   className?: string;
 };
 
+/**
+ * SVG のアイコンのコンポーネントです。
+ *
+ * @param props - アイコンの名前・大きさ・色・塗り・線の太さ・左右の反転
+ * @returns 描画する要素
+ */
 export function Icon({
   name,
   size = 24,

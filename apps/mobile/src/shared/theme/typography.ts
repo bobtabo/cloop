@@ -1,4 +1,10 @@
 /**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+/**
  * 文字のデザイントークン。
  * React Native ではカスタムフォントの太さを fontWeight で切り替えられないため、太さごとにフォントを分ける。
  */

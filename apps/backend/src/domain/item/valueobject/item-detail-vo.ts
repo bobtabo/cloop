@@ -1,8 +1,18 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 import { assign } from '../../../support/mappers/assign';
 import type { ItemProductVo } from './item-product-vo';
 
-/** アイテムの詳細（詳細・登録の応答。画像は表示用の URL、商品情報・着用の集計を含む）。 */
+/**
+ * アイテムの詳細（詳細・登録の応答。画像は表示用の URL、商品情報・着用の集計を含む）の値オブジェクトクラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ItemDetailVo {
   readonly id!: number;
   readonly name!: string;
@@ -28,6 +38,11 @@ export class ItemDetailVo {
   readonly createdAt!: Date;
   readonly updatedAt!: Date;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 項目の値
+   */
   constructor(fields: Omit<ItemDetailVo, never>) {
     assign(this, fields);
   }

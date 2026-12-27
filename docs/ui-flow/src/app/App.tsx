@@ -1,6 +1,17 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Down, Loop, Next, Point, Screen, Section, Step } from "./components";
 import { flowImages } from "./flowImages";
 
+/**
+ * 画面遷移図（機能ごとの画面のキャプチャと遷移）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export default function App() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">

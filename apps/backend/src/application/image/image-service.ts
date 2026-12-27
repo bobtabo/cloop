@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { BusinessRuleError } from '../../domain/error';
 import { isUploadKeyOf, itemImageKey, uploadImageKey } from '../../domain/image';
 import type { ImageSanitizer } from '../../domain/image/gateway/image-sanitizer';
@@ -17,11 +23,26 @@ export const UPLOAD_LIMITS = {
 
 export type ImageServiceDeps = { storage: ImageStorage; sanitizer: ImageSanitizer; createId: () => string };
 
-/** 画像のユースケースに共通の処理（アップロードの受け付け・一時領域の画像の読み込み・保存領域への保存。#24）。 */
+/**
+ * 画像のユースケースに共通の処理（アップロードの受け付け・一時領域の画像の読み込み・保存領域への保存。#24）をまとめる Service クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ImageService {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: ImageServiceDeps) {}
 
-  /** 一時領域へアップロードする署名付き URL（POST）を 1 枚分発行する。画像のキーはユーザー ID とランダムな ID で組み立てる。 */
+  /**
+   * 一時領域へアップロードする署名付き URL（POST）を、1 枚分発行します。画像のキーは、ユーザー ID とランダムな ID で組み立てます。
+   *
+   * @param userId - ユーザー ID
+   * @param contentType - 画像の形式
+   * @returns アップロードの受け付け
+   */
   async createUpload(userId: number, contentType: string): Promise<UploadVo> {
     const imageKey = uploadImageKey(userId, this.deps.createId());
     const post = await this.deps.storage.createUploadPost(imageKey, {
@@ -33,8 +54,12 @@ export class ImageService {
   }
 
   /**
-   * 一時領域の画像を、EXIF を除いて形式を確かめてから読む。画像解析のジョブが最初に使う。
-   * ほかのユーザーのキー・期限切れ・受け付けられない画像は 400（image_not_found）。アップロードからやり直してもらう。
+   * 一時領域の画像を、EXIF を除いて形式を確かめてから読みます。画像解析のジョブが最初に使います。
+   *
+   * @param userId - ユーザー ID
+   * @param imageKey - 画像のキー
+   * @returns EXIF を除いた JPEG
+   * @throws BusinessRuleError ほかのユーザーのキー・期限切れ・受け付けられない画像のとき（image_not_found）
    */
   async loadUploaded(userId: number, imageKey: string): Promise<Uint8Array> {
     if (!isUploadKeyOf(userId, imageKey)) {
@@ -55,8 +80,14 @@ export class ImageService {
   }
 
   /**
-   * 登録を確定したときに、一時領域の画像を保存領域（items/）に保存し、保存先のキーを返す。
-   * 保存する画像は EXIF を除いたもの（クライアントの処理だけに頼らない）。
+   * 登録を確定したときに、一時領域の画像を保存領域（items/）に保存します。
+   *
+   * 保存する画像は、EXIF を除いたものです（クライアントの処理だけに頼りません）。
+   *
+   * @param userId - ユーザー ID
+   * @param imageKey - 画像のキー
+   * @returns 保存先のキー
+   * @throws BusinessRuleError 一時領域の画像が無い・受け付けられないとき（image_not_found）
    */
   async promoteUploaded(userId: number, imageKey: string): Promise<string> {
     const image = await this.loadUploaded(userId, imageKey);

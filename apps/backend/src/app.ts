@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Hono } from 'hono';
 
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
@@ -94,9 +100,13 @@ export type AppDependencies = {
 };
 
 /**
- * API のアプリを作る（#15・#31）。パスはすべて /api から始める。
- * ミドルウェアの順：リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルート。
- * 各機能のルートは、各実装 Issue でここに足す（認証・回数制限・冪等キー・形式の検証はルートごとに付ける）。
+ * API のアプリを作ります（#15・#31）。パスはすべて /api から始めます。
+ *
+ * ミドルウェアの順は、リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルートです。
+ * 認証・回数制限・冪等キー・形式の検証は、ルートごとに付けます。
+ *
+ * @param deps - アプリが使う部品
+ * @returns Hono のアプリ
  */
 export function createApp(deps: AppDependencies) {
   const app = new Hono<AppEnv>().basePath('/api');

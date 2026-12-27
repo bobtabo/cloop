@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Provider } from '@cloop/shared';
 
 /** 認証結果から得た、プロバイダーのアカウント。 */
@@ -15,7 +21,13 @@ export type SocialIdentity = {
 export const EMAIL_MAX_LENGTH = 255;
 export const AVATAR_URL_MAX_LENGTH = 2048;
 
-/** 上限を超える・空の値は null にする（DB の列に入らない値で、ログインを失敗させない）。 */
+/**
+ * 上限を超える・空の値を null にします（DB の列に入らない値で、ログインを失敗させないためです）。
+ *
+ * @param value - プロバイダーから受け取った値
+ * @param maxLength - 列の長さ
+ * @returns 列に入る値。入らなければ null
+ */
 export function fitOrNull(value: string | null | undefined, maxLength: number): string | null {
   const trimmed = value?.trim();
   if (!trimmed || trimmed.length > maxLength) return null;

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Provider } from '@cloop/shared';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,7 +17,11 @@ import { useLogin } from '../hooks/useLogin';
 import type { AuthProvider } from '../types';
 import { ProviderIcon } from './ProviderIcon';
 
-/** ログイン画面。 */
+/**
+ * ログイン画面のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 export function LoginScreen() {
   const { providers, loginWith } = useLogin();
 
@@ -53,6 +63,12 @@ export function LoginScreen() {
   );
 }
 
+/**
+ * ソーシャルログインのボタンのコンポーネントです。
+ *
+ * @param props - プロバイダー・押したときの処理
+ * @returns 描画する要素
+ */
 function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress: () => void }) {
   return (
     <Pressable
@@ -71,7 +87,11 @@ function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress
   );
 }
 
-/** 画面下部の波の装飾。 */
+/**
+ * 画面下部の波の装飾のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function Wave() {
   return (
     <View style={styles.wave} pointerEvents="none">

@@ -1,9 +1,19 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useOnline } from '../hooks/useOnline';
 import { Icon } from './Icon';
 
-/** 通信が切れているあいだ、画面の上に「オフラインです」と出す。つながったら消す（#41）。 */
+/**
+ * 通信が切れているあいだ、画面の上に「オフラインです」と出すコンポーネントです。つながったら消します（#41）。
+ *
+ * @returns 描画する要素
+ */
 export function OfflineBanner() {
   const online = useOnline();
   return (

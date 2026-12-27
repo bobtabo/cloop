@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // OpenAPI（docs/api-spec/openapi.yml）の enum が、共通パッケージの区分値と一致するかを確かめる（#19・#56）。
 // CI の「生成物・区分値の整合」から pnpm -r run check:enums で呼ばれる。
 // 使い方: pnpm --filter @cloop/shared check:enums

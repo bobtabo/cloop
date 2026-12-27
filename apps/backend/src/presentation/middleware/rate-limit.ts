@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createMiddleware } from 'hono/factory';
 
 import type { RateLimitStore } from '../../support/cache/rate-limit-store';
@@ -15,9 +21,14 @@ export type RateLimitRule = {
 };
 
 /**
- * ユーザーごとの回数の制限（#29）。費用のかかる API（外部 API を呼ぶもの）に付ける。認証のミドルウェアの後に置く。
- * - 時間の枠ごとに回数を数え、超えたら 429（too_many_requests）にする
- * - 数え先（Valkey）が使えないときは、制限を確かめずに処理を続ける（WAF・API Gateway の制限は残るため。#23・#29）
+ * ユーザーごとの回数の制限（#29）のミドルウェアを作ります。費用のかかる API（外部 API を呼ぶもの）に付けます。認証のミドルウェアの後に置きます。
+ *
+ * - 時間の枠ごとに回数を数え、超えたら 429（too_many_requests）にします
+ * - 数え先（Valkey）が使えないときは、制限を確かめずに処理を続けます（WAF・API Gateway の制限は残るためです。#23・#29）
+ *
+ * @param store - 回数制限の数え先
+ * @param rule - 回数制限の規則
+ * @returns ミドルウェア
  */
 export const rateLimit = (store: RateLimitStore, rule: RateLimitRule) =>
   createMiddleware<AppEnv>(async (c, next) => {

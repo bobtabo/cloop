@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { cx } from '../lib/cx';
 
 type SpinnerProps = {
@@ -7,7 +13,12 @@ type SpinnerProps = {
   className?: string;
 };
 
-/** 回転する読み込みの印。 */
+/**
+ * 回転する読み込みの印のコンポーネントです。
+ *
+ * @param props - 大きさ・読み上げの文言
+ * @returns 描画する要素
+ */
 export function Spinner({ size = 'lg', label, className }: SpinnerProps) {
   return (
     <span

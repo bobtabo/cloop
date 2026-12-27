@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { AuthProvider } from '@/features/auth/types';
 import type { Item } from '@/features/closet/types';
 import type { HourlyForecast, Weather } from '@/features/home/types';

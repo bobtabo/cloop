@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, Icon, IconButton, Photo, Screen, ToggleChip, Toolbar, EmptyState } from '@/shared/components';
@@ -10,7 +16,12 @@ const COLUMNS = 3;
 /** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
 const GAP = 7;
 
-/** クローゼット画面（アイテム一覧）。 */
+/**
+ * クローゼット画面（アイテム一覧）のコンポーネントです。
+ *
+ * @param props - 最初に絞り込むカテゴリー
+ * @returns 描画する要素
+ */
 export function ClosetScreen({ initialCategory }: { initialCategory?: string }) {
   const closet = useCloset(initialCategory);
 
@@ -80,6 +91,12 @@ export function ClosetScreen({ initialCategory }: { initialCategory?: string }) 
   );
 }
 
+/**
+ * アイテム一覧の 1 件のコンポーネントです。
+ *
+ * @param props - アイテム・押したときの処理
+ * @returns 描画する要素
+ */
 function ItemTile({ item, onPress }: { item: Item; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={item.name} style={styles.tile}>

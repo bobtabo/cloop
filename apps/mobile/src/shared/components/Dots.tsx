@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius } from '@/shared/theme';
@@ -10,7 +16,12 @@ type DotsProps = {
   label: string;
 };
 
-/** ページ送りの点。各点のタップ領域は 44×44。 */
+/**
+ * ページ送りの点のコンポーネントです。各点のタップ領域は 44×44 です。
+ *
+ * @param props - 全体の数・いまの位置・選んだときの処理・読み上げの文言
+ * @returns 描画する要素
+ */
 export function Dots({ total, active, onSelect, label }: DotsProps) {
   return (
     <View style={styles.row} accessibilityLabel={label}>

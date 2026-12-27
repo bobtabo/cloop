@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, Text, type ColorValue, type TextProps } from 'react-native';
 
 import { colors, fontFamily, fontSize, type FontSize, type FontWeight } from '@/shared/theme';
@@ -9,7 +15,12 @@ type AppTextProps = TextProps & {
   align?: 'left' | 'center' | 'right';
 };
 
-/** アプリ共通の文字。フォント（Noto Sans JP）・サイズ・太さをデザイントークンから指定する。 */
+/**
+ * アプリ共通の文字のコンポーネントです。フォント（Noto Sans JP）・サイズ・太さを、デザイントークンから指定します。
+ *
+ * @param props - サイズ・太さ・色・揃え と、Text の属性
+ * @returns 描画する要素
+ */
 export function AppText({
   size = 'md',
   weight = 'regular',

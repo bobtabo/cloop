@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Category } from '@cloop/shared';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -17,7 +23,12 @@ type ItemPickerDialogProps = {
   submit?: ComponentProps<typeof Dialog>['submit'];
 };
 
-/** アイテムを選ぶダイアログ（複数選択）。 */
+/**
+ * アイテムを選ぶダイアログ（複数選択）のコンポーネントです。
+ *
+ * @param props - 開いているか・見出し・アイテム・選択の判定と切り替え・閉じるときの処理・確定の操作
+ * @returns 描画する要素
+ */
 export function ItemPickerDialog({
   visible,
   title,

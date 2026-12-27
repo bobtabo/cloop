@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ActivityIndicator, Modal, StyleSheet, View } from 'react-native';
 
 import { colors, radius, shadow, spacing } from '@/shared/theme';
@@ -12,7 +18,12 @@ type LoadingOverlayProps = {
   description?: string;
 };
 
-/** 処理中の表示。画面全体を覆い、終わるまで操作できないようにする。 */
+/**
+ * 処理中の表示のコンポーネントです。画面全体を覆い、終わるまで操作できないようにします。
+ *
+ * @param props - 開いているか・文言・説明
+ * @returns 描画する要素
+ */
 export function LoadingOverlay({ visible, message, description }: LoadingOverlayProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => undefined}>

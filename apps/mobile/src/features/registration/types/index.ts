@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Color } from '@cloop/shared';
 import type { ImageSourcePropType } from 'react-native';
 

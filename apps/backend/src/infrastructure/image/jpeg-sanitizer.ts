@@ -1,16 +1,29 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ImageSanitizer } from '../../domain/image/gateway/image-sanitizer';
 import { InvalidImageError } from '../../domain/image/gateway/invalid-image-error';
 
 /**
- * JPEG のメタデータを除く（#24「サーバーでも EXIF を除去して形式を揃える」）。
- * 画素のデータは作り直さず（劣化させず）、マーカーのセグメントを選んで残す。
- * - 残す: 画像の復元に要るセグメント（量子化・ハフマン・フレーム・スキャンなど）、APP0（JFIF のヘッダーだけ）、APP2 の ICC プロファイル（色）、APP14（Adobe。色の変換）
- * - 除く: APP1（EXIF・XMP。位置情報・撮影機器など）、JFIF・JFXX のサムネイル（中に EXIF などを持てるため）、APP2 のほかのデータ（MPF の追加の画像など）、APP3〜13・15、コメント、画像の終わりの後ろのデータ
- * - フレーム・スキャンのヘッダーの中身を確かめる（大きさ・成分の数・長さ）。画素を復元するところまでは確かめない（解析の AI・表示側で読めなければ失敗になる）
- * - EXIF の向き（Orientation）は、表示が回転しないよう、向きだけを持つ最小の EXIF にして残す
- * JPEG でない・壊れている画像は InvalidImageError を投げる。
+ * JPEG のメタデータを除くクラスです（#24「サーバーでも EXIF を除去して形式を揃える」）。
+ *
+ * 画素のデータは作り直さず（劣化させず）、マーカーのセグメントを選んで残します。
+ * - 残す：画像の復元に要るセグメント（量子化・ハフマン・フレーム・スキャンなど）、APP0（JFIF のヘッダーだけ）、APP2 の ICC プロファイル（色）、APP14（Adobe。色の変換）
+ * - 除く：APP1（EXIF・XMP。位置情報・撮影機器など）、JFIF・JFXX のサムネイル、APP2 のほかのデータ（MPF の追加の画像など）、APP3〜13・15、コメント、画像の終わりの後ろのデータ
+ * - フレーム・スキャンのヘッダーの中身（大きさ・成分の数・長さ）を確かめます。画素を復元するところまでは確かめません
+ * - EXIF の向き（Orientation）は、表示が回転しないよう、向きだけを持つ最小の EXIF にして残します
+ *
+ * JPEG でない・壊れている画像は InvalidImageError を投げます。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class JpegSanitizer implements ImageSanitizer {
+  /**
+   * {@inheritDoc ImageSanitizer.sanitize}
+   */
   sanitize(image: Uint8Array): Uint8Array {
     return sanitizeJpeg(image);
   }
@@ -25,14 +38,38 @@ const APP2 = 0xe2;
 const APP14 = 0xee;
 const COM = 0xfe;
 
+/**
+ * マーカーが APPn（APP0〜15）かを判定します。
+ *
+ * @param marker - マーカー
+ * @returns APPn なら true
+ */
 const isApp = (marker: number) => marker >= 0xe0 && marker <= 0xef;
-/** 長さを持たないマーカー（SOI・EOI・RSTn・TEM）。 */
+/**
+ * 長さを持たないマーカー（SOI・EOI・RSTn・TEM）かを判定します。
+ *
+ * @param marker - マーカー
+ * @returns 長さを持たないマーカーなら true
+ */
 const isStandalone = (marker: number) =>
   marker === SOI || marker === EOI || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01;
-/** フレームの始まり（SOF0〜15。DHT・JPG・DAC を除く）。 */
+/**
+ * フレームの始まり（SOF0〜15。DHT・JPG・DAC を除く）かを判定します。
+ *
+ * @param marker - マーカー
+ * @returns フレームの始まりなら true
+ */
 const isSof = (marker: number) =>
   marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 
+/**
+ * バイト列の指定した位置が、文字列で始まるかを判定します。
+ *
+ * @param data - バイト列
+ * @param offset - 調べる位置
+ * @param text - 文字列
+ * @returns 始まれば true
+ */
 const startsWith = (data: Uint8Array, offset: number, text: string) => {
   for (let i = 0; i < text.length; i += 1) {
     if (data[offset + i] !== text.charCodeAt(i)) return false;
@@ -44,8 +81,15 @@ const startsWith = (data: Uint8Array, offset: number, text: string) => {
 const JFIF_HEADER_LENGTH = 14;
 
 /**
- * 残すセグメント（null は除く）。
- * JFIF はヘッダーだけを残し、サムネイルを除く（サムネイルの大きさを 0 にする）。JFXX（サムネイルの拡張）は除く。
+ * 残すセグメントを返します。
+ *
+ * JFIF はヘッダーだけを残し、サムネイルを除きます（サムネイルの大きさを 0 にします）。JFXX（サムネイルの拡張）は除きます。
+ *
+ * @param marker - マーカー
+ * @param data - JPEG のバイト列
+ * @param segmentStart - セグメントの始まり
+ * @param end - セグメントの終わり
+ * @returns 残すセグメント。除くなら null
  */
 function keptSegment(marker: number, data: Uint8Array, segmentStart: number, end: number): Uint8Array | null {
   const payloadStart = segmentStart + 4;
@@ -65,7 +109,15 @@ function keptSegment(marker: number, data: Uint8Array, segmentStart: number, end
   return null;
 }
 
-/** フレームのヘッダー（SOF）を確かめ、成分の ID を返す。 */
+/**
+ * フレームのヘッダー（SOF）を確かめ、成分の ID を返します。
+ *
+ * @param data - JPEG のバイト列
+ * @param payloadStart - ヘッダーの始まり
+ * @param end - ヘッダーの終わり
+ * @returns 成分の ID の一覧
+ * @throws InvalidImageError ヘッダーが壊れているとき
+ */
 function readFrame(data: Uint8Array, payloadStart: number, end: number): Set<number> {
   const length = end - payloadStart;
   if (length < 6) throw new InvalidImageError('JPEG のフレームのヘッダーが壊れています');
@@ -81,7 +133,15 @@ function readFrame(data: Uint8Array, payloadStart: number, end: number): Set<num
   return ids;
 }
 
-/** スキャンのヘッダー（SOS）を確かめる。成分はフレームのものに限る。 */
+/**
+ * スキャンのヘッダー（SOS）を確かめます。成分はフレームのものに限ります。
+ *
+ * @param data - JPEG のバイト列
+ * @param payloadStart - ヘッダーの始まり
+ * @param end - ヘッダーの終わり
+ * @param frame - フレームの成分の ID（フレームが無ければ null）
+ * @throws InvalidImageError ヘッダーが壊れている・フレームの前のスキャンのとき
+ */
 function checkScan(data: Uint8Array, payloadStart: number, end: number, frame: Set<number> | null): void {
   const length = end - payloadStart;
   const components = data[payloadStart] ?? 0;
@@ -95,7 +155,14 @@ function checkScan(data: Uint8Array, payloadStart: number, end: number, frame: S
   }
 }
 
-/** EXIF（APP1 の中身）から向き（Orientation、1〜8）を読む。読めなければ null。 */
+/**
+ * EXIF（APP1 の中身）から、向き（Orientation、1〜8）を読みます。
+ *
+ * @param data - JPEG のバイト列
+ * @param start - EXIF の始まり
+ * @param end - EXIF の終わり
+ * @returns 向き。読めなければ null
+ */
 export function readExifOrientation(data: Uint8Array, start: number, end: number): number | null {
   if (!startsWith(data, start, 'Exif\0\0')) return null;
   const tiff = start + 6;
@@ -122,7 +189,12 @@ export function readExifOrientation(data: Uint8Array, start: number, end: number
   return null;
 }
 
-/** 向きだけを持つ最小の EXIF のセグメント（APP1）。 */
+/**
+ * 向きだけを持つ最小の EXIF のセグメント（APP1）を作ります。
+ *
+ * @param orientation - 向き（1〜8）
+ * @returns APP1 のセグメント
+ */
 export function orientationSegment(orientation: number): Uint8Array {
   // prettier-ignore
   const payload = [
@@ -136,7 +208,13 @@ export function orientationSegment(orientation: number): Uint8Array {
   return Uint8Array.from([0xff, APP1, length >> 8, length & 0xff, ...payload]);
 }
 
-/** エントロピー符号化されたデータ（スキャン）の終わり（次のマーカーの位置）を探す。 */
+/**
+ * エントロピー符号化されたデータ（スキャン）の終わり（次のマーカーの位置）を探します。
+ *
+ * @param data - JPEG のバイト列
+ * @param start - スキャンのデータの始まり
+ * @returns 次のマーカーの位置
+ */
 function scanEnd(data: Uint8Array, start: number): number {
   let i = start;
   while (i < data.length - 1) {
@@ -154,6 +232,13 @@ function scanEnd(data: Uint8Array, start: number): number {
   throw new InvalidImageError('画像の終わり（EOI）がありません');
 }
 
+/**
+ * JPEG のメタデータを除きます（JpegSanitizer の本体）。
+ *
+ * @param data - JPEG のバイト列
+ * @returns メタデータを除いた JPEG
+ * @throws InvalidImageError JPEG でない・壊れているとき
+ */
 export function sanitizeJpeg(data: Uint8Array): Uint8Array {
   if (data.length < 4 || data[0] !== 0xff || data[1] !== SOI) {
     throw new InvalidImageError('JPEG ではありません');

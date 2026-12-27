@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { defineConfig, devices } from '@playwright/test';
 
 /** E2E で配信する Web アプリのポート。API の URL も同じオリジンにして、通信の差し替えで応答する。 */

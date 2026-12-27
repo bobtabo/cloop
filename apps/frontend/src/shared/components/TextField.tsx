@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
@@ -20,7 +26,12 @@ type TextareaProps = CommonProps & { multiline: true } & Omit<TextareaHTMLAttrib
 const fieldClass =
   'w-full rounded-md border bg-input-background px-3 text-lg text-text placeholder:text-text-muted disabled:bg-surface-muted';
 
-/** ラベル・補足・エラー付きの入力欄。multiline で複数行（メモ）にする。 */
+/**
+ * ラベル・補足・エラー付きの入力欄のコンポーネントです。multiline で複数行（メモ）にします。
+ *
+ * @param props - ラベル・補足・エラー・複数行か と、input・textarea の属性
+ * @returns 描画する要素
+ */
 export function TextField(props: InputProps | TextareaProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -68,6 +79,12 @@ export function TextField(props: InputProps | TextareaProps) {
   );
 }
 
+/**
+ * 属性から multiline を除きます（input・textarea に渡さないためです）。
+ *
+ * @param props - 入力欄の属性
+ * @returns multiline を除いた属性
+ */
 function omitMultiline<T extends { multiline?: boolean }>({ multiline: _multiline, ...rest }: T) {
   return rest;
 }

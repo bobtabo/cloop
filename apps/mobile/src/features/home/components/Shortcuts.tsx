@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, WarmSurface, type IconName } from '@/shared/components';
@@ -10,7 +16,12 @@ type Shortcut = {
   onPress: () => void;
 };
 
-/** クローゼット・着用履歴へのショートカット。 */
+/**
+ * クローゼット・着用履歴へのショートカットのコンポーネントです。
+ *
+ * @param props - ショートカットの一覧
+ * @returns 描画する要素
+ */
 export function Shortcuts({ shortcuts }: { shortcuts: Shortcut[] }) {
   return (
     <View style={styles.row}>

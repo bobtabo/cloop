@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, Icon, IconButton, Screen, EmptyState } from '@/shared/components';
@@ -7,7 +13,11 @@ import { useWearHistory } from '../hooks/useWearHistory';
 import { WearFilterDialog } from './WearFilterDialog';
 import { WearRecordCard } from './WearRecordCard';
 
-/** 着用履歴画面（一覧）。1 件以上あれば検索・絞り込み・カレンダーを使える。 */
+/**
+ * 着用履歴画面（一覧）のコンポーネントです。1 件以上あれば、検索・絞り込み・カレンダーを使えます。
+ *
+ * @returns 描画する要素
+ */
 export function HistoryScreen() {
   const history = useWearHistory();
 

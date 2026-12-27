@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { defineConfig } from 'vitest/config';
 
 // 結合テスト（MySQL・Valkey を使う。#52）。使い方: pnpm --filter @cloop/backend test:integration

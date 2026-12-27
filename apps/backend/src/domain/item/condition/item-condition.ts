@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 
 import type { ItemFields } from '../entity/item';
@@ -19,8 +25,12 @@ export type ItemSearch = {
 };
 
 /**
- * アイテム（items）の検索条件。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞る。
- * 論理削除済みは、条件にかかわらず含めない（そのため deletedAt は持たない。#29）。
+ * アイテム（items）の検索条件クラスです。
+ *
+ * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
+ * 論理削除済みは、条件にかかわらず含めません（そのため deletedAt は持ちません。#29）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ItemCondition {
   readonly id: number | null = null;
@@ -49,11 +59,20 @@ export class ItemCondition {
   readonly limit: number | null = null;
   readonly after: ItemCursor | null = null;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 指定する条件の値
+   */
   constructor(fields: Partial<Omit<ItemFields, 'deletedAt'> & ItemSearch> = {}) {
     assign(this, fields);
   }
 
-  /** キーワードを LIKE の部分一致のパターンにする（%・_・\ はそのままの文字として探す）。 */
+  /**
+   * キーワードを、LIKE の部分一致のパターンにします（%・_・\ はそのままの文字として探します）。
+   *
+   * @returns LIKE のパターン。キーワードが無ければ null
+   */
   keywordPattern(): string | null {
     return this.keyword === null ? null : `%${this.keyword.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   }

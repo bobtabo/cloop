@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { Color, ExternalService } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -22,7 +28,12 @@ import { colors, radius, spacing } from '@/shared/theme';
 import { useItemDetail } from '../hooks/useItemDetail';
 import { ItemFormDialog } from './ItemFormDialog';
 
-/** アイテム詳細画面。 */
+/**
+ * アイテム詳細画面のコンポーネントです。
+ *
+ * @param props - アイテム ID
+ * @returns 描画する要素
+ */
 export function ItemDetailScreen({ id }: { id: string }) {
   const detail = useItemDetail(id);
   const { item } = detail;

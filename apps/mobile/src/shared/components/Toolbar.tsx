@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,7 +18,12 @@ type ToolbarProps = {
   right?: ReactNode;
 };
 
-/** 画面上部のボタン列（戻る・メニュー・追加・通知）。 */
+/**
+ * 画面上部のボタン列（戻る・メニュー・追加・通知）のコンポーネントです。
+ *
+ * @param props - 戻るときの処理・右端の要素
+ * @returns 描画する要素
+ */
 export function Toolbar({ onBack, right }: ToolbarProps) {
   return (
     <View style={[styles.toolbar, !onBack && styles.end]}>

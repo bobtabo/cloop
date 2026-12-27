@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
 import { AccountCleanup } from './application/account/account-cleanup';

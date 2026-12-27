@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Logger } from '../../../support/logging/logger';
 import { BusinessRuleError, ExternalServiceError } from '../../../domain/error';
 import type { ExternalFetch } from '../../external/external-fetch';
@@ -7,13 +13,27 @@ export const PROVIDER_TIMEOUT_MS = 8_000;
 
 export type ProviderDeps = { fetch: ExternalFetch; logger: Logger };
 
-/** 認可コード・PKCE の値・nonce の検証の失敗（400 invalid_authorization）。reason はログに出す。 */
+/**
+ * 認可コード・PKCE の値・nonce の検証の失敗（400 invalid_authorization）のエラーを作り、理由をログに出します。
+ *
+ * @param logger - ロガー
+ * @param provider - プロバイダー
+ * @param reason - 理由
+ * @returns 業務ルールのエラー
+ */
 export function invalidAuthorization(logger: Logger, provider: string, reason: string): BusinessRuleError {
   logger.warn('social_auth_rejected', { provider, reason });
   return new BusinessRuleError('invalid_authorization', reason);
 }
 
-/** cloop の登録（クライアント ID・シークレット）の誤り。利用者には 503 にし、ログに error を出す。 */
+/**
+ * cloop の登録（クライアント ID・シークレット）の誤りのエラーを作ります。利用者には 503 にし、ログに error を出します。
+ *
+ * @param logger - ロガー
+ * @param provider - プロバイダー
+ * @param reason - 理由
+ * @returns 外部サービスのエラー
+ */
 export function providerMisconfigured(logger: Logger, provider: string, reason: string): ExternalServiceError {
   logger.error('social_auth_misconfigured', { provider, reason });
   return new ExternalServiceError(provider, { message: reason });
@@ -23,10 +43,17 @@ export function providerMisconfigured(logger: Logger, provider: string, reason: 
 const CLIENT_ERRORS: ReadonlySet<string> = new Set(['invalid_client', 'unauthorized_client']);
 
 /**
- * 認可コードをトークンに交換する（application/x-www-form-urlencoded の POST。#25）。
- * - 認可コード・PKCE の値・リダイレクト URI の誤り（invalid_grant など）は invalid_authorization
- * - クライアント ID・シークレットの誤りは 503（ログに error）
- * 再試行しない（認可コードは 1 回しか使えない）。
+ * 認可コードをトークンに交換します（application/x-www-form-urlencoded の POST。#25）。
+ *
+ * 再試行しません（認可コードは 1 回しか使えません）。
+ *
+ * @param deps - 外部 API の呼び出し・ロガー
+ * @param provider - プロバイダー
+ * @param url - トークンのエンドポイント
+ * @param params - 送るフォームの項目
+ * @returns トークンの応答
+ * @throws BusinessRuleError 認可コード・PKCE の値・リダイレクト URI の誤り（invalid_authorization）
+ * @throws ExternalServiceError クライアント ID・シークレットの誤り・接続の失敗
  */
 export async function exchangeCode(
   deps: ProviderDeps,
@@ -53,6 +80,11 @@ export async function exchangeCode(
   return body;
 }
 
-/** 文字列の項目（無ければ null）。 */
+/**
+ * 文字列の項目を取り出します。
+ *
+ * @param value - 値
+ * @returns 文字列。無ければ null
+ */
 export const stringOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null;

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 import { assign, attributes } from '../../../support/mappers/assign';
 
@@ -37,10 +43,20 @@ const ITEM_COLUMNS_NOT_ATTRIBUTES = ['id', 'userId', 'isFavorite', 'version', 'c
 export const ITEM_NAME_MAX_LENGTH = 100;
 export const ITEM_BRAND_MAX_LENGTH = 100;
 
-/** 文字（コードポイント）の数で切り詰める。 */
+/**
+ * 文字（コードポイント）の数で切り詰めます。
+ *
+ * @param value - 切り詰める文字列
+ * @param max - 文字数の上限
+ * @returns 切り詰めた文字列
+ */
 const truncate = (value: string, max: number): string => [...value].slice(0, max).join('');
 
-/** アイテム（items の 1 行）。 */
+/**
+ * アイテム（items の 1 行）のエンティティクラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class Item {
   id!: number | null;
   userId!: number;
@@ -62,11 +78,23 @@ export class Item {
   updatedAt!: Date;
   deletedAt!: Date | null;
 
+  /**
+   * コンストラクタです。
+   *
+   * @param fields - 列の値
+   */
   constructor(fields: ItemFields) {
     assign(this, fields);
   }
 
-  /** 新しいアイテム（未登録。お気に入りでない・version 0）。 */
+  /**
+   * 新しいアイテム（未登録。お気に入りでない・version 0）を作ります。
+   *
+   * @param userId - ユーザー ID
+   * @param attributes - アイテムの属性
+   * @param now - 現在の日時
+   * @returns 未登録のアイテム
+   */
   static create(userId: number, attributes: ItemAttributes, now: Date): Item {
     return new Item({
       ...attributes,
@@ -80,21 +108,35 @@ export class Item {
     });
   }
 
-  /** 登録済みの ID（未登録で呼んだら誤り）。 */
+  /**
+   * 登録済みの ID を返します。
+   *
+   * @returns アイテム ID
+   * @throws Error 未登録のとき（呼び出しの誤り）
+   */
   get requiredId(): number {
     if (this.id === null) throw new Error('未登録のアイテムです');
     return this.id;
   }
 
-  /** 属性を変える。 */
+  /**
+   * 属性を変えます。
+   *
+   * @param attributes - アイテムの属性
+   * @param now - 現在の日時
+   */
   changeAttributes(attributes: ItemAttributes, now: Date): void {
     Object.assign(this, attributes);
     this.updatedAt = now;
   }
 
   /**
-   * 商品情報で、アイテム名・ブランドを上書きする（#35。ブランドは取れたときだけ）。
-   * 外部の値は長さの上限を超えることがあるため、列の長さに切り詰める。
+   * 商品情報で、アイテム名・ブランドを上書きします（#35。ブランドは取れたときだけ）。
+   *
+   * 外部の値は長さの上限を超えることがあるため、列の長さに切り詰めます。
+   *
+   * @param product - 商品名とブランド
+   * @param now - 現在の日時
    */
   applyProduct(product: { productName: string; brand: string | null }, now: Date): void {
     this.name = truncate(product.productName, ITEM_NAME_MAX_LENGTH);
@@ -104,18 +146,30 @@ export class Item {
     this.updatedAt = now;
   }
 
-  /** 更新日時だけを進める（関連の行だけを変えたとき）。 */
+  /**
+   * 更新日時だけを進めます（関連の行だけを変えたとき）。
+   *
+   * @param now - 現在の日時
+   */
   touch(now: Date): void {
     this.updatedAt = now;
   }
 
-  /** 論理削除する。 */
+  /**
+   * 論理削除します。
+   *
+   * @param now - 現在の日時
+   */
   softDelete(now: Date): void {
     this.deletedAt = now;
     this.updatedAt = now;
   }
 
-  /** 属性だけを取り出す。 */
+  /**
+   * 属性だけを取り出します。
+   *
+   * @returns アイテムの属性
+   */
   attributes(): ItemAttributes {
     return attributes(this, ITEM_COLUMNS_NOT_ATTRIBUTES) as ItemAttributes;
   }

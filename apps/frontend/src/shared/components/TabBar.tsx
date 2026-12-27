@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 'use client';
 
 import Link from 'next/link';
@@ -16,9 +22,20 @@ export const tabs: readonly Tab[] = [
   { href: '/mypage', title: 'マイページ', icon: 'profile', filledWhenActive: true },
 ];
 
+/**
+ * パスが、タブの画面（またはその下の画面）かを判定します。
+ *
+ * @param pathname - いまのパス
+ * @param href - タブのパス
+ * @returns タブの画面なら true
+ */
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-/** 画面の下に固定するナビゲーション。今いるタブを色・塗り・太さと aria-current で示す。 */
+/**
+ * 画面の下に固定するナビゲーションのコンポーネントです。今いるタブを、色・塗り・太さと aria-current で示します。
+ *
+ * @returns 描画する要素
+ */
 export function TabBar() {
   const pathname = usePathname() ?? '';
   return (

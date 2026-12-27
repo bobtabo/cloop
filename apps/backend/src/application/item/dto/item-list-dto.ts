@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Category } from '@cloop/shared';
 
 import type { ItemSort, SortType } from '../../../domain/item/valueobject/item-cursor';
@@ -5,7 +11,11 @@ import type { ItemSort, SortType } from '../../../domain/item/valueobject/item-c
 /** 一覧の件数の既定（#31）。 */
 export const DEFAULT_ITEM_LIMIT = 10;
 
-/** アイテムの一覧の入力（リクエストから詰め替える。省略した項目は既定値）。 */
+/**
+ * アイテムの一覧の入力（リクエストから詰め替える。省略した項目は既定値）の DTO クラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class ItemListDto {
   userId = 0;
   keyword: string | null = null;

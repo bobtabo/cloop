@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { NotFoundError } from '../../domain/error';
 import type { ImageUrlSigner } from '../../domain/image/gateway/image-url-signer';
 import type { ItemAnalysisResult } from '../../domain/item-analysis';
@@ -21,16 +27,34 @@ export type JobServiceDeps = {
   logger: Logger;
 };
 
+/**
+ * 画像解析の結果の形かを判定します。
+ *
+ * @param value - 値
+ * @returns 画像解析の結果なら true
+ */
 const isItemAnalysisResult = (value: unknown): value is ItemAnalysisResult =>
   typeof value === 'object' && value !== null && Array.isArray((value as ItemAnalysisResult).detectedItems);
 
-/** 非同期ジョブのユースケースに共通の処理（#13）。 */
+/**
+ * 非同期ジョブのユースケースに共通の処理をまとめる Service クラスです（#13）。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class JobService {
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 依存する部品
+   */
   constructor(private readonly deps: JobServiceDeps) {}
 
   /**
-   * ジョブを登録して SQS に送る。すぐにジョブを返し、結果は GET /jobs/{job_id} で問い合わせてもらう。
-   * SQS に送れなかったら、ジョブを失敗にして ExternalServiceError（503）を投げる。
+   * ジョブを登録して SQS に送ります。すぐにジョブを返し、結果は GET /jobs/{job_id} で問い合わせてもらいます。
+   *
+   * @param input - ユーザー ID・ジョブの種類・入力・リクエスト ID
+   * @returns 登録したジョブ
+   * @throws ExternalServiceError SQS に送れなかったとき（ジョブは失敗にする）
    */
   async enqueue(input: { userId: number; type: JobType; payload: unknown; requestId?: string }): Promise<Job> {
     const deps = this.deps;
@@ -62,7 +86,14 @@ export class JobService {
     return job;
   }
 
-  /** 本人のジョブ（ほかのユーザーのジョブ・保持期間の過ぎたジョブ・形の違う ID は 404）。 */
+  /**
+   * 本人のジョブを取得します。
+   *
+   * @param userId - ユーザー ID
+   * @param jobId - ジョブ ID
+   * @returns ジョブ
+   * @throws NotFoundError ほかのユーザーのジョブ・保持期間の過ぎたジョブ・形の違う ID のとき
+   */
   async findJob(userId: number, jobId: string): Promise<Job> {
     if (!JOB_ID.test(jobId)) {
       throw new NotFoundError();
@@ -75,8 +106,12 @@ export class JobService {
   }
 
   /**
-   * ジョブの状態・結果にする。結果は完了したときだけ、理由は失敗したときだけ持つ。
-   * 画像解析の結果の表示用の URL は有効期限があるため、結果には保持せず、問い合わせのたびに署名する。
+   * ジョブの状態・結果にします。結果は完了したときだけ、理由は失敗したときだけ持ちます。
+   *
+   * 画像解析の結果の表示用の URL は有効期限があるため、結果には保持せず、問い合わせのたびに署名します。
+   *
+   * @param job - ジョブ
+   * @returns ジョブの状態・結果
    */
   async toDetailVo(job: Job): Promise<JobDetailVo> {
     const completed = job.status === 'completed';

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
 import { createLocalJWKSet, errors, type JSONWebKeySet, jwtVerify } from 'jose';
 
@@ -28,11 +34,22 @@ export type GoogleOptions = {
   androidClientId: string | null;
 };
 
-/** Google（OIDC）の認証結果の検証。 */
+/**
+ * Google（OIDC）の認証結果を検証するクラスです。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export class GoogleAuthVerifier implements SocialAuthVerifier {
   private jwks: { set: ReturnType<typeof createLocalJWKSet>; fetchedAt: number } | null = null;
   private readonly audiences: string[];
 
+  /**
+   * コンストラクタです。
+   *
+   * @param deps - 外部 API の呼び出し・ロガー
+   * @param options - プラットフォームごとのクライアント ID・シークレット
+   * @param now - 現在の日時
+   */
   constructor(
     private readonly deps: ProviderDeps,
     private readonly options: GoogleOptions,
@@ -43,6 +60,9 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
     );
   }
 
+  /**
+   * {@inheritDoc SocialAuthVerifier.verify}
+   */
   async verify(authorization: SocialAuthorization): Promise<SocialIdentity> {
     const { deps } = this;
     const client = this.clientFor(authorization.platform);
@@ -82,14 +102,24 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
     };
   }
 
-  /** プラットフォームのクライアント（iOS・Android はシークレットなし）。登録が無ければ null。 */
+  /**
+   * プラットフォームのクライアント（iOS・Android はシークレットなし）を返します。
+   *
+   * @param platform - クライアントのプラットフォーム
+   * @returns クライアント。登録が無ければ null
+   */
   private clientFor(platform: SocialAuthorization['platform']) {
     if (platform === 'web') return this.options.web;
     const clientId = platform === 'ios' ? this.options.iosClientId : this.options.androidClientId;
     return clientId ? { clientId, clientSecret: null } : null;
   }
 
-  /** 公開鍵の一覧（保持する時間の内は取り直さない。force で取り直す）。 */
+  /**
+   * 公開鍵の一覧を取得します（保持する時間の内は取り直しません）。
+   *
+   * @param force - 保持する時間の内でも取り直すか
+   * @returns 公開鍵の一覧
+   */
   private async loadJwks(force: boolean) {
     if (!force && this.jwks && this.now().getTime() - this.jwks.fetchedAt < JWKS_TTL_MS) return this.jwks.set;
     const response = await this.deps.fetch(
@@ -102,6 +132,14 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
     return this.jwks.set;
   }
 
+  /**
+   * ID トークンの署名・発行者・aud・有効期限・nonce を確かめます。
+   *
+   * @param idToken - ID トークン
+   * @param nonce - ログインの開始時に作った nonce
+   * @returns ID トークンの中身
+   * @throws BusinessRuleError 検証に失敗したとき（invalid_authorization）
+   */
   private async verifyIdToken(idToken: string, nonce: string) {
     const verifyWith = async (force: boolean) =>
       jwtVerify(idToken, await this.loadJwks(force), {

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { ReactNode } from 'react';
 
 import { Icon, type IconName } from './Icon';
@@ -11,7 +17,12 @@ type EmptyStateProps = {
   action?: ReactNode;
 };
 
-/** 空の表示（#41）。何も無いことと、次にすることを案内する。 */
+/**
+ * 空の表示のコンポーネントです（#41）。何も無いことと、次にすることを案内します。
+ *
+ * @param props - アイコン・見出し・説明・次の操作
+ * @returns 描画する要素
+ */
 export function EmptyState({ icon = 'closet', title, description, action }: EmptyStateProps) {
   return (
     <section className="my-4 flex flex-col items-center gap-3 rounded-lg border border-warm-border bg-linear-to-b from-warm-start to-warm-end px-4 py-8 text-center">

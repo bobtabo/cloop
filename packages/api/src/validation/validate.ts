@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { isDateString } from '@cloop/shared';
 
 import type { FieldError, FieldErrorCode, SchemaRule } from './types';
@@ -10,7 +16,13 @@ type Context = {
   errors: FieldError[];
 };
 
-/** 項目の位置をつなぐ（`items[0].name` の形）。 */
+/**
+ * 項目の位置をつなぎます（`items[0].name` の形）。
+ *
+ * @param path - 親の位置
+ * @param key - 項目の名前か、配列の位置
+ * @returns つないだ位置
+ */
 const joinPath = (path: string, key: string | number): string =>
   typeof key === 'number' ? `${path}[${key}]` : path === '' ? key : `${path}.${key}`;
 
@@ -22,12 +34,30 @@ const CONTROL_CHARS = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]/;
 const LINE_BREAKS = /[\r\n]/;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
+/**
+ * 値が配列でないオブジェクトかを判定します。
+ *
+ * @param value - 値
+ * @returns オブジェクトなら true
+ */
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-/** Unicode の文字（コードポイント）単位の長さ（MySQL の utf8mb4 の数え方と揃える。#33）。 */
+/**
+ * Unicode の文字（コードポイント）単位の長さを返します（MySQL の utf8mb4 の数え方と揃えます。#33）。
+ *
+ * @param value - 文字列
+ * @returns 文字数
+ */
 const lengthOf = (value: string): number => [...value].length;
 
+/**
+ * $ref のルールを、参照先のルールにします。
+ *
+ * @param rule - ルール
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @returns 参照先のルール
+ */
 function resolve(rule: SchemaRule, ctx: Context): SchemaRule {
   let current = rule;
   const seen = new Set<string>();
@@ -45,7 +75,13 @@ function resolve(rule: SchemaRule, ctx: Context): SchemaRule {
   return current;
 }
 
-/** allOf をひとつのオブジェクトのルールにまとめる。 */
+/**
+ * allOf を、ひとつのオブジェクトのルールにまとめます。
+ *
+ * @param rule - ルール
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @returns まとめたルール
+ */
 function flatten(rule: SchemaRule, ctx: Context): SchemaRule {
   const resolved = resolve(rule, ctx);
   if (!resolved.allOf) {
@@ -66,12 +102,29 @@ function flatten(rule: SchemaRule, ctx: Context): SchemaRule {
   return merged;
 }
 
+/**
+ * 違反を足します。
+ *
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @param field - 項目の位置
+ * @param code - 違反の種類
+ * @returns 常に undefined
+ */
 function fail(ctx: Context, field: string, code: FieldErrorCode): undefined {
   ctx.errors.push({ field, code });
   return undefined;
 }
 
-/** 値をルールで確かめ、整えた値を返す。違反は ctx.errors に足す。 */
+/**
+ * 値をルールで確かめ、整えた値を返します。違反は ctx.errors に足します。
+ *
+ * @param rule - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @param key - 項目の名前
+ * @returns 整えた値
+ */
 function check(rule: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
   const schema = flatten(rule, ctx);
   if (schema.oneOf) {
@@ -100,6 +153,16 @@ function check(rule: SchemaRule, value: unknown, path: string, ctx: Context, key
   }
 }
 
+/**
+ * 文字列のルール（長さ・形式・列挙・パターン）で確かめます。
+ *
+ * @param schema - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @param key - 項目の名前
+ * @returns 整えた値
+ */
 function checkString(schema: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
   if (typeof value !== 'string') {
     return fail(ctx, path, 'invalid_format');
@@ -134,6 +197,15 @@ function checkString(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   return text;
 }
 
+/**
+ * 数値のルール（整数・最小・最大）で確かめます。
+ *
+ * @param schema - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @returns 整えた値
+ */
 function checkNumber(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return fail(ctx, path, 'invalid_format');
@@ -150,6 +222,15 @@ function checkNumber(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   return value;
 }
 
+/**
+ * 配列のルール（件数・重複・要素）で確かめます。
+ *
+ * @param schema - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @returns 整えた値
+ */
 function checkArray(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
   if (!Array.isArray(value)) {
     return fail(ctx, path, 'invalid_format');
@@ -180,6 +261,15 @@ function checkArray(schema: SchemaRule, value: unknown, path: string, ctx: Conte
   return items;
 }
 
+/**
+ * オブジェクトのルール（必須の項目・各項目）で確かめます。
+ *
+ * @param schema - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @returns 整えた値
+ */
 function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Context): unknown {
   if (!isPlainObject(value)) {
     return fail(ctx, path, 'invalid_format');
@@ -223,6 +313,16 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   return result;
 }
 
+/**
+ * oneOf のルールで確かめます（ちょうど 1 つに合うものを受け付けます）。
+ *
+ * @param schema - ルール
+ * @param value - 値
+ * @param path - 項目の位置
+ * @param ctx - 検証の文脈（スキーマの一覧・違反）
+ * @param key - 項目の名前
+ * @returns 整えた値
+ */
 function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Context, key?: string): unknown {
   const branches = schema.oneOf ?? [];
   if (value === null || value === undefined) {
@@ -261,9 +361,16 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
 }
 
 /**
- * 値をルールで確かめる。
- * 値が無い（省略・null・空の文字列）ときは、optional なら null を返し、そうでなければ違反にする。
- * ただし null を許すスキーマ（nullable）は、null を渡せば受け付ける。
+ * 値をルールで確かめます。
+ *
+ * 値が無い（省略・null・空の文字列）ときは、optional なら null を返し、そうでなければ違反にします。
+ * ただし null を許すスキーマ（nullable）は、null を渡せば受け付けます。
+ *
+ * @param rule - ルール
+ * @param value - 値
+ * @param schemas - スキーマの一覧
+ * @param options - 項目の位置・省略してよいか
+ * @returns 整えた値か、違反の一覧
  */
 export function validateWith<T = unknown>(
   rule: SchemaRule,

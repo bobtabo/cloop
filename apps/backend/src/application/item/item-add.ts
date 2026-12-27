@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { ValidationError } from '../../domain/error';
 import { Item } from '../../domain/item/entity/item';
 import type { ItemDetailVo } from '../../domain/item/valueobject/item-detail-vo';
@@ -7,19 +13,38 @@ import type { ItemAddDto } from './dto/item-add-dto';
 import type { ItemService } from './item-service';
 
 /**
- * アイテムの一括登録（#32・#33）。確認・編集した複数のアイテムを、1 つのトランザクションで登録する。
- * - 1 件でも検証に失敗したら、全件を登録しない
- * - 一時領域の画像（本人のもの・期限内）が無ければ 400（image_not_found）
- * - 同じ画像を複数のアイテムに使うのは違反（各アイテムの中の重複は形式の検証で弾く）
- * 画像は先に保存領域に移す（S3 はトランザクションに入らない）。登録に失敗したら、移した画像を消す。
+ * アイテムを一括登録する UseCase クラスです（#32・#33）。確認・編集した複数のアイテムを、1 つのトランザクションで登録します。
+ *
+ * - 1 件でも検証に失敗したら、全件を登録しません
+ * - 一時領域の画像（本人のもの・期限内）が無ければ 400（image_not_found）にします
+ * - 同じ画像を複数のアイテムに使うのは違反です（各アイテムの中の重複は形式の検証で弾きます）
+ *
+ * 画像は先に保存領域に移します（S3 はトランザクションに入りません）。登録に失敗したら、移した画像を消します。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ItemAdd {
+  /**
+   * コンストラクタです。
+   *
+   * @param service - アイテムの Service
+   * @param transactions - トランザクションの実行
+   * @param logger - ロガー
+   */
   constructor(
     private readonly service: ItemService,
     private readonly transactions: TransactionRunner,
     private readonly logger: Logger,
   ) {}
 
+  /**
+   * アイテムを一括登録します。
+   *
+   * @param dto - 入力の DTO
+   * @returns 登録したアイテムの詳細
+   * @throws ValidationError 購入日・画像の重複が違反のとき
+   * @throws BusinessRuleError 一時領域の画像が無いとき（image_not_found）
+   */
   async execute(dto: ItemAddDto): Promise<ItemDetailVo[]> {
     const now = this.service.now();
     const seen = new Set<string>();

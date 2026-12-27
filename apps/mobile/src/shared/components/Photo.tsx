@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { useState } from 'react';
 import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -19,7 +25,12 @@ type PhotoProps = {
   transparent?: boolean;
 };
 
-/** 写真の枠。読み込めない場合は「画像なし」を表示する。 */
+/**
+ * 写真の枠のコンポーネントです。読み込めない場合は「画像なし」を表示します。
+ *
+ * @param props - 画像・代替テキスト・収め方・拡大率・背景を透明にするか
+ * @returns 描画する要素
+ */
 export function Photo({ source, alt, fit = 'cover', zoom, style, transparent }: PhotoProps) {
   // 読み込みに失敗した画像を覚えておき、別の画像に変わったら改めて表示を試みる
   const [failedSource, setFailedSource] = useState<ImageSourcePropType>();

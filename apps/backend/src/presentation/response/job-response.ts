@@ -1,7 +1,19 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import type { Job } from '../../domain/job';
 import type { ItemAnalysisResultDetail, JobDetailVo } from '../../domain/job/valueobject/job-detail-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 
+/**
+ * 画像解析の結果（署名付き URL を付けたもの）の形かを判定します。
+ *
+ * @param value - 値
+ * @returns 画像解析の結果なら true
+ */
 const isItemAnalysisDetail = (value: unknown): value is ItemAnalysisResultDetail =>
   typeof value === 'object' && value !== null && Array.isArray((value as ItemAnalysisResultDetail).detectedItems);
 

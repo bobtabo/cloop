@@ -1,10 +1,21 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { type OperationId, operationRules, validateRequest } from '@cloop/api';
 import { createMiddleware } from 'hono/factory';
 
 import { BadRequestError, ValidationError } from '../../domain/error';
 import type { AppEnv } from '../http/env';
 
-/** クエリを、1 つなら文字列、複数なら配列にする（検証で、配列の項目は配列に直す）。 */
+/**
+ * クエリを、1 つなら文字列、複数なら配列にします（検証で、配列の項目は配列に直します）。
+ *
+ * @param queries - クエリの値
+ * @returns クエリの値
+ */
 const queryOf = (queries: Record<string, string[] | undefined>): Record<string, string | string[]> =>
   Object.fromEntries(
     Object.entries(queries)
@@ -12,7 +23,13 @@ const queryOf = (queries: Record<string, string[] | undefined>): Record<string, 
       .map(([key, values]) => [key, values.length === 1 ? values[0]! : values]),
   );
 
-/** 本文を JSON として読む。空なら undefined。JSON でなければ 400（bad_request）。 */
+/**
+ * 本文を JSON として読みます。
+ *
+ * @param request - リクエスト
+ * @returns 本文の値。空なら undefined
+ * @throws BadRequestError JSON でないとき（bad_request）
+ */
 async function readJsonBody(request: Request): Promise<unknown> {
   const text = await request.text();
   if (text.trim() === '') {
@@ -30,9 +47,13 @@ async function readJsonBody(request: Request): Promise<unknown> {
 }
 
 /**
- * 形式の検証のミドルウェア（Presentation。#33）。OpenAPI の operationId のルール（@cloop/api）で、
- * パス・クエリ・ヘッダー・本文を確かめ、整えた値を c.get('input') に置く。
- * 違反はまとめて 400（validation_error・errors）にする。業務ルールの検証は、この後の usecase で行う。
+ * 形式の検証のミドルウェアを作ります（Presentation。#33）。
+ *
+ * OpenAPI の operationId のルール（@cloop/api）で、パス・クエリ・ヘッダー・本文を確かめ、整えた値を c.get('input') に置きます。
+ * 違反はまとめて 400（validation_error・errors）にします。業務ルールの検証は、この後の UseCase で行います。
+ *
+ * @param operationId - OpenAPI の operationId
+ * @returns ミドルウェア
  */
 export const validate = (operationId: OperationId) => {
   const hasBody = operationRules(operationId).body !== undefined;

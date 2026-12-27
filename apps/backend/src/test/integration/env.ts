@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 // 結合テストの環境変数（globalSetup とテストの両方で読み込む）。
 // ローカルは .env を読み、開発用の DB・Valkey を壊さないよう、テスト用の DB・Valkey の論理 DB に替える。
 import { existsSync } from 'node:fs';

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { createSession, type ApiClient, type Credentials, type Session, type TokenStore } from '@cloop/api';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -42,9 +48,13 @@ type AuthSessionProviderProps = {
 };
 
 /**
- * API クライアントとログインの状態を持つ（#17・#28）。
- * JWT は端末の安全な保存領域に持ち、起動したらログイン状態を確かめて戻す。
- * API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出す。
+ * API クライアントとログインの状態を持つコンポーネントです（#17・#28）。
+ *
+ * JWT は端末の安全な保存領域に持ち、起動したらログイン状態を確かめて戻します。
+ * API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出します。
+ *
+ * @param props - 中に表示する画面・接続先・fetch・トークンの保存先
+ * @returns 描画する要素
  */
 export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore }: AuthSessionProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
@@ -101,18 +111,32 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** 確かめる。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にする。 */
+/**
+ * 保存したログイン状態を確かめます。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にします。
+ *
+ * @param session - ログインのセッション
+ * @returns ログインの状態
+ */
 const restoreOrUnavailable = (session: Session): Promise<AuthStatus> =>
   session.restore().catch(() => 'unavailable' as const);
 
-/** ログインの状態と API クライアント。AuthSessionProvider の中で使う。 */
+/**
+ * ログインの状態と API クライアントを返します。AuthSessionProvider の中で使います。
+ *
+ * @returns ログインの状態と API クライアント
+ * @throws Error AuthSessionProvider の外で使ったとき
+ */
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth は AuthSessionProvider の中で使う');
   return context;
 }
 
-/** API クライアント（保存した JWT を付ける）。 */
+/**
+ * API クライアント（保存した JWT を付ける）を返します。
+ *
+ * @returns API クライアント
+ */
 export function useApi(): ApiClient {
   return useAuth().api;
 }

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -11,9 +17,12 @@ export const UNAVAILABLE_MESSAGE =
   'ログインの状態を確かめられませんでした。電波の状態を確認して、もう一度お試しください。';
 
 /**
- * 起動画面のロジック。一定時間たち（タップすれば待たずに）、ログインの状態が分かったら進む。
- * ログイン中ならホーム、そうでなければログイン画面へ。戻るで起動画面に戻らないよう、履歴を置き換える。
- * ログインの状態を確かめられなかったとき（通信の失敗・5xx）は、再試行の操作を出す。
+ * 起動画面のロジックです。一定時間たち（タップすれば待たずに）、ログインの状態が分かったら進みます。
+ *
+ * ログイン中ならホーム、そうでなければログイン画面へ進みます。戻るで起動画面に戻らないよう、履歴を置き換えます。
+ * ログインの状態を確かめられなかったとき（通信の失敗・5xx）は、再試行の操作を出します。
+ *
+ * @returns 画面の状態と操作
  */
 export function useSplash() {
   const { status, restore } = useAuth();

@@ -1,3 +1,9 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { ProviderIcon, type AuthProvider } from '@/features/auth';
@@ -9,7 +15,12 @@ type MyPageHeaderProps = {
   loggedInWith: AuthProvider | null;
 };
 
-/** アバターとログイン状態。 */
+/**
+ * アバターとログイン状態のコンポーネントです。
+ *
+ * @param props - アバター・ログインに使ったプロバイダー
+ * @returns 描画する要素
+ */
 export function MyPageHeader({ avatar, loggedInWith }: MyPageHeaderProps) {
   return (
     <View style={styles.header}>
