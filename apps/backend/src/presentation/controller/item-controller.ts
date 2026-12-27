@@ -21,7 +21,7 @@ import { ItemFavorite } from '../../application/item/item-favorite';
 import { ItemList } from '../../application/item/item-list';
 import { ItemService, type ItemServiceDeps } from '../../application/item/item-service';
 import { ItemUpdate } from '../../application/item/item-update';
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
 import { assign } from '../../support/mappers/assign';

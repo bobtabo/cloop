@@ -150,7 +150,7 @@ describe('DELETE /api/auth/me/delete', () => {
     expect(other.status).toBe(400);
     expect(await other.json()).toEqual({ message: 'invalid_authorization' });
 
-    const { ExternalServiceError } = await import('../../support/errors/external-service-error');
+    const { ExternalServiceError } = await import('../../errors/external-service-error');
     auth.jobQueue.failWith = new ExternalServiceError('sqs');
     expect((await call('/api/auth/me/delete', 'DELETE', authorization('google', 'code-g1'))).status).toBe(503);
     expect(auth.store.providers).toHaveLength(1);

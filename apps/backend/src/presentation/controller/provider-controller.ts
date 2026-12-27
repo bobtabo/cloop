@@ -16,7 +16,7 @@ import { UserProviderAdd } from '../../application/user/user-provider-add';
 import { UserProviderDelete } from '../../application/user/user-provider-delete';
 import { UserProviderList } from '../../application/user/user-provider-list';
 import { UserService, type UserServiceDeps } from '../../application/user/user-service';
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireLoginSession, requireUserId } from '../middleware/authenticate';
 import { ProviderResponse } from '../response/provider-response';

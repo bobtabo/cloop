@@ -113,6 +113,7 @@ apps/backend/src/
 ├── lambda.ts                   # API Gateway → Lambda の入口
 ├── worker.ts                   # SQS → ジョブのワーカーの Lambda の入口
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
+├── errors/                     # エラーのクラス（全体で使う。1 クラス 1 ファイル。HTTP を知らない。#33）
 ├── presentation/
 │   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
@@ -133,7 +134,7 @@ apps/backend/src/
 │   ├── repositories/           # リポジトリの共通の処理（コンディション → 検索条件・エンティティ → 登録の値）
 │   ├── cache/                  # キャッシュ・冪等キー・回数制限・ユーザーのキーの削除のインタフェース
 │   ├── logging/                # ロガーのインタフェース
-│   ├── errors/                 # エラーのクラス（1 クラス 1 ファイル。HTTP を知らない。#33）と、エラーの種類・値の型（index.ts）
+│   ├── errors/                 # エラーの基底クラス（AppError）と、エラーの種類・値の型（index.ts）
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
@@ -215,7 +216,7 @@ app.post(
 
 ### エラー
 
-Domain・Application・Infrastructure は、`support/errors` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+Domain・Application・Infrastructure は、`errors/` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
 
 | エラー | HTTP | ログのレベル |
 |---|---|---|

@@ -6,8 +6,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { ExternalServiceError } from '../../support/errors/external-service-error';
-import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
+import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 import { captureLogger } from '../../test/helpers';
 import type { ExternalFetch } from '../external/external-fetch';
 import { GeminiClient } from './gemini-client';

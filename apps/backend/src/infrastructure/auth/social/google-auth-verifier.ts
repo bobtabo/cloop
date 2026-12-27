@@ -9,7 +9,7 @@ import { createLocalJWKSet, errors, type JSONWebKeySet, jwtVerify } from 'jose';
 
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
-import { ExternalServiceError } from '../../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../../errors/external-service-error';
 import {
   exchangeCode,
   invalidAuthorization,

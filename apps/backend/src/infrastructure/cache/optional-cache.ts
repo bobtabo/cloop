@@ -6,7 +6,7 @@
 
 import type { Cache } from '../../support/cache/cache';
 import type { Logger } from '../../support/logging/logger';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import { serializeError } from '../logging/logger';
 
 /**

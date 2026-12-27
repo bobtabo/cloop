@@ -5,7 +5,7 @@
  */
 
 import type { Logger } from '../../support/logging/logger';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 
 /** 外部 API の呼び出しの設定。 */
 export type ExternalFetchOptions = {

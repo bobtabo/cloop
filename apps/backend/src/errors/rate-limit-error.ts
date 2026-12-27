@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { AppError } from './app-error';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 回数制限の超過（429 `too_many_requests`）のエラークラスです。

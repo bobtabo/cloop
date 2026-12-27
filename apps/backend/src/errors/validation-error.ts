@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { FieldViolation } from '.';
-import { AppError } from './app-error';
+import type { FieldViolation } from '../support/errors';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 形式の検証のエラー（400 `validation_error`）のクラスです。違反をまとめて持ちます。

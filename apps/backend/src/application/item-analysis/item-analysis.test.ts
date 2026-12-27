@@ -6,9 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BusinessRuleError } from '../../support/errors/business-rule-error';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
-import { InvalidAiOutputError } from '../../support/errors/invalid-ai-output-error';
+import { BusinessRuleError } from '../../errors/business-rule-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
+import { InvalidAiOutputError } from '../../errors/invalid-ai-output-error';
 import type { RatioBox } from '../../domain/item-analysis';
 import type { Job } from '../../domain/job';
 import { StubItemImageAnalyzer } from '../../infrastructure/ai/stub-item-image-analyzer';

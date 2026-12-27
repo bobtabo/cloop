@@ -12,7 +12,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { LogLevel } from '../../support/logging/logger';
 import type { ErrorKind } from '../../support/errors';
 import { AppError } from '../../support/errors/app-error';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import { serializeError } from '../../infrastructure/logging/logger';
 import type { AppEnv } from '../http/env';
 

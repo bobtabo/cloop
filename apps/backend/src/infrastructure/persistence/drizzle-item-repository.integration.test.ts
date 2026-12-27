@@ -6,8 +6,8 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { ConflictError } from '../../support/errors/conflict-error';
-import { NotFoundError } from '../../support/errors/not-found-error';
+import { ConflictError } from '../../errors/conflict-error';
+import { NotFoundError } from '../../errors/not-found-error';
 import { ItemCondition } from '../../domain/item/condition/item-condition';
 import { Item, type ItemAttributes } from '../../domain/item/entity/item';
 import { ItemCursor, type ItemSort, type SortType } from '../../domain/item/valueobject/item-cursor';

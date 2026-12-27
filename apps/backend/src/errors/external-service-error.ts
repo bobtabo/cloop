@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { AppError } from './app-error';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 外部サービスのエラー（503 `service_unavailable`）のクラスです。外部のレート制限は 429（`too_many_requests`）にします。

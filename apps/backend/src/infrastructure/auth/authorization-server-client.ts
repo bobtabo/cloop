@@ -6,7 +6,7 @@
 
 import type { AuthorizationServer } from '../../domain/user/gateway/authorization-server';
 import type { Logger } from '../../support/logging/logger';
-import { ExternalServiceError } from '../../support/errors/external-service-error';
+import { ExternalServiceError } from '../../errors/external-service-error';
 import type { ExternalFetch } from '../external/external-fetch';
 
 /** 認可サーバーの設定。accessToken はクライアントのアクセストークン（秘密情報。バックエンドだけが持つ）。 */

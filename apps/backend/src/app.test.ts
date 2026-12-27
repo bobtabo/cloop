@@ -6,15 +6,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BadRequestError } from './support/errors/bad-request-error';
-import { BusinessRuleError } from './support/errors/business-rule-error';
-import { ConflictError } from './support/errors/conflict-error';
-import { ExternalServiceError } from './support/errors/external-service-error';
-import { ForbiddenError } from './support/errors/forbidden-error';
-import { NotFoundError } from './support/errors/not-found-error';
-import { RateLimitError } from './support/errors/rate-limit-error';
-import { UnauthenticatedError } from './support/errors/unauthenticated-error';
-import { ValidationError } from './support/errors/validation-error';
+import { BadRequestError } from './errors/bad-request-error';
+import { BusinessRuleError } from './errors/business-rule-error';
+import { ConflictError } from './errors/conflict-error';
+import { ExternalServiceError } from './errors/external-service-error';
+import { ForbiddenError } from './errors/forbidden-error';
+import { NotFoundError } from './errors/not-found-error';
+import { RateLimitError } from './errors/rate-limit-error';
+import { UnauthenticatedError } from './errors/unauthenticated-error';
+import { ValidationError } from './errors/validation-error';
 import { fakeAuth, testApp } from './test/helpers';
 
 describe('GET /api/health', () => {

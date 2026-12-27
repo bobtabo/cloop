@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ConflictError } from '../support/errors/conflict-error';
-import { NotFoundError } from '../support/errors/not-found-error';
+import { ConflictError } from '../errors/conflict-error';
+import { NotFoundError } from '../errors/not-found-error';
 import type { ItemCondition } from '../domain/item/condition/item-condition';
 import type { ItemImageCondition } from '../domain/item/condition/item-image-condition';
 import type { ItemProductCondition } from '../domain/item/condition/item-product-condition';

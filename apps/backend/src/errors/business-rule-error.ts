@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { BusinessRuleCode } from '.';
-import { AppError } from './app-error';
+import type { BusinessRuleCode } from '../support/errors';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * 業務ルールのエラー（400）のクラスです。

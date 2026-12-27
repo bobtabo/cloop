@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { AppError } from './app-error';
+import { AppError } from '../support/errors/app-error';
 
 /**
  * CSRF 対策の不合格（403 `forbidden`。Web アプリのクッキーを使うリクエスト。#31）のエラークラスです。

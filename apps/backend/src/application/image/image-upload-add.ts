@@ -5,7 +5,7 @@
  */
 
 import type { FieldViolation } from '../../support/errors';
-import { ValidationError } from '../../support/errors/validation-error';
+import { ValidationError } from '../../errors/validation-error';
 import { isUploadContentType } from '../../domain/image';
 import type { UploadVo } from '../../domain/image/valueobject/upload-vo';
 import type { ImageUploadAddDto } from './dto/image-upload-add-dto';

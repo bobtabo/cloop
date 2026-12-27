@@ -7,8 +7,8 @@
 import { type OperationId, operationRules, validateRequest } from '@cloop/api';
 import { createMiddleware } from 'hono/factory';
 
-import { BadRequestError } from '../../support/errors/bad-request-error';
-import { ValidationError } from '../../support/errors/validation-error';
+import { BadRequestError } from '../../errors/bad-request-error';
+import { ValidationError } from '../../errors/validation-error';
 import type { AppEnv } from '../http/env';
 
 /**
