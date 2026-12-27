@@ -6,12 +6,10 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { AuthProvider } from '@/features/auth/types';
 import type { Item, ItemInput } from '@/features/closet/types';
 import type { WearRecord } from '@/features/history/types';
-import type { UserSettings } from '@/features/mypage/types';
 
-import { mockItems, mockLinkedProviders, mockSettings } from './data';
+import { mockItems } from './data';
 import { mockWearHistory } from './wearHistory';
 
 /**
@@ -23,10 +21,6 @@ type MockState = {
   items: Item[];
   favoriteItemIds: string[];
   wearHistory: WearRecord[];
-  /** ログイン中のプロバイダー。未ログインなら null */
-  loggedInWith: AuthProvider | null;
-  linkedProviders: AuthProvider[];
-  settings: UserSettings;
   hasUnreadNotification: boolean;
 };
 
@@ -38,13 +32,7 @@ type MockActions = {
   removeItem: (id: string) => void;
   toggleFavorite: (id: string) => void;
   addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
-  login: (provider: AuthProvider) => void;
-  logout: () => void;
-  toggleLinkedProvider: (provider: AuthProvider) => void;
-  updateSettings: (settings: Partial<UserSettings>) => void;
   markNotificationsRead: () => void;
-  /** 退会（デモ）。連携・履歴・評価を初期化する */
-  resetAccount: () => void;
 };
 
 type MockStore = MockState & MockActions;
@@ -53,9 +41,6 @@ const initialState: MockState = {
   items: mockItems,
   favoriteItemIds: [],
   wearHistory: mockWearHistory,
-  loggedInWith: 'google',
-  linkedProviders: mockLinkedProviders,
-  settings: mockSettings,
   hasUnreadNotification: true,
 };
 
@@ -105,29 +90,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
         })),
       addWearRecord: (record) =>
         update((current) => ({ wearHistory: [{ ...record, id: nextId('wear') }, ...current.wearHistory] })),
-      login: (provider) =>
-        update((current) => ({
-          loggedInWith: provider,
-          linkedProviders: current.linkedProviders.includes(provider)
-            ? current.linkedProviders
-            : [...current.linkedProviders, provider],
-        })),
-      logout: () => update(() => ({ loggedInWith: null })),
-      toggleLinkedProvider: (provider) =>
-        update((current) => ({
-          linkedProviders: current.linkedProviders.includes(provider)
-            ? current.linkedProviders.filter((linked) => linked !== provider)
-            : [...current.linkedProviders, provider],
-        })),
-      updateSettings: (settings) => update((current) => ({ settings: { ...current.settings, ...settings } })),
       markNotificationsRead: () => update(() => ({ hasUnreadNotification: false })),
-      resetAccount: () =>
-        update(() => ({
-          loggedInWith: null,
-          linkedProviders: [],
-          wearHistory: [],
-          favoriteItemIds: [],
-        })),
     };
   }, [state]);
 

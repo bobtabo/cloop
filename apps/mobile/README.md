@@ -26,8 +26,7 @@ cloop の **モバイルアプリケーション** 実装です。
 バックエンドの API は、共通パッケージ（`@cloop/api`）の API クライアントで呼びます。
 
 > [!NOTE]
-> API に接続する土台（API クライアント・ログインの状態・エラー・オフラインの表示）はできていますが、画面はまだモックデータで動作します。各機能の画面は、機能ごとの Issue で API につなぎます。<br/>
-> ログイン画面のボタンもモックのログインで、ソーシャルログインは #146 で作ります。<br/>
+> ログイン（ソーシャルログイン）とマイページは API につないでいます。ほかの画面（ホーム・クローゼット・アイテム登録・提案・着用履歴）はまだモックデータで動作し、機能ごとの Issue で API につなぎます。マイページの「マイワードローブ」のアイテム数も、クローゼットをつなぐまではモックの値です。<br/>
 > デザインは Figma Make で作成した UI（bobtabo/cloop-ui）を移行したものです。
 
 ## :building_construction: アーキテクチャ
@@ -44,6 +43,15 @@ Web フロントエンドと同様に **Feature-Based ＋ Custom Hooks** 構成�
 - 使っている途中で `401` になったら、ログイン画面へ戻して「もう一度ログインしてください」と出します。
 - エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います。
 - 区分値（カテゴリー・カラー・地域など）は `@cloop/shared` のコードで持ち、画面には表示名（`Category.label` など）を出します。
+
+### ソーシャルログイン
+
+- Google・LINE・Amazon の認可コードフローに PKCE を加えて使います（[#25](https://github.com/bobtabo/cloop/issues/25)）。`state`・PKCE の値・`nonce`（OIDC の Google・LINE）はアプリで作り（`expo-crypto`）、トークンへの交換はバックエンドが行います。
+- 認可画面は WebView ではなく OS のブラウザー（認証セッション。`expo-web-browser` の `openAuthSessionAsync`）で開き、リダイレクト URI でアプリへ戻ります。戻った `state` が一致しなければ、API に送らずに失敗にします。
+- 戻ってきた認可コードを `POST /auth/login`（`platform` は `ios`・`android`）に送り、返ったユーザー ID と JWT を保存します。はじめてのログインなら、マイページの利用設定（活動地域）へ案内します。
+- クライアント ID が設定されていないプロバイダーのボタンは押せません（「2. 環境変数の設定」）。
+- マイページでは、利用設定（バージョン付きで保存。`409` なら最新を読み込み直す）・プロバイダーの追加と解除・ログアウト・退会を行います。退会は確認のあと、連携しているプロバイダーでもう一度ログインして本人であることを確かめてから行います。
+- 利用規約・プライバシーポリシーは、Web アプリのページをアプリ内のブラウザで開きます。
 
 ### 共通の表示（[#41](https://github.com/bobtabo/cloop/issues/41)）
 
@@ -69,9 +77,10 @@ apps/mobile/
     │   ├── items/new/     # アイテム登録（撮影・選択 → AI 解析 → 確認・編集 → 完了）
     │   ├── wear/          # 着用履歴の詳細・カレンダー
     │   ├── suggest/       # コーディネート提案（条件入力 → 候補／全身コーデ → 結果・再提案 → 着用履歴の登録）
+    │   ├── auth/callback.tsx  # 認可画面からアプリのスキームで戻ったときの画面（元の画面に戻すだけ）
     │   ├── login.tsx
     │   └── index.tsx      # 起動画面
-    ├── features/          # 機能単位（auth・home・closet・registration・outfit・history・mypage）
+    ├── features/          # 機能単位（auth・home・closet・registration・outfit・history・mypage）。auth/lib/ に認可画面の URL・PKCE・プロバイダーの設定
     │   └── <feature>/
     │       ├── components/  # 画面・部品
     │       ├── hooks/       # 画面ロジック
@@ -97,6 +106,8 @@ apps/mobile/
 | `@cloop/api`・`@cloop/shared` | API の型・API クライアント・エラーの文言・区分値・日付（共通パッケージ） |
 | `expo-secure-store` | トークンの保存（端末の安全な保存領域） |
 | `@react-native-community/netinfo` | 通信の状態（オフラインの表示） |
+| `expo-web-browser` | 認可画面（認証セッション）・利用規約などをアプリ内のブラウザで開く |
+| `expo-crypto` | `state`・PKCE の値・`nonce` の乱数と、PKCE の SHA-256 |
 | `jest-expo`・`@testing-library/react-native` | 単体テスト |
 
 カメラ・画像選択などのその他のパッケージは、機能ごとの Issue で加えます。
@@ -129,6 +140,18 @@ cp apps/mobile/.env.example apps/mobile/.env.local
 ngrok の URL のときは、無料プランの警告ページを挟まないよう、アプリが `ngrok-skip-browser-warning` ヘッダーを付けます。<br/>
 ngrok の URL は公開されるため、使い終わったら止めてください。環境変数を変えたら、`pnpm start --clear` で起動し直します。
 
+ソーシャルログインのクライアント ID と、利用規約などを開く Web アプリの URL も環境変数で決めます。クライアント ID は各プロバイダーに登録したスマホアプリのもので、秘密の値ではありません（シークレットはバックエンドだけが持つ）。設定していないプロバイダーのボタンは押せません。
+
+| 環境変数 | 内容 |
+|---|---|
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`・`EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | Google の iOS 用・Android 用のクライアント ID。クライアント ID を逆にしたスキーム（`com.googleusercontent.apps.…:/oauthredirect`）で戻ります |
+| `EXPO_PUBLIC_LINE_CHANNEL_ID` | LINE のチャネル ID |
+| `EXPO_PUBLIC_AMAZON_CLIENT_ID` | Amazon のクライアント ID |
+| `EXPO_PUBLIC_AUTH_REDIRECT_URI` | LINE・Amazon から戻るリダイレクト URI（省略すると `cloop://auth/callback`）。プロバイダーが `https` しか受け付けないときは、ユニバーサルリンク・アプリリンクの URL を入れます |
+| `EXPO_PUBLIC_WEB_BASE_URL` | Web アプリの URL（省略すると `http://localhost:3000`） |
+
+Android は、認可画面から戻るスキームをアプリに登録しておく必要があるため、`app.config.js` で Google のスキームを加えます（Expo Go では登録できないため、実際のログインは開発ビルドで確かめます）。
+
 ### 3. 起動
 
 ```bash
@@ -152,4 +175,5 @@ pnpm typecheck
 pnpm --filter @cloop/mobile test
 ```
 
-カメラの権限・通信の切断・ソーシャルログイン・画像の選択は、実機（開発ビルド）で手動で確かめます。スマホの E2E の自動化は対象外です。
+認可画面（`expo-web-browser`）・乱数とハッシュ（`expo-crypto`）も偽物にし、認可画面から戻った結果をテストで決めます。<br/>
+カメラの権限・通信の切断・ソーシャルログイン（実際のプロバイダーの認可画面）・画像の選択は、実機（開発ビルド）で手動で確かめます。スマホの E2E の自動化は対象外です。

@@ -14,6 +14,14 @@ const LOCAL_API_BASE_URL = 'http://localhost:8787/api';
  */
 export const apiBaseUrl: string = process.env.EXPO_PUBLIC_API_BASE_URL || LOCAL_API_BASE_URL;
 
+const LOCAL_WEB_BASE_URL = 'http://localhost:3000';
+
+/**
+ * Web アプリの URL（利用規約・プライバシーポリシーをアプリ内のブラウザで開くため）。環境変数 EXPO_PUBLIC_WEB_BASE_URL で決める。
+ * 省略するとホストの Web アプリ（http://localhost:3000）。
+ */
+export const webBaseUrl: string = (process.env.EXPO_PUBLIC_WEB_BASE_URL || LOCAL_WEB_BASE_URL).replace(/\/+$/, '');
+
 /**
  * ngrok の URL かを判定します。
  *

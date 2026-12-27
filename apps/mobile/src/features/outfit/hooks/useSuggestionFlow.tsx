@@ -8,6 +8,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 
 import type { Item, ItemCategory } from '@/features/closet/types';
 import { addDays, today } from '@/features/history/types/date';
+import { mockRegion } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 import { mockForecasts, proposeCandidates, proposeOutfits, replaceItems, suggestionReason } from '@/mocks/suggestion';
 
@@ -98,12 +99,12 @@ const applyOverrides = (proposal: Item[], overrides: SuggestionFlowState['overri
  * @returns 描画する要素
  */
 export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
-  const { items, settings } = useMockStore();
+  const { items } = useMockStore();
   const [state, setState] = useState<SuggestionFlowState>(() => ({
     conditions: {
       day: 'today',
       // 普段の活動地域を初期値にし、毎回の入力を減らす（#2 §2.2）
-      area: settings.region,
+      area: mockRegion,
       scene: 'work',
       wantItemIds: [],
       avoidItemIds: [],

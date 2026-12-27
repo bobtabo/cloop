@@ -4,10 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AuthProvider } from '@/features/auth/types';
 import type { Item } from '@/features/closet/types';
 import type { HourlyForecast, Weather } from '@/features/home/types';
-import type { UserSettings } from '@/features/mypage/types';
+import type { Region } from '@/features/mypage/types';
 import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
 
 import { mockImages } from './images';
@@ -119,13 +118,8 @@ export const mockHourlyForecast: HourlyForecast[] = [
   { label: '夜', hour: 21, celsius: 10, condition: 'cloudy', precipitation: 20 },
 ];
 
-export const mockSettings: UserSettings = {
-  region: 'tokyo',
-  temperatureTendency: 'normal',
-  lifestyle: 'desk_work',
-};
-
-export const mockLinkedProviders: AuthProvider[] = ['google', 'line', 'amazon'];
+/** 活動地域（ホーム・提案を API につなぐまでの仮の値）。 */
+export const mockRegion: Region = 'tokyo';
 
 /** マイワードローブに表示するカテゴリの代表画像。 */
 export const mockWardrobeThumbnails = {
