@@ -13,7 +13,7 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthSessionProvider } from '../../../src/features/auth/hooks/AuthSessionProvider';
 import { ItemDetailScreen } from '../../../src/features/closet/components/ItemDetailScreen';
-import { PURCHASE_DATE_ERROR } from '../../../src/features/closet/hooks/useItemForm';
+import { PURCHASE_DATE_ERROR } from '../../../src/features/closet/types';
 import { BASE, fakeFetch, json, type Handler } from '../../helpers/api';
 
 jest.mock('expo-router', () => ({

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { type FieldError, validateSchema } from '@cloop/api';
+import { type FieldError, fieldErrorMessageOf, validateSchema } from '@cloop/api';
 import { Color, formatSlashDate, isDateString, parseSlashDate, Thickness, today } from '@cloop/shared';
 
 import type { ItemAttributes } from './api-item';
@@ -24,6 +24,9 @@ export type ItemForm = {
   purchase_shop: string;
   memo: string;
 };
+
+/** 購入日の入力の誤りの案内。 */
+export const PURCHASE_DATE_ERROR = '購入日は「2026/03/01」の形で、今日までの日付を入力してください。';
 
 /** 「その他の項目」としてたたんで出す項目（#41）。 */
 export const OTHER_FIELDS = ['pattern', 'material', 'thickness', 'size', 'purchase_shop', 'memo'] as const;
@@ -97,4 +100,17 @@ export function validateItemAttributes(attributes: Record<string, unknown>): Fie
     }
   }
   return errors;
+}
+
+/**
+ * 項目のエラーの文言を返します。購入日は、形と範囲のどちらの誤りでも、入力の形を案内します。
+ *
+ * @param errors - 項目のエラー
+ * @param field - 項目
+ * @returns 文言（エラーが無ければ null）
+ */
+export function itemFieldErrorOf(errors: readonly FieldError[], field: keyof ItemForm): string | null {
+  const error = errors.find((entry) => entry.field === field);
+  if (!error) return null;
+  return field === 'purchase_date' ? PURCHASE_DATE_ERROR : fieldErrorMessageOf(error.code);
 }

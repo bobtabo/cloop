@@ -6,7 +6,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { Item, ItemInput } from '@/features/closet/types';
+import type { Item } from '@/features/closet/types';
 import type { WearRecord } from '@/features/history/types';
 
 import { mockItems } from './data';
@@ -24,8 +24,6 @@ type MockState = {
 };
 
 type MockActions = {
-  /** アイテムを追加する。image は登録時の写真（未指定なら「画像なし」） */
-  addItem: (input: ItemInput & Pick<Item, 'image'>) => Item;
   addWearRecord: (record: Omit<WearRecord, 'id'>) => void;
   markNotificationsRead: () => void;
 };
@@ -64,11 +62,6 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
 
     return {
       ...state,
-      addItem: (input) => {
-        const item: Item = { ...input, id: nextId('item') };
-        update((current) => ({ items: [...current.items, item] }));
-        return item;
-      },
       addWearRecord: (record) =>
         update((current) => ({ wearHistory: [{ ...record, id: nextId('wear') }, ...current.wearHistory] })),
       markNotificationsRead: () => update(() => ({ hasUnreadNotification: false })),

@@ -143,20 +143,17 @@ export default function App() {
         <Section title="アイテム登録" entry="クローゼットの「＋」から" accent="emerald">
           <Screen title="登録方法の選択" path="/items/new" image={flowImages.itemMethod} accent="emerald" />
           <Step>
-            <Next label="撮影／画像を選択" tone="text-emerald-600" />
-            <div className="flex flex-col gap-4">
-              <Screen title="撮影" path="/items/new/camera" image={flowImages.itemCamera} accent="emerald" />
-              <Screen
-                title="画像の選択"
-                path="/items/new/album"
-                image={flowImages.itemAlbum}
-                accent="emerald"
-                note="複数枚選べる（10 枚まで）"
-              />
-            </div>
+            <Next label="カメラで撮影" tone="text-emerald-600" />
+            <Screen
+              title="撮影"
+              path="/items/new/camera"
+              image={flowImages.itemCamera}
+              accent="emerald"
+              note="「画像を選択」は OS の写真の選択画面で選ぶ（複数枚。10 枚まで）"
+            />
           </Step>
           <Step>
-            <Next label="撮影／選択" tone="text-emerald-600" />
+            <Next label="撮影／画像を選択" tone="text-emerald-600" />
             <Screen
               title="画像の確認"
               path="/items/new/confirm"

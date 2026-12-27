@@ -23,6 +23,23 @@
           "imageWidth": 200,
           "backgroundColor": "#fbf7f1"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "服を撮影して、クローゼットに登録するためにカメラを使います。",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "服の写真を選んで、クローゼットに登録するために写真を使います。",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

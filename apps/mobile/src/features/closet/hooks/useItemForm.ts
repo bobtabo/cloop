@@ -4,23 +4,20 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { type ErrorDescription, type FieldError, fieldErrorMessageOf } from '@cloop/api';
-import { Category, Color, Thickness } from '@cloop/shared';
+import type { ErrorDescription, FieldError } from '@cloop/api';
 import { useState } from 'react';
 
 import {
   type ItemAttributes,
   type ItemDetail,
   type ItemForm,
+  itemFieldErrorOf,
   OTHER_FIELDS,
   toItemAttributes,
   toItemForm,
   validateItemAttributes,
 } from '../types';
 import type { ActionResult } from './useItemDetail';
-
-/** 購入日の入力の誤りの案内。 */
-export const PURCHASE_DATE_ERROR = '購入日は「2026/03/01」の形で、今日までの日付を入力してください。';
 
 /**
  * アイテムの編集のダイアログのロジックです。開いたときにアイテムの値を入れ、保存の前に形式を確かめます。
@@ -61,18 +58,10 @@ export function useItemForm(
     setSaveError(null);
   };
 
-  const errorOf = (field: keyof ItemForm): string | null => {
-    const error = errors.find((entry) => entry.field === field);
-    if (!error) return null;
-    // 購入日は、形と範囲のどちらの誤りでも、入力の形を案内する
-    return field === 'purchase_date' ? PURCHASE_DATE_ERROR : fieldErrorMessageOf(error.code);
-  };
+  const errorOf = (field: keyof ItemForm): string | null => itemFieldErrorOf(errors, field);
 
   return {
     form,
-    categories: Category.codes,
-    colors: Color.codes,
-    thicknesses: Thickness.codes,
     setField: (key: keyof ItemForm, value: string) => change(key, value),
     /** 購入価格は数字だけ受け付ける */
     setPurchasePrice: (value: string) => change('purchase_price', value.replace(/\D/g, '')),

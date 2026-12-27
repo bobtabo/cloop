@@ -26,7 +26,6 @@ export const flowImages = {
   itemSearching: flowAsset("item-searching.png"),
   itemMethod: flowAsset("item-method.png"),
   itemCamera: flowAsset("item-camera.png"),
-  itemAlbum: flowAsset("item-album.png"),
   itemConfirm: flowAsset("item-confirm.png"),
   itemAnalyzing: flowAsset("item-analyzing.png"),
   itemSelect: flowAsset("item-select.png"),

@@ -154,6 +154,7 @@ const glyphs = {
       <Path d="m3 17 5-5 4 4 3-3 6 6" />
     </>
   ),
+  flash: () => <Path d="M13 2 6 13h5l-1 9 7-11h-5z" />,
   flashOff: () => <Path d="M13 2 6 13h5l-1 9 3.5-5.5M15.5 13H18l-2.8 4.3M3 3l18 18" />,
   flipCamera: () => (
     <>

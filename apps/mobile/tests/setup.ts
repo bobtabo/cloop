@@ -32,12 +32,14 @@ jest.mock('expo-crypto', () => {
   // スマホのテストには Node.js の型を入れていないため、使うところだけ型を書く
   const nodeCrypto = jest.requireActual<{
     randomBytes: (count: number) => Uint8Array;
+    randomUUID: () => string;
     createHash: (algorithm: string) => { update: (data: string) => { digest: (encoding: string) => string } };
   }>('crypto');
   return {
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
     CryptoEncoding: { BASE64: 'base64', HEX: 'hex' },
     getRandomBytes: (count: number) => new Uint8Array(nodeCrypto.randomBytes(count)),
+    randomUUID: () => nodeCrypto.randomUUID(),
     digestStringAsync: async (_algorithm: string, data: string, options?: { encoding?: 'base64' | 'hex' }) =>
       nodeCrypto
         .createHash('sha256')
