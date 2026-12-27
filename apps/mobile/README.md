@@ -61,6 +61,7 @@ apps/mobile/
 ├── app.json
 ├── assets/
 │   └── images/            # モック用の画像（Figma Make のサンプル）
+├── tests/                 # 単体テスト（src/ と同じ構成）と準備（setup.ts。端末の機能の偽物）
 └── src/
     ├── app/               # ルーティングのみ（Expo Router）。画面コンポーネントを呼び出す
     │   ├── (tabs)/        # ボトムタブ（ホーム・クローゼット・着用履歴・マイページ）
@@ -80,7 +81,6 @@ apps/mobile/
     │   ├── components/    # 共通コンポーネント（文字・ボタン・写真・ダイアログ・トースト・空・エラー・オフライン等）
     │   ├── hooks/         # 共通の Hooks（通信の状態など）
     │   └── theme/         # デザイントークン（色・余白・角丸・文字・影）
-    ├── test/              # 単体テストの準備（端末の機能の偽物）
     └── mocks/             # バックエンド連携までの仮データとメモリ上の状態
 ```
 
@@ -146,7 +146,7 @@ pnpm typecheck
 ## :test_tube: テスト
 
 部品と Hooks の単体テストを、jest-expo と Testing Library で動かします（[#52](https://github.com/bobtabo/cloop/issues/52)）。<br/>
-端末の機能（安全な保存領域・通信の状態）は `src/test/setup.ts` で偽物にします。
+端末の機能（安全な保存領域・通信の状態）は `tests/setup.ts` で偽物にします。
 
 ```bash
 pnpm --filter @cloop/mobile test

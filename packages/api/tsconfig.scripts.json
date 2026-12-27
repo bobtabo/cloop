@@ -4,5 +4,5 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vitest.config.ts"]
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
 }
