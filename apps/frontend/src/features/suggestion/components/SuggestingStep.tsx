@@ -41,10 +41,8 @@ export function SuggestingStep({ error, onRetry, onBack }: SuggestingStepProps) 
   return (
     <AiProgress
       title="AI がコーディネートを考えています"
-      steps={[
-        { label: '天気予報と手持ちのアイテムを確認', status: 'done' },
-        { label: 'コーディネートを提案', status: 'running' },
-      ]}
+      // 処理の段階は分からないため、1 つの段階として出す
+      steps={[{ label: '天気予報と手持ちのアイテムから、コーディネートを考えています', status: 'running' }]}
     />
   );
 }

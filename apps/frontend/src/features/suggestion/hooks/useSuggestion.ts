@@ -88,16 +88,21 @@ export function useSuggestion() {
   const active = useRef(true);
   // 結果が分からないまま送り直すときに使う冪等キー
   const idempotencyKey = useRef<string | null>(null);
+  // いまの評価の入力欄を作ったときの服装（もう一度開いたときに、入力と冪等キーを残すか決める）
+  const recordFor = useRef<string | null>(null);
 
   useEffect(() => {
     active.current = true;
     // 活動地域の既定値（利用設定）と、続きを見られる前回の提案結果
     void (async () => {
       try {
-        const [settings, current] = await Promise.all([api.GET('/settings'), api.GET('/suggestions/current')]);
+        // 片方を読み込めなくても、もう片方は使う
+        const [settings, current] = await Promise.allSettled([api.GET('/settings'), api.GET('/suggestions/current')]);
         if (!active.current) return;
-        if (settings.data?.region) setRegion((value) => value ?? (settings.data.region as RegionCode));
-        if (current.data && compareDates(current.data.condition.target_date, today()) >= 0) setPrevious(current.data);
+        const region = settings.status === 'fulfilled' ? settings.value.data?.region : null;
+        if (region) setRegion((value) => value ?? (region as RegionCode));
+        const set = current.status === 'fulfilled' ? current.value.data : undefined;
+        if (set && compareDates(set.condition.target_date, today()) >= 0) setPrevious((value) => value ?? set);
       } catch {
         // 読み込めなくても、条件を入力して提案できる
       }
@@ -109,10 +114,12 @@ export function useSuggestion() {
 
   const targetDate = day === 'today' ? today() : tomorrow();
 
-  const showSet = (next: SuggestionSet, keepIndex = false) => {
+  const showSet = (next: SuggestionSet, keep: { index?: boolean; custom?: boolean } = {}) => {
     setSet(next);
-    setCustom({});
-    setOutfitIndex((index) => (keepIndex && index < next.latest.outfits.length ? index : 0));
+    // 条件に戻ったときに開ける前回の提案結果も、いまの結果にする
+    setPrevious(next);
+    if (!keep.custom) setCustom({});
+    setOutfitIndex((index) => (keep.index && index < next.latest.outfits.length ? index : 0));
     setResultError(null);
     setStep('result');
   };
@@ -186,7 +193,11 @@ export function useSuggestion() {
           if (!outcome.cancelled) setResultError(outcome.error);
           return;
         }
-        showSet(outcome.result as SuggestionSet, body.pattern !== 'all');
+        // カテゴリーの候補の出し直しでは、コーディネートは変わらないため、手動の差し替えも残す
+        showSet(outcome.result as SuggestionSet, {
+          index: body.pattern !== 'all',
+          custom: body.pattern === 'category',
+        });
       } catch {
         if (active.current) setResultError(describeApiError(networkError()));
       } finally {
@@ -252,10 +263,15 @@ export function useSuggestion() {
 
   const startRecord = () => {
     if (!canRecord) return;
-    setRecordState(EMPTY_RECORD);
-    setRecordErrors([]);
-    setRecordError(null);
-    idempotencyKey.current = null;
+    // 同じ服装でもう一度開いたときは、入力した評価と、結果の分からない登録の冪等キーを残す（二重に登録しないため）
+    const outfitKey = `${set.condition.target_date}|${items.map((item) => item.id).join(',')}`;
+    if (recordFor.current !== outfitKey) {
+      setRecordState(EMPTY_RECORD);
+      setRecordErrors([]);
+      setRecordError(null);
+      idempotencyKey.current = null;
+      recordFor.current = outfitKey;
+    }
     setStep('record');
   };
 
@@ -297,6 +313,7 @@ export function useSuggestion() {
         }
         // 登録できたら、次は新しい登録として送る。失敗したときは、送り直しても二重に登録しないよう同じキーを使う
         idempotencyKey.current = null;
+        recordFor.current = null;
         setStep('recorded');
       } catch {
         if (active.current) setRecordError(describeApiError(networkError()));

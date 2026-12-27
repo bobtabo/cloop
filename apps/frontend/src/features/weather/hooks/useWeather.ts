@@ -29,7 +29,10 @@ export type WeatherState =
  */
 export function useWeather(date: string, region: RegionCode | null): { state: WeatherState; reload: () => void } {
   const api = useApi();
-  const [state, setState] = useState<WeatherState>({ type: 'loading' });
+  // どの地域・日付の結果かを持ち、選び直したあとは読み込み終わるまで前の結果を出さない
+  const [loaded, setLoaded] = useState<{ key: string; state: WeatherState } | null>(null);
+  const key = `${date}|${region ?? ''}`;
+  const state: WeatherState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
   const generation = useRef({ current: 0 });
 
   const load = useCallback(async () => {
@@ -47,7 +50,7 @@ export function useWeather(date: string, region: RegionCode | null): { state: We
     } catch {
       next = { type: 'error', error: networkError() };
     }
-    if (loads === generation.current.current) setState(next);
+    if (loads === generation.current.current) setLoaded({ key: `${date}|${region ?? ''}`, state: next });
   }, [api, date, region]);
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function useWeather(date: string, region: RegionCode | null): { state: We
   return {
     state,
     reload: () => {
-      setState({ type: 'loading' });
+      setLoaded(null);
       void load();
     },
   };

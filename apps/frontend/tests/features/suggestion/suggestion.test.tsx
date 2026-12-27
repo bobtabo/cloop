@@ -13,7 +13,7 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthProvider } from '../../../src/features/auth/hooks/AuthProvider';
 import { SuggestionScreen } from '../../../src/features/suggestion/components/SuggestionScreen';
-import { POLL_INTERVAL_MS } from '../../../src/shared/lib/job';
+import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from '../../../src/shared/lib/job';
 import { BASE, fakeFetch, type Handler, json } from '../../helpers/api';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/suggest' }));
@@ -136,7 +136,7 @@ describe('提案結果', () => {
   it('案を切り替え、候補から差し替えて、提案に戻せる', async () => {
     renderSuggestion({ 'GET /jobs/job-1': completed(setFor(today())) });
     const u = await suggest();
-    const outfit = screen.getByRole('region', { name: 'コーディネート' });
+    const outfit = screen.getByLabelText('コーディネート');
     expect(within(outfit).getByText('白シャツ')).toBeInTheDocument();
     expect(screen.getByText('朝晩は冷えるため、コートを合わせました。')).toBeInTheDocument();
 
@@ -186,14 +186,25 @@ describe('提案結果', () => {
     expect(screen.queryByRole('button', { name: '元の提案に戻す' })).not.toBeInTheDocument();
   });
 
-  it('カテゴリーの候補を出し直す', async () => {
+  it('カテゴリーの候補を出し直す（手動の差し替えは残す）', async () => {
+    const DOWN = item(6, 'ダウン', 'outer');
+    const refreshed = {
+      ...SUGGESTION,
+      candidates: [SUGGESTION.candidates[0]!, { category: 'outer', items: [COAT, DOWN] }],
+    };
     const { sent } = renderSuggestion({
       'GET /jobs/job-1': completed(setFor(today())),
-      'GET /jobs/job-2': completed(setFor(today())),
+      'GET /jobs/job-2': completed(setFor(today(), refreshed)),
     });
     const u = await suggest();
+    await u.click(
+      within(screen.getByRole('region', { name: 'トップスの候補' })).getByRole('button', { name: 'ニット' }),
+    );
     await u.click(screen.getByRole('button', { name: 'アウターの候補を出し直す' }));
     await poll();
+    const outer = screen.getByRole('region', { name: 'アウターの候補' });
+    expect(await within(outer).findByRole('button', { name: 'ダウン' })).toBeInTheDocument();
+    expect(within(screen.getByLabelText('コーディネート')).getByText('ニット')).toBeInTheDocument();
     expect(await sent('POST', '/suggestion-regenerations/store')[0]!.json()).toEqual({
       pattern: 'category',
       category: 'outer',
@@ -213,7 +224,7 @@ describe('提案結果', () => {
 
   it('提案に失敗したら、もう一度提案できる', async () => {
     let calls = 0;
-    renderSuggestion({
+    const { sent } = renderSuggestion({
       'GET /jobs/job-1': () =>
         ++calls === 1
           ? json(200, { job_id: 'job-1', type: 'suggestion', status: 'failed', message: 'suggestion_failed' })
@@ -227,6 +238,24 @@ describe('提案結果', () => {
     await u.click(screen.getByRole('button', { name: 'もう一度提案する' }));
     await poll();
     expect(await screen.findByRole('heading', { name: '提案結果' })).toBeInTheDocument();
+    // 再実行では、提案を登録し直す
+    expect(sent('POST', '/suggestions/store')).toHaveLength(2);
+  });
+
+  it('ジョブの問い合わせに応答がなくても、上限の時間で打ち切って再実行できるようにする', async () => {
+    renderSuggestion({
+      // 応答を返さない（打ち切られたら失敗する）
+      'GET /jobs/job-1': (request) =>
+        new Promise<Response>((_, reject) =>
+          request.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
+        ),
+    });
+    const u = user();
+    await screen.findByDisplayValue('東京都');
+    await u.click(screen.getByRole('button', { name: '提案する' }));
+    await act(() => vi.advanceTimersByTimeAsync(POLL_TIMEOUT_MS + POLL_INTERVAL_MS));
+    expect(await screen.findByRole('alert')).toHaveTextContent('処理に時間がかかっています');
+    expect(screen.getByRole('button', { name: 'もう一度提案する' })).toBeInTheDocument();
   });
 
   it('明日の提案は、着用履歴に登録できない', async () => {
@@ -271,5 +300,54 @@ describe('着用履歴の登録', () => {
       satisfaction: 4,
       memo: '快適',
     });
+  });
+
+  it('結果が分からないまま戻って開き直しても、同じ服装なら入力と冪等キーを残す', async () => {
+    let calls = 0;
+    const { sent } = renderSuggestion({
+      'GET /jobs/job-1': completed(setFor(today())),
+      'POST /wear-records/store': () => {
+        if (++calls === 1) throw new TypeError('network');
+        return json(200, { id: 1 });
+      },
+    });
+    const u = await suggest();
+    await u.click(screen.getByRole('button', { name: 'この服装を着用履歴に登録' }));
+    await u.click(screen.getByRole('radio', { name: '星 3' }));
+    await u.click(screen.getByRole('button', { name: '登録する' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('通信できませんでした');
+    await u.click(screen.getByRole('button', { name: '前の画面へ戻る' }));
+    await u.click(screen.getByRole('button', { name: 'この服装を着用履歴に登録' }));
+    expect(screen.getByRole('radio', { name: '星 3' })).toBeChecked();
+    await u.click(screen.getByRole('button', { name: '登録する' }));
+    await screen.findByRole('heading', { name: '着用履歴に登録しました' });
+    const [first, second] = sent('POST', '/wear-records/store');
+    expect(first!.headers.get('Idempotency-Key')).toBe(second!.headers.get('Idempotency-Key'));
+  });
+
+  it('選択中の星をもう一度押すと、満足度を未入力に戻す', async () => {
+    renderSuggestion({ 'GET /jobs/job-1': completed(setFor(today())) });
+    const u = await suggest();
+    await u.click(screen.getByRole('button', { name: 'この服装を着用履歴に登録' }));
+    await u.click(screen.getByRole('radio', { name: '星 2' }));
+    expect(screen.getByRole('radio', { name: '星 2' })).toBeChecked();
+    await u.click(screen.getByRole('radio', { name: '星 2' }));
+    expect(screen.getByRole('radio', { name: '星 2' })).not.toBeChecked();
+  });
+});
+
+describe('前回の提案結果', () => {
+  it('提案し直したら、条件に戻ったときに開けるのは新しい結果', async () => {
+    const old = setFor(today(), { ...SUGGESTION, outfits: [{ items: [SHIRT], reason: '前回の理由' }] });
+    renderSuggestion({
+      'GET /suggestions/current': () => json(200, old),
+      'GET /jobs/job-1': completed(setFor(today())),
+    });
+    expect(await screen.findByRole('button', { name: '前回の提案結果を見る' })).toBeInTheDocument();
+    const u = await suggest();
+    await u.click(screen.getByRole('button', { name: '条件を変更する' }));
+    await u.click(screen.getByRole('button', { name: '前回の提案結果を見る' }));
+    expect(screen.getByText('朝晩は冷えるため、コートを合わせました。')).toBeInTheDocument();
+    expect(screen.queryByText('前回の理由')).not.toBeInTheDocument();
   });
 });

@@ -43,11 +43,16 @@ export async function waitForJob(
     await sleep(POLL_INTERVAL_MS);
     if (!active()) return { ok: false, cancelled: true };
     let job;
+    // 応答が返らないまま待ち続けないよう、上限の時刻で問い合わせを打ち切る
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), Math.max(0, deadline - Date.now()));
     try {
-      job = await api.GET('/jobs/{job_id}', { params: { path: { job_id: jobId } } });
+      job = await api.GET('/jobs/{job_id}', { params: { path: { job_id: jobId } }, signal: abort.signal });
     } catch {
-      // 一時的に通信できなくても、問い合わせを続ける
+      // 一時的に通信できなくても、問い合わせを続ける（打ち切ったときは、上限の確認で抜ける）
       continue;
+    } finally {
+      clearTimeout(timer);
     }
     if (!active()) return { ok: false, cancelled: true };
     if (!job.data) {

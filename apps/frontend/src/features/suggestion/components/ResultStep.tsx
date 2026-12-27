@@ -7,7 +7,7 @@
 'use client';
 
 import { Category, formatJapaneseDate, Region, Scene } from '@cloop/shared';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { Button, ConfirmDialog, Dialog, EmptyState, IconButton, LoadingOverlay, Panel } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
@@ -26,6 +26,7 @@ export function ResultStep({ flow }: { flow: SuggestionFlow }) {
   const [picker, setPicker] = useState<'change_items' | 'keep_items' | null>(null);
   const [targets, setTargets] = useState<number[]>([]);
   const [confirmRevert, setConfirmRevert] = useState(false);
+  const ids = useId();
   const { set, outfit } = flow;
   if (!set) return null;
   const busy = flow.working !== null;
@@ -59,8 +60,10 @@ export function ResultStep({ flow }: { flow: SuggestionFlow }) {
           {flow.outfits.map((_, index) => (
             <button
               key={index}
+              id={`${ids}-tab-${index}`}
               type="button"
               role="tab"
+              aria-controls={`${ids}-panel`}
               aria-selected={flow.outfitIndex === index}
               onClick={() => flow.selectOutfit(index)}
               className={cx(
@@ -75,7 +78,12 @@ export function ResultStep({ flow }: { flow: SuggestionFlow }) {
           ))}
         </div>
       )}
-      <section aria-label="コーディネート" className="rounded-xl bg-surface p-3 shadow-card">
+      <section
+        id={`${ids}-panel`}
+        aria-label="コーディネート"
+        {...(flow.outfits.length > 1 ? { role: 'tabpanel', 'aria-describedby': `${ids}-tab-${flow.outfitIndex}` } : {})}
+        className="rounded-xl bg-surface p-3 shadow-card"
+      >
         {flow.customized && (
           <p className="mb-2 flex items-center justify-between">
             <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-text-on-primary">

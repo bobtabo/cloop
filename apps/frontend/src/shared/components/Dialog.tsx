@@ -26,6 +26,8 @@ type DialogProps = {
     icon?: IconName;
     disabled?: boolean;
     busy?: boolean;
+    /** サーバーへ送る操作か（既定は true。オフラインのあいだは押せない）。画面の中だけの操作なら false にする */
+    network?: boolean;
   };
 };
 
@@ -75,7 +77,7 @@ export function Dialog({ open, title, onClose, children, submit }: DialogProps) 
               icon={submit.icon}
               disabled={submit.disabled}
               busy={submit.busy}
-              submit
+              submit={submit.network !== false}
               className="mt-3"
             />
           )}

@@ -79,9 +79,17 @@ export function WeatherCard({ state, onRetry }: WeatherCardProps) {
         <div className="flex flex-col">
           <span className="text-xl font-extrabold">{condition ? WeatherCondition.label(condition) : '天候不明'}</span>
           <span className="text-lg">
-            <span className="font-bold text-danger">{celsius(forecast.high_celsius)}</span>
-            <span className="text-text-muted"> / </span>
-            <span className="font-bold text-primary">{celsius(forecast.low_celsius)}</span>
+            <span className="font-bold text-danger">
+              <span className="sr-only">最高気温 </span>
+              {celsius(forecast.high_celsius)}
+            </span>
+            <span aria-hidden="true" className="text-text-muted">
+              {' / '}
+            </span>
+            <span className="font-bold text-primary">
+              <span className="sr-only">最低気温 </span>
+              {celsius(forecast.low_celsius)}
+            </span>
           </span>
         </div>
       </div>

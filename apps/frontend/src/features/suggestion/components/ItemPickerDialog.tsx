@@ -42,7 +42,7 @@ function PickerBody({ title, selected, excluded, onToggle, onClose }: ItemPicker
   const { state } = closet;
   const full = selected.length >= MAX_PICKED_ITEMS;
   return (
-    <Dialog open title={title} onClose={onClose} submit={{ label: '決定', onClick: onClose }}>
+    <Dialog open title={title} onClose={onClose} submit={{ label: '決定', onClick: onClose, network: false }}>
       <div className="flex flex-col gap-3">
         <TextField
           label="キーワードで絞り込む"
@@ -88,6 +88,11 @@ function PickerBody({ title, selected, excluded, onToggle, onClose }: ItemPicker
               );
             })}
           </ul>
+        )}
+        {state.type === 'loaded' && closet.moreError && (
+          <p role="alert" className="text-sm font-bold text-danger">
+            続きを読み込めませんでした。もう一度お試しください。
+          </p>
         )}
         {state.type === 'loaded' && state.nextCursor && (
           <Button label="さらに読み込む" busy={closet.loadingMore} onClick={closet.loadMore} />

@@ -6,11 +6,11 @@
 
 'use client';
 
-import { today } from '@cloop/shared';
 import Link from 'next/link';
 
 import { useWeather, WeatherCard } from '@/features/weather';
 import { Icon, type IconName, PageTitle } from '@/shared/components';
+import { useToday } from '@/shared/hooks/useToday';
 
 const SHORTCUTS: { href: string; icon: IconName; label: string }[] = [
   { href: '/closet', icon: 'closet', label: 'クローゼット' },
@@ -24,7 +24,8 @@ const SHORTCUTS: { href: string; icon: IconName; label: string }[] = [
  * @returns 描画する要素
  */
 export function HomeScreen() {
-  const weather = useWeather(today(), null);
+  // 開いたまま日付が変わったら、新しい日の予報を読み込む
+  const weather = useWeather(useToday(), null);
   return (
     <>
       <PageTitle>ホーム</PageTitle>

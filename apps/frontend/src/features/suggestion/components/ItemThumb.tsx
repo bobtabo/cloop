@@ -23,7 +23,9 @@ type ItemThumbProps = {
  * @returns 描画する要素
  */
 export function ItemThumb({ imageUrl, className }: ItemThumbProps) {
-  const [failed, setFailed] = useState(false);
+  // 読み込めなかった URL を覚えておき、URL が新しくなったら（署名の更新など）もう一度読み込む
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const failed = failedUrl !== null && failedUrl === imageUrl;
   const box = cx('shrink-0 rounded-md bg-photo-background', className);
   if (!imageUrl || failed) {
     return (
@@ -33,6 +35,12 @@ export function ItemThumb({ imageUrl, className }: ItemThumbProps) {
     );
   }
   return (
-    <img src={imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} className={cx(box, 'object-cover')} />
+    <img
+      src={imageUrl}
+      alt=""
+      loading="lazy"
+      onError={() => setFailedUrl(imageUrl)}
+      className={cx(box, 'object-cover')}
+    />
   );
 }

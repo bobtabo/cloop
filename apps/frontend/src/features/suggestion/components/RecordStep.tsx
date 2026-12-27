@@ -85,6 +85,10 @@ export function RecordStep({ flow }: { flow: SuggestionFlow }) {
                 aria-label={`星 ${value}`}
                 checked={record.satisfaction === value}
                 onChange={() => flow.setRecord({ ...record, satisfaction: value })}
+                // 選択中の星をもう一度押すと、未入力に戻す（任意の項目のため）
+                onClick={
+                  record.satisfaction === value ? () => flow.setRecord({ ...record, satisfaction: null }) : undefined
+                }
               />
               <Icon
                 name="star"
@@ -106,6 +110,7 @@ export function RecordStep({ flow }: { flow: SuggestionFlow }) {
         value={record.memo}
         disabled={flow.recording}
         error={memoError ? fieldErrorMessageOf(memoError.code) : undefined}
+        maxLength={MEMO_MAX_LENGTH}
         hint={`${record.memo.length} / ${MEMO_MAX_LENGTH} 文字`}
         onChange={(event) => flow.setRecord({ ...record, memo: event.target.value })}
       />
