@@ -119,7 +119,13 @@ export function useItemDetail(id: number): ItemDetail {
     setState({ type: 'loaded', item: { ...item, is_favorite: next } });
     void run('favorite', () => api.PATCH('/items/{id}/favorite', { ...path, body: { is_favorite: next } })).then(
       (result) => {
-        if (result.ok) return;
+        if (result.ok) {
+          // 送っているあいだに読み込み直していても、送った値を出す
+          setState((previous) =>
+            previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: next } } : previous,
+          );
+          return;
+        }
         setState((previous) =>
           previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: !next } } : previous,
         );

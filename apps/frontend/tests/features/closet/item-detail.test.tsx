@@ -120,8 +120,9 @@ describe('お気に入り', () => {
     const response = deferred();
     const { sent } = renderDetail({ 'PATCH /items/7/favorite': () => response.promise });
     await userEvent.click(await screen.findByRole('button', { name: 'お気に入りに登録' }));
-    // 応答を待たずに表示を変える
+    // 応答を待たずに表示を変える。送っているあいだは、ほかの操作をしない
     expect(screen.getByRole('button', { name: 'お気に入りを解除' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '編集' })).toBeDisabled();
     response.resolve(json(200, { message: 'SUCCESS' }));
     await waitFor(() => expect(sent('PATCH', '/favorite')).toHaveLength(1));
     expect(await sent('PATCH', '/favorite')[0]!.json()).toEqual({ is_favorite: true });

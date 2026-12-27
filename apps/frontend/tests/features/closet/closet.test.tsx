@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +99,30 @@ describe('一覧', () => {
     await screen.findByRole('button', { name: 'もっと見る' });
     await userEvent.click(screen.getByRole('button', { name: 'お気に入り' }));
     expect(screen.queryByRole('button', { name: 'もっと見る' })).not.toBeInTheDocument();
+  });
+
+  it('続きの読み込み中に絞り込みを変えても、新しい条件で続きを読み込める', async () => {
+    renderCloset((request) => {
+      const params = new URL(request.url).searchParams;
+      // 前の条件の続きは返さない（止まったまま）
+      if (params.get('cursor') === 'old') return new Promise<Response>(() => undefined);
+      return params.has('is_favorite')
+        ? json(200, { items: [summary(2)], next_cursor: 'new' })
+        : json(200, { items: [summary(1)], next_cursor: 'old' });
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'もっと見る' }));
+    await userEvent.click(screen.getByRole('button', { name: 'お気に入り' }));
+    await screen.findByRole('link', { name: /アイテム 2/ });
+    expect(screen.getByRole('button', { name: 'もっと見る' })).toBeEnabled();
+  });
+
+  it('画像を読み込めなければ、画像なしの表示にする', async () => {
+    renderCloset(() =>
+      json(200, { items: [summary(1, { image_url: 'https://images.test/1.jpg' })], next_cursor: null }),
+    );
+    const link = await screen.findByRole('link', { name: /アイテム 1/ });
+    fireEvent.error(link.querySelector('img')!);
+    expect(link.querySelector('img')).toBeNull();
   });
 
   it('アイテムがなければ、登録を案内する', async () => {

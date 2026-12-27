@@ -4,8 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+'use client';
+
 import { Category } from '@cloop/shared';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { Icon } from '@/shared/components';
 
@@ -18,15 +21,23 @@ import type { ItemSummary } from '../types';
  * @returns 描画する要素
  */
 export function ItemCard({ item }: { item: ItemSummary }) {
+  // 署名付き URL の期限切れなどで読み込めなければ、画像なしの表示にする
+  const [failed, setFailed] = useState(false);
   return (
     <Link
       href={`/closet/item?id=${item.id}`}
       className="flex flex-col overflow-hidden rounded-lg border border-border-soft bg-surface shadow-card"
     >
       <span className="relative flex aspect-square items-center justify-center bg-photo-background">
-        {item.image_url ? (
+        {item.image_url && !failed ? (
           // 署名付き URL をそのまま出すため、img 要素で出す
-          <img src={item.image_url} alt="" loading="lazy" className="size-full object-cover" />
+          <img
+            src={item.image_url}
+            alt=""
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="size-full object-cover"
+          />
         ) : (
           <Icon name="shirt" size={40} />
         )}

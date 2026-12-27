@@ -106,8 +106,9 @@ export function useCloset(): Closet {
     setLoadingMore(true);
     setMoreError(null);
     void fetchPage(cursor).then((page) => {
-      setLoadingMore(false);
+      // 絞り込みを変えたあとに届いた結果は使わない（読み込み中の表示も、新しい条件のものに任せる）
       if (current !== generation.current.current) return;
+      setLoadingMore(false);
       if (!page.ok) {
         setMoreError(page.error);
         return;
@@ -124,6 +125,7 @@ export function useCloset(): Closet {
   const setFilter = useCallback((next: ClosetFilter) => {
     generation.current.current++;
     setFilterState(next);
+    setLoadingMore(false);
     setMoreError(null);
     setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous));
   }, []);

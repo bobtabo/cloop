@@ -12,6 +12,8 @@ import type { ItemProduct } from '../types';
 
 type ProductPanelProps = {
   product: ItemProduct;
+  /** ほかの操作の途中なら true（解除を押せなくする）。 */
+  disabled?: boolean;
   onUnlink: () => void;
 };
 
@@ -23,7 +25,7 @@ type ProductPanelProps = {
  * @param props - 商品情報・連携を解除する処理
  * @returns 描画する要素
  */
-export function ProductPanel({ product, onUnlink }: ProductPanelProps) {
+export function ProductPanel({ product, disabled, onUnlink }: ProductPanelProps) {
   const service = ExternalService.label(product.service);
   // 外部から受け取った URL のため、http・https のときだけリンクにする
   const safeUrl = /^https?:\/\//i.test(product.url) ? product.url : null;
@@ -51,8 +53,9 @@ export function ProductPanel({ product, onUnlink }: ProductPanelProps) {
         )}
         <button
           type="button"
+          disabled={disabled}
           onClick={onUnlink}
-          className="min-h-[44px] self-start text-sm font-bold text-danger underline"
+          className="min-h-[44px] self-start text-sm font-bold text-danger underline disabled:opacity-50"
         >
           商品情報の連携を解除
         </button>

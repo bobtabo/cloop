@@ -86,6 +86,8 @@ function ItemDetailContent({ id }: { id: number }) {
   }
 
   const { item } = state;
+  // 操作は 1 つずつ行う（お気に入りの送信中に編集を保存して、表示が食い違わないように）
+  const busy = detail.busy !== null;
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
@@ -134,12 +136,18 @@ function ItemDetailContent({ id }: { id: number }) {
       </Panel>
       {item.product ? <ProductPanel product={item.product} onUnlink={() => setDialog('unlink')} /> : null}
       <div className="flex flex-col gap-2.5">
-        <Button label="商品情報を取得" icon="search" submit onClick={() => setDialog('product')} />
+        <Button label="商品情報を取得" icon="search" submit disabled={busy} onClick={() => setDialog('product')} />
         <p className="text-center text-sm text-text-muted">
           {PRODUCT_SERVICES}で商品を検索し、アイテム情報を商品情報で上書きします。
         </p>
-        <Button label="編集" icon="edit" variant="primary" onClick={() => setDialog('edit')} />
-        <Button label="アイテムを削除" icon="trash" variant="danger" onClick={() => setDialog('remove')} />
+        <Button label="編集" icon="edit" variant="primary" disabled={busy} onClick={() => setDialog('edit')} />
+        <Button
+          label="アイテムを削除"
+          icon="trash"
+          variant="danger"
+          disabled={busy}
+          onClick={() => setDialog('remove')}
+        />
       </div>
 
       {dialog === 'edit' && (
