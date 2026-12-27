@@ -4,9 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Color, Thickness } from '@cloop/shared';
+import { type FieldError, validateSchema } from '@cloop/api';
+import { Color, Thickness, today } from '@cloop/shared';
 
-import type { Item, ItemAttributes } from './item';
+import type { ItemAttributes } from './item';
 
 /** 編集の入力欄の値（入力欄はすべて文字で持ち、送るときに変換します）。 */
 export type ItemForm = {
@@ -28,12 +29,12 @@ export type ItemForm = {
 export const OTHER_FIELDS = ['pattern', 'material', 'thickness', 'size', 'purchase_shop', 'memo'] as const;
 
 /**
- * アイテムの値から、編集の入力欄の値を作ります。
+ * アイテムの属性（登録済みのアイテム・画像解析の結果）から、入力欄の値を作ります。
  *
- * @param item - アイテム
+ * @param item - アイテムの属性
  * @returns 入力欄の値
  */
-export function toItemForm(item: Item): ItemForm {
+export function toItemForm(item: ItemAttributes): ItemForm {
   const text = (value: string | number | null | undefined) =>
     value === null || value === undefined ? '' : String(value);
   return {
@@ -78,4 +79,20 @@ export function toItemAttributes(form: ItemForm): Record<keyof ItemAttributes, u
     // メモは改行を残す（前後の空白だけを除く）
     memo: optional(form.memo),
   };
+}
+
+/**
+ * 送る属性を確かめます（形式は共通の検証、購入日は今日以前か）。
+ *
+ * @param attributes - 送る属性
+ * @returns 項目ごとのエラー
+ */
+export function validateItemAttributes(attributes: Record<string, unknown>): FieldError[] {
+  const result = validateSchema<ItemAttributes>('ItemAttributes', attributes);
+  const errors = result.ok ? [] : [...result.errors];
+  const date = attributes.purchase_date;
+  if (typeof date === 'string' && date > today() && !errors.some((error) => error.field === 'purchase_date')) {
+    errors.push({ field: 'purchase_date', code: 'out_of_range' });
+  }
+  return errors;
 }

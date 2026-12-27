@@ -8,7 +8,9 @@
 
 import { describeApiError } from '@cloop/api';
 
-import { Button, EmptyState, ErrorState, PageTitle, Spinner } from '@/shared/components';
+import Link from 'next/link';
+
+import { Button, EmptyState, ErrorState, Icon, PageTitle, Spinner } from '@/shared/components';
 
 import { useCloset } from '../hooks/useCloset';
 import { isFiltered } from '../types';
@@ -26,7 +28,16 @@ export function ClosetScreen() {
 
   return (
     <>
-      <PageTitle>クローゼット</PageTitle>
+      <div className="flex items-start justify-between gap-2">
+        <PageTitle>クローゼット</PageTitle>
+        <Link
+          href="/closet/new"
+          className="flex min-h-[44px] items-center gap-1 rounded-full border border-primary-gradient-end bg-linear-to-b from-primary-gradient-start to-primary-gradient-end px-3.5 text-md font-extrabold text-text-on-primary shadow-card"
+        >
+          <Icon name="plus" size={18} />
+          登録
+        </Link>
+      </div>
       <ClosetFilterBar filter={closet.filter} onChange={closet.setFilter} />
       {state.type === 'loading' && (
         <div className="flex justify-center py-16">
@@ -47,6 +58,14 @@ export function ClosetScreen() {
               icon="closet"
               title="アイテムを登録しましょう"
               description="手持ちの服を登録すると、AI が服装を提案します。"
+              action={
+                <Link
+                  href="/closet/new"
+                  className="flex min-h-[46px] items-center justify-center rounded-full border border-border-control bg-surface-bright px-5 font-extrabold shadow-card"
+                >
+                  アイテムを登録する
+                </Link>
+              }
             />
           )
         ) : (
