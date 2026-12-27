@@ -1,11 +1,11 @@
 import type { Context } from 'hono';
 
-import { ItemProductAddDto } from '../../application/usecase/product/dto/item-product-add-dto';
-import { ItemProductDeleteDto } from '../../application/usecase/product/dto/item-product-delete-dto';
-import { ItemProductAdd } from '../../application/usecase/product/item-product-add';
-import { ItemProductDelete } from '../../application/usecase/product/item-product-delete';
-import { ProductService, type ProductServiceDeps } from '../../application/usecase/product/product-service';
-import { ItemService } from '../../application/usecase/item/item-service';
+import { ItemProductAddDto } from '../../application/product/dto/item-product-add-dto';
+import { ItemProductDeleteDto } from '../../application/product/dto/item-product-delete-dto';
+import { ItemProductAdd } from '../../application/product/item-product-add';
+import { ItemProductDelete } from '../../application/product/item-product-delete';
+import { ProductService, type ProductServiceDeps } from '../../application/product/product-service';
+import { ItemService } from '../../application/item/item-service';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
 import { ItemResponse } from '../response/item-response';

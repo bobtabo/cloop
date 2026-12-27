@@ -1,11 +1,11 @@
 import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
-import { AccountCleanup } from './application/usecase/account/account-cleanup';
-import { AccountService } from './application/usecase/account/account-service';
-import { ItemAnalysisRunDto } from './application/usecase/item-analysis/dto/item-analysis-run-dto';
-import { ItemAnalysisRun } from './application/usecase/item-analysis/item-analysis-run';
-import { ItemAnalysisService } from './application/usecase/item-analysis/item-analysis-service';
-import { type JobHandlers, JobRun } from './application/usecase/job/job-run';
+import { AccountCleanup } from './application/account/account-cleanup';
+import { AccountService } from './application/account/account-service';
+import { ItemAnalysisRunDto } from './application/item-analysis/dto/item-analysis-run-dto';
+import { ItemAnalysisRun } from './application/item-analysis/item-analysis-run';
+import { ItemAnalysisService } from './application/item-analysis/item-analysis-service';
+import { type JobHandlers, JobRun } from './application/job/job-run';
 import { GeminiClient } from './infrastructure/ai/gemini-client';
 import { GeminiItemImageAnalyzer } from './infrastructure/ai/gemini-item-image-analyzer';
 import { StubItemImageAnalyzer } from './infrastructure/ai/stub-item-image-analyzer';

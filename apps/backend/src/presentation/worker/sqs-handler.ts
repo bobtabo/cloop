@@ -1,9 +1,9 @@
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
-import type { AccountCleanup } from '../../application/usecase/account/account-cleanup';
-import { AccountCleanupDto } from '../../application/usecase/account/dto/account-cleanup-dto';
-import { JobRunDto } from '../../application/usecase/job/dto/job-run-dto';
-import type { JobRun } from '../../application/usecase/job/job-run';
+import type { AccountCleanup } from '../../application/account/account-cleanup';
+import { AccountCleanupDto } from '../../application/account/dto/account-cleanup-dto';
+import { JobRunDto } from '../../application/job/dto/job-run-dto';
+import type { JobRun } from '../../application/job/job-run';
 import type { Logger } from '../../support/logging/logger';
 import type { AccountCleanupMessage } from '../../domain/account';
 import { isJobType, type JobMessage } from '../../domain/job';

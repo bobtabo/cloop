@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
 
-import { WeatherForecastDetailDto } from '../../application/usecase/weather/dto/weather-forecast-detail-dto';
-import { WeatherForecastDetail } from '../../application/usecase/weather/weather-forecast-detail';
-import { WeatherService, type WeatherServiceDeps } from '../../application/usecase/weather/weather-service';
+import { WeatherForecastDetailDto } from '../../application/weather/dto/weather-forecast-detail-dto';
+import { WeatherForecastDetail } from '../../application/weather/weather-forecast-detail';
+import { WeatherService, type WeatherServiceDeps } from '../../application/weather/weather-service';
 import { assign } from '../../support/mappers/assign';
 import type { AppEnv } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
