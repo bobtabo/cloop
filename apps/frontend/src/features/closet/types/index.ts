@@ -5,5 +5,5 @@
  */
 
 export { type ClosetFilter, isFiltered, NO_FILTER } from './closet-filter';
-export type { Item, ItemAttributes, ItemProduct, ItemSummary } from './item';
+export type { Item, ItemAttributes, ItemProduct, ItemSummary, PickedItem } from './item';
 export { type ItemForm, OTHER_FIELDS, toItemAttributes, toItemForm, validateItemAttributes } from './item-form';

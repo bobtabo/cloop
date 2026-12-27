@@ -34,4 +34,4 @@ export type SceneCode = NonNullable<SuggestionCondition['scene']>;
 export type FeelingCode = NonNullable<components['schemas']['WearEvaluation']['feeling']>;
 
 /** 着用したい・避けたいアイテムとして選んだもの。 */
-export type PickedItem = Pick<SuggestedItem, 'id' | 'name' | 'category' | 'image_url'>;
+export type { PickedItem } from '@/features/closet';

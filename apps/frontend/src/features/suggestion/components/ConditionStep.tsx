@@ -13,9 +13,10 @@ import { type RegionCode, useWeather, WeatherCard } from '@/features/weather';
 import { Button, IconButton } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
-import type { SuggestionFlow, TargetDay } from '../hooks/useSuggestion';
+import { ItemPickerDialog } from '@/features/closet';
+
+import { MAX_PICKED_ITEMS, type SuggestionFlow, type TargetDay } from '../hooks/useSuggestion';
 import type { PickedItem, SceneCode } from '../types';
-import { ItemPickerDialog } from './ItemPickerDialog';
 
 const DAYS: { value: TargetDay; label: string }[] = [
   { value: 'today', label: '今日' },
@@ -137,6 +138,7 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
         open={picker !== null}
         title={picker === 'avoided' ? '避けたいアイテム' : '着用したいアイテム'}
         selected={picker === 'avoided' ? flow.avoided : flow.wanted}
+        max={MAX_PICKED_ITEMS}
         excluded={picker === 'avoided' ? flow.wanted : flow.avoided}
         onToggle={picker === 'avoided' ? flow.toggleAvoided : flow.toggleWanted}
         onClose={() => setPicker(null)}

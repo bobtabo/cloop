@@ -7,11 +7,11 @@
 'use client';
 
 import { Category } from '@cloop/shared';
+import { createPortal } from 'react-dom';
 
-import { useCloset } from '@/features/closet';
 import { Button, Dialog, ErrorState, Spinner, TextField } from '@/shared/components';
 
-import { MAX_PICKED_ITEMS } from '../hooks/useSuggestion';
+import { useCloset } from '../hooks/useCloset';
 import type { PickedItem } from '../types';
 import { ItemThumb } from './ItemThumb';
 
@@ -19,28 +19,31 @@ type ItemPickerDialogProps = {
   open: boolean;
   title: string;
   selected: readonly PickedItem[];
+  /** 選べる数の上限。 */
+  max: number;
   /** 選べないアイテム（着用したい・避けたいの、もう一方で選んだもの）。 */
-  excluded: readonly PickedItem[];
+  excluded?: readonly PickedItem[];
   onToggle: (item: PickedItem) => void;
   onClose: () => void;
 };
 
 /**
- * クローゼットのアイテムから、着用したい・避けたいアイテムを選ぶダイアログのコンポーネントです。キーワードで絞り込めます。
+ * クローゼットのアイテムを選ぶダイアログのコンポーネントです（提案の着用したい・避けたいアイテム、着用履歴のアイテムなど）。キーワードで絞り込めます。
  *
- * @param props - 開いているか・見出し・選んだもの・選べないもの・切り替えと閉じる処理
+ * @param props - 開いているか・見出し・選んだもの・上限・選べないもの・切り替えと閉じる処理
  * @returns 描画する要素
  */
 export function ItemPickerDialog(props: ItemPickerDialogProps) {
   // 閉じているあいだは、クローゼットを読み込まない
   if (!props.open) return null;
-  return <PickerBody {...props} />;
+  // 入力フォームの中で開いても、検索欄の Enter でフォームを送らない・フォームの押せない状態を引き継がないよう、body の直下に出す
+  return createPortal(<PickerBody {...props} />, document.body);
 }
 
-function PickerBody({ title, selected, excluded, onToggle, onClose }: ItemPickerDialogProps) {
+function PickerBody({ title, selected, max, excluded = [], onToggle, onClose }: ItemPickerDialogProps) {
   const closet = useCloset();
   const { state } = closet;
-  const full = selected.length >= MAX_PICKED_ITEMS;
+  const full = selected.length >= max;
   return (
     <Dialog open title={title} onClose={onClose} submit={{ label: '決定', onClick: onClose, network: false }}>
       <div className="flex flex-col gap-3">
@@ -51,7 +54,7 @@ function PickerBody({ title, selected, excluded, onToggle, onClose }: ItemPicker
           onChange={(event) => closet.setFilter({ ...closet.filter, keyword: event.target.value })}
         />
         <p className="text-sm text-text-muted">
-          {selected.length} / {MAX_PICKED_ITEMS} 件を選んでいます。
+          {selected.length} / {max} 件を選んでいます。
         </p>
         {state.type === 'loading' && <Spinner label="アイテムを読み込み中" />}
         {state.type === 'error' && <ErrorState message="アイテムを読み込めませんでした。" onRetry={closet.reload} />}
