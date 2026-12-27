@@ -72,6 +72,7 @@ export function MyPageScreen() {
           if (setup) router.replace('/home');
           else void reload();
         }}
+        onReload={reload}
       />
       <ProviderPanel providers={providers} onChanged={() => void reload()} />
       <AccountPanel linkedProviders={providers.filter((link) => link.linked).map((link) => link.provider)} />

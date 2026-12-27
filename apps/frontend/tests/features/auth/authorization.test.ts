@@ -56,7 +56,10 @@ describe('認可画面を開く', () => {
     const { params } = await begin('amazon', 'link', '/mypage');
     expect(params.has('nonce')).toBe(false);
     const result = completeAuthorization(callback({ state: params.get('state')!, code: 'auth-code' }));
-    expect(result.type === 'authorized' && 'nonce' in result.authorization).toBe(false);
+    expect(result.type).toBe('authorized');
+    if (result.type !== 'authorized') return;
+    expect(result.authorization.provider).toBe('amazon');
+    expect(result.authorization).not.toHaveProperty('nonce');
   });
 
   it('開くたびに state・PKCE の値を作り直す', async () => {
@@ -83,6 +86,16 @@ describe('認可画面から戻る', () => {
     const query = callback({ state: params.get('state')!, code: 'auth-code' });
     expect(completeAuthorization(query).type).toBe('authorized');
     expect(completeAuthorization(query)).toEqual({ type: 'failed', pending: null });
+  });
+
+  it('覚えておいた値の形が違えば（目的が不明など）、失敗にする', async () => {
+    const { params } = await begin('google', 'withdraw', '/mypage');
+    const stored = JSON.parse(sessionStorage.getItem('cloop.pending-authorization')!) as Record<string, unknown>;
+    sessionStorage.setItem('cloop.pending-authorization', JSON.stringify({ ...stored, purpose: 'unknown' }));
+    expect(completeAuthorization(callback({ state: params.get('state')!, code: 'auth-code' }))).toEqual({
+      type: 'failed',
+      pending: null,
+    });
   });
 
   it('キャンセル（access_denied）はエラーにせず、元の画面を返す', async () => {

@@ -7,7 +7,7 @@
 'use client';
 
 import type { Provider } from '@cloop/shared';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { type AuthorizationPurpose, beginAuthorization } from '../lib/authorization';
 import { navigateTo } from '../lib/navigation';
@@ -29,6 +29,14 @@ export type AuthorizationState = {
  */
 export function useAuthorization(purpose: AuthorizationPurpose, returnTo: string): AuthorizationState {
   const [pending, setPending] = useState<Provider | null>(null);
+  // 認可画面から「戻る」で、移る前の画面がそのまま戻ったとき（bfcache）は、もう一度選べるようにする
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(null);
+    };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
   const authorize = useCallback(
     (provider: Provider) => {
       setPending(provider);

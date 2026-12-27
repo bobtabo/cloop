@@ -4,6 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { createHash } from 'node:crypto';
+
 import { expect, type Page, test } from '@playwright/test';
 
 import { json, ME, mockApi, SETTINGS } from './support/api';
@@ -66,6 +68,10 @@ test.describe('ソーシャルログイン', () => {
         nonce: authorize?.get('nonce'),
       }),
     ]);
+    // 送った code_verifier の S256 が、認可画面に渡した code_challenge と一致する
+    const verifier = (bodies[0] as { code_verifier: string }).code_verifier;
+    expect(verifier).toMatch(/^[\w-]{43,128}$/);
+    expect(createHash('sha256').update(verifier).digest('base64url')).toBe(authorize?.get('code_challenge'));
   });
 
   test('はじめてのログインなら、マイページで活動地域の設定を案内する', async ({ page }) => {
@@ -96,6 +102,7 @@ test.describe('ソーシャルログイン', () => {
     await mockApi(page, { loggedIn: false });
     await page.goto('/login');
     await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'LINEでログイン' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Amazonでログイン' })).toBeDisabled();
   });
 

@@ -72,6 +72,7 @@ export function AuthCallback() {
         router.replace('/mypage');
         return { ok: true };
       }
+      if (pending.purpose !== 'withdraw') return { ok: false, message: errorMessages.invalid_authorization };
       const response = await api.DELETE('/auth/me/delete', { body: authorization });
       if (!response.data) return failure(response);
       // クッキーはサーバーが消しているため、この端末のログインの状態だけを終える

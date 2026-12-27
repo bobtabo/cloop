@@ -54,8 +54,10 @@ export async function mockApi(page: Page, { loggedIn = true, handlers = {} }: Mo
   const defaults: Record<string, ApiHandler> = {
     'GET /auth/me': (route) => (loggedIn ? json(route, 200, ME) : json(route, 401, { message: 'unauthenticated' })),
     'POST /auth/logout': (route) => json(route, 200, { message: 'SUCCESS' }),
-    'GET /settings': (route) => json(route, 200, SETTINGS),
-    'GET /providers': (route) => json(route, 200, PROVIDERS),
+    'GET /settings': (route) =>
+      loggedIn ? json(route, 200, SETTINGS) : json(route, 401, { message: 'unauthenticated' }),
+    'GET /providers': (route) =>
+      loggedIn ? json(route, 200, PROVIDERS) : json(route, 401, { message: 'unauthenticated' }),
   };
   await page.route('**/api/**', async (route) => {
     const request = route.request();

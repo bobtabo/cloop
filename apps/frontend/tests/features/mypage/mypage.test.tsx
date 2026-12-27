@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -71,6 +71,13 @@ describe('上部', () => {
     expect(screen.getByText('Amazonでログイン中')).toBeInTheDocument();
   });
 
+  it('アバターを読み込めなければ、既定のアイコンにする', async () => {
+    renderMyPage();
+    const image = await screen.findByRole('img', { name: 'アバター' });
+    fireEvent.error(image);
+    expect(screen.getByRole('img', { name: 'アバター' }).tagName).toBe('SPAN');
+  });
+
   it('読み込めなかったら、再試行できる', async () => {
     let available = false;
     renderMyPage({
@@ -107,6 +114,42 @@ describe('利用設定', () => {
     await userEvent.selectOptions(await screen.findByLabelText('活動地域'), 'osaka');
     await userEvent.click(screen.getByRole('button', { name: '保存する' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ほかの操作で内容が変わっています');
+  });
+
+  it('ほかの操作で変わっていたら、最新の内容を読み込み直して、そのバージョンで保存し直せる', async () => {
+    let version = 3;
+    const { requests } = renderMyPage({
+      'GET /settings': () => json(200, { ...SETTINGS, version }),
+      'PUT /settings/update': async (request) => {
+        const body = (await request.json()) as { version: number };
+        return body.version === version
+          ? json(200, { message: 'SUCCESS' })
+          : json(409, { message: 'version_conflict' });
+      },
+    });
+    await userEvent.selectOptions(await screen.findByLabelText('活動地域'), 'osaka');
+    version = 4;
+    await userEvent.click(screen.getByRole('button', { name: '保存する' }));
+    await userEvent.click(await screen.findByRole('button', { name: '最新の内容を読み込む' }));
+    // 入力欄は最新の内容に戻る
+    await waitFor(() => expect(screen.getByLabelText('活動地域')).toHaveValue('tokyo'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('活動地域'), 'osaka');
+    await userEvent.click(screen.getByRole('button', { name: '保存する' }));
+    await screen.findByText('利用設定を保存しました');
+    const updates = requests.filter((request) => request.method === 'PUT');
+    expect(updates).toHaveLength(2);
+  });
+
+  it('保存しているあいだは、入力欄を変えられない', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    renderMyPage({ 'PUT /settings/update': () => new Promise<Response>((resolve) => (finish = resolve)) });
+    await userEvent.selectOptions(await screen.findByLabelText('活動地域'), 'osaka');
+    await userEvent.click(screen.getByRole('button', { name: '保存する' }));
+    await waitFor(() => expect(screen.getByLabelText('活動地域')).toBeDisabled());
+    expect(screen.getByRole('radio', { name: '寒がり' })).toBeDisabled();
+    finish(json(200, { message: 'SUCCESS' }));
+    await screen.findByText('利用設定を保存しました');
   });
 
   it('最初のログインのあとは活動地域を案内し、保存したらホームへ進む', async () => {
@@ -149,6 +192,8 @@ describe('ログイン方法', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Googleの連携を解除' }));
     const dialog = screen.getByRole('dialog', { name: '連携の解除' });
+    // 確認するまでは解除しない
+    expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole('button', { name: '解除する' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('最後のログイン方法は解除できません');
     expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);

@@ -7,7 +7,7 @@
 'use client';
 
 import { type ApiError, apiErrorOf, type components, networkError } from '@cloop/api';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 
@@ -41,6 +41,8 @@ export type MyPage = {
 export function useMyPage(): MyPage {
   const api = useApi();
   const [state, setState] = useState<MyPageState>({ type: 'loading' });
+  // 読み込みが重なったら、最後に始めた読み込みの結果だけを使う
+  const generation = useRef({ current: 0 });
 
   const load = useCallback(async (): Promise<MyPageState> => {
     try {
@@ -58,20 +60,21 @@ export function useMyPage(): MyPage {
     }
   }, [api]);
 
-  useEffect(() => {
-    let active = true;
-    void load().then((next) => {
-      if (active) setState(next);
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
-
   // 読み込み直すあいだも、いまの内容を出したままにする
   const reload = useCallback(async () => {
-    setState(await load());
+    const current = ++generation.current.current;
+    const next = await load();
+    if (current === generation.current.current) setState(next);
   }, [load]);
+
+  useEffect(() => {
+    const loads = generation.current;
+    void reload();
+    return () => {
+      // 画面を離れたら、届いた結果を使わない
+      loads.current++;
+    };
+  }, [reload]);
 
   return { state, reload };
 }

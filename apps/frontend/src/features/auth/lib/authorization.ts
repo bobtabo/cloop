@@ -5,7 +5,7 @@
  */
 
 import type { components } from '@cloop/api';
-import type { Provider } from '@cloop/shared';
+import { Provider } from '@cloop/shared';
 
 import { codeChallengeOf, randomToken } from './pkce';
 import { PROVIDER_CONFIGS } from './providers';
@@ -35,6 +35,8 @@ export type AuthorizationResult =
   | { type: 'failed'; pending: PendingAuthorization | null };
 
 const STORAGE_KEY = 'cloop.pending-authorization';
+
+const PURPOSES: readonly AuthorizationPurpose[] = ['login', 'link', 'withdraw'];
 
 /** 認可画面から戻る URL のパス。 */
 export const CALLBACK_PATH = '/auth/callback';
@@ -87,10 +89,32 @@ function takePending(): PendingAuthorization | null {
   sessionStorage.removeItem(STORAGE_KEY);
   if (!text) return null;
   try {
-    return JSON.parse(text) as PendingAuthorization;
+    const value: unknown = JSON.parse(text);
+    return isPendingAuthorization(value) ? value : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * 覚えておいた値の形を確かめます（形が違えば使わず、失敗にします）。
+ *
+ * @param value - 読み込んだ値
+ * @returns 形が正しければ true
+ */
+function isPendingAuthorization(value: unknown): value is PendingAuthorization {
+  if (typeof value !== 'object' || value === null) return false;
+  const pending = value as Record<string, unknown>;
+  const isText = (key: string) => typeof pending[key] === 'string' && pending[key] !== '';
+  return (
+    PURPOSES.includes(pending.purpose as AuthorizationPurpose) &&
+    Provider.is(pending.provider) &&
+    isText('state') &&
+    isText('codeVerifier') &&
+    isText('redirectUri') &&
+    isText('returnTo') &&
+    (pending.nonce === null || isText('nonce'))
+  );
 }
 
 /**

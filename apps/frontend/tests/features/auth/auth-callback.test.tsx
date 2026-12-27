@@ -11,6 +11,8 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthCallback, SETUP_PATH } from '../../../src/features/auth/components/AuthCallback';
 import { AuthProvider } from '../../../src/features/auth/hooks/AuthProvider';
+import type { Provider } from '@cloop/shared';
+
 import { type AuthorizationPurpose, beginAuthorization } from '../../../src/features/auth/lib/authorization';
 import { BASE, fakeFetch, type Handler, json } from '../../helpers/api';
 
@@ -21,8 +23,13 @@ const ME = { login_provider: 'google', avatar_url: null };
 const unauthenticated: Handler = () => json(401, { message: 'unauthenticated' });
 
 /** 認可画面を開いてから、その state で戻ってきた URL にする。 */
-async function returnFromProvider(purpose: AuthorizationPurpose, returnTo: string, query: Record<string, string> = {}) {
-  const url = new URL(await beginAuthorization('google', purpose, returnTo));
+async function returnFromProvider(
+  purpose: AuthorizationPurpose,
+  returnTo: string,
+  query: Record<string, string> = {},
+  provider: Provider = 'google',
+) {
+  const url = new URL(await beginAuthorization(provider, purpose, returnTo));
   const search = new URLSearchParams({ state: url.searchParams.get('state')!, code: 'auth-code', ...query });
   window.history.replaceState(null, '', `/auth/callback?${search.toString()}`);
 }
@@ -57,6 +64,22 @@ describe('ログイン', () => {
     expect(body).toMatchObject({ provider: 'google', platform: 'web', code: 'auth-code' });
     expect(body.code_verifier).toBeTruthy();
     expect(body.nonce).toBeTruthy();
+  });
+
+  it.each([
+    ['line', true],
+    ['amazon', false],
+  ] as const)('%s でも、そのプロバイダーの認可の結果を送る（nonce は OIDC のときだけ）', async (provider, hasNonce) => {
+    await returnFromProvider('login', '/login', {}, provider);
+    const { requests } = renderCallback({
+      'GET /auth/me': unauthenticated,
+      'POST /auth/login': () => json(200, { is_new_user: false }),
+    });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/home'));
+    const login = requests.find((request) => request.url.endsWith('/auth/login'))!;
+    const body = (await login.json()) as Record<string, string>;
+    expect(body.provider).toBe(provider);
+    expect('nonce' in body).toBe(hasNonce);
   });
 
   it('登録済みならホームへ移る', async () => {

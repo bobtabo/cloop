@@ -6,7 +6,7 @@
 
 'use client';
 
-import { apiErrorOf, describeApiError, networkError } from '@cloop/api';
+import { apiErrorOf, describeApiError, type ErrorDescription, networkError } from '@cloop/api';
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 import { useId, useState, type ReactNode } from 'react';
 
@@ -19,6 +19,8 @@ type SettingsPanelProps = {
   settings: Settings;
   /** 保存したあとの処理（読み込み直し・初回の案内の終わり）。 */
   onSaved: () => void;
+  /** 最新の利用設定を読み込み直す（ほかの操作で変わっていたとき）。 */
+  onReload: () => Promise<void>;
 };
 
 type Draft = Pick<Settings, 'region' | 'temperature_tendency' | 'lifestyle'>;
@@ -33,7 +35,7 @@ const selectClass = 'min-h-[46px] w-full rounded-md border border-border-control
  * @param props - いまの利用設定・保存したあとの処理
  * @returns 描画する要素
  */
-export function SettingsPanel({ settings, onSaved }: SettingsPanelProps) {
+export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProps) {
   const api = useApi();
   const { showToast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => ({
@@ -42,7 +44,8 @@ export function SettingsPanel({ settings, onSaved }: SettingsPanelProps) {
     lifestyle: settings.lifestyle,
   }));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorDescription | null>(null);
+  const [reloading, setReloading] = useState(false);
   const changed =
     draft.region !== settings.region ||
     draft.temperature_tendency !== settings.temperature_tendency ||
@@ -58,13 +61,13 @@ export function SettingsPanel({ settings, onSaved }: SettingsPanelProps) {
         body: { ...draft, region, version: settings.version },
       });
       if (!response.data) {
-        setError(describeApiError(apiErrorOf(response)).message);
+        setError(describeApiError(apiErrorOf(response)));
         return;
       }
       showToast('利用設定を保存しました');
       onSaved();
     } catch {
-      setError(describeApiError(networkError()).message);
+      setError(describeApiError(networkError()));
     } finally {
       setBusy(false);
     }
@@ -79,71 +82,85 @@ export function SettingsPanel({ settings, onSaved }: SettingsPanelProps) {
           void save();
         }}
       >
-        <Field label="活動地域">
-          {(id) => (
-            <select
-              id={id}
-              required
-              className={selectClass}
-              value={draft.region ?? ''}
-              onChange={(event) =>
-                setDraft({ ...draft, region: Region.is(event.target.value) ? event.target.value : null })
-              }
-            >
-              <option value="" disabled>
-                選んでください
-              </option>
-              {Region.items.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-bold">体感の傾向</legend>
-          <div className="flex gap-2">
-            {TemperatureTendency.items.map((item) => (
-              <label
-                key={item.code}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border-control bg-surface-bright text-md has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold"
+        <fieldset disabled={busy} className="flex flex-col gap-4">
+          <Field label="活動地域">
+            {(id) => (
+              <select
+                id={id}
+                required
+                className={selectClass}
+                value={draft.region ?? ''}
+                onChange={(event) =>
+                  setDraft({ ...draft, region: Region.is(event.target.value) ? event.target.value : null })
+                }
               >
-                <input
-                  type="radio"
-                  name="temperature_tendency"
-                  value={item.code}
-                  checked={draft.temperature_tendency === item.code}
-                  onChange={() => setDraft({ ...draft, temperature_tendency: item.code })}
-                />
-                {item.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <Field label="ライフスタイル">
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={draft.lifestyle ?? ''}
-              onChange={(event) =>
-                setDraft({ ...draft, lifestyle: Lifestyle.is(event.target.value) ? event.target.value : null })
-              }
-            >
-              <option value="">未設定</option>
-              {Lifestyle.items.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.label}
+                <option value="" disabled>
+                  選んでください
                 </option>
+                {Region.items.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-bold">体感の傾向</legend>
+            <div className="flex gap-2">
+              {TemperatureTendency.items.map((item) => (
+                <label
+                  key={item.code}
+                  className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border-control bg-surface-bright text-md has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold"
+                >
+                  <input
+                    type="radio"
+                    name="temperature_tendency"
+                    value={item.code}
+                    checked={draft.temperature_tendency === item.code}
+                    onChange={() => setDraft({ ...draft, temperature_tendency: item.code })}
+                  />
+                  {item.label}
+                </label>
               ))}
-            </select>
-          )}
-        </Field>
+            </div>
+          </fieldset>
+          <Field label="ライフスタイル">
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={draft.lifestyle ?? ''}
+                onChange={(event) =>
+                  setDraft({ ...draft, lifestyle: Lifestyle.is(event.target.value) ? event.target.value : null })
+                }
+              >
+                <option value="">未設定</option>
+                {Lifestyle.items.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </fieldset>
         {error && (
           <p role="alert" className="text-sm font-bold text-danger">
-            {error}
+            {error.message}
           </p>
+        )}
+        {error?.action === 'reload' && (
+          // 最新の内容（バージョン）を読み込み直す。入力欄も最新の内容に戻る
+          <Button
+            label="最新の内容を読み込む"
+            icon="refresh"
+            busy={reloading}
+            onClick={() => {
+              setReloading(true);
+              void onReload().finally(() => setReloading(false));
+            }}
+          />
         )}
         <Button
           type="submit"
