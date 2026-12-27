@@ -11,6 +11,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/shared/components';
 
+import { BASE, fakeFetch, type Handler, json } from '../../helpers/api';
+
 import { LoginScreen } from '../../../src/features/auth/components/LoginScreen';
 import { LogoutButton } from '../../../src/features/auth/components/LogoutButton';
 import { RequireAuth } from '../../../src/features/auth/components/RequireAuth';
@@ -23,27 +25,6 @@ import {
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/home' }));
-
-const BASE = 'https://api.test/api';
-
-type Handler = (request: Request) => Response | Promise<Response>;
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-/** パスごとに応答を決める fetch。送られたリクエストを記録する。 */
-function fakeFetch(routes: Record<string, Handler>) {
-  const requests: Request[] = [];
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    requests.push(request);
-    const path = new URL(request.url).pathname.replace('/api', '');
-    const handler = routes[`${request.method} ${path}`];
-    if (!handler) return json(404, { message: 'not_found' });
-    return handler(request);
-  });
-  return { fetch: fetch as unknown as typeof globalThis.fetch, requests };
-}
 
 let auth: AuthContextValue;
 function Capture() {

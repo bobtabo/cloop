@@ -6,19 +6,23 @@
 
 'use client';
 
+import { Provider } from '@cloop/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ErrorState, Icon } from '@/shared/components';
 
 import { useAuth } from '../hooks/AuthProvider';
+import { useAuthorization } from '../hooks/useAuthorization';
+import { PolicyLinks } from './PolicyLinks';
+import { ProviderButtons } from './ProviderButtons';
 import { UNAVAILABLE_MESSAGE } from './RequireAuth';
 
 /**
  * ログイン画面の土台のコンポーネントです。ログイン済みならホームへ移ります。ログインが切れて戻ってきたときは案内を出します（#41）。
  *
  * 開いたときにログインの状態を確かめられなかったら（通信の失敗・5xx）、再試行の操作を出します。
- * ソーシャルログインのボタンと流れは #140 で足します。
+ * ログインしていなければ、ソーシャルログインのプロバイダーのボタンを出し、選んだプロバイダーの認可画面へ移ります（#25）。
  *
  * @returns 描画する要素
  */
@@ -27,6 +31,7 @@ export function LoginScreen() {
   const router = useRouter();
   // 案内は 1 回だけ出す（ログイン画面を開いたら、次に開いたときには出さない）
   const [shown] = useState(notice);
+  const { pending, authorize } = useAuthorization('login', '/login');
 
   useEffect(() => {
     if (notice) clearNotice();
@@ -52,6 +57,14 @@ export function LoginScreen() {
         </p>
       )}
       {status === 'unavailable' && <ErrorState message={UNAVAILABLE_MESSAGE} onRetry={() => void restore()} />}
+      {status === 'unauthenticated' && (
+        <ProviderButtons
+          labelOf={(provider) => `${Provider.label(provider)}でログイン`}
+          pending={pending}
+          onSelect={authorize}
+        />
+      )}
+      <PolicyLinks />
     </section>
   );
 }
