@@ -19,7 +19,6 @@ export const mockImages = {
   loginClothes: require('../../assets/images/login-clothes.webp'),
   logo: require('../../assets/images/logo.webp'),
   mark: require('../../assets/images/mark.webp'),
-  outfit: require('../../assets/images/outfit.webp'),
   pants: require('../../assets/images/pants.webp'),
   shirt: require('../../assets/images/shirt.webp'),
   shoes: require('../../assets/images/shoes.webp'),

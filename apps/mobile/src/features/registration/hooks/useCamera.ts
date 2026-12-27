@@ -4,28 +4,33 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { type CameraView, useCameraPermissions } from 'expo-camera';
+import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { mockCameraPhoto } from '@/mocks/data';
 import { useToast } from '@/shared/components';
 
+import { pickPhotos } from '../lib/pickPhotos';
+import { MAX_PHOTOS } from '../types';
 import { useRegistration } from './useRegistration';
 
-let shotSequence = 0;
-
 /**
- * 撮影画面のロジックです。カメラはモックで、撮影すると常にサンプル画像になります。
+ * カメラの画面のロジックです（撮影・フラッシュ・カメラの切り替え・画像の選択への切り替え）。
  *
- * adding のときは確認画面の「＋」から開いた画像の追加で、撮影した画像を加えて確認画面に戻ります。
- *
- * @param adding - 確認画面からの画像の追加か
- * @returns 画面の状態と操作
+ * @param adding - 画像の確認から、画像を追加するために開いたか
+ * @returns 状態と操作
  */
 export function useCamera(adding: boolean) {
-  const { photos, setPhotos, updatePhotos } = useRegistration();
+  const registration = useRegistration();
   const { showToast } = useToast();
+  const [permission, requestPermission] = useCameraPermissions();
+  // 撮影に使うカメラ（描画に使うため ref ではなく状態で持つ）
+  const [view, setView] = useState<CameraView | null>(null);
+  const [ready, setReady] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [facing, setFacing] = useState<'back' | 'front'>('back');
   // 画面が切り替わる前に続けてシャッターを押されても、1 枚だけ撮影する
   const shot = useRef(false);
 
@@ -38,24 +43,46 @@ export function useCamera(adding: boolean) {
     }, []),
   );
 
+  /** 撮影・選択した画像を、追加なら足して戻り、そうでなければ登録を始め直して確認に進む */
+  const applyPhotos = (source: 'camera' | 'album', photos: Awaited<ReturnType<typeof pickPhotos>>) => {
+    if (adding) {
+      registration.addPhotos(photos);
+      router.back();
+      return;
+    }
+    registration.setPhotos(source, photos);
+    if (source === 'camera') router.push('/items/new/confirm');
+    else router.replace('/items/new/confirm');
+  };
+
   return {
-    /** ファインダーに映すサンプル画像 */
-    preview: mockCameraPhoto,
+    /** カメラを受け取る（CameraView の ref に渡す） */
+    setCameraView: setView,
+    /** カメラの許可（まだ分からなければ null） */
+    permission,
+    requestPermission,
+    onReady: () => setReady(true),
+    ready,
+    flash,
+    toggleFlash: () => setFlash((value) => !value),
+    facing,
+    toggleFacing: () => setFacing((value) => (value === 'back' ? 'front' : 'back')),
     back: () => router.back(),
-    shoot: () => {
-      if (shot.current) return;
+    shoot: async () => {
+      if (shot.current || !view || !ready) return;
       shot.current = true;
-      const photo = { ...mockCameraPhoto, id: `camera-${++shotSequence}` };
-      if (adding) {
-        updatePhotos([...photos, photo]);
-        router.back();
-      } else {
-        setPhotos('camera', [photo]);
-        router.push('/items/new/confirm');
+      try {
+        // 縮小・JPEG への変換はアップロードの前に行う。位置情報などの EXIF は受け取らない
+        const picture = await view.takePictureAsync({ quality: 1, exif: false });
+        applyPhotos('camera', [{ id: randomUUID(), uri: picture.uri, width: picture.width, height: picture.height }]);
+      } catch {
+        shot.current = false;
+        showToast('撮影できませんでした。もう一度お試しください');
       }
     },
-    openAlbum: () => router.replace({ pathname: '/items/new/album', params: adding ? { mode: 'add' } : {} }),
-    /** フラッシュ・カメラの切り替えはモックでは使えない */
-    notSupported: () => showToast('モックでは使用できません'),
+    openAlbum: async () => {
+      const photos = await pickPhotos(adding ? MAX_PHOTOS - registration.photos.length : MAX_PHOTOS);
+      if (photos.length > 0) applyPhotos('album', photos);
+    },
   };
 }

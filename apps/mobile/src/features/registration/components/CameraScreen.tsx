@@ -4,44 +4,68 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { CameraView } from 'expo-camera';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/shared/components';
+import { AppText, IconButton, PillButton } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useCamera } from '../hooks/useCamera';
 
 /**
- * 撮影画面のコンポーネントです。カメラはモックで、ファインダーにはサンプル画像を表示します。
+ * カメラの画面のコンポーネントです（撮影・フラッシュ・カメラの切り替え・画像の選択への切り替え）。
  *
- * @param props - 確認画面からの画像の追加か
+ * @param props - 画像の確認から、画像を追加するために開いたか
  * @returns 描画する要素
  */
 export function CameraScreen({ adding = false }: { adding?: boolean }) {
-  const camera = useCamera(adding);
+  const { setCameraView, ...camera } = useCamera(adding);
+  const granted = camera.permission?.granted === true;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
         <IconButton icon="back" label="戻る" color={colors.cameraGuide} onPress={camera.back} />
-        <View style={styles.topActions}>
-          <IconButton icon="flashOff" label="フラッシュ" color={colors.cameraGuide} onPress={camera.notSupported} />
-          <IconButton
-            icon="flipCamera"
-            label="カメラを切り替え"
-            color={colors.cameraGuide}
-            onPress={camera.notSupported}
-          />
-        </View>
+        {granted && (
+          <View style={styles.topActions}>
+            <IconButton
+              icon={camera.flash ? 'flash' : 'flashOff'}
+              label={camera.flash ? 'フラッシュをオフにする' : 'フラッシュをオンにする'}
+              selected={camera.flash}
+              color={colors.cameraGuide}
+              onPress={camera.toggleFlash}
+            />
+            <IconButton
+              icon="flipCamera"
+              label="カメラを切り替え"
+              color={colors.cameraGuide}
+              onPress={camera.toggleFacing}
+            />
+          </View>
+        )}
       </View>
-      <View style={styles.viewfinder} accessible accessibilityLabel="カメラのプレビュー（モック）">
-        <Image source={camera.preview.image} resizeMode="contain" style={styles.preview} />
-        {/* 撮影範囲の目安（四隅のガイド） */}
-        <View style={[styles.corner, styles.topLeft]} />
-        <View style={[styles.corner, styles.topRight]} />
-        <View style={[styles.corner, styles.bottomLeft]} />
-        <View style={[styles.corner, styles.bottomRight]} />
+      <View style={styles.viewfinder}>
+        {granted ? (
+          <>
+            <CameraView
+              ref={setCameraView}
+              style={styles.preview}
+              facing={camera.facing}
+              flash={camera.flash ? 'on' : 'off'}
+              onCameraReady={camera.onReady}
+              accessible
+              accessibilityLabel="カメラのプレビュー"
+            />
+            {/* 撮影範囲の目安（四隅のガイド） */}
+            <View style={[styles.corner, styles.topLeft]} pointerEvents="none" />
+            <View style={[styles.corner, styles.topRight]} pointerEvents="none" />
+            <View style={[styles.corner, styles.bottomLeft]} pointerEvents="none" />
+            <View style={[styles.corner, styles.bottomRight]} pointerEvents="none" />
+          </>
+        ) : (
+          camera.permission && <PermissionRequest camera={camera} />
+        )}
       </View>
       <View style={styles.bottomBar}>
         <IconButton
@@ -49,12 +73,14 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
           label="アルバムから選択"
           size={30}
           color={colors.cameraGuide}
-          onPress={camera.openAlbum}
+          onPress={() => void camera.openAlbum()}
         />
         <Pressable
-          onPress={camera.shoot}
+          onPress={() => void camera.shoot()}
+          disabled={!granted || !camera.ready}
           accessibilityRole="button"
           accessibilityLabel="撮影する"
+          accessibilityState={{ disabled: !granted || !camera.ready }}
           style={({ pressed }) => [styles.shutter, pressed && styles.shutterPressed]}
         >
           <View style={styles.shutterInner} />
@@ -63,6 +89,30 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
         <View style={styles.spacer} />
       </View>
     </SafeAreaView>
+  );
+}
+
+/**
+ * カメラの許可を求める表示のコンポーネントです。もう尋ねられないときは、設定を開けるようにします。
+ *
+ * @param props - カメラの画面の状態と操作
+ * @returns 描画する要素
+ */
+function PermissionRequest({ camera }: { camera: Omit<ReturnType<typeof useCamera>, 'setCameraView'> }) {
+  const canAsk = camera.permission?.canAskAgain !== false;
+  return (
+    <View style={styles.permission}>
+      <AppText size="md" weight="bold" color={colors.cameraGuide} align="center">
+        {canAsk
+          ? '服を撮影するには、カメラの使用を許可してください。'
+          : 'カメラの使用が許可されていません。設定で、カメラの使用を許可してください。'}
+      </AppText>
+      <PillButton
+        label={canAsk ? 'カメラを許可する' : '設定を開く'}
+        variant="primary"
+        onPress={() => void (canAsk ? camera.requestPermission() : Linking.openSettings())}
+      />
+    </View>
   );
 }
 
@@ -91,8 +141,13 @@ const styles = StyleSheet.create({
   },
   preview: {
     ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
+  },
+  permission: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
   corner: {
     position: 'absolute',

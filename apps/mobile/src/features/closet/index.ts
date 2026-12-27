@@ -6,6 +6,17 @@
 
 export { ClosetScreen } from './components/ClosetScreen';
 export { ItemDetailScreen } from './components/ItemDetailScreen';
+export { ItemFields } from './components/ItemFields';
+export {
+  type ItemAttributes,
+  type ItemDetail,
+  type ItemForm,
+  itemFieldErrorOf,
+  OTHER_FIELDS,
+  toItemAttributes,
+  toItemForm,
+  validateItemAttributes,
+} from './types';
 export {
   categoryFilterLabel,
   itemCategories,

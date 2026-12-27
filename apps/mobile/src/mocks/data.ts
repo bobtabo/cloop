@@ -7,7 +7,6 @@
 import type { Item } from '@/features/closet/types';
 import type { HourlyForecast, Weather } from '@/features/home/types';
 import type { Region } from '@/features/mypage/types';
-import type { DetectedItem, RegistrationPhoto } from '@/features/registration/types';
 
 import { mockImages } from './images';
 
@@ -127,92 +126,3 @@ export const mockWardrobeThumbnails = {
   bottoms: mockImages.denim,
   outer: mockImages.coat,
 } as const;
-
-/** アイテム登録の AI 解析で検出されるアイテム（モック）。 */
-const detected = {
-  knit: {
-    id: 'knit',
-    label: 'ニット・セーター',
-    name: 'クルーネックニット',
-    category: 'tops',
-    color: 'white',
-    image: mockImages.knit,
-  },
-  denim: {
-    id: 'denim',
-    label: 'パンツ',
-    name: 'ストレートデニム',
-    category: 'bottoms',
-    color: 'blue',
-    image: mockImages.denim,
-  },
-  coat: {
-    id: 'coat',
-    label: 'コート',
-    name: 'チェスターコート',
-    category: 'outer',
-    color: 'navy',
-    image: mockImages.coat,
-  },
-  shoes: {
-    id: 'shoes',
-    label: 'スニーカー',
-    name: 'レザースニーカー',
-    category: 'shoes',
-    color: 'white',
-    image: mockImages.shoes,
-  },
-  bag: {
-    id: 'bag',
-    label: 'バッグ',
-    name: 'レザートートバッグ',
-    category: 'accessories',
-    color: 'black',
-    image: mockImages.bag,
-  },
-  shirt: {
-    id: 'shirt',
-    label: 'シャツ',
-    name: 'オックスフォードシャツ',
-    category: 'tops',
-    color: 'blue',
-    image: mockImages.shirt,
-  },
-  cardigan: {
-    id: 'cardigan',
-    label: 'カーディガン',
-    name: 'コットンカーディガン',
-    category: 'tops',
-    color: 'navy',
-    image: mockImages.cardigan,
-  },
-  skirt: {
-    id: 'skirt',
-    label: 'スカート',
-    name: 'フレアスカート',
-    category: 'bottoms',
-    color: 'black',
-    image: mockImages.skirt,
-  },
-} satisfies Record<string, DetectedItem>;
-
-/** カメラで撮影した画像（モック。撮影すると常にこの画像になる）。 */
-export const mockCameraPhoto: RegistrationPhoto = {
-  id: 'camera',
-  image: mockImages.outfit,
-  alt: '撮影したコーディネート',
-  detections: [detected.knit, detected.denim, detected.coat, detected.shoes, detected.bag],
-};
-
-/** アルバムの画像（モック）。 */
-export const mockAlbumPhotos: RegistrationPhoto[] = [
-  { id: 'album-knit', image: mockImages.knit, alt: 'ニット', detections: [detected.knit] },
-  { id: 'album-shirt', image: mockImages.shirt, alt: 'シャツ', detections: [detected.shirt] },
-  { id: 'album-denim', image: mockImages.denim, alt: 'デニム', detections: [detected.denim] },
-  { id: 'album-shoes', image: mockImages.shoes, alt: 'スニーカー', detections: [detected.shoes] },
-  { id: 'album-coat', image: mockImages.coat, alt: 'コート', detections: [detected.coat] },
-  { id: 'album-bag', image: mockImages.bag, alt: 'バッグ', detections: [detected.bag] },
-  { id: 'album-outfit', image: mockImages.outfit, alt: 'コーディネート', detections: mockCameraPhoto.detections },
-  { id: 'album-cardigan', image: mockImages.cardigan, alt: 'カーディガン', detections: [detected.cardigan] },
-  { id: 'album-skirt', image: mockImages.skirt, alt: 'スカート', detections: [detected.skirt] },
-];
