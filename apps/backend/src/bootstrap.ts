@@ -40,6 +40,7 @@ import { DrizzleItemImageRepository } from './infrastructure/persistence/reposit
 import { DrizzleItemProductRepository } from './infrastructure/persistence/repository/drizzle-item-product-repository';
 import { DrizzleItemRepository } from './infrastructure/persistence/repository/drizzle-item-repository';
 import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/repository/drizzle-wear-record-item-repository';
+import { DrizzleWearRecordRepository } from './infrastructure/persistence/repository/drizzle-wear-record-repository';
 import { DrizzleUserProviderRepository } from './infrastructure/persistence/repository/drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './infrastructure/persistence/repository/drizzle-user-repository';
 import { DrizzleUserSettingRepository } from './infrastructure/persistence/repository/drizzle-user-setting-repository';
@@ -176,6 +177,7 @@ export async function bootstrap() {
     items: new DrizzleItemRepository(transactions),
     itemImages: new DrizzleItemImageRepository(transactions),
     itemProducts: new DrizzleItemProductRepository(transactions),
+    wearRecords: new DrizzleWearRecordRepository(transactions),
     wearRecordItems: new DrizzleWearRecordItemRepository(transactions),
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,

@@ -48,6 +48,15 @@ export function optionalCache(cache: Cache, logger: Logger): Cache {
         return false;
       }
     },
+    compareAndReplace: async (key, expected, value, ttlSeconds) => {
+      try {
+        return await cache.compareAndReplace(key, expected, value, ttlSeconds);
+      } catch (error) {
+        if (!(error instanceof ExternalServiceError)) throw error;
+        warn('compareAndReplace', error);
+        return false;
+      }
+    },
     delete: async (...keys) => {
       try {
         await cache.delete(...keys);
