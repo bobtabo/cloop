@@ -34,7 +34,11 @@ export function WearRecordCard({ record }: { record: WearRecord }) {
           <span className="flex items-center gap-1 text-sm text-text-muted">
             {record.feeling ? Feeling.label(record.feeling) : null}
             {record.satisfaction ? (
-              <span className="flex items-center gap-0.5 text-star" aria-label={`満足度 ${record.satisfaction}`}>
+              <span
+                role="img"
+                className="flex items-center gap-0.5 text-star"
+                aria-label={`満足度 ${record.satisfaction}`}
+              >
                 <Icon name="star" size={16} fill="currentColor" />
                 <span aria-hidden="true">{record.satisfaction}</span>
               </span>

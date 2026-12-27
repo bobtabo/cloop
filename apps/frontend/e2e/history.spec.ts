@@ -93,5 +93,8 @@ test('着用履歴タブから登録し、詳細で評価する', async ({ page 
   expect(evaluations).toEqual([{ feeling: 'comfortable', satisfaction: 4, memo: null, version: 1 }]);
 
   await page.getByRole('link', { name: '着用履歴' }).first().click();
-  await expect(page.getByRole('list', { name: '着用履歴' }).getByText('未評価')).toHaveCount(0);
+  const list = page.getByRole('list', { name: '着用履歴' });
+  await expect(list.getByRole('link')).toHaveCount(1);
+  await expect(list.getByText('ちょうど良かった')).toBeVisible();
+  await expect(list.getByText('未評価')).toHaveCount(0);
 });

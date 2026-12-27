@@ -30,13 +30,25 @@ export function NewWearRecordScreen() {
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
-        <Link
-          href="/history"
-          aria-label="着用履歴へ戻る"
-          className="flex size-11 items-center justify-center rounded-full"
-        >
-          <Icon name="back" />
-        </Link>
+        {flow.busy ? (
+          // 登録中に離れると、登録できたかどうかが分からないまま冪等キーも失うため、戻れないようにする
+          <button
+            type="button"
+            disabled
+            aria-label="着用履歴へ戻る"
+            className="flex size-11 items-center justify-center rounded-full opacity-40"
+          >
+            <Icon name="back" />
+          </button>
+        ) : (
+          <Link
+            href="/history"
+            aria-label="着用履歴へ戻る"
+            className="flex size-11 items-center justify-center rounded-full"
+          >
+            <Icon name="back" />
+          </Link>
+        )}
         <h1 className="text-title font-extrabold">着用履歴の登録</h1>
       </div>
       <form

@@ -138,7 +138,13 @@ describe('着用履歴の一覧', () => {
 
     await u.click(await screen.findByRole('button', { name: 'さらに読み込む' }));
     expect(await screen.findAllByRole('link', { name: /2026年12月20日/ })).toHaveLength(2);
-    expect(new URL(sent('GET', '/wear-records').at(-1)!.url).searchParams.get('cursor')).toBe('next');
+    const more = new URL(sent('GET', '/wear-records').at(-1)!.url).searchParams;
+    expect(more.get('cursor')).toBe('next');
+    // 続きも同じ条件で読み込む
+    expect(more.get('worn_on_from')).toBe('2026-12-01');
+    expect(more.getAll('scenes')).toEqual(['holiday']);
+    expect(more.getAll('item_ids')).toEqual(['2']);
+    expect(more.get('sort_type')).toBe('desc');
   });
 
   it('着用履歴がなければ、登録を案内する', async () => {
@@ -215,9 +221,15 @@ describe('着用履歴の詳細', () => {
   });
 
   it('ほかの操作で変わっていたら（409）、最新の内容を読み込める', async () => {
+    // ほかの端末で評価済みになっている
+    let latest = false;
     renderWith(<WearRecordDetailScreen />, {
-      'GET /wear-records/1': () => json(200, record(1)),
-      'PUT /wear-records/1/evaluation/update': () => json(409, { message: 'version_conflict' }),
+      'GET /wear-records/1': () =>
+        json(200, latest ? record(1, { feeling: 'hot', satisfaction: 3, version: 4 }) : record(1)),
+      'PUT /wear-records/1/evaluation/update': () => {
+        latest = true;
+        return json(409, { message: 'version_conflict' });
+      },
     });
     const u = user();
     await u.click(await screen.findByRole('button', { name: '評価する' }));
@@ -226,6 +238,36 @@ describe('着用履歴の詳細', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('ほかの操作で内容が変わっています');
     await u.click(screen.getByRole('button', { name: '最新の内容を読み込む' }));
     expect(screen.queryByRole('dialog', { name: '評価する' })).not.toBeInTheDocument();
+    expect(await screen.findByText('星 3（5 段階）')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '評価を編集' })).toBeInTheDocument();
+  });
+
+  it('削除の前に変わっていたら（409）、最新の内容を読み込んで新しい版で削除し直せる', async () => {
+    let latest = false;
+    const { sent } = renderWith(<WearRecordDetailScreen />, {
+      'GET /wear-records/1': () => json(200, latest ? record(1, { version: 4 }) : record(1)),
+      'DELETE /wear-records/1/delete': (request) =>
+        request.json().then((body: { version: number }) => {
+          if (body.version === 3) {
+            latest = true;
+            return json(409, { message: 'version_conflict' });
+          }
+          return json(200, { message: 'ok' });
+        }),
+    });
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: '削除' }));
+    await u.click(
+      within(screen.getByRole('dialog', { name: '着用履歴を削除' })).getByRole('button', { name: '削除する' }),
+    );
+    await u.click(await screen.findByRole('button', { name: '最新の内容を読み込む' }));
+    await vi.waitFor(() => expect(sent('GET', '/wear-records/1')).toHaveLength(2));
+    await u.click(await screen.findByRole('button', { name: '削除' }));
+    await u.click(
+      within(screen.getByRole('dialog', { name: '着用履歴を削除' })).getByRole('button', { name: '削除する' }),
+    );
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/history'));
+    expect(sent('DELETE', '/delete')).toHaveLength(2);
   });
 
   it('着用情報を編集する。着用日を変えると、気象を取り直す旨を出す', async () => {
@@ -298,6 +340,28 @@ describe('着用履歴の登録', () => {
       satisfaction: null,
       memo: null,
     });
+  });
+
+  it('通信に失敗して登録し直しても、同じ冪等キーを送る', async () => {
+    let calls = 0;
+    const { sent } = renderWith(<NewWearRecordScreen />, {
+      'POST /wear-records/store': () => {
+        if (++calls === 1) throw new TypeError('network');
+        return json(200, record(9));
+      },
+    });
+    const u = user();
+    await screen.findByDisplayValue('東京都');
+    await u.click(screen.getByRole('button', { name: 'アイテムを選ぶ' }));
+    await u.click(await screen.findByRole('checkbox', { name: /白シャツ/ }));
+    await u.click(screen.getByRole('button', { name: '決定' }));
+    await u.click(screen.getByRole('button', { name: '登録する' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: '登録する' }));
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/history/record?id=9'));
+    const [first, second] = sent('POST', '/wear-records/store');
+    expect(first!.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(second!.headers.get('Idempotency-Key')).toBe(first!.headers.get('Idempotency-Key'));
   });
 
   it('アイテムがない・未来の日付なら、送らずにエラーを出す', async () => {

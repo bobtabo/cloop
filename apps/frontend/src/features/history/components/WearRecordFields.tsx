@@ -8,7 +8,7 @@
 
 import { type FieldError, fieldErrorMessageOf } from '@cloop/api';
 import { Category, Region, Scene } from '@cloop/shared';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { ItemPickerDialog, ItemThumb, type PickedItem } from '@/features/closet';
 import { Button, IconButton, TextField } from '@/shared/components';
@@ -42,6 +42,7 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
     return fieldErrorMessageOf(error.code);
   };
   const regionError = errorOf('region');
+  const regionErrorId = useId();
   const itemsError = errorOf('item_ids');
   const toggle = (item: PickedItem) =>
     onChange({
@@ -69,7 +70,9 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
         <select
           className={cx(selectClass, regionError ? 'border-danger' : 'border-border-control')}
           value={form.region ?? ''}
+          required
           aria-invalid={regionError ? true : undefined}
+          aria-describedby={regionError ? regionErrorId : undefined}
           onChange={(event) => onChange({ ...form, region: (event.target.value || null) as RegionCode | null })}
         >
           {!form.region && <option value="">選んでください</option>}
@@ -79,7 +82,11 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
             </option>
           ))}
         </select>
-        {regionError && <span className="text-sm font-bold text-danger">{regionError}</span>}
+        {regionError && (
+          <span id={regionErrorId} className="text-sm font-bold text-danger">
+            {regionError}
+          </span>
+        )}
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold">着用シーン（任意）</span>

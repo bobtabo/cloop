@@ -5,7 +5,7 @@
  */
 
 import { type FieldError, validateSchema } from '@cloop/api';
-import { compareDates } from '@cloop/shared';
+import { compareDates, isDateString } from '@cloop/shared';
 
 import type { WearForm } from './index';
 import { toWearInput } from './wear-form';
@@ -20,7 +20,8 @@ import { toWearInput } from './wear-form';
 export function validateWearForm(form: WearForm, today: string): FieldError[] {
   const errors: FieldError[] = [];
   if (!form.wornOn) errors.push({ field: 'worn_on', code: 'required' });
-  else if (compareDates(form.wornOn, today) > 0) errors.push({ field: 'worn_on', code: 'out_of_range' });
+  else if (isDateString(form.wornOn) && compareDates(form.wornOn, today) > 0)
+    errors.push({ field: 'worn_on', code: 'out_of_range' });
   if (!form.region) errors.push({ field: 'region', code: 'required' });
   if (form.items.length === 0) errors.push({ field: 'item_ids', code: 'required' });
   if (errors.length > 0) return errors;

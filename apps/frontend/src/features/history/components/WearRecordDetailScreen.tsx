@@ -187,9 +187,15 @@ function Detail({ id }: { id: number }) {
           <>
             この着用履歴と評価を削除します。元に戻せません。
             {deleteError && (
-              <span role="alert" className="mt-2 block font-bold text-danger">
-                {describeApiError(deleteError).message}
-              </span>
+              <SaveError
+                error={deleteError}
+                onReload={() => {
+                  // ほかの操作で変わっていたら、確認を閉じて最新の内容を見てから削除し直せるようにする
+                  setDialog(null);
+                  setDeleteError(null);
+                  detail.reload();
+                }}
+              />
             )}
           </>
         }

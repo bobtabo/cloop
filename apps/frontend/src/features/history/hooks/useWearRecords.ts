@@ -26,6 +26,22 @@ export type WearRecordsState =
   | { type: 'loaded'; records: WearRecord[]; nextCursor: string | null };
 
 /**
+ * 2 つの絞り込みの条件が同じかを返します。
+ *
+ * @param a - 比べる条件
+ * @param b - 比べる条件
+ * @returns 同じなら true
+ */
+function sameFilter(a: WearFilter, b: WearFilter): boolean {
+  return (
+    a.from === b.from &&
+    a.to === b.to &&
+    a.scenes.join() === b.scenes.join() &&
+    a.items.map((item) => item.id).join() === b.items.map((item) => item.id).join()
+  );
+}
+
+/**
  * 着用履歴の一覧を、絞り込み（期間・シーン・アイテム）で、着用日の新しい順に読み込みます。続きはカーソルで読み込みます。
  *
  * @returns 状態と操作
@@ -110,13 +126,18 @@ export function useWearRecords() {
   }, [state, loadingMore, fetchPage]);
 
   // 絞り込みを変えたら、読み込むまでのあいだも前の条件の続きを読み込まない
-  const setFilter = useCallback((next: WearFilter) => {
-    generation.current.current++;
-    setFilterState(next);
-    setLoadingMore(false);
-    setMoreError(null);
-    setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous));
-  }, []);
+  const setFilter = useCallback(
+    (next: WearFilter) => {
+      // 条件が変わっていなければ読み込み直さないため、続きの読み込みもそのまま残す
+      if (sameFilter(next, filter)) return;
+      generation.current.current++;
+      setFilterState(next);
+      setLoadingMore(false);
+      setMoreError(null);
+      setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous));
+    },
+    [filter],
+  );
 
   return { filter, setFilter, state, loadingMore, moreError, loadMore, reload: () => void loadFirst() };
 }
