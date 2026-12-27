@@ -68,30 +68,43 @@ export function useItemDetail(id: number): ItemDetail {
     }
   }, [api, id]);
 
-  const reload = useCallback(async () => {
+  const refresh = useCallback(async () => {
     const current = ++generation.current.current;
     const next = await load();
     if (current === generation.current.current) setState(next);
   }, [load]);
 
+  // 読み込み直したら、前の操作のエラー（競合など）は消す
+  const reload = useCallback(async () => {
+    setError(null);
+    await refresh();
+  }, [refresh]);
+
   useEffect(() => {
     const loads = generation.current;
-    void reload();
+    void refresh();
     return () => {
       loads.current++;
     };
-  }, [reload]);
+  }, [refresh]);
 
   const item = state.type === 'loaded' ? state.item : null;
 
-  /** 操作を送り、結果をエラーの説明にします。 */
-  const run = async (kind: ItemBusy, send: () => Promise<Response>): Promise<ActionResult & { data?: unknown }> => {
+  /**
+   * 操作を送り、結果をエラーの説明にします。続きの処理（読み込み直しなど）が終わるまで、処理中のままにします。
+   */
+  const run = async (
+    kind: ItemBusy,
+    send: () => Promise<Response>,
+    then: (data: unknown) => Promise<void> | void = () => undefined,
+  ): Promise<ActionResult> => {
     setBusy(kind);
     setError(null);
     try {
       const response = await send();
       if (response.data === undefined) return { ok: false, error: describeApiError(apiErrorOf(response)) };
-      return { ok: true, data: response.data };
+      await then(response.data);
+      return { ok: true };
     } catch {
       return { ok: false, error: describeApiError(networkError()) };
     } finally {
@@ -117,17 +130,19 @@ export function useItemDetail(id: number): ItemDetail {
 
   const save = async (attributes: ItemAttributes): Promise<ActionResult> => {
     if (!item) return { ok: false, error: describeApiError(networkError()) };
-    const result = await run('save', () =>
-      api.PUT('/items/{id}/update', {
-        ...path,
-        // 画像はいまの並び順のまま送る（画像の差し替えはアイテム登録の画面で扱う）
-        body: { ...attributes, images: item.images.map((image) => ({ image_id: image.id })), version: item.version },
-      }),
+    return run(
+      'save',
+      () =>
+        api.PUT('/items/{id}/update', {
+          ...path,
+          // 画像はいまの並び順のまま送る（画像の差し替えはアイテム登録の画面で扱う）
+          body: { ...attributes, images: item.images.map((image) => ({ image_id: image.id })), version: item.version },
+        }),
+      async () => {
+        showToast('アイテムを保存しました');
+        await reload();
+      },
     );
-    if (!result.ok) return result;
-    showToast('アイテムを保存しました');
-    await reload();
-    return { ok: true };
   };
 
   const remove = async () => {
@@ -145,28 +160,28 @@ export function useItemDetail(id: number): ItemDetail {
 
   const fetchProduct = async () => {
     if (!item) return;
-    const result = await run('product', () =>
-      api.POST('/items/{id}/product/store', { ...path, body: { version: item.version } }),
+    const result = await run(
+      'product',
+      () => api.POST('/items/{id}/product/store', { ...path, body: { version: item.version } }),
+      (data) => {
+        setState({ type: 'loaded', item: data as Item });
+        showToast('商品情報を取得しました');
+      },
     );
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setState({ type: 'loaded', item: result.data as Item });
-    showToast('商品情報を取得しました');
+    if (!result.ok) setError(result.error);
   };
 
   const unlinkProduct = async () => {
     if (!item) return;
-    const result = await run('unlink', () =>
-      api.DELETE('/items/{id}/product/delete', { ...path, body: { version: item.version } }),
+    const result = await run(
+      'unlink',
+      () => api.DELETE('/items/{id}/product/delete', { ...path, body: { version: item.version } }),
+      async () => {
+        showToast('商品情報の連携を解除しました');
+        await reload();
+      },
     );
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    showToast('商品情報の連携を解除しました');
-    await reload();
+    if (!result.ok) setError(result.error);
   };
 
   return { state, busy, error, reload, toggleFavorite, save, remove, fetchProduct, unlinkProduct };

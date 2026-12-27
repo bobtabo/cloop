@@ -94,6 +94,13 @@ describe('一覧', () => {
     expect(listRequests().length).toBeLessThan(6);
   });
 
+  it('絞り込みを変えたら、読み込むまでのあいだも前の条件の続きは読み込まない', async () => {
+    renderCloset(() => json(200, { items: [summary(1)], next_cursor: 'next' }));
+    await screen.findByRole('button', { name: 'もっと見る' });
+    await userEvent.click(screen.getByRole('button', { name: 'お気に入り' }));
+    expect(screen.queryByRole('button', { name: 'もっと見る' })).not.toBeInTheDocument();
+  });
+
   it('アイテムがなければ、登録を案内する', async () => {
     renderCloset(() => json(200, { items: [], next_cursor: null }));
     expect(await screen.findByText('アイテムを登録しましょう')).toBeInTheDocument();

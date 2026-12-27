@@ -82,6 +82,13 @@ beforeEach(() => {
   router.replace.mockReset();
 });
 
+/** あとから応答を返せる応答。 */
+function deferred() {
+  let resolve: (response: Response) => void = () => undefined;
+  const promise = new Promise<Response>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
 describe('表示', () => {
   it('属性・画像・着用の集計を出す（未設定は「未設定」）', async () => {
     renderDetail();
@@ -110,16 +117,22 @@ describe('表示', () => {
 
 describe('お気に入り', () => {
   it('押したらすぐに表示を変え、値をそのまま送る', async () => {
-    const { sent } = renderDetail({ 'PATCH /items/7/favorite': () => json(200, { message: 'SUCCESS' }) });
+    const response = deferred();
+    const { sent } = renderDetail({ 'PATCH /items/7/favorite': () => response.promise });
     await userEvent.click(await screen.findByRole('button', { name: 'お気に入りに登録' }));
+    // 応答を待たずに表示を変える
     expect(screen.getByRole('button', { name: 'お気に入りを解除' })).toHaveAttribute('aria-pressed', 'true');
+    response.resolve(json(200, { message: 'SUCCESS' }));
     await waitFor(() => expect(sent('PATCH', '/favorite')).toHaveLength(1));
     expect(await sent('PATCH', '/favorite')[0]!.json()).toEqual({ is_favorite: true });
   });
 
   it('失敗したら、表示を戻してエラーを出す', async () => {
-    renderDetail({ 'PATCH /items/7/favorite': () => json(500, { message: 'internal_server_error' }) });
+    const response = deferred();
+    renderDetail({ 'PATCH /items/7/favorite': () => response.promise });
     await userEvent.click(await screen.findByRole('button', { name: 'お気に入りに登録' }));
+    expect(screen.getByRole('button', { name: 'お気に入りを解除' })).toHaveAttribute('aria-pressed', 'true');
+    response.resolve(json(500, { message: 'internal_server_error' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('エラーが発生しました');
     expect(screen.getByRole('button', { name: 'お気に入りに登録' })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -217,14 +230,18 @@ describe('削除', () => {
 
 describe('商品情報', () => {
   it('上書きを確認してから取得し、出典と取得日を出す', async () => {
-    const { sent } = renderDetail({
-      'POST /items/7/product/store': () =>
-        json(200, { ...ITEM, name: 'ウールニット ブルー', product: PRODUCT, version: 3 }),
-    });
+    const response = deferred();
+    const { sent } = renderDetail({ 'POST /items/7/product/store': () => response.promise });
     await userEvent.click(await screen.findByRole('button', { name: '商品情報を取得' }));
     const dialog = screen.getByRole('dialog', { name: '商品情報を取得' });
     expect(dialog).toHaveTextContent('上書きします');
+    // 確認するまでは取得しない
+    expect(sent('POST', '/product/store')).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole('button', { name: '取得して上書きする' }));
+    // 取得しているあいだは、読み込みの表示を重ねる
+    expect(await screen.findByText('商品情報を検索中…')).toBeVisible();
+    response.resolve(json(200, { ...ITEM, name: 'ウールニット ブルー', product: PRODUCT, version: 3 }));
+    await waitFor(() => expect(screen.queryByText('商品情報を検索中…')).not.toBeInTheDocument());
 
     const panel = (await screen.findByRole('heading', { name: '商品情報' })).closest('section')!;
     expect(panel).toHaveTextContent('出典：楽天市場（2026-12-27 取得）');

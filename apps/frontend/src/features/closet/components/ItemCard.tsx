@@ -26,7 +26,7 @@ export function ItemCard({ item }: { item: ItemSummary }) {
       <span className="relative flex aspect-square items-center justify-center bg-photo-background">
         {item.image_url ? (
           // 署名付き URL をそのまま出すため、img 要素で出す
-          <img src={item.image_url} alt="" className="size-full object-cover" />
+          <img src={item.image_url} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <Icon name="shirt" size={40} />
         )}

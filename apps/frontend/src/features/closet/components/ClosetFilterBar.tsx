@@ -38,7 +38,7 @@ export function ClosetFilterBar({ filter, onChange }: ClosetFilterBarProps) {
 
   return (
     <div className="mb-3 flex flex-col gap-2">
-      <label className="flex min-h-[46px] items-center gap-2 rounded-full border border-border-control bg-input-background px-3">
+      <label className="flex min-h-[46px] items-center gap-2 rounded-full border border-border-control bg-input-background px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
         <Icon name="search" size={20} />
         <input
           type="search"
@@ -47,10 +47,11 @@ export function ClosetFilterBar({ filter, onChange }: ClosetFilterBarProps) {
           maxLength={100}
           value={filter.keyword}
           onChange={(event) => onChange({ ...filter, keyword: event.target.value })}
+          // フォーカスの枠は、外側（label）の focus-within で出す
           className="min-w-0 flex-1 bg-transparent text-lg outline-none"
         />
       </label>
-      <div role="group" aria-label="カテゴリー" className="flex gap-1.5 overflow-x-auto pb-1">
+      <div role="group" aria-label="絞り込み" className="flex gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
           aria-pressed={filter.categories.length === 0}

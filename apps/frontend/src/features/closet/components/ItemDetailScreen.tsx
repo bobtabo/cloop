@@ -172,7 +172,7 @@ function ItemDetailContent({ id }: { id: number }) {
         confirmLabel="解除する"
         busy={detail.busy === 'unlink'}
         onConfirm={() => void detail.unlinkProduct().then(close)}
-        onClose={close}
+        onClose={detail.busy === 'unlink' ? () => undefined : close}
       />
       <ConfirmDialog
         open={dialog === 'remove'}
@@ -181,7 +181,7 @@ function ItemDetailContent({ id }: { id: number }) {
         confirmLabel="削除する"
         busy={detail.busy === 'remove'}
         onConfirm={() => void detail.remove().then(close)}
-        onClose={close}
+        onClose={detail.busy === 'remove' ? () => undefined : close}
       />
       <LoadingOverlay open={detail.busy === 'product'} message="商品情報を検索中…" description={PRODUCT_SERVICES} />
     </>

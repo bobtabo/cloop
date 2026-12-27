@@ -45,7 +45,7 @@ export type Closet = {
  */
 export function useCloset(): Closet {
   const api = useApi();
-  const [filter, setFilter] = useState<ClosetFilter>(NO_FILTER);
+  const [filter, setFilterState] = useState<ClosetFilter>(NO_FILTER);
   const [state, setState] = useState<ClosetState>({ type: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<ApiError | null>(null);
@@ -119,6 +119,14 @@ export function useCloset(): Closet {
       );
     });
   }, [state, loadingMore, fetchPage]);
+
+  // 絞り込みを変えたら、読み込むまでのあいだも前の条件の続きを読み込まない（前のカーソルは使えないため）
+  const setFilter = useCallback((next: ClosetFilter) => {
+    generation.current.current++;
+    setFilterState(next);
+    setMoreError(null);
+    setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous));
+  }, []);
 
   return { filter, setFilter, state, loadingMore, moreError, loadMore, reload: () => void loadFirst() };
 }

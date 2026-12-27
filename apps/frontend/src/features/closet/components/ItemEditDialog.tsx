@@ -83,7 +83,8 @@ export function ItemEditDialog({ open, item, busy, onSave, onReload, onClose }: 
   };
 
   return (
-    <Dialog open={open} title="アイテムの編集" onClose={onClose}>
+    // 保存しているあいだは閉じない（失敗したときのエラーを出せるように）
+    <Dialog open={open} title="アイテムの編集" onClose={busy ? () => undefined : onClose}>
       <form
         noValidate
         className="flex flex-col gap-3"
