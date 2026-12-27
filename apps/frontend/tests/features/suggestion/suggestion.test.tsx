@@ -132,6 +132,19 @@ describe('提案の条件', () => {
   });
 });
 
+describe('日付の切り替わり', () => {
+  it('条件の画面を開いたまま日付が変わったら、新しい日付で提案する', async () => {
+    vi.setSystemTime(new Date('2026-12-27T14:59:30Z'));
+    const { sent } = renderSuggestion({ 'GET /jobs/job-1': completed(setFor('2026-12-28')) });
+    const u = user();
+    await screen.findByDisplayValue('東京都');
+    // 日本時間の 0 時を過ぎ、日付の確認が走るまで進める
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    await u.click(screen.getByRole('button', { name: '提案する' }));
+    expect(await sent('POST', '/suggestions/store')[0]!.json()).toMatchObject({ target_date: '2026-12-28' });
+  });
+});
+
 describe('提案結果', () => {
   it('案を切り替え、候補から差し替えて、提案に戻せる', async () => {
     renderSuggestion({ 'GET /jobs/job-1': completed(setFor(today())) });

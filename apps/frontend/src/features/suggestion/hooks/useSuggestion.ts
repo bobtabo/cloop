@@ -17,11 +17,12 @@ import {
   networkError,
   validateSchema,
 } from '@cloop/api';
-import { compareDates, today, tomorrow } from '@cloop/shared';
+import { addDays, compareDates, today } from '@cloop/shared';
 import { useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 import type { RegionCode } from '@/features/weather';
+import { useToday } from '@/shared/hooks/useToday';
 import { waitForJob } from '@/shared/lib/job';
 
 import type {
@@ -112,7 +113,9 @@ export function useSuggestion() {
     };
   }, [api]);
 
-  const targetDate = day === 'today' ? today() : tomorrow();
+  // 画面を開いたまま日付が変わっても、新しい日付で提案する
+  const currentDay = useToday();
+  const targetDate = day === 'today' ? currentDay : addDays(currentDay, 1);
 
   const showSet = (next: SuggestionSet, keep: { index?: boolean; custom?: boolean } = {}) => {
     setSet(next);
@@ -243,7 +246,7 @@ export function useSuggestion() {
   // 初回の提案から変わっていれば、元に戻せる
   const changed = set !== null && JSON.stringify(set.initial) !== JSON.stringify(set.latest);
   // 着用日は今日以前に限るため、明日の提案は明日になってから記録する
-  const canRecord = set !== null && compareDates(set.condition.target_date, today()) <= 0 && items.length > 0;
+  const canRecord = set !== null && compareDates(set.condition.target_date, currentDay) <= 0 && items.length > 0;
 
   /** 候補を選ぶと、同じカテゴリーのアイテムと入れ替えます。選択中のものをもう一度選ぶと外します。 */
   const toggleCandidate = (item: SuggestedItem) => {
