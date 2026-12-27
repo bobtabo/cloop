@@ -13,6 +13,7 @@ import {
   Icon,
   IconButton,
   ItemCollage,
+  LoadingOverlay,
   Photo,
   PillButton,
   Screen,
@@ -31,7 +32,18 @@ import { useSuggestionProposal } from '../hooks/useSuggestionProposal';
  */
 export function SuggestionProposalScreen() {
   const screen = useSuggestionProposal();
-  const outfitLabel = screen.outfit.map((item) => item.name).join('、');
+  const outfitLabel = screen.items.map((item) => item.name).join('、');
+
+  if (screen.missing) {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <ScreenHeader title="コーディネート提案" onBack={screen.back} />
+        <AppText size="sm" align="center" style={styles.missing}>
+          提案結果がありません。
+        </AppText>
+      </Screen>
+    );
+  }
 
   if (screen.unavailable) {
     return (
@@ -61,7 +73,7 @@ export function SuggestionProposalScreen() {
           accessible
           accessibilityLabel={`提案${screen.index + 1}/${screen.total}${screen.customized ? '（入れ替えあり）' : ''}：${outfitLabel}`}
         >
-          <ItemCollage items={screen.outfit} style={styles.collage} />
+          <ItemCollage items={screen.items} style={styles.collage} />
           {screen.customized && (
             <View style={styles.badge}>
               <AppText size="xs" weight="bold" color={colors.textOnPrimary}>
@@ -74,16 +86,21 @@ export function SuggestionProposalScreen() {
       </View>
       <Dots total={screen.total} active={screen.index} onSelect={screen.select} label="提案" />
 
-      <View style={styles.points}>
-        {screen.points.map((point) => (
-          <View key={point} style={styles.point}>
-            <Icon name="check" size={18} color={colors.primary} strokeWidth={2.4} />
+      {screen.reason && (
+        <View style={styles.points}>
+          <View style={styles.point}>
+            <Icon name="bot" size={18} color={colors.primary} />
             <AppText size="sm" weight="semibold" style={styles.pointText}>
-              {point}
+              {screen.customized ? `（AI の提案の理由）${screen.reason}` : screen.reason}
             </AppText>
           </View>
-        ))}
-      </View>
+        </View>
+      )}
+      {screen.error && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
+          {screen.error.message}
+        </AppText>
+      )}
 
       <View style={styles.sectionHeading}>
         <AppText size="lg" weight="extrabold" accessibilityRole="header">
@@ -110,7 +127,7 @@ export function SuggestionProposalScreen() {
               icon="refresh"
               label={`${Category.label(group.category)}の候補を出し直す`}
               size={20}
-              onPress={() => screen.reshuffle(group.category)}
+              onPress={() => void screen.reshuffle(group.category)}
             />
           </View>
           <View style={styles.row}>
@@ -126,7 +143,11 @@ export function SuggestionProposalScreen() {
                   style={styles.cell}
                 >
                   <View style={[styles.frame, selected && styles.selected]}>
-                    <Photo source={item.image} fit="contain" style={styles.photo} />
+                    <Photo
+                      source={item.image_url ? { uri: item.image_url } : undefined}
+                      fit="contain"
+                      style={styles.photo}
+                    />
                     {selected && (
                       <View style={styles.check}>
                         <Icon name="check" size={14} color={colors.textOnPrimary} strokeWidth={3} />
@@ -144,12 +165,17 @@ export function SuggestionProposalScreen() {
       ))}
 
       <PillButton
-        label={`この組み合わせにする（${screen.outfit.length}点）`}
+        label={`この組み合わせにする（${screen.items.length}点）`}
         variant="primary"
         size="lg"
-        disabled={screen.outfit.length === 0}
+        disabled={screen.items.length === 0 || screen.working !== null}
         onPress={screen.decide}
         style={styles.submit}
+      />
+      <LoadingOverlay
+        visible={screen.working !== null}
+        message="AI が候補を出し直しています…"
+        description="少し時間がかかることがあります。"
       />
     </Screen>
   );
@@ -159,6 +185,12 @@ export function SuggestionProposalScreen() {
 const COLUMNS = 3;
 
 const styles = StyleSheet.create({
+  missing: {
+    marginTop: spacing.xl,
+  },
+  alert: {
+    marginBottom: spacing.md,
+  },
   reset: {
     minHeight: 44,
     justifyContent: 'center',

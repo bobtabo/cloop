@@ -12,7 +12,8 @@ import { AppText } from './AppText';
 
 type OptionListProps<T extends string> = {
   options: readonly T[];
-  selected: T;
+  /** 選んでいる値（まだ選んでいなければ null） */
+  selected: T | null;
   onSelect: (value: T) => void;
   /** 選択肢の表示名（区分値のコードを表示名にする。例：Region.label）。省略すると値をそのまま出す */
   labelOf?: (value: T) => string;
