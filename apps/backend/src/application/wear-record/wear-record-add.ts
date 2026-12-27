@@ -29,6 +29,7 @@ export class WearRecordAdd {
 
   /**
    * 着用履歴を登録します。気象の観測値はトランザクションの外で取得し、取得できなくても登録します。
+   * 記録するアイテム（その時点の代表画像）は、トランザクションの中で読みます。
    *
    * @param dto - 入力の DTO
    * @returns 登録した着用履歴
@@ -37,12 +38,12 @@ export class WearRecordAdd {
   async execute(dto: WearRecordAddDto): Promise<WearRecordDetailVo> {
     const { service } = this;
     service.assertWornOn(dto.input.wornOn);
-    const snapshots = await service.snapshotItems(dto.userId, dto.itemIds);
     const observation = await service.observe(dto.input.region, dto.input.wornOn);
     const record = WearRecord.create(dto.userId, { ...dto.input }, { ...dto.evaluation }, service.now());
     record.observe(observation);
     // 応答の詳細（署名付き URL を含む）もトランザクションの中で作る（確定した後に失敗すると、再送で二重に登録されるため）
     return this.transactions.run(async () => {
+      const snapshots = await service.snapshotItems(dto.userId, dto.itemIds);
       const created = await service.createRecord(record);
       await service.replaceItems(created, snapshots);
       return service.toDetailVo(created);

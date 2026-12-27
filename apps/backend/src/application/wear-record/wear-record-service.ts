@@ -137,6 +137,9 @@ export class WearRecordService {
    * すでに記録しているアイテムは、記録した時点の値のまま残します（論理削除済みでも残せます）。
    * 新しく足すアイテムは、本人の保有中のアイテムに限ります。
    *
+   * 着用したアイテムを記録するトランザクションの中で呼びます。足すアイテムの行を共有ロックするため、アイテムの編集と順番に進みます
+   * （アイテムの編集が先に確定したら新しい代表画像を記録し、こちらが先なら、アイテムの編集の後片付けがこの参照を見て画像を残します）。
+   *
    * @param userId - ユーザー ID
    * @param itemIds - 着用したアイテム
    * @param recorded - すでに記録している着用したアイテム
@@ -150,10 +153,13 @@ export class WearRecordService {
   ): Promise<WornItemSnapshot[]> {
     const recordedOf = new Map(recorded.map((item) => [item.itemId, item]));
     const addedIds = itemIds.filter((id) => !recordedOf.has(id));
-    const [owned, representatives] = await Promise.all([
-      this.deps.items.findByCondition(new ItemCondition({ userId, ids: addedIds, limit: null })),
-      this.deps.itemImages.findRepresentatives(new ItemImageCondition({ itemIds: addedIds })),
-    ]);
+    // アイテムを共有ロックしてから代表画像を読む（アイテムの編集で外された画像を記録しないように、編集と順番に進める）
+    const owned = await this.deps.items.findByCondition(
+      new ItemCondition({ userId, ids: addedIds, limit: null, forShare: true }),
+    );
+    const representatives = await this.deps.itemImages.findRepresentatives(
+      new ItemImageCondition({ itemIds: addedIds }),
+    );
     const ownedOf = new Map(owned.map((item) => [item.requiredId, item]));
     if (addedIds.some((id) => !ownedOf.has(id))) {
       throw new BusinessRuleError('invalid_item', '着用したアイテムに、保有中でないアイテムがあります');

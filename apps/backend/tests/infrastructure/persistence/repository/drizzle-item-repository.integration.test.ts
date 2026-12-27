@@ -87,6 +87,14 @@ describe('DrizzleItemRepository', () => {
     expect(await repository.findByCondition(condition({ ids: [] }))).toEqual([]);
   });
 
+  it('トランザクションの中で、読んだ行を共有ロックして読める', async () => {
+    const a = await create({ name: 'a' });
+    const found = await transactions.run(() =>
+      repository.findByCondition(condition({ ids: [a.requiredId], limit: null, forShare: true })),
+    );
+    expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+  });
+
   it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {
     const item = await create({ color: 'blue', purchaseDate: '2026-12-01', purchasePrice: 3990, memo: '1行目\n2行目' });
     expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({

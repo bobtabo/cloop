@@ -40,15 +40,16 @@ export class WearRecordUpdate {
     const { service } = this;
     service.assertWornOn(dto.input.wornOn);
     const record = await service.findRecord(dto.userId, dto.wearRecordId);
-    const recorded = await service.findItems(record);
-    const snapshots = await service.snapshotItems(dto.userId, dto.itemIds, recorded);
     const reobserve = record.isWeatherChangedBy(dto.input);
     const observation = reobserve ? await service.observe(dto.input.region, dto.input.wornOn) : undefined;
     record.changeRecord({ ...dto.input }, service.now());
     if (observation !== undefined) record.observe(observation);
-    await this.transactions.run(async () => {
+    const recorded = await this.transactions.run(async () => {
+      const current = await service.findItems(record);
+      const snapshots = await service.snapshotItems(dto.userId, dto.itemIds, current);
       await service.updateRecord(record, dto.version);
       await service.replaceItems(record, snapshots);
+      return current;
     });
     const kept = new Set(dto.itemIds);
     await service.deleteUnreferencedImages(

@@ -24,6 +24,11 @@ export type ItemSearch = {
   limit: number | null;
   /** 前のページの最後の行の位置。 */
   after: ItemCursor | null;
+  /**
+   * 読んだ行を、トランザクションが終わるまで共有ロックするか（トランザクションの中で使います）。
+   * アイテムの編集（画像の差し替え）と順番に進めたいとき（着用履歴に代表画像を記録するとき）に使います。
+   */
+  forShare: boolean;
 };
 
 /**
@@ -61,6 +66,7 @@ export class ItemCondition {
   readonly sortType: SortType = 'desc';
   readonly limit: number | null = null;
   readonly after: ItemCursor | null = null;
+  readonly forShare: boolean = false;
 
   /**
    * コンストラクタです。
