@@ -100,6 +100,8 @@ describe('DrizzleItemRepository', () => {
       });
       await expect(update()).resolves.toBeDefined();
     } finally {
+      // プールに返す前に、ロック待ちの時間を元に戻す（ほかのテストに持ち越さない）
+      await other.query('SET SESSION innodb_lock_wait_timeout = DEFAULT');
       other.release();
     }
   });
