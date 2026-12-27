@@ -10,8 +10,11 @@ import { Provider } from '@cloop/shared';
 import { codeChallengeOf, randomToken } from './pkce';
 import { PROVIDER_CONFIGS } from './providers';
 
-/** 認可画面を開く目的（ログイン・プロバイダーの追加・退会の再認証）。 */
-export type AuthorizationPurpose = 'login' | 'link' | 'withdraw';
+/** 認可画面を開く目的（ログイン・プロバイダーの追加・退会の再認証）。戻ったときの検証にも使います。 */
+const PURPOSES = ['login', 'link', 'withdraw'] as const;
+
+/** 認可画面を開く目的。 */
+export type AuthorizationPurpose = (typeof PURPOSES)[number];
 
 /** 認可画面から戻るまで覚えておく値（タブを閉じたら消えるよう sessionStorage に置きます）。 */
 export type PendingAuthorization = {
@@ -35,8 +38,6 @@ export type AuthorizationResult =
   | { type: 'failed'; pending: PendingAuthorization | null };
 
 const STORAGE_KEY = 'cloop.pending-authorization';
-
-const PURPOSES: readonly AuthorizationPurpose[] = ['login', 'link', 'withdraw'];
 
 /** 認可画面から戻る URL のパス。 */
 export const CALLBACK_PATH = '/auth/callback';
