@@ -7,10 +7,8 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { Item } from '@/features/closet/types';
-import type { WearRecord } from '@/features/history/types';
 
 import { mockItems } from './data';
-import { mockWearHistory } from './wearHistory';
 
 /**
  * UI 確認用のモックの状態（アプリのメモリ上に保持し、再起動で初期化される）。
@@ -19,7 +17,6 @@ import { mockWearHistory } from './wearHistory';
  */
 type MockState = {
   items: Item[];
-  wearHistory: WearRecord[];
   hasUnreadNotification: boolean;
 };
 
@@ -31,14 +28,13 @@ type MockStore = MockState & MockActions;
 
 const initialState: MockState = {
   items: mockItems,
-  wearHistory: mockWearHistory,
   hasUnreadNotification: true,
 };
 
 const MockStoreContext = createContext<MockStore | null>(null);
 
 /**
- * モックのデータ（アイテム・着用履歴・利用設定など）を持つコンポーネントです（バックエンド連携までの代わり）。
+ * モックのデータ（マイワードローブのアイテム・通知）を持つコンポーネントです（バックエンド連携までの代わり）。
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素

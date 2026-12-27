@@ -4,94 +4,118 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { describeApiError, fieldErrorMessageOf } from '@cloop/api';
 import { Category, Feeling, Region, Scene, WeatherCondition } from '@cloop/shared';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useMemo } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, Panel, Photo, Screen, ScreenHeader } from '@/shared/components';
+import {
+  AppText,
+  Dialog,
+  DialogMessage,
+  ErrorState,
+  Icon,
+  Panel,
+  Photo,
+  PillButton,
+  Screen,
+  ScreenHeader,
+} from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useWearRecord } from '../hooks/useWearRecord';
+import { isEvaluated, type WearRecord, type WornItem } from '../types';
 import { formatDate } from '../types/date';
+import { EvaluationFields } from './EvaluationFields';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
 /**
- * 着用履歴詳細のコンポーネントです。着用情報・気象情報・評価情報を表示します（#3 §5.3）。
+ * 着用履歴詳細の画面のコンポーネントです（#3）。評価の登録・編集、着用情報の編集、削除ができます。
  *
- * @param props - 着用履歴 ID
+ * @param props - 着用履歴の ID
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
-export function WearRecordScreen({ id }: { id: string }) {
+export function WearRecordScreen({ id }: { id: number }) {
   const detail = useWearRecord(id);
-  const { record } = detail;
-
-  if (!record) {
-    return (
-      <Screen edges={['top', 'bottom']}>
-        <ScreenHeader title="着用履歴" onBack={detail.back} />
-        <AppText size="sm" align="center" style={styles.empty}>
-          着用履歴が見つかりません。
-        </AppText>
-      </Screen>
-    );
-  }
-
-  const { weather, feeling, satisfaction } = record;
+  const { state } = detail;
 
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title="着用履歴" onBack={detail.back} />
+      {state.type === 'loading' && (
+        <ActivityIndicator color={colors.primary} accessibilityLabel="着用履歴を読み込み中" style={styles.status} />
+      )}
+      {state.type === 'notFound' && (
+        <AppText size="sm" align="center" style={styles.status}>
+          着用履歴が見つかりません。
+        </AppText>
+      )}
+      {state.type === 'error' && <ErrorState message={describeApiError(state.error).message} onRetry={detail.reload} />}
+      {state.type === 'loaded' && <RecordContent record={state.record} detail={detail} />}
+    </Screen>
+  );
+}
+
+/**
+ * 読み込んだ着用履歴の中身（アイテム・着用情報・天気・評価・操作）のコンポーネントです。
+ *
+ * @param props - 着用履歴・画面の状態と操作
+ * @returns 描画する要素
+ */
+function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnType<typeof useWearRecord> }) {
+  const { weather, feeling, satisfaction } = record;
+  const condition = weather.weather_condition ?? null;
+  const memoError = detail.fieldErrors.find((error) => error.field === 'memo');
+  const observed = [
+    weather.weather_condition,
+    weather.high_celsius,
+    weather.low_celsius,
+    weather.precipitation_mm,
+    weather.humidity_percent,
+    weather.wind_speed_mps,
+  ].some((value) => value !== null && value !== undefined);
+
+  return (
+    <>
       <AppText size="xxl" weight="extrabold" align="center" style={styles.date}>
-        {formatDate(record.date)}
+        {formatDate(record.worn_on)}
       </AppText>
+      {detail.actionError && detail.dialog === null && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
+          {detail.actionError.message}
+        </AppText>
+      )}
 
       <Panel title="着用アイテム" icon="closet" style={styles.panel}>
         <View style={styles.items}>
-          {record.items.map((item) => {
-            const openable = detail.canOpenItem(item.id);
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => detail.openItem(item.id)}
-                disabled={!openable}
-                accessibilityRole={openable ? 'button' : undefined}
-                accessibilityLabel={`${item.name}、${Category.label(item.category)}${openable ? '' : '（クローゼットに無いアイテム）'}`}
-                style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-              >
-                <Photo source={item.image} fit="contain" style={styles.itemPhoto} />
-                <View style={styles.itemText}>
-                  <AppText size="md" weight="bold">
-                    {item.name}
-                  </AppText>
-                  <AppText size="sm" color={colors.textMuted}>
-                    {openable
-                      ? Category.label(item.category)
-                      : `${Category.label(item.category)}（クローゼットに無い）`}
-                  </AppText>
-                </View>
-                {openable && <Icon name="right" size={18} />}
-              </Pressable>
-            );
-          })}
+          {record.items.map((item) => (
+            <WornItemRow key={item.item_id} item={item} onOpen={() => detail.openItem(item.item_id)} />
+          ))}
         </View>
       </Panel>
 
       <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
-        <Row label="活動地域" value={Region.label(record.area)} />
-        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '未登録'} muted={!record.scene} />
-        {weather ? (
+        <Row label="活動地域" value={Region.label(record.region)} />
+        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '指定なし'} muted={!record.scene} />
+        {observed ? (
           <>
             <Row
               label="天候"
-              value={WeatherCondition.label(weather.condition)}
-              leading={<WeatherIcon condition={weather.condition} size={20} />}
+              value={condition ? WeatherCondition.label(condition) : '不明'}
+              muted={!condition}
+              leading={condition && <WeatherIcon condition={condition} size={20} />}
             />
-            <Row label="最高／最低気温" value={`${weather.highCelsius}°C / ${weather.lowCelsius}°C`} last />
+            <Row label="最高／最低気温" value={`${celsius(weather.high_celsius)} / ${celsius(weather.low_celsius)}`} />
+            <Row label="降水量" value={unit(weather.precipitation_mm, ' mm')} />
+            <Row label="湿度" value={unit(weather.humidity_percent, '%')} />
+            <Row label="風速" value={unit(weather.wind_speed_mps, ' m/s')} last />
           </>
         ) : (
-          <Row label="天候" value="取得前" muted last />
+          <Row label="天気" value="取得できませんでした" muted last />
         )}
       </Panel>
+      <PillButton label="着用情報を編集" icon="edit" onPress={detail.openEdit} style={styles.action} />
 
       <Panel title="評価" icon="like" style={styles.panel}>
         <Row
@@ -127,11 +151,104 @@ export function WearRecordScreen({ id }: { id: string }) {
             </AppText>
           )}
         </View>
-        <Row label="メモ" value={record.memo ?? 'なし'} muted={!record.memo} last />
+        <Row label="メモ" value={record.memo || 'なし'} muted={!record.memo} last />
       </Panel>
-    </Screen>
+      <PillButton
+        label={isEvaluated(record) ? '評価を編集' : '評価を登録'}
+        icon="like"
+        variant={isEvaluated(record) ? 'default' : 'primary'}
+        onPress={detail.openEvaluation}
+        style={styles.action}
+      />
+      <PillButton
+        label="着用履歴を削除"
+        icon="trash"
+        variant="danger"
+        onPress={detail.openDelete}
+        style={styles.action}
+      />
+
+      <Dialog
+        visible={detail.dialog === 'evaluation'}
+        title="着用時の評価"
+        onClose={detail.closeDialog}
+        submit={{
+          label: '保存する',
+          onPress: () => void detail.saveEvaluation(),
+          busy: detail.busy === 'evaluation',
+          network: true,
+        }}
+      >
+        <EvaluationFields
+          value={detail.evaluation}
+          onChange={detail.setEvaluation}
+          memoError={memoError ? fieldErrorMessageOf(memoError.code) : null}
+          disabled={detail.busy !== null}
+        />
+        {detail.actionError && (
+          <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
+            {detail.actionError.message}
+          </AppText>
+        )}
+      </Dialog>
+      <Dialog
+        visible={detail.dialog === 'delete'}
+        title="着用履歴を削除"
+        onClose={detail.closeDialog}
+        submit={{
+          label: '削除する',
+          variant: 'danger',
+          onPress: () => void detail.remove(),
+          busy: detail.busy === 'delete',
+          network: true,
+        }}
+      >
+        <DialogMessage>{`${formatDate(record.worn_on)}の着用履歴を削除します。元に戻せません。`}</DialogMessage>
+        {detail.actionError && (
+          <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
+            {detail.actionError.message}
+          </AppText>
+        )}
+      </Dialog>
+    </>
   );
 }
+
+/**
+ * 着用したアイテムの 1 行のコンポーネントです。クローゼットから削除したアイテムは開けません。
+ *
+ * @param props - 着用したアイテム・開くときの処理
+ * @returns 描画する要素
+ */
+function WornItemRow({ item, onOpen }: { item: WornItem; onOpen: () => void }) {
+  const source = useMemo(() => (item.image_url ? { uri: item.image_url } : undefined), [item.image_url]);
+  const openable = !item.is_deleted;
+  const category = Category.label(item.item_category);
+  return (
+    <Pressable
+      onPress={onOpen}
+      disabled={!openable}
+      accessibilityRole={openable ? 'button' : undefined}
+      accessibilityLabel={`${item.item_name}、${category}${openable ? '' : '（クローゼットから削除したアイテム）'}`}
+      style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+    >
+      <Photo source={source} fit="contain" style={styles.itemPhoto} />
+      <View style={styles.itemText}>
+        <AppText size="md" weight="bold">
+          {item.item_name}
+        </AppText>
+        <AppText size="sm" color={colors.textMuted}>
+          {openable ? category : `${category}（削除済み）`}
+        </AppText>
+      </View>
+      {openable && <Icon name="right" size={18} />}
+    </Pressable>
+  );
+}
+
+const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
+const unit = (value: number | null | undefined, suffix: string) =>
+  typeof value === 'number' ? `${value}${suffix}` : '—';
 
 type RowProps = {
   label: string;
@@ -164,8 +281,14 @@ function Row({ label, value, muted, leading, last }: RowProps) {
 }
 
 const styles = StyleSheet.create({
-  empty: {
+  status: {
     paddingVertical: 25,
+  },
+  alert: {
+    marginVertical: spacing.sm,
+  },
+  action: {
+    marginBottom: spacing.lg,
   },
   date: {
     marginBottom: spacing.md,

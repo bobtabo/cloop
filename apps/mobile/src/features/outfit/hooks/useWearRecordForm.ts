@@ -7,7 +7,6 @@
 import { fieldErrorMessageOf } from '@cloop/api';
 import { router } from 'expo-router';
 
-import { type Satisfaction, wearFeelings, type WearFeeling } from '@/features/history/types';
 import { useToast } from '@/shared/components';
 
 import { useSuggestionFlow } from './useSuggestionFlow';
@@ -32,16 +31,9 @@ export function useWearRecordForm() {
     date: set?.condition.target_date ?? flow.targetDate,
     area: set ? (set.condition.region ?? set.weather.region) : null,
     scene: set?.condition.scene ?? null,
-    feelings: wearFeelings,
-    feeling: record.feeling,
-    /** 同じ評価をもう一度押すと解除する（評価は任意） */
-    toggleFeeling: (value: WearFeeling) =>
-      flow.setRecord({ ...record, feeling: record.feeling === value ? null : value }),
-    satisfaction: record.satisfaction,
-    toggleSatisfaction: (value: Satisfaction) =>
-      flow.setRecord({ ...record, satisfaction: record.satisfaction === value ? null : value }),
-    memo: record.memo,
-    setMemo: (memo: string) => flow.setRecord({ ...record, memo }),
+    /** 評価の入力 */
+    evaluation: record,
+    setEvaluation: flow.setRecord,
     memoError: memoError ? fieldErrorMessageOf(memoError.code) : null,
     recording: flow.recording,
     error: flow.recordError,

@@ -5,12 +5,13 @@
  */
 
 import { Feeling, WeatherCondition } from '@cloop/shared';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, ItemCollage } from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
-import type { WearRecord } from '../types';
+import { isEvaluated, type WearRecord } from '../types';
 import { formatDate } from '../types/date';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
@@ -22,12 +23,19 @@ import { FeelingIcon, WeatherIcon } from './WearIcons';
  */
 export function WearRecordCard({ record, onPress }: { record: WearRecord; onPress: () => void }) {
   const { weather, feeling } = record;
+  const condition = weather.weather_condition ?? null;
+  const items = useMemo(
+    () => record.items.map((item) => ({ id: item.item_id, image_url: item.image_url })),
+    [record.items],
+  );
+  const evaluated = isEvaluated(record);
+  const temperature = [celsius(weather.high_celsius), celsius(weather.low_celsius)].join(' / ');
   const summary = [
-    formatDate(record.date),
-    record.items.map((item) => item.name).join('、'),
-    weather &&
-      `${WeatherCondition.label(weather.condition)}、最高${weather.highCelsius}度、最低${weather.lowCelsius}度`,
-    feeling ? Feeling.label(feeling) : '評価なし',
+    formatDate(record.worn_on),
+    record.items.map((item) => item.item_name).join('、'),
+    condition &&
+      `${WeatherCondition.label(condition)}、最高${spoken(weather.high_celsius)}、最低${spoken(weather.low_celsius)}`,
+    feeling ? Feeling.label(feeling) : evaluated ? '評価あり' : '未評価',
   ]
     .filter(Boolean)
     .join('。');
@@ -40,37 +48,57 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
       accessibilityHint="着用履歴の詳細を開きます"
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <ItemCollage items={record.items} style={styles.collage} />
+      <ItemCollage items={items} style={styles.collage} />
       <View style={styles.text}>
         <AppText size="lg" weight="extrabold">
-          {formatDate(record.date)}
+          {formatDate(record.worn_on)}
         </AppText>
-        {weather && (
+        {condition && (
           <View style={styles.row}>
-            <WeatherIcon condition={weather.condition} />
+            <WeatherIcon condition={condition} />
             <View>
               <AppText size="sm" weight="semibold">
-                {WeatherCondition.label(weather.condition)}
+                {WeatherCondition.label(condition)}
               </AppText>
               <AppText size="sm" color={colors.textMuted}>
-                {weather.highCelsius}°C / {weather.lowCelsius}°C
+                {temperature}
               </AppText>
             </View>
           </View>
         )}
-        <View style={styles.row}>
-          {feeling ? <FeelingIcon feeling={feeling} /> : <Icon name="neutral" size={22} color={colors.dotInactive} />}
-          <AppText size="sm" weight="semibold" color={feeling ? colors.text : colors.textMuted}>
-            {feeling ? Feeling.label(feeling) : '評価なし'}
-          </AppText>
-        </View>
+        {evaluated ? (
+          <View style={styles.row}>
+            {feeling ? <FeelingIcon feeling={feeling} /> : <Icon name="like" size={22} color={colors.primary} />}
+            <AppText size="sm" weight="semibold">
+              {feeling ? Feeling.label(feeling) : '評価あり'}
+            </AppText>
+          </View>
+        ) : (
+          <View style={styles.unrated}>
+            <AppText size="xs" weight="bold" color={colors.primary}>
+              未評価
+            </AppText>
+          </View>
+        )}
       </View>
       <Icon name="right" size={20} />
     </Pressable>
   );
 }
 
+const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
+const spoken = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}度` : '不明');
+
 const styles = StyleSheet.create({
+  unrated: {
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
