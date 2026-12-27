@@ -167,7 +167,7 @@ jobs:
       - name: Check migrations
         run: pnpm --filter @cloop/backend run db:check
 
-      # 結合テストは、空の DB に全マイグレーションを適用してから動く（src/test/integration/global-setup.ts）
+      # 結合テストは、空の DB に全マイグレーションを適用してから動く（tests/integration/global-setup.ts）
       - name: Integration test
         run: pnpm --filter @cloop/backend run test:integration
 

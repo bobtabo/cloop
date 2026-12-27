@@ -87,7 +87,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
    - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
    - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
-7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`test/*-fakes.ts`）だけは除きます
+7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`tests/helpers/*-fakes.ts`）だけは除きます
 8. **Support と Infrastructure の分け方**：Support には特定の実装技術（Drizzle・Valkey・AWS など）に依存しない共通処理と横断的なインタフェースを、Infrastructure には特定の実装技術に依存する処理を置きます。依存の向きは Presentation → Application → Domain で、Infrastructure は Domain・Support のインタフェースを実装します。Support・Domain・Application・Presentation から Infrastructure は参照しません（組み立ては `bootstrap.ts`・`worker.ts`）
 9. **`index.ts` はエクスポート専用**にし、実装は責務ごとのファイルに分けます（例：`domain/job/index.ts` は `job.ts`・`job-message.ts` を再エクスポートするだけ。プロジェクト共通の決まりは、ルートの README の「コーディング規約」）
 10. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コーディング規約」）
@@ -429,6 +429,8 @@ pnpm --filter @cloop/backend dev:lambda
 | `dev:lambda` | `build:lambda` をソースの変更ごとに繰り返す |
 
 ### 5. テスト・型チェック
+
+テストは `tests/` に、`src/` と同じ構成で置きます。テスト専用の偽物・ヘルパーは `tests/helpers/`、結合テストの準備は `tests/integration/` です。
 
 結合テスト（`*.integration.test.ts`）は MySQL・Valkey を使います。認可サーバーの結合テストは、`.env` に `AUTH_SERVER_URL`・`AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` があるときだけ動きます（無ければスキップ）。`.env` の接続先のうち、DB をテスト用の `cloop_test` に、Valkey を論理 DB の 15 に替えて動きます。テスト用の DB は、テストの前に空にして全マイグレーションを適用し直します。
 

@@ -11,9 +11,9 @@ import { defineConfig } from 'vitest/config';
 // CI は ci.yml の integration のジョブが環境変数を渡す。
 export default defineConfig({
   test: {
-    include: ['src/**/*.integration.test.ts'],
-    globalSetup: ['src/test/integration/global-setup.ts'],
-    setupFiles: ['src/test/integration/env.ts'],
+    include: ['tests/**/*.integration.test.ts'],
+    globalSetup: ['tests/integration/global-setup.ts'],
+    setupFiles: ['tests/integration/env.ts'],
     // 同じ DB・Valkey を使うため、ファイルを並べて動かさない
     fileParallelism: false,
     testTimeout: 20_000,

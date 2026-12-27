@@ -67,12 +67,12 @@ apps/frontend/
 │   │   └── (tabs)/             # ログイン後のタブの画面（ホーム・クローゼット・着用履歴・マイページ）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・api）
 │   │   └── auth/               # ログインの状態（セッションは @cloop/api の createSession）
-│   ├── shared/                 # アプリ内の共通処理
-│   │   ├── components/         # 画面の部品
-│   │   ├── hooks/              # 共通の Hooks（通信の状態など）
-│   │   ├── api/                # API の URL
-│   │   └── lib/                # 小さな関数
-│   └── test/                   # 単体テストの準備
+│   └── shared/                 # アプリ内の共通処理
+│       ├── components/         # 画面の部品
+│       ├── hooks/              # 共通の Hooks（通信の状態など）
+│       ├── api/                # API の URL
+│       └── lib/                # 小さな関数
+├── tests/                      # 単体テスト（src/ と同じ構成）と準備（setup.ts）
 ├── e2e/                        # E2E テスト（Playwright）
 └── scripts/
     └── serve-static.mjs        # 静的エクスポートの配信（E2E 用）

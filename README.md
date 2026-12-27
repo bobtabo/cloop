@@ -91,6 +91,14 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - **関連する型定義は、無理に 1 つずつのファイルに分けなくてよい**です（例：着用履歴の型をまとめた `wear-record.ts`）
 - 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。Expo Router の画面のファイル（`apps/mobile/src/app/**/index.tsx`）は、ファイルの名前がそのまま画面のパスになる決まりのため対象外です
 
+#### テストの置き場所
+
+- **テストのコードは、`src/` と同じ階層の `tests/` に置きます**。`src/` には実装のコードだけを置きます
+- `tests/` の下は、原則としてテストの対象のディレクトリ構成に合わせます（例：`apps/backend/src/support/cache/keys.ts` のテストは `apps/backend/tests/support/cache/keys.test.ts`）
+- テスト専用の偽物・ヘルパー・セットアップも `tests/` に置きます（例：`apps/backend/tests/helpers/`・`apps/backend/tests/integration/`・`apps/mobile/tests/setup.ts`）
+- 開発用のスクリプト（`scripts/`）のテストは `tests/scripts/` に置きます
+- E2E テストは `apps/frontend/e2e/` に置きます
+
 #### コメントの書き方
 
 TypeScript のファイルは、すべて次の形でコメントを書きます（OpenAPI から生成する `packages/api/src/generated` は除きます）。

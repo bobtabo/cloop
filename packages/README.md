@@ -26,15 +26,17 @@ packages/
 │   │   ├── client/             # API クライアント
 │   │   ├── validation/         # 入力の検証
 │   │   └── messages/           # エラーの文言
-│   └── scripts/
-│       └── generate.ts         # 生成のスクリプト（CI で最新かを確かめる）
+│   ├── scripts/
+│   │   └── generate.ts         # 生成のスクリプト（CI で最新かを確かめる）
+│   └── tests/                  # テスト（src/ と同じ構成）
 └── shared/                     # @cloop/shared
     ├── src/
     │   ├── index.ts            # 公開する入り口
     │   ├── enums/              # 区分値（コード・表示名・並び順・付帯情報）
     │   └── date/               # 日付（日本時間の今日・明日、形式の変換）
-    └── scripts/
-        └── check-enums.ts      # OpenAPI の enum と区分値の照合（CI から呼ぶ）
+    ├── scripts/
+    │   └── check-enums.ts      # OpenAPI の enum と区分値の照合（CI から呼ぶ）
+    └── tests/                  # テスト（src/ と同じ構成。スクリプトのテストは tests/scripts/）
 ```
 
 依存の向きは、区分値・日付（`@cloop/shared`）が下、API（`@cloop/api`）が上です。
