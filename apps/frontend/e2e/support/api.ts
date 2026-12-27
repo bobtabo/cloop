@@ -19,6 +19,18 @@ export type MockApiOptions = {
 /** ログイン中のユーザー（GET /auth/me の応答）。 */
 export const ME = { login_provider: 'google', avatar_url: null };
 
+/** 利用設定（GET /settings）の既定の応答。 */
+export const SETTINGS = { region: 'tokyo', temperature_tendency: 'normal', lifestyle: null, version: 1 };
+
+/** プロバイダーの連携状態（GET /providers）の既定の応答。 */
+export const PROVIDERS = {
+  data: [
+    { provider: 'google', linked: true, is_current: true, linked_at: '2026-12-01T00:00:00Z' },
+    { provider: 'line', linked: false, is_current: false, linked_at: null },
+    { provider: 'amazon', linked: false, is_current: false, linked_at: null },
+  ],
+};
+
 /**
  * JSON の応答を返します。
  *
@@ -42,6 +54,10 @@ export async function mockApi(page: Page, { loggedIn = true, handlers = {} }: Mo
   const defaults: Record<string, ApiHandler> = {
     'GET /auth/me': (route) => (loggedIn ? json(route, 200, ME) : json(route, 401, { message: 'unauthenticated' })),
     'POST /auth/logout': (route) => json(route, 200, { message: 'SUCCESS' }),
+    'GET /settings': (route) =>
+      loggedIn ? json(route, 200, SETTINGS) : json(route, 401, { message: 'unauthenticated' }),
+    'GET /providers': (route) =>
+      loggedIn ? json(route, 200, PROVIDERS) : json(route, 401, { message: 'unauthenticated' }),
   };
   await page.route('**/api/**', async (route) => {
     const request = route.request();

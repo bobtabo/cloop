@@ -4,19 +4,20 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { LogoutButton } from '@/features/auth';
-import { PageTitle } from '@/shared/components';
+import { Suspense } from 'react';
+
+import { MyPageScreen } from '@/features/mypage';
 
 /**
- * マイページの画面のコンポーネントです（利用設定・ログイン方法などは #140 で作ります）。
+ * マイページです。
  *
  * @returns 描画する要素
  */
 export default function MyPage() {
+  // クエリ（useSearchParams）は開いたあとに読むため、静的エクスポートでは Suspense で囲む
   return (
-    <>
-      <PageTitle>マイページ</PageTitle>
-      <LogoutButton />
-    </>
+    <Suspense>
+      <MyPageScreen />
+    </Suspense>
   );
 }

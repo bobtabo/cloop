@@ -29,7 +29,7 @@ cloop の **Web フロントエンド** 実装です。
 画面の構成・見た目はスマホアプリ（`apps/mobile`）と同じにします（[#41](https://github.com/bobtabo/cloop/issues/41)）。
 
 > [!NOTE]
-> 現在は土台（デザイン・共通の部品・レイアウト・API 接続・ログインの状態）だけで、各機能の画面はまだ実装していません。
+> 現在は土台（デザイン・共通の部品・レイアウト・API 接続・ログインの状態）と、ログイン・マイページ・利用規約などの固定のページまでを実装しています。クローゼット・提案・着用履歴の画面はまだです。
 
 ## :building_construction: アーキテクチャ
 
@@ -64,9 +64,13 @@ apps/frontend/
 │   │   ├── layout.tsx          # 文字（Noto Sans JP）・全体の状態（providers.tsx）
 │   │   ├── globals.css         # デザインのトークン（Tailwind CSS の @theme）
 │   │   ├── login/              # ログイン
+│   │   ├── auth/callback/      # ソーシャルログインの認可画面からの戻り先
+│   │   ├── terms/・privacy/    # 利用規約・プライバシーポリシー（ログインしなくても開ける）
 │   │   └── (tabs)/             # ログイン後のタブの画面（ホーム・クローゼット・着用履歴・マイページ）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・api）
-│   │   └── auth/               # ログインの状態（セッションは @cloop/api の createSession）
+│   │   ├── auth/               # ログインの状態（セッションは @cloop/api の createSession）とソーシャルログイン（lib/ に認可の URL・PKCE）
+│   │   ├── mypage/             # マイページ（利用設定・ログイン方法・ログアウト・退会）
+│   │   └── policy/             # 利用規約・プライバシーポリシー
 │   └── shared/                 # アプリ内の共通処理
 │       ├── components/         # 画面の部品
 │       ├── hooks/              # 共通の Hooks（通信の状態など）
@@ -122,6 +126,28 @@ apps/frontend/
 - ログインが必要な画面は `RequireAuth` で囲みます（`(tabs)/layout.tsx`）。
 - エラーの文言と次の操作は `describeApiError`、参照の自動の再試行は `readWithRetry`（どちらも `@cloop/api`）を使います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
 
+### ソーシャルログイン
+
+- Google・LINE・Amazon とも、認可コードフローに PKCE（S256）を加えて使います。Web アプリは画面の遷移で認可画面を開き、`/auth/callback` に戻ります（[#25](https://github.com/bobtabo/cloop/issues/25)）。
+- 開く前に `state`・PKCE の値（Google・LINE は `nonce` も）を作り、戻るまで `sessionStorage` に置きます。戻ったら `state` を照らし合わせ、一致しなければ API を呼ばずにエラーにします。値は 1 回使ったら消します。
+- 認可コードのトークンへの交換と検証はバックエンドが行います。Web アプリにはクライアント ID だけを置きます（`NEXT_PUBLIC_*`）。
+- 同じ流れを、ログイン・プロバイダーの追加（マイページ）・退会の再認証で使います。認可画面でキャンセルしたときは、エラーにせず元の画面へ戻ります。
+
+| 目的 | 戻ったあと |
+|---|---|
+| ログイン | `POST /auth/login`。初回登録ならマイページの利用設定（活動地域の案内付き。スキップできる）へ、そうでなければホームへ |
+| プロバイダーの追加 | `POST /providers/store`。マイページへ戻る。別のアカウントで使われている・同じ種類があるときは理由を出す |
+| 退会 | `DELETE /auth/me/delete`。完了を出してから、ログイン画面へ進める |
+
+### マイページ
+
+- 上から、ユーザー（ログイン中のプロバイダーとアバター）・利用設定・ログイン方法・ログアウトと退会・規約のリンクを並べます（[#41](https://github.com/bobtabo/cloop/issues/41)）。
+- アバターがないとき・読み込めないとき（Amazon・取得できない・URL の期限切れなど）は、既定のアイコンを出します。
+- 利用設定は楽観排他ロックのバージョンを付けて保存します。活動地域を選ぶまでは保存できません。ほかの操作で変わっていたら（`409`）、最新の内容を読み込み直してから保存し直せます。
+- 連携の解除・ログアウト・退会は、確認のダイアログを出します。最後のログイン方法は解除できず、理由を出します。
+- 退会は、確認 → 連携しているプロバイダーでの再認証 → 完了の表示 → ログイン画面、の順にします（[#30](https://github.com/bobtabo/cloop/issues/30)）。
+- 利用規約・プライバシーポリシーは固定のページです。文面は公開の前に作ります（[#50](https://github.com/bobtabo/cloop/issues/50)）。
+
 ## :package: 主要パッケージ
 
 | パッケージ | 用途 |
@@ -156,6 +182,9 @@ cp apps/frontend/.env.example apps/frontend/.env.local
 | 変数 | 内容 |
 |---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | API の URL（末尾の `/api` まで）。ビルドした JavaScript に埋め込まれるため、秘密の値は入れない |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`・`NEXT_PUBLIC_LINE_CHANNEL_ID`・`NEXT_PUBLIC_AMAZON_CLIENT_ID` | ソーシャルログインの Web のクライアント ID（バックエンドと同じ値）。未設定のプロバイダーはボタンを押せない |
+
+ソーシャルログインのプロバイダーには、リダイレクト URI として `http://localhost:3000/auth/callback` を登録します。
 
 ログイン状態のクッキーを送るため、Web アプリと API は同じサイトに置きます（ローカルは `localhost` どうし）。<br/>
 バックエンドの `WEB_ORIGINS` に Web アプリのオリジン（`http://localhost:3000`）を入れてください。
@@ -181,7 +210,7 @@ pnpm --filter @cloop/frontend test:e2e   # E2E テスト（ビルドしてから
 
 - E2E テストは、ビルドした静的エクスポートに対して、スマホ（Pixel 7）と PC（Chrome）の幅で動かします。初めて動かすときは `pnpm --filter @cloop/frontend exec playwright install chromium` でブラウザを入れます。
 - バックエンドは起動しません。API は Playwright の通信の差し替え（`e2e/support/api.ts`）で、OpenAPI に沿った決まった応答を返します。
-- ログインはソーシャルログインの画面を通らず、ログイン済みの状態（`GET /auth/me` が成功する）から始めます。
+- ログインの E2E は、プロバイダーの認可画面も差し替え、受け取った `state` を付けて `/auth/callback` へ戻します（Google のクライアント ID だけをビルドで設定します）。ほかの画面のテストは、ログイン済みの状態（`GET /auth/me` が成功する）から始めます。
 - E2E のビルドは API の URL を E2E のオリジン（`http://127.0.0.1:3100/api`）にするため、`out/` を上書きします。
 
 ## :movie_camera: デモ動画（GIF）の生成
