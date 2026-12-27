@@ -137,7 +137,7 @@ export function ItemFormDialog({ visible, item, busy, onClose, onSave, onReload 
               </AppText>
               {form.saveError.action === 'reload' && (
                 // 読み込み直すと、入力欄も最新の内容に戻る
-                <PillButton label="最新の内容を読み込む" icon="refresh" onPress={onReload} submit />
+                <PillButton label="最新の内容を読み込む" icon="refresh" onPress={onReload} disabled={busy} submit />
               )}
             </View>
           )}

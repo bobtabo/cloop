@@ -99,7 +99,10 @@ export function useCloset(initialCategory?: string) {
   const loadFirst = useCallback(
     async (quiet = false) => {
       const current = ++generation.current.current;
-      if (!quiet) setState({ type: 'loading' });
+      // 読み込み直すあいだは、前のカーソルで続きを読み込めないようにする（読み込み直した一覧に、飛ばした続きを足さないため）
+      setState((previous) =>
+        !quiet ? { type: 'loading' } : previous.type === 'loaded' ? { ...previous, nextCursor: null } : previous,
+      );
       // 続きの読み込みの途中でも、その結果は使わないため、読み込み中の表示を戻す
       setLoadingMore(false);
       setMoreError(null);

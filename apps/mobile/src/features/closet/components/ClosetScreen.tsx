@@ -117,7 +117,7 @@ function ClosetHeader({ closet }: { closet: Closet }) {
         contentContainerStyle={styles.filters}
         accessibilityLabel="絞り込み"
       >
-        <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
+        <View style={styles.filterGroup} accessibilityRole="radiogroup" accessibilityLabel="カテゴリー">
           <ToggleChip
             label="すべて"
             selected={filter.category === null}
@@ -231,6 +231,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 7,
     paddingHorizontal: GAP / 2,
+  },
+  filterGroup: {
+    flexDirection: 'row',
+    gap: 7,
   },
   filterScroll: {
     marginVertical: spacing.lg,

@@ -89,11 +89,23 @@ describe('クローゼット', () => {
   });
 
   it('アイテム詳細から戻ったら、読み込み中を出さずに一覧を読み込み直す', async () => {
-    let items = [summary(1, 'ブルーのニット'), summary(2, 'デニム')];
-    const api = await renderCloset(() => json(200, { items, next_cursor: null }));
+    let respond: (() => void) | null = null;
+    const api = await renderCloset(() =>
+      respond === null
+        ? json(200, { items: [summary(1, 'ブルーのニット'), summary(2, 'デニム')], next_cursor: 'c-2' })
+        : new Promise<Response>((resolve) => {
+            respond = () => resolve(json(200, { items: [summary(1, 'ブルーのニット', true)], next_cursor: null }));
+          }),
+    );
     expect(await screen.findByRole('button', { name: 'デニム' })).toBeOnTheScreen();
-    items = [summary(1, 'ブルーのニット', true)];
+    respond = () => undefined;
     await act(async () => focusCallbacks.at(-1)!());
+    await waitFor(() => expect(api.sent('GET', '/items')).toHaveLength(2));
+    // 読み込み直すあいだも一覧を出したままにし、前のカーソルで続きを読み込めないようにする
+    expect(screen.queryByLabelText('読み込み中')).toBeNull();
+    expect(screen.getByRole('button', { name: 'デニム' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'さらに読み込む' })).toBeNull();
+    await act(async () => respond!());
     expect(await screen.findByRole('button', { name: 'ブルーのニット（お気に入り）' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'デニム' })).toBeNull();
     expect(api.sent('GET', '/items')).toHaveLength(2);
