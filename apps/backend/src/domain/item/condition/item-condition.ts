@@ -12,6 +12,8 @@ import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件（一覧の絞り込み・並び替え・ページ）。 */
 export type ItemSearch = {
+  /** いずれかのアイテム ID。 */
+  ids: readonly number[] | null;
   /** 名前・ブランド・素材・メモの部分一致。 */
   keyword: string | null;
   /** いずれかのカテゴリー（null は絞らない）。 */
@@ -52,6 +54,7 @@ export class ItemCondition {
   readonly version: number | null = null;
   readonly createdAt: Date | null = null;
   readonly updatedAt: Date | null = null;
+  readonly ids: readonly number[] | null = null;
   readonly keyword: string | null = null;
   readonly categories: readonly Category[] | null = null;
   readonly sort: ItemSort = 'created_at';

@@ -12,6 +12,7 @@ import { WearRecordItem } from '../../../domain/wear-record/entity/wear-record-i
 import type { WearRecordItemRepository } from '../../../domain/wear-record/repository/wear-record-item-repository';
 import { WearStatsVo } from '../../../domain/wear-record/valueobject/wear-stats-vo';
 import { wearRecordItems, wearRecords } from '../../model';
+import { columnValues } from '../column-values';
 import { conditionWhere, matchesNothing } from '../condition-where';
 import { enumOf } from '../../../support/enums/enum-guard';
 import type { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
@@ -92,5 +93,21 @@ export class DrizzleWearRecordItemRepository implements WearRecordItemRepository
       .from(wearRecordItems)
       .where(whereOf(condition));
     return new Set(rows.flatMap((row) => (row.key ? [row.key] : [])));
+  }
+
+  /**
+   * {@inheritDoc WearRecordItemRepository.create}
+   */
+  async create(items: readonly WearRecordItem[]): Promise<void> {
+    if (items.length === 0) return;
+    await this.db.insert(wearRecordItems).values(items.map((item) => columnValues(wearRecordItems, item, [])));
+  }
+
+  /**
+   * {@inheritDoc WearRecordItemRepository.deleteByCondition}
+   */
+  async deleteByCondition(condition: WearRecordItemCondition): Promise<void> {
+    if (matchesNothing(condition)) return;
+    await this.db.delete(wearRecordItems).where(whereOf(condition));
   }
 }

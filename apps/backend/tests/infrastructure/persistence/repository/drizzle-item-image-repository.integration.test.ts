@@ -61,6 +61,13 @@ async function createItem(imageCount: number): Promise<number> {
 }
 
 describe('DrizzleItemImageRepository', () => {
+  it('保存先のキーのいずれかで探す', async () => {
+    const a = await createItem(2);
+    const found = await images.findByCondition(new ItemImageCondition({ storageKeys: [key(a * 10 + 1), key(999)] }));
+    expect(found.map((image) => image.storageKey)).toEqual([key(a * 10 + 1)]);
+    expect(await images.findByCondition(new ItemImageCondition({ storageKeys: [] }))).toEqual([]);
+  });
+
   it('表示順で読み、アイテムごとの代表画像を返す（画像の無いアイテムは含めない）', async () => {
     const a = await createItem(3);
     const b = await createItem(1);

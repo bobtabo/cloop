@@ -74,6 +74,19 @@ async function allPages(sort: ItemSort, sortType: SortType, lastWornOn: Map<numb
 }
 
 describe('DrizzleItemRepository', () => {
+  it('アイテム ID のいずれかで探す（論理削除済み・ほかのユーザーのアイテムは含めない）', async () => {
+    const a = await create({ name: 'a' });
+    const b = await create({ name: 'b' });
+    const other = await create({ name: 'c' }, 2);
+    b.softDelete(now);
+    await repository.update(b, 0);
+    const found = await repository.findByCondition(
+      condition({ ids: [a.requiredId, b.requiredId, other.requiredId], limit: null }),
+    );
+    expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+    expect(await repository.findByCondition(condition({ ids: [] }))).toEqual([]);
+  });
+
   it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {
     const item = await create({ color: 'blue', purchaseDate: '2026-12-01', purchasePrice: 3990, memo: '1行目\n2行目' });
     expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({

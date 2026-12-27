@@ -130,6 +130,7 @@ apps/backend/src/
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
 │   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）・退会の後片付け（AccountCleanup・AccountCleanupService）
 │   ├── product/                # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
+│   ├── wear-record/            # 着用履歴の登録・一覧・カレンダー・詳細・編集・評価・削除（WearRecordAdd など）・記録するアイテムと気象・応答の形（WearRecordService）
 │   └── weather/                # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
 ├── support/                    # 特定の実装技術に依存しない共通処理・横断的なインタフェース（クラスのカテゴリごと）
 │   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
@@ -146,7 +147,7 @@ apps/backend/src/
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── suggestion/             # コーディネート提案（提案結果の形・AI の応答の検証・再提案の指定・AI に渡す情報）・AI（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
-│   ├── wear-record/            # 着用履歴・着用したアイテム（entity/・condition/・repository/・valueobject/）
+│   ├── wear-record/            # 着用履歴・着用したアイテム（entity/・condition/・repository/）・一覧のカーソル・応答の形（valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/             # 直下は技術的な責務、その下はサービス・実装技術で分ける
     ├── config/                 # 設定の読み込み（.env・Secrets Manager）・AWS のクライアントの共通の設定
@@ -298,6 +299,19 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 未着用のアイテムは、最終着用日の昇順で先、降順で後に並びます。最終着用日・着用回数は着用履歴から集計します
 - 編集（`PUT /items/{id}/update`）は楽観排他ロックで、画像は既存の画像の ID と新しい画像のキーを並び順のとおりに受け取ります。お気に入りは `version` を確かめも上げもしません。削除は論理削除です
 - ほかのユーザーの・論理削除済みのアイテムは `404` にします（[#29](https://github.com/bobtabo/cloop/issues/29)）
+
+### 着用履歴
+
+- 登録（`POST /wear-records/store`）は、着用情報（着用日・活動地域・着用シーン）・着用したアイテム（1〜30 件）・評価を 1 つのトランザクションで登録します。冪等キーが要ります（再送の応答は、署名付き URL をいまの値で作り直します）（[#3](https://github.com/bobtabo/cloop/issues/3)・[#32](https://github.com/bobtabo/cloop/issues/32)・[#33](https://github.com/bobtabo/cloop/issues/33)）
+- 着用日は今日以前に限ります（今日より後は `date_out_of_range`）。着用したアイテムは本人の保有中のアイテムに限ります（それ以外は `invalid_item`）
+- 着用したアイテムは、記録した時点のアイテム名・カテゴリー・代表画像のキーを `wear_record_items` に残します。アイテムを編集・論理削除しても履歴は変わらず、応答の `is_deleted` で論理削除済みかを返します
+- 気象の観測値は、登録時にトランザクションの外で取得します。取得できなくても登録し、観測値は `null` にします
+- 一覧（`GET /wear-records`）は、着用日の範囲・着用シーン・着用したアイテム（いずれか）で絞り込み、着用日の順（同じ日は ID の順）に並べます。続きはカーソル（前のページの最後の行の着用日と ID。キーセット方式）で読みます
+- カレンダー（`GET /wear-records/calendar`）は、指定した月の着用履歴を日ごと（日付の昇順、同じ日は登録順）にまとめて返します。着用履歴のない日は返しません
+- 編集（`PUT /wear-records/{id}/update`）は楽観排他ロックです。着用日・活動地域を変えたときだけ、気象を取得し直します。記録済みのアイテムは論理削除されていても残せ、記録した時点の値のままにします。新しく足すアイテムは保有中に限ります
+- 評価（`PUT /wear-records/{id}/evaluation/update`）は、体感・満足度・メモを楽観排他ロックで保存します
+- 削除（`DELETE /wear-records/{id}/delete`）は物理削除です（着用したアイテムも消えます）。アイテムから外した画像は着用履歴から参照されている間は残しているため、着用履歴の削除・編集でアイテムからも着用履歴からも参照されなくなった画像を保存先から消します
+- ほかのユーザーの着用履歴は `404` にします
 
 ### 気象（Open-Meteo）
 

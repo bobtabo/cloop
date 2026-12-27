@@ -90,7 +90,10 @@ const ownedActive = (item: Item) =>
  * @returns WHERE の条件
  */
 const whereOf = (condition: ItemCondition, extra: readonly SQL[]) =>
-  conditionWhere(items, condition, { convert: { categories: 'category' }, extra: [isNull(items.deletedAt), ...extra] });
+  conditionWhere(items, condition, {
+    convert: { ids: 'id', categories: 'category' },
+    extra: [isNull(items.deletedAt), ...extra],
+  });
 
 /**
  * テーブルの列にない条件（キーワード）を作ります。
