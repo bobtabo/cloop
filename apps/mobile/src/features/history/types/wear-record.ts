@@ -84,3 +84,13 @@ export const toEvaluation = (form: EvaluationForm) => ({
  */
 export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' | 'memo'>): boolean =>
   record.feeling != null || record.satisfaction != null || (record.memo != null && record.memo !== '');
+
+/**
+ * 着用履歴の ID として正しいか（正の整数か）を返します。画面のパラメーターから変換した ID を確かめるのに使います。
+ *
+ * @param id - 調べる ID
+ * @returns 正しければ true
+ * @author satoshi.nagashiba@gmail.com
+ */
+export const isRecordId = (id: number | undefined): id is number =>
+  id !== undefined && Number.isSafeInteger(id) && id > 0;

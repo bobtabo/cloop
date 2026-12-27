@@ -19,7 +19,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '@/features/auth';
 import { useToast } from '@/shared/components';
 
-import { EMPTY_EVALUATION, type EvaluationForm, toEvaluation, toEvaluationForm, type WearRecord } from '../types';
+import {
+  EMPTY_EVALUATION,
+  type EvaluationForm,
+  isRecordId,
+  toEvaluation,
+  toEvaluationForm,
+  type WearRecord,
+} from '../types';
 
 /** 着用履歴の読み込みの状態。 */
 export type WearRecordState =
@@ -42,7 +49,7 @@ export type WearRecordDialog = 'evaluation' | 'delete' | null;
 export function useWearRecord(id: number) {
   const api = useApi();
   const { showToast } = useToast();
-  const [state, setState] = useState<WearRecordState>({ type: 'loading' });
+  const [state, setState] = useState<WearRecordState>(isRecordId(id) ? { type: 'loading' } : { type: 'notFound' });
   const [dialog, setDialog] = useState<WearRecordDialog>(null);
   const [evaluation, setEvaluationState] = useState<EvaluationForm>(EMPTY_EVALUATION);
   const [fieldErrors, setFieldErrors] = useState<FieldError[]>([]);
@@ -52,6 +59,8 @@ export function useWearRecord(id: number) {
   const mounted = useRef({ current: true });
 
   const refresh = useCallback(async () => {
+    // 不正な ID（壊れたリンク等）は問い合わせずに、見つからないとして出す
+    if (!isRecordId(id)) return;
     const loads = ++generation.current.current;
     let next: WearRecordState;
     try {

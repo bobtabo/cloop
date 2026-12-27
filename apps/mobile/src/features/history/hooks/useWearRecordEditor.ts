@@ -33,6 +33,7 @@ import {
   toWearForm,
   toWearInput,
   validateWearForm,
+  isRecordId,
   type WearForm,
   type WearRecord,
   type WearScene,
@@ -59,7 +60,9 @@ export function useWearRecordEditor(id?: number) {
   const today = useToday();
   const { showToast } = useToast();
   const editing = id !== undefined;
-  const [state, setState] = useState<EditorState>(editing ? { type: 'loading' } : { type: 'loaded' });
+  const [state, setState] = useState<EditorState>(
+    !editing ? { type: 'loaded' } : isRecordId(id) ? { type: 'loading' } : { type: 'notFound' },
+  );
   const [form, setFormState] = useState<WearForm>({
     wornOn: formatSlashDate(today),
     region: null,
@@ -124,6 +127,8 @@ export function useWearRecordEditor(id?: number) {
   }, [id, load, loadRegion]);
 
   const change = (next: WearForm, fields: readonly string[]) => {
+    // 送っている間は変えない（結果が分からず同じ冪等キーで送り直すときに、別の登録にしないため）
+    if (busy) return;
     setFormState(next);
     // 直した項目のエラーは消す
     setFieldErrors((errors) => errors.filter((value) => !fields.includes(value.field)));
@@ -192,7 +197,7 @@ export function useWearRecordEditor(id?: number) {
     editing,
     state,
     reload: () => {
-      if (id === undefined) return;
+      if (!isRecordId(id)) return;
       setState({ type: 'loading' });
       void load();
     },
@@ -216,6 +221,7 @@ export function useWearRecordEditor(id?: number) {
     maxItems: MAX_WORN_ITEMS,
     evaluation,
     setEvaluation: (next: EvaluationForm) => {
+      if (busy) return;
       setEvaluationState(next);
       setFieldErrors((errors) => errors.filter((value) => !['feeling', 'satisfaction', 'memo'].includes(value.field)));
       setError(null);
@@ -225,8 +231,12 @@ export function useWearRecordEditor(id?: number) {
     error,
     busy,
     dialog,
-    openRegion: () => setDialog('region'),
-    openItems: () => setDialog('items'),
+    openRegion: () => {
+      if (!busy) setDialog('region');
+    },
+    openItems: () => {
+      if (!busy) setDialog('items');
+    },
     closeDialog: () => setDialog(null),
     submit,
     back: () => router.back(),

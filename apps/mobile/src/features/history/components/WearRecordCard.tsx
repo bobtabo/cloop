@@ -30,11 +30,13 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
   );
   const evaluated = isEvaluated(record);
   const temperature = [celsius(weather.high_celsius), celsius(weather.low_celsius)].join(' / ');
+  // 天候が分からなくても、気温が分かれば出す
+  const observed = condition !== null || hasValue(weather.high_celsius) || hasValue(weather.low_celsius);
   const summary = [
     formatDate(record.worn_on),
     record.items.map((item) => item.item_name).join('、'),
-    condition &&
-      `${WeatherCondition.label(condition)}、最高${spoken(weather.high_celsius)}、最低${spoken(weather.low_celsius)}`,
+    observed &&
+      `${condition ? WeatherCondition.label(condition) : '天候不明'}、最高${spoken(weather.high_celsius)}、最低${spoken(weather.low_celsius)}`,
     feeling ? Feeling.label(feeling) : evaluated ? '評価あり' : '未評価',
   ]
     .filter(Boolean)
@@ -53,12 +55,16 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
         <AppText size="lg" weight="extrabold">
           {formatDate(record.worn_on)}
         </AppText>
-        {condition && (
+        {observed && (
           <View style={styles.row}>
-            <WeatherIcon condition={condition} />
+            {condition ? (
+              <WeatherIcon condition={condition} />
+            ) : (
+              <Icon name="temperature" size={22} color={colors.textMuted} />
+            )}
             <View>
               <AppText size="sm" weight="semibold">
-                {WeatherCondition.label(condition)}
+                {condition ? WeatherCondition.label(condition) : '天候不明'}
               </AppText>
               <AppText size="sm" color={colors.textMuted}>
                 {temperature}
@@ -86,6 +92,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
   );
 }
 
+const hasValue = (value: number | null | undefined) => typeof value === 'number';
 const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
 const spoken = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}度` : '不明');
 

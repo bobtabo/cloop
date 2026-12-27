@@ -152,7 +152,12 @@ describe('着用履歴の一覧', () => {
   });
 
   it('期間・着用シーン・アイテムで絞り込む', async () => {
-    const api = await renderFlow();
+    const api = await renderFlow({
+      'GET /wear-records': (request) =>
+        queryOf(request).getAll('item_ids').includes('2')
+          ? json(200, { items: [record(12, YESTERDAY, { items: [worn(2, 'シャツ')] })], next_cursor: null })
+          : json(200, { items: [TODAY_RECORD, YESTERDAY_RECORD], next_cursor: null }),
+    });
     await screen.findByText(formatDate(today()));
     await fireEvent.press(screen.getByRole('button', { name: '絞り込み' }));
     await fireEvent.press(screen.getByRole('radio', { name: '今月' }));
@@ -160,7 +165,12 @@ describe('着用履歴の一覧', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'アイテムを選ぶ' }));
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'シャツ、トップス' }));
     await fireEvent.press(screen.getByRole('button', { name: '決定' }));
-    expect(await screen.findByText('シャツ')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '閉じる' }));
+    // 絞り込んだ結果の着用履歴だけを出す
+    expect(
+      await screen.findByRole('button', { name: `${formatDate(YESTERDAY)}。シャツ。晴れ、最高18度、最低9度。未評価` }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(formatDate(today()))).toBeNull();
     await waitFor(() => {
       const query = queryOf(api.sent('GET', '/wear-records').at(-1)!);
       const range = periodRange('今月', today());
@@ -227,6 +237,24 @@ describe('着用履歴の詳細', () => {
     await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
     expect(await screen.findByText(errorMessages.version_conflict)).toBeOnTheScreen();
     await waitFor(() => expect(api.sent('GET', '/wear-records/11')).toHaveLength(2));
+  });
+
+  it('天候が分からなくても、一覧に気温を出す', async () => {
+    await renderFlow({
+      'GET /wear-records': () =>
+        json(200, {
+          items: [record(13, YESTERDAY, { weather: { weather_condition: null, high_celsius: 12, low_celsius: 4 } })],
+          next_cursor: null,
+        }),
+    });
+    expect(await screen.findByText('天候不明')).toBeOnTheScreen();
+    expect(screen.getByText('12°C / 4°C')).toBeOnTheScreen();
+  });
+
+  it('不正な ID は問い合わせずに、見つからないとして出す', async () => {
+    const api = await renderFlow({}, { pathname: '/wear/[id]', params: { id: 'abc' } });
+    expect(await screen.findByText('着用履歴が見つかりません。')).toBeOnTheScreen();
+    expect(api.requests.some((request) => request.url.includes('/wear-records'))).toBe(false);
   });
 
   it('削除したアイテムは開けない', async () => {
@@ -299,7 +327,7 @@ describe('着用履歴の登録・編集', () => {
     await fireEvent.press(screen.getByRole('radio', { name: '指定しない' }));
     await fireEvent.press(screen.getByRole('button', { name: 'デニムを外す' }));
     await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
-    await waitFor(() => expect(mockNavigation.stack).toHaveLength(1));
+    await waitFor(() => expect(mockNavigation.stack).toEqual([{ pathname: '/wear/[id]', params: { id: '11' } }]));
     expect(await api.sent('PUT', '/wear-records/11/update')[0]!.json()).toEqual({
       worn_on: YESTERDAY,
       region: 'tokyo',
