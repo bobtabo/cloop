@@ -227,9 +227,20 @@ describe('着用履歴の詳細', () => {
     });
   });
 
-  it('ほかで変わっていたら、案内して最新を読み込み直す', async () => {
+  it('ほかで変わっていたら、案内して最新の評価を入力に読み込み直す', async () => {
+    let changed = false;
     const api = await renderFlow(
-      { 'PUT /wear-records/11/evaluation/update': () => json(409, { message: 'version_conflict' }) },
+      {
+        'GET /wear-records/11': () =>
+          json(
+            200,
+            changed ? record(11, YESTERDAY, { satisfaction: 2, memo: '別の端末', version: 4 }) : YESTERDAY_RECORD,
+          ),
+        'PUT /wear-records/11/evaluation/update': () => {
+          changed = true;
+          return json(409, { message: 'version_conflict' });
+        },
+      },
       open,
     );
     await fireEvent.press(await screen.findByRole('button', { name: '評価を登録' }));
@@ -237,6 +248,8 @@ describe('着用履歴の詳細', () => {
     await fireEvent.press(screen.getByRole('button', { name: '保存する' }));
     expect(await screen.findByText(errorMessages.version_conflict)).toBeOnTheScreen();
     await waitFor(() => expect(api.sent('GET', '/wear-records/11')).toHaveLength(2));
+    expect(await screen.findByDisplayValue('別の端末')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '星2' })).toBeChecked();
   });
 
   it('天候が分からなくても、一覧に気温を出す', async () => {

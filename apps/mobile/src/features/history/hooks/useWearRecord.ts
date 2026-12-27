@@ -58,9 +58,9 @@ export function useWearRecord(id: number) {
   const generation = useRef({ current: 0 });
   const mounted = useRef({ current: true });
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<WearRecord | null> => {
     // 不正な ID（壊れたリンク等）は問い合わせずに、見つからないとして出す
-    if (!isRecordId(id)) return;
+    if (!isRecordId(id)) return null;
     const loads = ++generation.current.current;
     let next: WearRecordState;
     try {
@@ -73,7 +73,9 @@ export function useWearRecord(id: number) {
     } catch {
       next = { type: 'error', error: networkError() };
     }
-    if (loads === generation.current.current) setState(next);
+    if (loads !== generation.current.current) return null;
+    setState(next);
+    return next.type === 'loaded' ? next.record : null;
   }, [api, id]);
 
   useEffect(() => {
@@ -104,7 +106,13 @@ export function useWearRecord(id: number) {
   const fail = (error: ApiError) => {
     setFieldErrors(error.errors);
     setActionError(describeApiError(error));
-    if (error.status === 409 || error.status === 404) void refresh();
+    if (error.status === 404) void refresh();
+    if (error.status === 409) {
+      // 評価の入力も最新の内容にして、ほかで変えた評価を見てから保存し直せるようにする
+      void refresh().then((latest) => {
+        if (latest && mounted.current.current) setEvaluationState(toEvaluationForm(latest));
+      });
+    }
   };
 
   return {
