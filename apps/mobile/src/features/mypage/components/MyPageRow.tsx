@@ -17,6 +17,10 @@ type MyPageRowProps = {
   /** 右側に表示する値やバッジ */
   value?: ReactNode;
   onPress?: () => void;
+  /** 押せない（ほかの操作が進んでいるあいだなど） */
+  disabled?: boolean;
+  /** 読み上げの名前（省略すると label） */
+  accessibilityLabel?: string;
   danger?: boolean;
   first?: boolean;
 };
@@ -27,7 +31,16 @@ type MyPageRowProps = {
  * @param props - 前に置く要素・項目名・値・押したときの処理・危険な操作か・最初の行か
  * @returns 描画する要素
  */
-export function MyPageRow({ leading, label, value, onPress, danger, first }: MyPageRowProps) {
+export function MyPageRow({
+  leading,
+  label,
+  value,
+  onPress,
+  disabled,
+  accessibilityLabel,
+  danger,
+  first,
+}: MyPageRowProps) {
   const color = danger ? colors.danger : colors.text;
   const content = (
     <>
@@ -44,8 +57,11 @@ export function MyPageRow({ leading, label, value, onPress, danger, first }: MyP
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={({ pressed }) => [styles.row, !first && styles.divider, (pressed || disabled) && styles.pressed]}
     >
       {content}
     </Pressable>

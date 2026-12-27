@@ -17,12 +17,12 @@ import { useMockStore } from '@/mocks/MockStore';
  * @returns 画面の状態と操作
  */
 export function useHome() {
-  const { hasUnreadNotification, markNotificationsRead, settings } = useMockStore();
+  const { hasUnreadNotification, markNotificationsRead } = useMockStore();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   // ダイアログを開いた時点で未読だったか（開くと既読にするため、表示内容はこの値で決める）
   const [unreadOnOpen, setUnreadOnOpen] = useState(false);
 
-  const weather = { ...mockWeather, area: settings.region.replace(/都$/, '') };
+  const weather = mockWeather;
 
   return {
     greeting: 'おはようございます',

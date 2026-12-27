@@ -4,15 +4,18 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Provider } from '@cloop/shared';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ProviderIcon, type AuthProvider } from '@/features/auth';
-import { AppText, Photo } from '@/shared/components';
+import { AppText, Icon, Photo } from '@/shared/components';
 import { colors, radius, shadow } from '@/shared/theme';
 
 type MyPageHeaderProps = {
-  avatar: ImageSourcePropType;
-  loggedInWith: AuthProvider | null;
+  /** プロバイダーのプロフィール画像の URL（無ければ人のアイコンを出す） */
+  avatarUrl: string | null;
+  loggedInWith: AuthProvider;
 };
 
 /**
@@ -21,21 +24,32 @@ type MyPageHeaderProps = {
  * @param props - アバター・ログインに使ったプロバイダー
  * @returns 描画する要素
  */
-export function MyPageHeader({ avatar, loggedInWith }: MyPageHeaderProps) {
+export function MyPageHeader({ avatarUrl, loggedInWith }: MyPageHeaderProps) {
+  // 読み込めなかった画像を描き直しのたびに読み直さないよう、URL が同じなら同じ source を渡す
+  const avatar = useMemo(() => (avatarUrl ? { uri: avatarUrl } : null), [avatarUrl]);
   return (
     <View style={styles.header}>
       <View>
         <View style={styles.avatarShadow}>
-          <Photo source={avatar} alt="プロフィール画像" style={styles.avatar} />
+          {avatar ? (
+            <Photo source={avatar} alt="プロフィール画像" style={styles.avatar} />
+          ) : (
+            <View
+              style={[styles.avatar, styles.noAvatar]}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="プロフィール画像（未設定）"
+            >
+              <Icon name="profile" size={48} color={colors.textMuted} />
+            </View>
+          )}
         </View>
-        {loggedInWith && (
-          <View style={styles.brand}>
-            <ProviderIcon provider={loggedInWith} size={22} />
-          </View>
-        )}
+        <View style={styles.brand}>
+          <ProviderIcon provider={loggedInWith} size={22} />
+        </View>
       </View>
       <AppText size="xl" weight="bold" accessibilityRole="header" style={styles.status}>
-        {loggedInWith ? `${loggedInWith}でログイン中` : 'ゲスト'}
+        {`${Provider.label(loggedInWith)}でログイン中`}
       </AppText>
     </View>
   );
@@ -53,6 +67,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 2,
     borderColor: colors.inputBackground,
+  },
+  noAvatar: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceBright,
   },
   /** Photo は角丸で切り抜くため、影は外側に付ける */
   avatarShadow: {

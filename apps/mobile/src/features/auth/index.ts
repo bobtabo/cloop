@@ -5,6 +5,9 @@
  */
 
 export { LoginScreen } from './components/LoginScreen';
+export { PolicyLinks } from './components/PolicyLinks';
+export { authorize, type AuthorizationResult, type SocialAuthorization } from './lib/authorization';
+export { isProviderAvailable } from './lib/providers';
 export { ProviderIcon } from './components/ProviderIcon';
 export { SplashScreen } from './components/SplashScreen';
 export { authProviders, type AuthProvider } from './types';

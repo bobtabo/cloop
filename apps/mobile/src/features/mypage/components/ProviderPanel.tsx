@@ -5,38 +5,60 @@
  */
 
 import { Provider } from '@cloop/shared';
-import { authProviders, ProviderIcon, type AuthProvider } from '@/features/auth';
-import { Panel, Tag } from '@/shared/components';
+import { StyleSheet, View } from 'react-native';
 
+import { isProviderAvailable, ProviderIcon } from '@/features/auth';
+import { Panel, Tag } from '@/shared/components';
+import { spacing } from '@/shared/theme';
+
+import type { ProviderLink } from '../types';
 import { MyPageRow } from './MyPageRow';
 
 type ProviderPanelProps = {
-  isLinked: (provider: AuthProvider) => boolean;
-  onSelect: (provider: AuthProvider) => void;
+  links: readonly ProviderLink[];
+  /** ほかの操作が進んでいるあいだは押せない */
+  disabled: boolean;
+  onSelect: (link: ProviderLink) => void;
 };
 
 /**
- * 認証プロバイダーの連携状態のコンポーネントです。
+ * ログイン方法（プロバイダーの連携状態）のパネルのコンポーネントです。連携中なら解除、未連携なら追加へ進みます。
  *
- * @param props - 連携しているかの判定・選んだときの処理
+ * @param props - 連携状態・押せるか・選んだときの処理
  * @returns 描画する要素
  */
-export function ProviderPanel({ isLinked, onSelect }: ProviderPanelProps) {
+export function ProviderPanel({ links, disabled, onSelect }: ProviderPanelProps) {
   return (
-    <Panel title="認証プロバイダー" icon="link">
-      {authProviders.map((provider, index) => {
-        const linked = isLinked(provider);
+    <Panel title="ログイン方法" icon="link">
+      {links.map((link, index) => {
+        const label = Provider.label(link.provider);
+        // 未連携で、この環境で使えないプロバイダーは追加できない
+        const available = link.linked || isProviderAvailable(link.provider);
         return (
           <MyPageRow
-            key={provider}
+            key={link.provider}
             first={index === 0}
-            leading={<ProviderIcon provider={provider} size={24} />}
-            label={Provider.label(provider)}
-            value={<Tag label={linked ? '連携中' : '未連携'} tone={linked ? 'success' : 'neutral'} />}
-            onPress={() => onSelect(provider)}
+            leading={<ProviderIcon provider={link.provider} size={24} />}
+            label={label}
+            accessibilityLabel={link.linked ? `${label}の連携を解除` : `${label}を追加`}
+            value={
+              <View style={styles.tags}>
+                {link.is_current && <Tag label="ログイン中" tone="neutral" />}
+                <Tag label={link.linked ? '連携中' : '未連携'} tone={link.linked ? 'success' : 'neutral'} />
+              </View>
+            }
+            disabled={disabled || !available}
+            onPress={() => onSelect(link)}
           />
         );
       })}
     </Panel>
   );
 }
+
+const styles = StyleSheet.create({
+  tags: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+});

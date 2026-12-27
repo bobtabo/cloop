@@ -9,7 +9,6 @@
  * バックエンド連携後は、API が返す画像 URL（{ uri }）に置き換える。
  */
 export const mockImages = {
-  avatar: require('../../assets/images/avatar.webp'),
   bag: require('../../assets/images/bag.webp'),
   cardigan: require('../../assets/images/cardigan.webp'),
   coat: require('../../assets/images/coat.webp'),
