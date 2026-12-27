@@ -1,0 +1,112 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { createMemoryTokenStore } from '@cloop/api';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import { ToastProvider } from '@/shared/components';
+
+import { AuthSessionProvider } from '../../../src/features/auth/hooks/AuthSessionProvider';
+import { ClosetScreen } from '../../../src/features/closet/components/ClosetScreen';
+import { BASE, fakeFetch, json, type Handler } from '../../helpers/api';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), setParams: jest.fn() },
+}));
+jest.mock('@/shared/hooks/useOnline', () => ({ useOnline: () => true }));
+
+const summary = (id: number, name: string, isFavorite = false) => ({
+  id,
+  name,
+  category: 'tops',
+  color: 'blue',
+  brand: null,
+  is_favorite: isFavorite,
+  image_url: `https://images.test/${id}.jpg`,
+});
+
+async function renderCloset(handler: Handler, initialCategory?: string) {
+  const api = fakeFetch({ 'GET /items': handler });
+  await render(
+    <AuthSessionProvider
+      baseUrl={BASE}
+      fetch={api.fetch}
+      tokenStore={createMemoryTokenStore({ userId: 1, accessToken: 'jwt-1' })}
+    >
+      <ToastProvider>
+        <ClosetScreen initialCategory={initialCategory} />
+      </ToastProvider>
+    </AuthSessionProvider>,
+  );
+  return api;
+}
+
+/**
+ * 最後に送った一覧の取得の検索条件を返します。
+ *
+ * @param api - 偽の API
+ * @returns 検索条件
+ */
+const lastQuery = (api: ReturnType<typeof fakeFetch>) => new URL(api.sent('GET', '/items').at(-1)!.url).searchParams;
+
+describe('クローゼット', () => {
+  it('アイテムを読み込んで出し、押すとアイテム詳細を開く', async () => {
+    const api = await renderCloset(() =>
+      json(200, { items: [summary(1, 'ブルーのニット', true), summary(2, 'デニム')], next_cursor: null }),
+    );
+    expect(await screen.findByRole('button', { name: 'ブルーのニット（お気に入り）' })).toBeOnTheScreen();
+    expect(lastQuery(api).get('limit')).toBe('30');
+    await fireEvent.press(screen.getByRole('button', { name: 'デニム' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/items/[id]', params: { id: '2' } });
+  });
+
+  it('キーワード・カテゴリー・お気に入りで絞り込んで読み込み直す', async () => {
+    const api = await renderCloset(() => json(200, { items: [], next_cursor: null }));
+    expect(await screen.findByText('アイテムを登録しましょう')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('アイテムを検索'), ' ニット ');
+    await fireEvent.press(screen.getByRole('button', { name: 'トップス' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'お気に入り' }));
+    await waitFor(() => expect(lastQuery(api).get('is_favorite')).toBe('true'));
+    expect(lastQuery(api).get('keyword')).toBe('ニット');
+    expect(lastQuery(api).getAll('categories')).toEqual(['tops']);
+    // 絞り込んで見つからないときは、登録の案内ではなく該当なしを出す
+    expect(await screen.findByText('条件に合うアイテムがありません。')).toBeOnTheScreen();
+  });
+
+  it('遷移元から渡されたカテゴリーで絞り込む', async () => {
+    const api = await renderCloset(() => json(200, { items: [], next_cursor: null }), 'bottoms');
+    await waitFor(() => expect(api.sent('GET', '/items')).toHaveLength(1));
+    expect(lastQuery(api).getAll('categories')).toEqual(['bottoms']);
+    expect(router.setParams).toHaveBeenCalledWith({ category: undefined });
+  });
+
+  it('続きをカーソルで読み込んで、後ろに足す', async () => {
+    const api = await renderCloset((request) =>
+      new URL(request.url).searchParams.get('cursor') === 'c-2'
+        ? json(200, { items: [summary(2, 'デニム')], next_cursor: null })
+        : json(200, { items: [summary(1, 'ブルーのニット')], next_cursor: 'c-2' }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'さらに読み込む' }));
+    expect(await screen.findByRole('button', { name: 'デニム' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'ブルーのニット' })).toBeOnTheScreen();
+    expect(lastQuery(api).get('cursor')).toBe('c-2');
+    expect(screen.queryByRole('button', { name: 'さらに読み込む' })).toBeNull();
+  });
+
+  it('読み込めなければエラーを出し、再試行できる', async () => {
+    let fail = true;
+    await renderCloset(() =>
+      fail
+        ? json(500, { message: 'internal_error' })
+        : json(200, { items: [summary(1, 'ブルーのニット')], next_cursor: null }),
+    );
+    const retry = await screen.findByRole('button', { name: '再試行' });
+    fail = false;
+    await fireEvent.press(retry);
+    expect(await screen.findByRole('button', { name: 'ブルーのニット' })).toBeOnTheScreen();
+  });
+});

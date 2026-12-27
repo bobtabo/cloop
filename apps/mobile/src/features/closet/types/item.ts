@@ -16,7 +16,7 @@ export type ItemColor = CodeOf<typeof Color>;
 
 /** クローゼットの一覧で使う絞り込み（all はすべて）。 */
 export type CategoryFilter = 'all' | ItemCategory;
-export const categoryFilters: readonly CategoryFilter[] = ['all', 'tops', 'bottoms', 'outer'];
+export const categoryFilters: readonly CategoryFilter[] = ['all', ...Category.codes];
 
 /**
  * 絞り込みの表示名を返します。
@@ -66,6 +66,3 @@ export type ItemDetailImage = {
 
 /** アイテムの追加・編集で入力する項目。 */
 export type ItemInput = Pick<Item, 'name' | 'category' | 'color' | 'material' | 'brand'>;
-
-/** アイテムの編集で入力する項目（購入価格・購入日を含む）。 */
-export type ItemEditInput = ItemInput & Pick<Item, 'purchasePrice' | 'purchaseDate'>;
