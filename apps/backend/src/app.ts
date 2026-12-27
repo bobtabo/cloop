@@ -49,6 +49,7 @@ import { uploadRoute } from './presentation/route/upload-route';
 import { productRoute } from './presentation/route/product-route';
 import { suggestionRoute } from './presentation/route/suggestion-route';
 import { weatherRoute } from './presentation/route/weather-route';
+import { wearRecordRoute } from './presentation/route/wear-record-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
 export type AppDependencies = {
@@ -183,6 +184,24 @@ export function createApp(deps: AppDependencies) {
     }),
   );
 
+  app.route(
+    '/',
+    wearRecordRoute({
+      authenticate,
+      idempotencyStore: deps.idempotencyStore,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      storage: deps.imageStorage,
+      weather: deps.weather,
+      cache: deps.sharedCache,
+      userSettings: deps.auth.userSettings,
+      imageUrlSigner: deps.imageUrlSigner,
+      transactions: deps.auth.transactions,
+      now,
+    }),
+  );
   app.route(
     '/',
     weatherRoute({

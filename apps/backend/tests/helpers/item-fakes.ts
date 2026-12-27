@@ -128,16 +128,45 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
    * {@inheritDoc WearRecordItemRepository.findReferencedImageKeys}
    */
   findReferencedImageKeys(condition: WearRecordItemCondition): Promise<Set<string>> {
+    const fromRows = this.rows
+      .filter((row) => condition.userId === null || row.userId === condition.userId)
+      .flatMap((row) => (row.itemImageKey === null ? [] : [row.itemImageKey]));
     return Promise.resolve(
       new Set(
-        [...this.referencedKeys].filter(
+        [...this.referencedKeys, ...fromRows].filter(
           (key) =>
             (condition.itemImageKey === null || key === condition.itemImageKey) && within(condition.itemImageKeys, key),
         ),
       ),
     );
   }
+
+  /**
+   * {@inheritDoc WearRecordItemRepository.create}
+   */
+  create(items: readonly WearRecordItem[]): Promise<void> {
+    this.rows.push(...items.map((item) => new WearRecordItem({ ...item })));
+    return Promise.resolve();
+  }
+
+  /**
+   * {@inheritDoc WearRecordItemRepository.deleteByCondition}
+   */
+  async deleteByCondition(condition: WearRecordItemCondition): Promise<void> {
+    const removed = new Set(await this.findByCondition(condition).then((rows) => rows.map(key)));
+    for (let i = this.rows.length - 1; i >= 0; i -= 1) {
+      if (removed.has(key(this.rows[i]!))) this.rows.splice(i, 1);
+    }
+  }
 }
+
+/**
+ * 着用したアイテムの行のキー（着用履歴 ID とアイテム ID）を作ります。
+ *
+ * @param row - 着用したアイテム
+ * @returns 行のキー
+ */
+const key = (row: WearRecordItem) => `${row.wearRecordId}:${row.itemId}`;
 
 /**
  * メモリーのアイテムの Repository クラスです（テスト用）。並び替え・キーワードは DB の実装と同じ考え方で JS で行います。
@@ -178,6 +207,7 @@ export class MemoryItemRepository implements ItemRepository {
     const keyword = condition.keyword?.toLowerCase();
     return this.rows
       .filter((row) => row.deletedAt === null && matches(row, condition))
+      .filter((row) => within(condition.ids, row.requiredId))
       .filter((row) => condition.categories === null || condition.categories.includes(row.category))
       .filter(
         (row) =>
@@ -268,7 +298,10 @@ export class MemoryItemImageRepository implements ItemImageRepository {
   private filter(condition: ItemImageCondition) {
     return this.rows.filter(
       (row) =>
-        matches(row, condition) && within(condition.ids, row.requiredId) && within(condition.itemIds, row.itemId),
+        matches(row, condition) &&
+        within(condition.ids, row.requiredId) &&
+        within(condition.itemIds, row.itemId) &&
+        within(condition.storageKeys, row.storageKey),
     );
   }
 
@@ -377,16 +410,111 @@ export class MemoryItemProductRepository implements ItemProductRepository {
  */
 export class MemoryWearRecordRepository implements WearRecordRepository {
   readonly rows: WearRecord[] = [];
+  private nextId = 1;
+
+  /**
+   * コンストラクタです。
+   *
+   * @param wear - 着用したアイテムの偽物（アイテムでの絞り込み・削除の連動に使います）
+   */
+  constructor(private readonly wear: MemoryWearRecordItemRepository = new MemoryWearRecordItemRepository()) {}
+
+  /**
+   * 条件に合う行を、着用日・ID の順に並べます（DB の実装と同じ考え方）。
+   *
+   * @param condition - 検索条件
+   * @returns 条件に合う行
+   */
+  private filter(condition: WearRecordCondition): WearRecord[] {
+    const sign = condition.sortType === 'desc' ? -1 : 1;
+    const worn = condition.itemIds === null ? null : new Set(condition.itemIds);
+    const after = condition.after;
+    return this.rows
+      .filter((row) => matches(row, { ...condition, limit: null }))
+      .filter((row) => condition.scenes === null || (row.scene !== null && condition.scenes.includes(row.scene)))
+      .filter((row) => condition.wornOnFrom === null || row.wornOn >= condition.wornOnFrom)
+      .filter((row) => condition.wornOnTo === null || row.wornOn <= condition.wornOnTo)
+      .filter(
+        (row) => worn === null || this.wear.rows.some((item) => item.wearRecordId === row.id && worn.has(item.itemId)),
+      )
+      .filter(
+        (row) =>
+          !after ||
+          sign * row.wornOn.localeCompare(after.wornOn) > 0 ||
+          (row.wornOn === after.wornOn && sign * (row.requiredId - after.id) > 0),
+      )
+      .sort((a, b) => sign * (a.wornOn.localeCompare(b.wornOn) || a.requiredId - b.requiredId));
+  }
+
+  /**
+   * {@inheritDoc WearRecordRepository.findById}
+   */
+  findById(condition: WearRecordCondition): Promise<WearRecord | null> {
+    const [row] = this.filter(condition);
+    return Promise.resolve(row ? new WearRecord({ ...row }) : null);
+  }
 
   /**
    * {@inheritDoc WearRecordRepository.findByCondition}
    */
   findByCondition(condition: WearRecordCondition): Promise<WearRecord[]> {
-    const rows = this.rows
-      .filter((row) => matches(row, { ...condition, limit: null }))
-      .sort((a, b) => b.wornOn.localeCompare(a.wornOn) || (b.id ?? 0) - (a.id ?? 0))
-      .map((row) => new WearRecord({ ...row }));
+    if ([condition.scenes, condition.itemIds].some((values) => values?.length === 0)) return Promise.resolve([]);
+    const rows = this.filter(condition).map((row) => new WearRecord({ ...row }));
     return Promise.resolve(condition.limit === null ? rows : rows.slice(0, condition.limit));
+  }
+
+  /**
+   * {@inheritDoc WearRecordRepository.create}
+   */
+  create(record: WearRecord): Promise<WearRecord> {
+    const created = new WearRecord({ ...record, id: this.nextId++ });
+    this.rows.push(created);
+    return Promise.resolve(new WearRecord({ ...created }));
+  }
+
+  /**
+   * 本人の行を探し、version を確かめます。
+   *
+   * @param record - 着用履歴
+   * @param version - 更新前のバージョン
+   * @returns 行の位置
+   * @throws NotFoundError 本人の行が無いとき
+   * @throws ConflictError version が違うとき
+   */
+  private locate(record: WearRecord, version: number): number {
+    const index = this.rows.findIndex((row) => row.id === record.id && row.userId === record.userId);
+    if (index < 0) throw new NotFoundError();
+    if (this.rows[index]!.version !== version) throw new ConflictError('version_conflict');
+    return index;
+  }
+
+  /**
+   * {@inheritDoc WearRecordRepository.update}
+   */
+  update(record: WearRecord, version: number): Promise<void> {
+    try {
+      const index = this.locate(record, version);
+      this.rows[index] = new WearRecord({ ...record, version: version + 1 });
+      return Promise.resolve();
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
+  }
+
+  /**
+   * {@inheritDoc WearRecordRepository.delete}
+   */
+  delete(record: WearRecord, version: number): Promise<void> {
+    try {
+      this.rows.splice(this.locate(record, version), 1);
+      // 着用したアイテムも消える（外部キーの ON DELETE CASCADE と同じ）
+      for (let i = this.wear.rows.length - 1; i >= 0; i -= 1) {
+        if (this.wear.rows[i]!.wearRecordId === record.id) this.wear.rows.splice(i, 1);
+      }
+      return Promise.resolve();
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
   }
 }
 
@@ -401,7 +529,7 @@ export function memoryItemRepositories() {
     items: new MemoryItemRepository(wearRecordItems),
     itemImages: new MemoryItemImageRepository(),
     itemProducts: new MemoryItemProductRepository(),
-    wearRecords: new MemoryWearRecordRepository(),
+    wearRecords: new MemoryWearRecordRepository(wearRecordItems),
     wearRecordItems,
   };
 }

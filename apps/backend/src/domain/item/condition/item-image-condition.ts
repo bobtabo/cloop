@@ -13,6 +13,8 @@ export type ItemImageSearch = {
   ids: readonly number[] | null;
   /** いずれかのアイテム ID。 */
   itemIds: readonly number[] | null;
+  /** いずれかの保存先のキー。 */
+  storageKeys: readonly string[] | null;
 };
 
 /**
@@ -30,6 +32,7 @@ export class ItemImageCondition {
   readonly createdAt: Date | null = null;
   readonly ids: readonly number[] | null = null;
   readonly itemIds: readonly number[] | null = null;
+  readonly storageKeys: readonly string[] | null = null;
 
   /**
    * コンストラクタです。

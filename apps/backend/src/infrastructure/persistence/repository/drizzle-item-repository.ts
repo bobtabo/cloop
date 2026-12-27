@@ -90,7 +90,10 @@ const ownedActive = (item: Item) =>
  * @returns WHERE の条件
  */
 const whereOf = (condition: ItemCondition, extra: readonly SQL[]) =>
-  conditionWhere(items, condition, { convert: { categories: 'category' }, extra: [isNull(items.deletedAt), ...extra] });
+  conditionWhere(items, condition, {
+    convert: { ids: 'id', categories: 'category' },
+    extra: [isNull(items.deletedAt), ...extra],
+  });
 
 /**
  * テーブルの列にない条件（キーワード）を作ります。
@@ -171,7 +174,8 @@ export class DrizzleItemRepository implements ItemRepository {
       .from(items)
       .where(whereOf(condition, filters))
       .orderBy(sql`${sortValue} ${direction}`, sql`${items.id} ${direction}`);
-    const rows = condition.limit === null ? await query : await query.limit(condition.limit + 1);
+    const limited = condition.limit === null ? query : query.limit(condition.limit + 1);
+    const rows = condition.forShare ? await limited.for('share') : await limited;
     return rows.map(toEntity);
   }
 

@@ -56,3 +56,34 @@ export async function updateWithVersion<T extends VersionedTable>(
     .limit(1);
   throw row ? new ConflictError('version_conflict') : new NotFoundError();
 }
+
+/**
+ * 楽観排他ロックで物理削除します（#31・#33）。
+ *
+ * `version` が一致したときだけ削除し、削除できなかったら、行があれば 409（version_conflict）、無ければ 404（not_found）にします。
+ * where には、必ずユーザー ID の条件を含めます（#29）。
+ *
+ * @param executor - クエリの投げ先
+ * @param table - テーブル
+ * @param options - 削除する行の条件・削除前のバージョン
+ * @throws ConflictError version が違うとき
+ * @throws NotFoundError 行が無いとき
+ */
+export async function deleteWithVersion<T extends VersionedTable>(
+  executor: Executor,
+  table: T,
+  options: { where: SQL; version: number },
+): Promise<void> {
+  const [header] = (await executor
+    .delete(table)
+    .where(and(options.where, eq(table.version, options.version)))) as unknown as [ResultHeader];
+  if (header.affectedRows > 0) {
+    return;
+  }
+  const [row] = await executor
+    .select({ version: table.version })
+    .from(table as MySqlTable)
+    .where(options.where)
+    .limit(1);
+  throw row ? new ConflictError('version_conflict') : new NotFoundError();
+}

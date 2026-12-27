@@ -124,12 +124,12 @@ describe('ValkeyIdempotencyStore', () => {
     const store = new ValkeyIdempotencyStore(client);
     const { app } = testApp({ rateLimitStore: new ValkeyRateLimitStore(client), idempotencyStore: store });
     let calls = 0;
-    app.post('/wear-records/store', fakeAuth, validate('createWearRecord'), idempotency(store), (c) => {
+    app.post('/test/idempotent', fakeAuth, validate('createWearRecord'), idempotency(store), (c) => {
       calls += 1;
       return c.json({ id: calls });
     });
     const send = () =>
-      app.request('/api/wear-records/store', {
+      app.request('/api/test/idempotent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'key-1' },
         body: JSON.stringify({ worn_on: '2026-12-24', region: 'tokyo', item_ids: [1] }),

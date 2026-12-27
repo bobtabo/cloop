@@ -38,7 +38,7 @@ export type WeatherServiceDeps = {
 };
 
 /**
- * 気象のユースケースに共通の処理をまとめる Service クラスです（#35）。天気予報の提案のジョブ（#137）・着用履歴（#138）からも使います。
+ * 気象のユースケースに共通の処理をまとめる Service クラスです（#35）。提案のジョブ・着用履歴からも使います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

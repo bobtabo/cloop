@@ -159,7 +159,7 @@ describe('idempotency', () => {
     const env = testApp();
     const handler = vi.fn();
     env.app.post(
-      '/wear-records/store',
+      '/test/idempotent',
       fakeAuth,
       validate('createWearRecord'),
       idempotency(store ?? env.store),
@@ -173,7 +173,7 @@ describe('idempotency', () => {
     );
     const send = (key: string, user = '1') =>
       env.app.request(
-        '/api/wear-records/store',
+        '/api/test/idempotent',
         json(
           { worn_on: '2026-12-24', region: 'tokyo', item_ids: [1] },
           { 'Idempotency-Key': key, 'X-Test-User': user },
@@ -222,7 +222,7 @@ describe('idempotency', () => {
   it('キーの形式は validate で確かめる（無ければ 400）', async () => {
     const { app } = setup();
     const res = await app.request(
-      '/api/wear-records/store',
+      '/api/test/idempotent',
       json({ worn_on: '2026-12-24', region: 'tokyo', item_ids: [1] }),
     );
     expect(await res.json()).toEqual({

@@ -12,6 +12,8 @@ import { assign } from '../../../support/mappers/assign';
 
 /** テーブルの列にない検索条件（一覧の絞り込み・並び替え・ページ）。 */
 export type ItemSearch = {
+  /** いずれかのアイテム ID。 */
+  ids: readonly number[] | null;
   /** 名前・ブランド・素材・メモの部分一致。 */
   keyword: string | null;
   /** いずれかのカテゴリー（null は絞らない）。 */
@@ -22,6 +24,11 @@ export type ItemSearch = {
   limit: number | null;
   /** 前のページの最後の行の位置。 */
   after: ItemCursor | null;
+  /**
+   * 読んだ行を、トランザクションが終わるまで共有ロックするか（トランザクションの中で使います）。
+   * アイテムの編集（画像の差し替え）と順番に進めたいとき（着用履歴に代表画像を記録するとき）に使います。
+   */
+  forShare: boolean;
 };
 
 /**
@@ -52,12 +59,14 @@ export class ItemCondition {
   readonly version: number | null = null;
   readonly createdAt: Date | null = null;
   readonly updatedAt: Date | null = null;
+  readonly ids: readonly number[] | null = null;
   readonly keyword: string | null = null;
   readonly categories: readonly Category[] | null = null;
   readonly sort: ItemSort = 'created_at';
   readonly sortType: SortType = 'desc';
   readonly limit: number | null = null;
   readonly after: ItemCursor | null = null;
+  readonly forShare: boolean = false;
 
   /**
    * コンストラクタです。

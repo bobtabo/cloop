@@ -32,7 +32,7 @@ const toEntity = (row: typeof itemImages.$inferSelect): ItemImage => new ItemIma
  * @returns WHERE の条件
  */
 const whereOf = (condition: ItemImageCondition) =>
-  conditionWhere(itemImages, condition, { convert: { ids: 'id', itemIds: 'itemId' } });
+  conditionWhere(itemImages, condition, { convert: { ids: 'id', itemIds: 'itemId', storageKeys: 'storageKey' } });
 
 /**
  * アイテムの画像（item_images）の DB の Repository クラスです。

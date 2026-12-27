@@ -74,6 +74,38 @@ async function allPages(sort: ItemSort, sortType: SortType, lastWornOn: Map<numb
 }
 
 describe('DrizzleItemRepository', () => {
+  it('アイテム ID のいずれかで探す（論理削除済み・ほかのユーザーのアイテムは含めない）', async () => {
+    const a = await create({ name: 'a' });
+    const b = await create({ name: 'b' });
+    const other = await create({ name: 'c' }, 2);
+    b.softDelete(now);
+    await repository.update(b, 0);
+    const found = await repository.findByCondition(
+      condition({ ids: [a.requiredId, b.requiredId, other.requiredId], limit: null }),
+    );
+    expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+    expect(await repository.findByCondition(condition({ ids: [] }))).toEqual([]);
+  });
+
+  it('共有ロックで読んだ行は、トランザクションが終わるまでほかの接続から更新できない', async () => {
+    const a = await create({ name: 'a' });
+    const other = await database.pool.getConnection();
+    try {
+      await other.query('SET SESSION innodb_lock_wait_timeout = 1');
+      const update = () => other.query('UPDATE items SET name = ? WHERE id = ?', ['b', a.requiredId]);
+      await transactions.run(async () => {
+        const found = await repository.findByCondition(condition({ ids: [a.requiredId], limit: null, forShare: true }));
+        expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+        await expect(update()).rejects.toThrow(/Lock wait timeout/);
+      });
+      await expect(update()).resolves.toBeDefined();
+    } finally {
+      // プールに返す前に、ロック待ちの時間を元に戻す（ほかのテストに持ち越さない）
+      await other.query('SET SESSION innodb_lock_wait_timeout = DEFAULT');
+      other.release();
+    }
+  });
+
   it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {
     const item = await create({ color: 'blue', purchaseDate: '2026-12-01', purchasePrice: 3990, memo: '1行目\n2行目' });
     expect(await repository.findById(new ItemCondition({ userId: 1, id: item.requiredId }))).toMatchObject({
