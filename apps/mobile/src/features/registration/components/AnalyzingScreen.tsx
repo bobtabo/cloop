@@ -41,7 +41,7 @@ function AnalyzingContent() {
         <View style={styles.result}>
           <ErrorState
             message={analysis.error.message}
-            onRetry={analysis.error.action === 'reselectImage' ? undefined : analysis.retry}
+            onRetry={analysis.error.action === 'retry' ? analysis.retry : undefined}
           />
           <PillButton label="画像を選び直す" onPress={analysis.back} />
         </View>

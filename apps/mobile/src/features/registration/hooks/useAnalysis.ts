@@ -26,8 +26,13 @@ export function useAnalysis() {
   const start = useEffectEvent(() => {
     if (registration.analysis.type !== 'running') registration.analyze();
   });
+  // 画面を離れたら（Android の戻る・スワイプを含む）、解析を待つのをやめる
+  const stop = useEffectEvent(() => {
+    if (registration.analysis.type === 'running') registration.cancelAnalysis();
+  });
   useEffect(() => {
     start();
+    return () => stop();
   }, []);
 
   const finished = analysis.type === 'done';

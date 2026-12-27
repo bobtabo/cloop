@@ -218,15 +218,18 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
         const accepted = await api.POST('/item-analyses/store', { body: { image_keys: sent.keys } });
         if (!isCurrent()) return;
         if (!accepted.data) {
-          setAnalysis({ type: 'failed', error: describeApiError(apiErrorOf(accepted)) });
+          const error = apiErrorOf(accepted);
+          // 一時領域の画像がない（有効期限切れなど）ときは、次は送り直す
+          if (error.message === 'image_not_found') setUploaded(null);
+          setAnalysis({ type: 'failed', error: describeApiError(error) });
           return;
         }
         const outcome = await waitForJob(api, accepted.data.job_id, isCurrent, jobErrorMessages.analysis_failed);
         if (!isCurrent()) return;
         if (!outcome.ok) {
           if (outcome.cancelled) return;
-          // 一時領域の画像がない（有効期限切れなど）ときは、送り直す
-          if (outcome.error.action === 'reselectImage') setUploaded(null);
+          // ジョブの失敗は理由が分からない（一時領域の画像の期限切れを含む）ため、次は送り直す
+          setUploaded(null);
           setAnalysis({ type: 'failed', error: outcome.error });
           return;
         }
@@ -323,11 +326,18 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       changePhotos(kept);
     },
     addPhotos: (list) => {
+      // 同じ画像（同じ URI）は、二度は足さない
+      const seen = new Set(photos.map((photo) => photo.uri));
+      const fresh = list.filter((photo) => !seen.has(photo.uri) && (seen.add(photo.uri), true));
       const room = MAX_PHOTOS - photos.length;
-      setNotice(list.length > room ? TOO_MANY_PHOTOS : null);
-      if (room > 0 && list.length > 0) changePhotos([...photos, ...list.slice(0, room)]);
+      setNotice(fresh.length > room ? TOO_MANY_PHOTOS : null);
+      if (room > 0 && fresh.length > 0) changePhotos([...photos, ...fresh.slice(0, room)]);
     },
-    removePhoto: (id) => changePhotos(photos.filter((photo) => photo.id !== id)),
+    removePhoto: (id) => {
+      changePhotos(photos.filter((photo) => photo.id !== id));
+      // 減らしたら、上限を超えた旨の案内は消す
+      setNotice(null);
+    },
     analysis,
     analyze,
     cancelAnalysis: () => {
@@ -351,9 +361,10 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
         setForms(selected.map((index) => toItemForm(detected[index]!)));
         setFieldErrors(selected.map(() => []));
         formsFor.current = selected.join(',');
+        // 選んだものを変えたら、新しい登録として送る（同じなら、結果が分からない登録を同じキーで送り直せるよう残す）
+        idempotencyKey.current = null;
       }
       setRegisterError(null);
-      idempotencyKey.current = null;
     },
     forms,
     setField: (index, key, next) => {
@@ -362,8 +373,9 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       setFieldErrors((current) =>
         current.map((list, position) => (position === index ? list.filter((error) => error.field !== key) : list)),
       );
-      // 内容を変えたら、新しい登録として送る
+      // 内容を変えたら、新しい登録として送る。前の登録のエラーも消す
       idempotencyKey.current = null;
+      setRegisterError(null);
     },
     fieldErrors,
     register,

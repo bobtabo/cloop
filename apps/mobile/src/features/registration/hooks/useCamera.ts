@@ -25,7 +25,7 @@ import { useRegistration } from './useRegistration';
 export function useCamera(adding: boolean) {
   const registration = useRegistration();
   const { showToast } = useToast();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   // 撮影に使うカメラ（描画に使うため ref ではなく状態で持つ）
   const [view, setView] = useState<CameraView | null>(null);
   const [ready, setReady] = useState(false);
@@ -33,14 +33,28 @@ export function useCamera(adding: boolean) {
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   // 画面が切り替わる前に続けてシャッターを押されても、1 枚だけ撮影する
   const shot = useRef(false);
+  // 写真の選択画面を開いているあいだに続けて押されても、一度だけ開く
+  const picking = useRef(false);
+  // 表示中か（離れたらカメラを外し、離れたあとに届いた撮影・選択の結果は使わない）
+  const [focused, setFocused] = useState(false);
+  const visible = useRef(false);
 
-  // 暗い背景の画面のため、表示中だけステータスバーの文字を白にする
   useFocusEffect(
     useCallback(() => {
+      // 暗い背景の画面のため、表示中だけステータスバーの文字を白にする
       setStatusBarStyle('light');
       shot.current = false;
-      return () => setStatusBarStyle('dark');
-    }, []),
+      visible.current = true;
+      setFocused(true);
+      // 設定で許可してから戻ったときに、許可の状態を取り直す
+      void getPermission();
+      return () => {
+        setStatusBarStyle('dark');
+        visible.current = false;
+        setFocused(false);
+        setReady(false);
+      };
+    }, [getPermission]),
   );
 
   /** 撮影・選択した画像を、追加なら足して戻り、そうでなければ登録を始め直して確認に進む */
@@ -58,6 +72,8 @@ export function useCamera(adding: boolean) {
   return {
     /** カメラを受け取る（CameraView の ref に渡す） */
     setCameraView: setView,
+    /** 表示中か（表示中だけカメラを動かす。カメラのプレビューは 1 つだけ動かせるため） */
+    focused,
     /** カメラの許可（まだ分からなければ null） */
     permission,
     requestPermission,
@@ -74,6 +90,7 @@ export function useCamera(adding: boolean) {
       try {
         // 縮小・JPEG への変換はアップロードの前に行う。位置情報などの EXIF は受け取らない
         const picture = await view.takePictureAsync({ quality: 1, exif: false });
+        if (!visible.current) return;
         applyPhotos('camera', [{ id: randomUUID(), uri: picture.uri, width: picture.width, height: picture.height }]);
       } catch {
         shot.current = false;
@@ -81,8 +98,14 @@ export function useCamera(adding: boolean) {
       }
     },
     openAlbum: async () => {
-      const photos = await pickPhotos(adding ? MAX_PHOTOS - registration.photos.length : MAX_PHOTOS);
-      if (photos.length > 0) applyPhotos('album', photos);
+      if (picking.current) return;
+      picking.current = true;
+      try {
+        const photos = await pickPhotos(adding ? MAX_PHOTOS - registration.photos.length : MAX_PHOTOS);
+        if (photos.length > 0 && visible.current) applyPhotos('album', photos);
+      } finally {
+        picking.current = false;
+      }
     },
   };
 }

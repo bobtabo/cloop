@@ -61,11 +61,22 @@ describe('画像の送信', () => {
       fields: { key: 'tmp/k', policy: 'p' },
       expires_at: '',
     };
+    const append = jest.spyOn(FormData.prototype, 'append');
     await expect(uploadImage(upload, 'file:///out.jpg')).resolves.toBe(true);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://storage.test/u');
+    // ログイン状態（Cookie）は送らない
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit' });
     const form = init.body as FormData;
     expect([...form.keys()]).toEqual(['key', 'policy', 'file']);
+    // React Native の FormData に、端末のファイルを URI・名前・形式で渡す（テストの FormData は文字にするため、渡した値で確かめる）
+    expect(append).toHaveBeenLastCalledWith('file', { uri: 'file:///out.jpg', name: 'image.jpg', type: 'image/jpeg' });
+  });
+
+  it('ストレージが受け付けなければ false を返す', async () => {
+    globalThis.fetch = jest.fn(async () => new Response(null, { status: 403 })) as unknown as typeof fetch;
+    const upload = { image_key: 'tmp/k', url: 'https://storage.test/u', fields: {}, expires_at: '' };
+    await expect(uploadImage(upload, 'file:///out.jpg')).resolves.toBe(false);
   });
 
   it('送れなければ false を返す', async () => {

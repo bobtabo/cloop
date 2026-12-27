@@ -48,15 +48,17 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
       <View style={styles.viewfinder}>
         {granted ? (
           <>
-            <CameraView
-              ref={setCameraView}
-              style={styles.preview}
-              facing={camera.facing}
-              flash={camera.flash ? 'on' : 'off'}
-              onCameraReady={camera.onReady}
-              accessible
-              accessibilityLabel="カメラのプレビュー"
-            />
+            {camera.focused && (
+              <CameraView
+                ref={setCameraView}
+                style={styles.preview}
+                facing={camera.facing}
+                flash={camera.flash ? 'on' : 'off'}
+                onCameraReady={camera.onReady}
+                accessible
+                accessibilityLabel="カメラのプレビュー"
+              />
+            )}
             {/* 撮影範囲の目安（四隅のガイド） */}
             <View style={[styles.corner, styles.topLeft]} pointerEvents="none" />
             <View style={[styles.corner, styles.topRight]} pointerEvents="none" />

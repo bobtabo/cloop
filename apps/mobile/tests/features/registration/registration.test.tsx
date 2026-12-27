@@ -72,6 +72,7 @@ jest.mock('expo-image-manipulator', () => ({
 }));
 const mockTakePicture = jest.fn();
 const mockRequestPermission = jest.fn();
+const mockGetPermission = jest.fn();
 let mockCameraPermission: { granted: boolean; canAskAgain: boolean } | null = { granted: true, canAskAgain: true };
 jest.mock('expo-camera', () => {
   const React = jest.requireActual<{
@@ -86,7 +87,7 @@ jest.mock('expo-camera', () => {
     React.useEffect(() => onCameraReady?.(), [onCameraReady]);
     return null;
   });
-  return { CameraView, useCameraPermissions: () => [mockCameraPermission, mockRequestPermission] };
+  return { CameraView, useCameraPermissions: () => [mockCameraPermission, mockRequestPermission, mockGetPermission] };
 });
 // ジョブの問い合わせを待たずに行う
 jest.mock('@/shared/api/waitForJob', () => {
@@ -157,6 +158,7 @@ function Flow() {
 }
 
 const uploads: Request[] = [];
+let polls = 0;
 
 async function renderFlow(routes: Record<string, Handler> = {}, start: MockHref = '/items/new') {
   mockNavigation.stack = [start];
@@ -165,8 +167,16 @@ async function renderFlow(routes: Record<string, Handler> = {}, start: MockHref 
     'POST /uploads/store': async (request) =>
       json(200, UPLOADS(((await request.json()) as { files: unknown[] }).files.length)),
     'POST /item-analyses/store': () => json(202, { job_id: 'job-1', status: 'queued' }),
+    // はじめの問い合わせは処理中を返し、完了するまで問い合わせ続けることを確かめる
     'GET /jobs/job-1': () =>
-      json(200, { job_id: 'job-1', type: 'item_analysis', status: 'completed', result: { detected_items: DETECTED } }),
+      ++polls === 1
+        ? json(200, { job_id: 'job-1', type: 'item_analysis', status: 'processing' })
+        : json(200, {
+            job_id: 'job-1',
+            type: 'item_analysis',
+            status: 'completed',
+            result: { detected_items: DETECTED },
+          }),
     'POST /items/store': async (request) => {
       const body = (await request.json()) as { items: { name: string }[] };
       return json(200, { data: body.items.map((item, index) => registered(index + 1, item.name)) });
@@ -191,6 +201,7 @@ async function renderFlow(routes: Record<string, Handler> = {}, start: MockHref 
 
 beforeEach(() => {
   uploads.length = 0;
+  polls = 0;
   mockCameraPermission = { granted: true, canAskAgain: true };
   // 署名付き URL への送信（API のクライアントを通らない）
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -273,7 +284,21 @@ describe('アイテム登録', () => {
     expect(await screen.findByText('選択した画像を確認')).toBeOnTheScreen();
   });
 
-  it('解析に失敗したら再試行でき、画像は送り直さない', async () => {
+  it('解析を受け付けられなかったら再試行でき、画像は送り直さない', async () => {
+    let unavailable = true;
+    const api = await renderFlow({
+      'POST /item-analyses/store': () =>
+        unavailable ? json(503, { message: 'service_unavailable' }) : json(202, { job_id: 'job-1', status: 'queued' }),
+    });
+    await pickAndAnalyze();
+    unavailable = false;
+    await fireEvent.press(await screen.findByRole('button', { name: '再試行' }));
+    expect(await screen.findByRole('checkbox', { name: 'デニム（ボトムス）' })).toBeOnTheScreen();
+    expect(api.sent('POST', '/uploads/store')).toHaveLength(1);
+    expect(api.sent('POST', '/item-analyses/store')).toHaveLength(2);
+  });
+
+  it('解析のジョブが失敗したら再試行でき、画像の期限切れに備えて送り直す', async () => {
     let failed = true;
     const api = await renderFlow({
       'GET /jobs/job-1': () =>
@@ -289,7 +314,7 @@ describe('アイテム登録', () => {
     failed = false;
     await fireEvent.press(screen.getByRole('button', { name: '再試行' }));
     expect(await screen.findByRole('checkbox', { name: 'デニム（ボトムス）' })).toBeOnTheScreen();
-    expect(api.sent('POST', '/uploads/store')).toHaveLength(1);
+    expect(api.sent('POST', '/uploads/store')).toHaveLength(2);
     expect(api.sent('POST', '/item-analyses/store')).toHaveLength(2);
   });
 
@@ -324,6 +349,38 @@ describe('アイテム登録', () => {
     expect(await screen.findByText('1件のアイテムを\n登録しました！')).toBeOnTheScreen();
     const [first, second] = api.sent('POST', '/items/store');
     expect(second!.headers.get('Idempotency-Key')).toBe(first!.headers.get('Idempotency-Key'));
+  });
+
+  it('結果が分からない登録は、選択に戻って同じものを選び直しても、同じ冪等キーで送る', async () => {
+    let fail = true;
+    const api = await renderFlow({
+      'POST /items/store': async (request) => {
+        if (fail) throw new TypeError('Network request failed');
+        const body = (await request.json()) as { items: { name: string }[] };
+        return json(200, { data: body.items.map((item, index) => registered(index + 1, item.name)) });
+      },
+    });
+    await pickAndAnalyze();
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'デニム（ボトムス）' }));
+    await fireEvent.press(screen.getByRole('button', { name: '選択したアイテムで進む' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'この内容で登録する' }));
+    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+    fail = false;
+    await fireEvent.press(screen.getByRole('button', { name: '戻る' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '選択したアイテムで進む' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'この内容で登録する' }));
+    expect(await screen.findByText('1件のアイテムを\n登録しました！')).toBeOnTheScreen();
+    const [first, second] = api.sent('POST', '/items/store');
+    expect(second!.headers.get('Idempotency-Key')).toBe(first!.headers.get('Idempotency-Key'));
+  });
+
+  it('画像の確認から追加するとき、同じ画像は二度は足さない', async () => {
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: /画像を選択/ }));
+    expect(await screen.findByRole('button', { name: '2枚の画像で解析する' })).toBeOnTheScreen();
+    pickImages.mockResolvedValue({ canceled: false, assets: [asset('b'), asset('c'), asset('c')] });
+    await fireEvent.press(screen.getByRole('button', { name: '画像を追加' }));
+    expect(await screen.findByRole('button', { name: '3枚の画像で解析する' })).toBeOnTheScreen();
   });
 
   it('一時領域の画像の期限が切れていたら、登録方法の選択に戻して案内する', async () => {

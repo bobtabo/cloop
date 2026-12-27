@@ -5,7 +5,7 @@
  */
 
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { type ItemForm, itemFieldErrorOf, OTHER_FIELDS } from '@/features/closet';
 
@@ -22,14 +22,17 @@ export function useEditItems() {
   const [index, setIndex] = useState(0);
   // その他の項目を開いているアイテム（値があれば、はじめから開く）
   const [opened, setOpened] = useState<Record<number, boolean>>({});
+  // 続けて押されても、登録は一度だけ送る（状態の更新を待たずに止める）
+  const submitting = useRef(false);
 
   const position = Math.min(index, Math.max(0, forms.length - 1));
   const form = forms[position];
   const errors = fieldErrors[position] ?? [];
   const item = registration.detected[registration.selected[position] ?? -1];
+  // その他の項目のエラーは、たたんでいても見えるように開く
   const othersOpen =
-    opened[position] ??
-    (form ? OTHER_FIELDS.some((field) => form[field] !== '') || errors.some((error) => isOther(error.field)) : false);
+    errors.some((error) => isOther(error.field)) ||
+    (opened[position] ?? (form ? OTHER_FIELDS.some((field) => form[field] !== '') : false));
 
   return {
     form,
@@ -49,14 +52,19 @@ export function useEditItems() {
     next: () => setIndex(Math.min(forms.length - 1, position + 1)),
     back: () => router.back(),
     submit: async () => {
-      if (registration.registering) return;
-      const result = await registration.register();
-      if (result.ok) {
-        router.replace('/items/new/complete');
-        return;
+      if (submitting.current) return;
+      submitting.current = true;
+      try {
+        const result = await registration.register();
+        if (result.ok) {
+          router.replace('/items/new/complete');
+          return;
+        }
+        // エラーのあるアイテムに移る
+        if (result.errorIndex !== null) setIndex(result.errorIndex);
+      } finally {
+        submitting.current = false;
       }
-      // エラーのあるアイテムに移る
-      if (result.errorIndex !== null) setIndex(result.errorIndex);
     },
   };
 }
