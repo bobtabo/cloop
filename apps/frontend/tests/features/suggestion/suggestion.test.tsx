@@ -168,6 +168,30 @@ describe('提案結果', () => {
     expect(screen.getByText('暖かいニットで。')).toBeInTheDocument();
   });
 
+  it('重ね着で同じカテゴリーが複数あっても、入れ替えるのは 1 つだけ', async () => {
+    const PARKA = item(5, 'パーカー', 'tops');
+    const layered = {
+      outfits: [{ items: [SHIRT, KNIT, DENIM], reason: '重ね着にしました。' }],
+      candidates: [{ category: 'tops', items: [SHIRT, KNIT, PARKA] }],
+    };
+    const { sent } = renderSuggestion({
+      'GET /jobs/job-1': completed(setFor(today(), layered)),
+      'POST /wear-records/store': () => json(200, { id: 1 }),
+    });
+    const u = await suggest();
+    await u.click(
+      within(screen.getByRole('region', { name: 'トップスの候補' })).getByRole('button', { name: 'パーカー' }),
+    );
+    const outfit = screen.getByLabelText('コーディネート');
+    expect(within(outfit).getByText('パーカー')).toBeInTheDocument();
+    expect(within(outfit).getByText('ニット')).toBeInTheDocument();
+    expect(within(outfit).queryByText('白シャツ')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'この服装を着用履歴に登録' }));
+    await u.click(screen.getByRole('button', { name: '登録する' }));
+    await screen.findByRole('heading', { name: '着用履歴に登録しました' });
+    expect(await sent('POST', '/wear-records/store')[0]!.json()).toMatchObject({ item_ids: [5, 4, 2] });
+  });
+
   it('アイテムを指定して変える再提案を送り、結果を出す。元の提案に戻せる', async () => {
     const regenerated = {
       ...SUGGESTION,

@@ -248,12 +248,16 @@ export function useSuggestion() {
   // 着用日は今日以前に限るため、明日の提案は明日になってから記録する
   const canRecord = set !== null && compareDates(set.condition.target_date, currentDay) <= 0 && items.length > 0;
 
-  /** 候補を選ぶと、同じカテゴリーのアイテムと入れ替えます。選択中のものをもう一度選ぶと外します。 */
+  /**
+   * 候補を選ぶと、同じカテゴリーのアイテム（重ね着で複数あるときは最初の 1 つ）と入れ替えます。
+   * 選択中のものをもう一度選ぶと外します。
+   */
   const toggleCandidate = (item: SuggestedItem) => {
+    const replaced = items.findIndex((value) => value.category === item.category);
     const next = items.some((value) => value.id === item.id)
       ? items.filter((value) => value.id !== item.id)
-      : items.some((value) => value.category === item.category)
-        ? items.map((value) => (value.category === item.category ? item : value))
+      : replaced >= 0
+        ? items.map((value, index) => (index === replaced ? item : value))
         : [...items, item];
     setCustom({ ...custom, [outfitIndex]: next });
   };
