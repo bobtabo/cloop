@@ -7,6 +7,7 @@
 import { type DateString, type Region, today, tomorrow } from '@cloop/shared';
 
 import { BusinessRuleError } from '../../errors/business-rule-error';
+import { ConflictError } from '../../errors/conflict-error';
 import { NotFoundError } from '../../errors/not-found-error';
 import type { ImageUrlSigner } from '../../domain/image/gateway/image-url-signer';
 import { ItemCondition } from '../../domain/item/condition/item-condition';
@@ -81,13 +82,16 @@ export type SuggestionConditionInput = Omit<SuggestionCondition, 'region'> & { r
 /** 本人の保有中のアイテム（AI に渡す属性と、提案結果に載せる名前・カテゴリー・代表画像）。 */
 export type OwnedItems = { items: Item[]; suggested: Map<number, SuggestedItem> };
 
+/** いまのアイテムで確かめた提案結果（stored は保持している値のまま。置き換えるときの比較に使う）。 */
+export type VerifiedSuggestionSet = { stored: SuggestionSet; set: SuggestionSet; owned: OwnedItems };
+
 /**
  * 提案結果のキャッシュのキーを作ります（ユーザーごとに 1 組。退会時に消す）。
  *
  * @param userId - ユーザー ID
  * @returns キャッシュのキー
  */
-export const suggestionCacheKey = (userId: number) => userKey('suggestion', userId);
+export const suggestionCacheKey = (userId: number) => userKey('suggestion', userId, 'set');
 
 /**
  * コーディネート提案のユースケースに共通の処理をまとめる Service クラスです（#2・#35）。
@@ -311,16 +315,37 @@ export class SuggestionService {
   }
 
   /**
-   * 本人の提案結果があるときだけ置き換えます（保持期間が過ぎていたら作り直しません）。
+   * 本人の提案結果を取得し、いまのアイテムで確かめます。
+   *
+   * 表示・再提案の登録・再提案のジョブは、どれもこの確かめた提案結果で案の番号・アイテムを見ます（番号がずれないように）。
    *
    * @param userId - ユーザー ID
-   * @param set - 提案結果
+   * @returns 確かめた提案結果と、保持している値・保有中のアイテム
    * @throws NotFoundError 提案結果がないとき
    */
-  async replaceSet(userId: number, set: SuggestionSet): Promise<void> {
-    if (!(await this.deps.cache.replace(suggestionCacheKey(userId), set, SUGGESTION_TTL_SECONDS))) {
-      throw new NotFoundError();
-    }
+  async findVerifiedSet(userId: number): Promise<VerifiedSuggestionSet> {
+    const stored = await this.findSet(userId);
+    const owned = await this.ownedItems(userId);
+    return { stored, set: this.verify(stored, owned), owned };
+  }
+
+  /**
+   * 本人の提案結果が、読んだときのままのときだけ置き換えます（保持期間が過ぎていたら作り直さず、
+   * 読んでから書くまでにほかの提案・再提案・復帰で変わっていたら上書きしません）。
+   *
+   * @param userId - ユーザー ID
+   * @param stored - 読んだときの提案結果（findSet・findVerifiedSet の stored）
+   * @param set - 新しい提案結果
+   * @throws ConflictError 提案結果がなくなった・変わったとき（version_conflict）
+   */
+  async replaceSet(userId: number, stored: SuggestionSet, set: SuggestionSet): Promise<void> {
+    const replaced = await this.deps.cache.compareAndReplace(
+      suggestionCacheKey(userId),
+      stored,
+      set,
+      SUGGESTION_TTL_SECONDS,
+    );
+    if (!replaced) throw new ConflictError('version_conflict', '提案結果がなくなった・変わりました');
   }
 
   /**

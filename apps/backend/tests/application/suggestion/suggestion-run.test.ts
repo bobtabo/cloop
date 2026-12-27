@@ -8,10 +8,13 @@ import type { Category } from '@cloop/shared';
 import { describe, expect, it } from 'vitest';
 
 import { BusinessRuleError } from '../../../src/errors/business-rule-error';
+import { ConflictError } from '../../../src/errors/conflict-error';
 import { InvalidAiOutputError } from '../../../src/errors/invalid-ai-output-error';
 import { NotFoundError } from '../../../src/errors/not-found-error';
 import { SuggestionRunDto } from '../../../src/application/suggestion/dto/suggestion-run-dto';
 import { SuggestionRegenerationRun } from '../../../src/application/suggestion/suggestion-regeneration-run';
+import { SuggestionRevert } from '../../../src/application/suggestion/suggestion-revert';
+import { SuggestionUserDto } from '../../../src/application/suggestion/dto/suggestion-user-dto';
 import { SuggestionRun } from '../../../src/application/suggestion/suggestion-run';
 import { suggestionCacheKey, SuggestionService } from '../../../src/application/suggestion/suggestion-service';
 import { Item } from '../../../src/domain/item/entity/item';
@@ -27,6 +30,7 @@ import type { OutfitSuggester } from '../../../src/domain/suggestion/gateway/out
 import { UserSetting } from '../../../src/domain/user/entity/user-setting';
 import { WearRecord } from '../../../src/domain/wear-record/entity/wear-record';
 import { WearRecordItem } from '../../../src/domain/wear-record/entity/wear-record-item';
+import { assign } from '../../../src/support/mappers/assign';
 import { StubOutfitSuggester } from '../../../src/infrastructure/gateway/stub/stub-outfit-suggester';
 import { MemoryCache, MemoryUserSettingRepository, MemoryUserStore } from '../../helpers/auth-fakes';
 import { FakeWeatherProvider, fakeUrlSigner } from '../../helpers/fakes';
@@ -400,7 +404,92 @@ describe('SuggestionRegenerationRun', () => {
     });
     env.repos.items.rows.find((row) => row.id === 3)!.deletedAt = NOW;
     await expect(run({ pattern: 'keep_items', outfitIndex: 0, itemIds: [3] })).rejects.toMatchObject({
-      code: 'invalid_item',
+      code: 'invalid_regeneration_target',
     });
+  });
+
+  it('提案の後にアイテムが削除されたら、表示と同じ（確かめた後の）案の番号で再提案する', async () => {
+    const env = await setup();
+    await new SuggestionRun(env.service, new RecordingSuggester(output)).execute(
+      new SuggestionRunDto(job('suggestion', { condition: condition() })),
+    );
+    const stored = (await env.cache.get<SuggestionSet>(suggestionCacheKey(1)))!;
+    await env.cache.set(
+      suggestionCacheKey(1),
+      {
+        ...stored,
+        latest: {
+          ...stored.latest,
+          outfits: [
+            {
+              items: [stored.latest.outfits[0]!.items[0]!, { id: 3, name: 'x', category: 'outer', imageKey: null }],
+              reason: '後で削除される案',
+            },
+            { items: [{ id: 5, name: '青のニット', category: 'tops', imageKey: null }], reason: '表示では案 0' },
+          ],
+        },
+      },
+      3600,
+    );
+    env.repos.items.rows.find((row) => row.id === 3)!.deletedAt = NOW;
+    const suggester = new RecordingSuggester({
+      outfits: [{ item_ids: [5, 2], reason: 'ニットを残しました。' }],
+      candidates: [],
+    });
+    const set = await new SuggestionRegenerationRun(env.service, suggester).execute(
+      new SuggestionRunDto(
+        job('suggestion_regeneration', { regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [5] } }),
+      ),
+    );
+    expect(suggester.inputs[0]!.previous!.outfits).toEqual([{ itemIds: [5], reason: '表示では案 0' }]);
+    expect(set.latest.outfits.map((outfit) => outfit.reason)).toEqual(['ニットを残しました。']);
+  });
+
+  it('AI の呼び出しの間に提案結果が変わったら、上書きせずに失敗にする。復帰は読み直して戻す', async () => {
+    const env = await setup();
+    await new SuggestionRun(env.service, new RecordingSuggester(output)).execute(
+      new SuggestionRunDto(job('suggestion', { condition: condition() })),
+    );
+    const newer = await new SuggestionRun(env.service, new RecordingSuggester(output)).execute(
+      new SuggestionRunDto(job('suggestion', { condition: condition({ targetDate: '2026-12-28' }) })),
+    );
+    /** AI の呼び出しの間に、ほかの提案が終わる。 */
+    class InterleavedSuggester extends RecordingSuggester {
+      override async suggest(input: SuggestionInput): Promise<unknown> {
+        await env.cache.set(suggestionCacheKey(1), newer, 3600);
+        return super.suggest(input);
+      }
+    }
+    await env.cache.set(suggestionCacheKey(1), { ...newer, condition: condition() }, 3600);
+    await expect(
+      new SuggestionRegenerationRun(env.service, new InterleavedSuggester(output)).execute(
+        new SuggestionRunDto(job('suggestion_regeneration', { regeneration: { pattern: 'all' } })),
+      ),
+    ).rejects.toThrow(ConflictError);
+    expect(await env.cache.get(suggestionCacheKey(1))).toEqual(JSON.parse(JSON.stringify(newer)));
+
+    let reads = 0;
+    const findSet = env.service.findSet.bind(env.service);
+    env.service.findSet = async (userId) => {
+      const set = await findSet(userId);
+      // 1 回目に読んだ後に、ほかの再提案が終わる
+      reads += 1;
+      if (reads === 1)
+        await env.cache.set(suggestionCacheKey(1), { ...newer, latest: { outfits: [], candidates: [] } }, 3600);
+      return set;
+    };
+    await new SuggestionRevert(env.service).execute(assign(new SuggestionUserDto(), { userId: 1 }));
+    expect(reads).toBe(2);
+    const reverted = (await env.cache.get<SuggestionSet>(suggestionCacheKey(1)))!;
+    expect(reverted.latest).toEqual(reverted.initial);
+  });
+
+  it('提案結果のキーは、退会の後片付けで消える', async () => {
+    const env = await setup();
+    await new SuggestionRun(env.service, new RecordingSuggester(output)).execute(
+      new SuggestionRunDto(job('suggestion', { condition: condition() })),
+    );
+    expect(await env.cache.deleteUserKeys(1, ['suggestion'])).toBe(1);
+    expect(await env.cache.get(suggestionCacheKey(1))).toBeNull();
   });
 });

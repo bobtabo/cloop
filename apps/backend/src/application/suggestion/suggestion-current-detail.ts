@@ -31,8 +31,7 @@ export class SuggestionCurrentDetail {
    * @throws NotFoundError 提案結果がないとき
    */
   async execute(dto: SuggestionUserDto): Promise<SuggestionSetDetail> {
-    const set = await this.service.findSet(dto.userId);
-    const owned = await this.service.ownedItems(dto.userId);
-    return this.service.toDetail(this.service.verify(set, owned));
+    const { set } = await this.service.findVerifiedSet(dto.userId);
+    return this.service.toDetail(set);
   }
 }

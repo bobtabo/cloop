@@ -36,11 +36,11 @@ export class SuggestionRegenerationAdd {
    * @param dto - 入力の DTO
    * @returns 登録したジョブ
    * @throws NotFoundError 提案結果がない（保持期間が過ぎた等）とき。提案からやり直してもらいます
-   * @throws BusinessRuleError 対象の案・アイテムが直前の提案結果にないとき（invalid_regeneration_target）
+   * @throws BusinessRuleError 対象の案・アイテムが、いまのアイテムで確かめた直前の提案結果にないとき（invalid_regeneration_target）
    * @throws ExternalServiceError SQS に送れなかったとき
    */
   async execute(dto: SuggestionRegenerationAddDto): Promise<Job> {
-    const set = await this.service.findSet(dto.userId);
+    const { set } = await this.service.findVerifiedSet(dto.userId);
     const regeneration = dto.regeneration();
     if (!isRegenerationTargetOf(set.latest, regeneration)) {
       throw new BusinessRuleError('invalid_regeneration_target');

@@ -39,6 +39,16 @@ export interface Cache {
    */
   replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean>;
   /**
+   * いまの値が、読んだときの値と同じときだけ、値と保持期間を置き換えます（不可分。読んでから書くまでのほかの書き込みを上書きしません）。
+   *
+   * @param key - キー
+   * @param expected - 読んだときの値（get で取得した値）
+   * @param value - 新しい値
+   * @param ttlSeconds - 保持期間（秒）
+   * @returns 置き換えたら true（キーがない・値が変わっていたら false）
+   */
+  compareAndReplace(key: string, expected: unknown, value: unknown, ttlSeconds: number): Promise<boolean>;
+  /**
    * キーを削除します。
    *
    * @param keys - キーの一覧

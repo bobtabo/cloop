@@ -298,6 +298,16 @@ export class MemoryCache implements Cache, UserCacheCleaner {
   }
 
   /**
+   * {@inheritDoc Cache.compareAndReplace}
+   */
+  async compareAndReplace(key: string, expected: unknown, value: unknown, ttlSeconds: number): Promise<boolean> {
+    const current = await this.get(key);
+    if (current === null || JSON.stringify(current) !== JSON.stringify(expected)) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
+  /**
    * {@inheritDoc Cache.delete}
    */
   delete(...keys: string[]): Promise<void> {

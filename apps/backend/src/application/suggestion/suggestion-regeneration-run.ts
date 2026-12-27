@@ -55,7 +55,8 @@ export class SuggestionRegenerationRun {
    * @param dto - 入力の DTO
    * @returns 更新した提案結果
    * @throws NotFoundError 提案結果がなくなったとき（再試行しない）
-   * @throws BusinessRuleError 対象の案・アイテムがなくなったとき（invalid_regeneration_target・invalid_item。再試行しない）
+   * @throws BusinessRuleError 対象の案・アイテムがなくなったとき（削除されたアイテムを含む案もなくなったものとします。invalid_regeneration_target。再試行しない）
+   * @throws ConflictError AI の呼び出しの間に、提案結果がなくなった・変わったとき（ほかの提案・復帰を上書きしない。再試行しない）
    * @throws ExternalServiceError AI の呼び出し・応答の検証に失敗したとき（再試行する）
    */
   async execute(dto: SuggestionRunDto): Promise<SuggestionSet> {
@@ -65,15 +66,11 @@ export class SuggestionRegenerationRun {
     }
     const { regeneration } = job.payload;
     const { service } = this;
-    const set = await service.findSet(job.userId);
+    const { stored, set, owned } = await service.findVerifiedSet(job.userId);
     if (!isRegenerationTargetOf(set.latest, regeneration)) {
       throw new BusinessRuleError('invalid_regeneration_target');
     }
-    const owned = await service.ownedItems(job.userId);
     const { changed, kept } = regenerationTargets(regeneration);
-    if (!kept.every((id) => owned.suggested.has(id))) {
-      throw new BusinessRuleError('invalid_item', '残すアイテムが削除されています');
-    }
     const input = await service.buildInput(job.userId, {
       condition: set.condition,
       weather: set.weather,
@@ -91,7 +88,7 @@ export class SuggestionRegenerationRun {
     const regenerated = service.toSuggestion(plan, owned);
     const latest = byCategory ? replaceCandidates(set.latest, regenerated, regeneration.category) : regenerated;
     const updated: SuggestionSet = { ...set, latest };
-    await service.replaceSet(job.userId, updated);
+    await service.replaceSet(job.userId, stored, updated);
     service.logger.info('suggestion_generated', {
       pattern: regeneration.pattern,
       item_count: input.items.length,

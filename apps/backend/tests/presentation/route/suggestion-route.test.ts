@@ -172,18 +172,19 @@ describe('POST /api/suggestions/store', () => {
 });
 
 describe('POST /api/suggestion-regenerations/store', () => {
-  it('対象が直前の提案結果にあれば、再提案のジョブを登録して 202 を返す', async () => {
+  it('対象が直前の提案結果にあれば、再提案のジョブを登録して 202 を返す（案の番号は表示と同じ、いまのアイテムで確かめた後の番号）', async () => {
     const { request, jobStore, jobQueue } = await setup({ set: suggestionSet() });
+    // 保持している案 0 は削除済みのアイテムを含むため、表示では案 1 が案 0 になる
     const res = await request('POST', '/suggestion-regenerations/store', {
       pattern: 'keep_items',
-      outfit_index: 1,
+      outfit_index: 0,
       item_ids: [1],
     });
     expect(res.status).toBe(202);
     const { job_id: jobId } = (await res.json()) as { job_id: string };
     expect(jobQueue.messages[0]).toMatchObject({ type: 'suggestion_regeneration' });
     expect((await jobStore.get(1, jobId))!.payload).toEqual({
-      regeneration: { pattern: 'keep_items', outfitIndex: 1, itemIds: [1] },
+      regeneration: { pattern: 'keep_items', outfitIndex: 0, itemIds: [1] },
     });
     const category = await request('POST', '/suggestion-regenerations/store', {
       pattern: 'category',
@@ -195,8 +196,9 @@ describe('POST /api/suggestion-regenerations/store', () => {
   it('対象の案・アイテムが直前の提案結果になければ 400（invalid_regeneration_target）', async () => {
     const { request } = await setup({ set: suggestionSet() });
     for (const body of [
-      { pattern: 'change_items', outfit_index: 2, item_ids: [1] },
-      { pattern: 'change_items', outfit_index: 0, item_ids: [1] },
+      { pattern: 'change_items', outfit_index: 1, item_ids: [1] },
+      { pattern: 'change_items', outfit_index: 0, item_ids: [4] },
+      { pattern: 'change_items', outfit_index: 0, item_ids: [3] },
     ]) {
       const res = await request('POST', '/suggestion-regenerations/store', body);
       expect(res.status).toBe(400);
