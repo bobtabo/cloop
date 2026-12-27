@@ -54,8 +54,11 @@ test('画像を選んで解析し、確認してから登録する', async ({ pa
   });
   // ストレージへの直接のアップロード（署名付き POST）
   await page.route('https://storage.e2e.test/**', async (route) => {
-    const body = route.request().postDataBuffer()?.toString('latin1') ?? '';
-    uploaded.push(body.includes('Content-Type: image/jpeg') ? 'jpeg' : 'other');
+    const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
+    // 宣言した形式だけでなく、中身も JPEG（SOI マーカー FF D8 FF）であること
+    const declared = body.toString('latin1').includes('Content-Type: image/jpeg');
+    const bytes = body.includes(Buffer.from([0xff, 0xd8, 0xff]));
+    uploaded.push(declared && bytes ? 'jpeg' : 'other');
     await route.fulfill({ status: 204 });
   });
 

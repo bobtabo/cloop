@@ -18,10 +18,10 @@ import { MethodStep } from './MethodStep';
 import { PhotoConfirmStep } from './PhotoConfirmStep';
 import { SelectStep } from './SelectStep';
 
-/** 段階ごとの見出しと、戻る先（なければ戻る操作を出さない）。 */
-const STEPS: Record<RegistrationStep, { title: string; back: RegistrationStep | null }> = {
+/** 段階ごとの見出しと、戻る先（なければ戻る操作を出さない。restart は選んだ画像を外して選び直す）。 */
+const STEPS: Record<RegistrationStep, { title: string; back: RegistrationStep | 'restart' | null }> = {
   method: { title: 'アイテム登録', back: null },
-  confirm: { title: '画像の確認', back: 'method' },
+  confirm: { title: '画像の確認', back: 'restart' },
   analyzing: { title: '解析中', back: null },
   select: { title: '登録するアイテムの選択', back: 'confirm' },
   edit: { title: '情報の確認・編集', back: 'select' },
@@ -44,9 +44,9 @@ export function RegistrationScreen() {
         {back ? (
           <IconButton
             icon="back"
-            label="前の画面へ戻る"
+            label={back === 'restart' ? '画像を選び直す' : '前の画面へ戻る'}
             disabled={registration.registering}
-            onClick={() => registration.goTo(back)}
+            onClick={() => (back === 'restart' ? registration.restart() : registration.goTo(back))}
           />
         ) : step === 'method' ? (
           <Link

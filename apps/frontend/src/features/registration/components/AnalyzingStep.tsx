@@ -34,12 +34,14 @@ export function AnalyzingStep({ phase, error, nothingDetected, onRetry, onResele
     );
   }
   if (error) {
-    const reselect = error.action === 'reselectImage';
     return (
       <>
         <ErrorState message={error.message} />
         <div className="flex flex-col gap-2.5">
-          {!reselect && <Button label="もう一度解析する" icon="refresh" variant="primary" submit onClick={onRetry} />}
+          {/* 同じ操作でやり直せるときだけ、再実行を出す */}
+          {error.action === 'retry' && (
+            <Button label="もう一度解析する" icon="refresh" variant="primary" submit onClick={onRetry} />
+          )}
           <Button label="画像を選び直す" icon="camera" onClick={onReselect} />
         </div>
       </>

@@ -11,6 +11,7 @@ import { Category, Color, Thickness, today } from '@cloop/shared';
 import { useId, type ReactNode } from 'react';
 
 import { TextField } from '@/shared/components';
+import { cx } from '@/shared/lib/cx';
 
 import { type ItemForm, OTHER_FIELDS } from '../types';
 
@@ -22,8 +23,7 @@ type ItemFieldsProps = {
   onChange: (form: ItemForm) => void;
 };
 
-const selectClass =
-  'min-h-[46px] w-full rounded-md border border-border-control bg-input-background px-3 text-lg disabled:bg-surface-muted';
+const selectClass = 'min-h-[46px] w-full rounded-md border bg-input-background px-3 text-lg disabled:bg-surface-muted';
 
 /**
  * アイテムの属性の入力欄のコンポーネントです（編集・登録の情報の確認で使います。#41）。
@@ -138,7 +138,7 @@ function SelectField({ label, value, required, error, disabled, onChange, childr
         disabled={disabled}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={selectClass}
+        className={cx(selectClass, error ? 'border-danger' : 'border-border-control')}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

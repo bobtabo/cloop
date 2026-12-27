@@ -12,7 +12,7 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthProvider } from '../../../src/features/auth/hooks/AuthProvider';
 import { RegistrationScreen } from '../../../src/features/registration/components/RegistrationScreen';
-import { POLL_INTERVAL_MS } from '../../../src/features/registration/hooks/useRegistration';
+import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from '../../../src/features/registration/hooks/useRegistration';
 import { BASE, fakeFetch, type Handler, json } from '../../helpers/api';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/closet/new' }));
@@ -300,5 +300,92 @@ describe('解析から登録まで', () => {
     await u.click(screen.getByRole('button', { name: '2 件を登録する' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('画像をもう一度選んでください');
     expect(screen.getByRole('heading', { name: 'アイテム登録' })).toBeInTheDocument();
+  });
+
+  it('問い合わせが一時的に失敗しても、問い合わせを続ける', async () => {
+    let calls = 0;
+    renderRegistration({
+      'GET /jobs/job-1': () => {
+        calls += 1;
+        if (calls === 1) throw new TypeError('network');
+        if (calls === 2) return json(503, { message: 'service_unavailable' });
+        return json(200, {
+          job_id: 'job-1',
+          type: 'item_analysis',
+          status: 'completed',
+          result: { detected_items: DETECTED },
+        });
+      },
+    });
+    await selectAndAnalyze();
+    await poll(3);
+    expect(await screen.findByRole('heading', { name: '登録するアイテムの選択' })).toBeInTheDocument();
+  });
+
+  it('時間内に完了しなければ、失敗として再実行できるようにする', async () => {
+    renderRegistration({
+      'GET /jobs/job-1': () => json(200, { job_id: 'job-1', type: 'item_analysis', status: 'processing' }),
+    });
+    await selectAndAnalyze();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_TIMEOUT_MS + POLL_INTERVAL_MS * 2));
+    expect(await screen.findByRole('alert')).toHaveTextContent('解析に時間がかかっています');
+    expect(screen.getByRole('button', { name: 'もう一度解析する' })).toBeInTheDocument();
+  });
+
+  it('一度に登録できる 10 件までしか選べない', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ ...DETECTED[0], name: `服 ${index + 1}` }));
+    renderRegistration({
+      'GET /jobs/job-1': () =>
+        json(200, { job_id: 'job-1', type: 'item_analysis', status: 'completed', result: { detected_items: many } }),
+    });
+    await selectAndAnalyze();
+    await poll();
+    expect(await screen.findByText(/一度に登録できるのは 10 件までです/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /服 11/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /服 11/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '10 件の情報を確認する' })).toBeEnabled();
+  });
+
+  it('確認・編集から戻って同じものを選んだら、直した内容を残す', async () => {
+    renderRegistration({
+      'GET /jobs/job-1': () =>
+        json(200, {
+          job_id: 'job-1',
+          type: 'item_analysis',
+          status: 'completed',
+          result: { detected_items: DETECTED },
+        }),
+    });
+    const u = await selectAndAnalyze();
+    await poll();
+    await u.click(await screen.findByRole('button', { name: '2 件の情報を確認する' }));
+    await u.type(screen.getAllByLabelText('ブランド')[0]!, 'cloop');
+    await u.click(screen.getByRole('button', { name: '前の画面へ戻る' }));
+    await u.click(screen.getByRole('button', { name: '2 件の情報を確認する' }));
+    expect(screen.getAllByLabelText('ブランド')[0]).toHaveValue('cloop');
+  });
+
+  it('同じ操作を処理中（409）なら、送り直しても同じ冪等キーを使う', async () => {
+    let calls = 0;
+    const { sent } = renderRegistration({
+      'GET /jobs/job-1': () =>
+        json(200, {
+          job_id: 'job-1',
+          type: 'item_analysis',
+          status: 'completed',
+          result: { detected_items: DETECTED },
+        }),
+      'POST /items/store': () =>
+        ++calls === 1 ? json(409, { message: 'duplicated_request' }) : json(200, { data: [{ id: 1 }, { id: 2 }] }),
+    });
+    const u = await selectAndAnalyze();
+    await poll();
+    await u.click(await screen.findByRole('button', { name: '2 件の情報を確認する' }));
+    await u.click(screen.getByRole('button', { name: '2 件を登録する' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('同じ操作を処理しています');
+    await u.click(screen.getByRole('button', { name: '2 件を登録する' }));
+    expect(await screen.findByRole('heading', { name: '2 件のアイテムを登録しました' })).toHaveFocus();
+    const [first, second] = sent('POST', '/items/store');
+    expect(first!.headers.get('Idempotency-Key')).toBe(second!.headers.get('Idempotency-Key'));
   });
 });

@@ -8,6 +8,7 @@ import { Category, Color } from '@cloop/shared';
 
 import { Button, Icon } from '@/shared/components';
 
+import { MAX_REGISTER_ITEMS } from '../hooks/useRegistration';
 import type { DetectedItem } from '../types';
 
 type SelectStepProps = {
@@ -27,6 +28,11 @@ export function SelectStep({ detected, selected, onToggle, onNext }: SelectStepP
   return (
     <>
       <p className="mb-3 text-md">{detected.length} 件の服が見つかりました。登録するものを選んでください。</p>
+      {detected.length > MAX_REGISTER_ITEMS && (
+        <p className="mb-3 text-sm font-bold">
+          一度に登録できるのは {MAX_REGISTER_ITEMS} 件までです。残りは、登録したあとに続けて登録してください。
+        </p>
+      )}
       <ul aria-label="見つかった服" className="mb-3 flex flex-col gap-2">
         {detected.map((item, index) => (
           <li key={index}>
@@ -35,6 +41,7 @@ export function SelectStep({ detected, selected, onToggle, onNext }: SelectStepP
                 type="checkbox"
                 className="size-5"
                 checked={selected.includes(index)}
+                disabled={!selected.includes(index) && selected.length >= MAX_REGISTER_ITEMS}
                 onChange={() => onToggle(index)}
               />
               {item.image_urls?.[0] ? (

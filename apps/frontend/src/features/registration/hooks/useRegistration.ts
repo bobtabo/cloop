@@ -37,7 +37,10 @@ export const MAX_IMAGES = 10;
 /** ジョブの状態を問い合わせる間隔（ミリ秒）。 */
 export const POLL_INTERVAL_MS = 2000;
 
-/** ジョブの完了を待つ上限（ミリ秒）。超えたら失敗として再実行できるようにします。 */
+/** 一度に登録できる件数（登録の API の上限）。 */
+export const MAX_REGISTER_ITEMS = 10;
+
+/** ジョブの完了を待つ上限（ミリ秒）。この時間がたっても完了しなければ、失敗として再実行できるようにします。 */
 export const POLL_TIMEOUT_MS = 3 * 60 * 1000;
 
 /** 登録の流れの段階（#41。登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。 */
@@ -116,6 +119,8 @@ export function useRegistration(): Registration {
   const active = useRef(true);
   // 結果が分からないまま送り直すときに使う冪等キー
   const idempotencyKey = useRef<string | null>(null);
+  // いまの入力欄を作ったときに選んでいたもの（戻って同じものを選んだら、入力欄を作り直さない）
+  const formsFor = useRef<string | null>(null);
   // プレビューの URL は、使い終わったら解放する
   const previews = useRef(new Set<string>());
 
@@ -159,7 +164,9 @@ export function useRegistration(): Registration {
   const upload = async (): Promise<{ ok: true; keys: string[] } | { ok: false; error: ErrorDescription }> => {
     let jpegs: Blob[];
     try {
-      jpegs = await Promise.all(images.map((image) => toJpeg(image.file)));
+      // 大きな画像をまとめて展開しないよう、1 枚ずつ変換する（スマートフォンのメモリーのため）
+      jpegs = [];
+      for (const image of images) jpegs.push(await toJpeg(image.file));
     } catch {
       return { ok: false, error: { message: IMAGE_UNREADABLE, action: 'reselectImage' } };
     }
@@ -225,6 +232,8 @@ export function useRegistration(): Registration {
           keys = uploaded.keys;
           setImageKeys(keys);
         }
+        // 送っているあいだに画面を離れたら、解析を始めない
+        if (!active.current) return;
         setPhase('analyze');
         const analysis = await runAnalysis(keys);
         if (!active.current) return;
@@ -239,7 +248,8 @@ export function useRegistration(): Registration {
           return;
         }
         setDetected(analysis.items);
-        setSelected(analysis.items.map((_, index) => index));
+        // 一度に登録できる件数まで、はじめから選んでおく
+        setSelected(analysis.items.slice(0, MAX_REGISTER_ITEMS).map((_, index) => index));
         setStep('select');
       } catch {
         if (active.current) setAnalysisError(describeApiError(networkError()));
@@ -248,13 +258,20 @@ export function useRegistration(): Registration {
   };
 
   const toggleSelected = (index: number) =>
-    setSelected((current) =>
-      current.includes(index) ? current.filter((value) => value !== index) : [...current, index].sort((a, b) => a - b),
-    );
+    setSelected((current) => {
+      if (current.includes(index)) return current.filter((value) => value !== index);
+      // 一度に登録できる件数を超えては選べない
+      if (current.length >= MAX_REGISTER_ITEMS) return current;
+      return [...current, index].sort((a, b) => a - b);
+    });
 
   const confirmSelection = () => {
-    setForms(selected.map((index) => toItemForm(detected[index]!)));
-    setFieldErrors(selected.map(() => []));
+    // 選んだものが同じなら、確認・編集の画面から戻ってきても、直した内容を残す
+    if (formsFor.current !== selected.join(',')) {
+      setForms(selected.map((index) => toItemForm(detected[index]!)));
+      setFieldErrors(selected.map(() => []));
+      formsFor.current = selected.join(',');
+    }
     setRegisterError(null);
     idempotencyKey.current = null;
     setStep('edit');
@@ -287,12 +304,11 @@ export function useRegistration(): Registration {
           params: { header: { [IDEMPOTENCY_KEY_HEADER]: key } },
           body: { items },
         });
-        // 応答を受け取れたら、次は新しい登録として送る
-        idempotencyKey.current = null;
         if (!active.current) return;
         if (!response.data) {
           const error = apiErrorOf(response);
           if (error.message === 'image_not_found') {
+            idempotencyKey.current = null;
             restart(describeApiError(error).message);
             return;
           }
@@ -300,6 +316,9 @@ export function useRegistration(): Registration {
           setRegisterError(describeApiError(error));
           return;
         }
+        // 登録できたら、次は新しい登録として送る。失敗したとき（同じ操作を処理中の 409 を含む）は、
+        // 同じ内容のまま送り直しても二重に登録しないよう、同じキーを使い続ける
+        idempotencyKey.current = null;
         setRegisteredCount(response.data.data.length);
         setStep('complete');
       } catch {
@@ -325,6 +344,7 @@ export function useRegistration(): Registration {
     setAnalysisError(null);
     setNothingDetected(false);
     setRegisterError(null);
+    formsFor.current = null;
     setNotice(message);
     setStep('method');
   };
