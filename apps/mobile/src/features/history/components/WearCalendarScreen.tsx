@@ -4,9 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Pressable, StyleSheet, View } from 'react-native';
+import { describeApiError } from '@cloop/api';
+import { useMemo } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, IconButton, ItemCollage, Screen, ScreenHeader } from '@/shared/components';
+import { AppText, ErrorState, IconButton, ItemCollage, Screen, ScreenHeader } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useWearCalendar, type CalendarDay } from '../hooks/useWearCalendar';
@@ -39,6 +41,12 @@ export function WearCalendarScreen() {
         </AppText>
         <IconButton icon="right" label="次の月" onPress={calendar.nextMonth} />
       </View>
+      {calendar.state.type === 'error' && (
+        <ErrorState message={describeApiError(calendar.state.error).message} onRetry={calendar.reload} />
+      )}
+      {calendar.state.type === 'loading' && (
+        <ActivityIndicator color={colors.primary} accessibilityLabel="着用履歴を読み込み中" style={styles.loading} />
+      )}
       <View style={styles.calendar}>
         <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {weekdayLabels.map((label, index) => (
@@ -74,8 +82,13 @@ export function WearCalendarScreen() {
  */
 function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
   const worn = day.records.length > 0;
-  const items = day.records[day.records.length - 1]?.items ?? [];
-  const label = `${day.isToday ? '今日、' : ''}${formatDate(day.date)}${worn ? `、${items.map((item) => item.name).join('、')}` : '、記録なし'}`;
+  const wornItems = day.records[day.records.length - 1]?.items;
+  const items = useMemo(
+    () => (wornItems ?? []).map((item) => ({ id: item.item_id, image_url: item.image_url })),
+    [wornItems],
+  );
+  const names = (wornItems ?? []).map((item) => item.item_name).join('、');
+  const label = `${day.isToday ? '今日、' : ''}${formatDate(day.date)}${worn ? `、${names}` : '、記録なし'}`;
 
   return (
     <Pressable
@@ -99,6 +112,9 @@ function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    marginBottom: spacing.sm,
+  },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',

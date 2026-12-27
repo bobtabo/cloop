@@ -4,14 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useMockStore } from '@/mocks/MockStore';
+import { useApi } from '@/features/auth';
+import { useToday } from '@/shared/hooks/useToday';
 
-import type { WearRecord } from '../types';
-import { daysInMonth, parseDate, shiftMonth, toDateString, today, weekdayOf, type YearMonth } from '../types/date';
+import type { WearCalendarDay } from '../types';
+import { daysInMonth, parseDate, shiftMonth, toDateString, weekdayOf, type YearMonth } from '../types/date';
 
+/** カレンダーの 1 日。 */
 export type CalendarDay = {
   date: string;
   day: number;
@@ -19,28 +22,76 @@ export type CalendarDay = {
   inMonth: boolean;
   weekday: number;
   isToday: boolean;
-  records: WearRecord[];
+  /** その日の着用履歴（記録した順） */
+  records: WearCalendarDay['records'];
 };
 
+/** カレンダーの読み込みの状態。 */
+export type WearCalendarState =
+  { type: 'loading' } | { type: 'error'; error: ApiError } | { type: 'loaded'; days: WearCalendarDay[] };
+
 /**
- * 着用履歴カレンダーのロジックです。最初は、直近の着用履歴の月を表示します。
+ * 月を、API に渡す YYYY-MM の形にします。
+ *
+ * @param month - 年月
+ * @returns YYYY-MM
+ */
+const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padStart(2, '0')}`;
+
+/**
+ * 着用履歴カレンダーのロジックです。今月から表示し、月ごとに着用履歴を読み込みます。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWearCalendar() {
-  const { wearHistory } = useMockStore();
+  const api = useApi();
+  const today = useToday();
   const [month, setMonth] = useState<YearMonth>(() => {
-    const { year, month: value } = parseDate(wearHistory[0]?.date ?? today());
+    const { year, month: value } = parseDate(today);
     return { year, month: value };
   });
+  const key = monthKey(month);
+  // どの月の結果かを持ち、月を変えたあとは読み込み終わるまで前の月の結果を出さない
+  const [loaded, setLoaded] = useState<{ key: string; state: WearCalendarState } | null>(null);
+  const state: WearCalendarState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
+  const generation = useRef({ current: 0 });
 
-  // 今日の枠は、画面が表示されるたびに日付を取り直す（日付をまたいで開いたままの場合に備える）
-  const [currentDate, setCurrentDate] = useState(today);
-  useFocusEffect(useCallback(() => setCurrentDate(today()), []));
+  const load = useCallback(async () => {
+    const loads = ++generation.current.current;
+    let next: WearCalendarState;
+    try {
+      const response = await api.GET('/wear-records/calendar', { params: { query: { month: key } } });
+      next = response.data
+        ? { type: 'loaded', days: response.data.data }
+        : { type: 'error', error: apiErrorOf(response) };
+    } catch {
+      next = { type: 'error', error: networkError() };
+    }
+    if (loads === generation.current.current) setLoaded({ key, state: next });
+  }, [api, key]);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // 詳細で編集・削除して戻ったときに、読み込み直す（はじめは上の effect が読み込む）
+  const focused = useRef(false);
+  const loadQuietly = useRef(load);
+  useEffect(() => {
+    loadQuietly.current = load;
+  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void loadQuietly.current();
+      focused.current = true;
+    }, []),
+  );
+
+  const loadedDays = state.type === 'loaded' ? state.days : null;
   const weeks = useMemo(() => {
-    const byDate = new Map<string, WearRecord[]>();
-    wearHistory.forEach((record) => byDate.set(record.date, [...(byDate.get(record.date) ?? []), record]));
+    const byDate = new Map<string, WearCalendarDay['records']>();
+    loadedDays?.forEach((day) => byDate.set(day.date, day.records));
 
     const toDay = ({ year, month: value }: YearMonth, day: number, inMonth: boolean): CalendarDay => {
       const date = toDateString(year, value, day);
@@ -49,8 +100,9 @@ export function useWearCalendar() {
         day,
         inMonth,
         weekday: weekdayOf(date),
-        isToday: date === currentDate,
-        records: byDate.get(date) ?? [],
+        isToday: date === today,
+        // 前後の月の日付は、読み込んだ月ではないため出さない
+        records: inMonth ? (byDate.get(date) ?? []) : [],
       };
     };
 
@@ -68,17 +120,22 @@ export function useWearCalendar() {
     days.push(...Array.from({ length: trailing }, (_, index) => toDay(next, index + 1, false)));
 
     return Array.from({ length: days.length / 7 }, (_, index) => days.slice(index * 7, index * 7 + 7));
-  }, [wearHistory, month, currentDate]);
+  }, [loadedDays, month, today]);
 
   return {
     month,
+    state,
     weeks,
+    reload: () => {
+      setLoaded(null);
+      void load();
+    },
     prevMonth: () => setMonth((current) => shiftMonth(current, -1)),
     nextMonth: () => setMonth((current) => shiftMonth(current, 1)),
-    /** その日の着用履歴を開く（同じ日に複数あれば、最初に記録したもの） */
+    /** その日の着用履歴を開く（同じ日に複数あれば、最後に記録したもの） */
     openDay: (day: CalendarDay) => {
       const record = day.records[day.records.length - 1];
-      if (record) router.push({ pathname: '/wear/[id]', params: { id: record.id } });
+      if (record) router.push({ pathname: '/wear/[id]', params: { id: String(record.id) } });
     },
     back: () => router.back(),
   };

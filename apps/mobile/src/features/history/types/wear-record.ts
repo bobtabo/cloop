@@ -4,11 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { components } from '@cloop/api';
 import { Feeling, Scene, WeatherCondition as WeatherConditionEnum, type CodeOf } from '@cloop/shared';
-import type { ImageSourcePropType } from 'react-native';
-
-import type { ItemCategory } from '@/features/closet';
-import type { Region } from '@/features/mypage/types';
 
 /** 着用シーン（#3。区分値のコード。表示名は Scene.label で取る） */
 export const wearScenes = Scene.codes;
@@ -25,36 +22,75 @@ export type WeatherCondition = CodeOf<typeof WeatherConditionEnum>;
 /** 服装に対する満足度（星 5 段階。#3 §4.2） */
 export type Satisfaction = 1 | 2 | 3 | 4 | 5;
 
-/** 着用時の気象情報（実際の観測値。#3 §2.1） */
-export type WearWeather = {
-  condition: WeatherCondition;
-  highCelsius: number;
-  lowCelsius: number;
-};
+/** 満足度の選択肢。 */
+export const satisfactions: readonly Satisfaction[] = [1, 2, 3, 4, 5];
+
+/** 着用履歴。 */
+export type WearRecord = components['schemas']['WearRecord'];
+
+/** 着用したアイテム（登録時点の名前・カテゴリー・代表画像と、論理削除済みか）。 */
+export type WornItem = components['schemas']['WornItem'];
+
+/** カレンダーの 1 日分（着用履歴のある日だけ）。 */
+export type WearCalendarDay = components['schemas']['WearCalendarDay'];
+
+/** 気象の観測値。 */
+export type WeatherObservation = components['schemas']['WeatherObservation'];
+
+/** 活動地域。 */
+export type RegionCode = WearRecord['region'];
+
+/** メモの上限の文字数（API の上限）。 */
+export const MEMO_MAX_LENGTH = 1000;
+
+/** 1 つの着用履歴に入れられるアイテムの数（API の上限）。 */
+export const MAX_WORN_ITEMS = 30;
+
+/** 着用時の評価の入力（どれも任意）。 */
+export type EvaluationForm = { feeling: WearFeeling | null; satisfaction: Satisfaction | null; memo: string };
+
+/** 評価の入力の初期値（未入力）。 */
+export const EMPTY_EVALUATION: EvaluationForm = { feeling: null, satisfaction: null, memo: '' };
 
 /**
- * 着用したアイテム。記録した時点の内容を保持する
- * （クローゼットからアイテムを削除しても、着用履歴では参照できるようにする。#3 §6）。
+ * 着用履歴の評価から、評価の入力を作ります。
+ *
+ * @param record - 着用履歴
+ * @returns 評価の入力
  */
-export type WornItem = {
-  id: string;
-  name: string;
-  category: ItemCategory;
-  image?: ImageSourcePropType;
-};
+export const toEvaluationForm = (record: WearRecord): EvaluationForm => ({
+  feeling: record.feeling ?? null,
+  satisfaction: (record.satisfaction ?? null) as Satisfaction | null,
+  memo: record.memo ?? '',
+});
 
-/** 着用履歴（#3 §2）。評価は後から登録できるため任意。 */
-export type WearRecord = {
-  id: string;
-  /** 着用日（YYYY-MM-DD） */
-  date: string;
-  items: WornItem[];
-  /** 活動地域（区分値のコード。表示名は Region.label で取る） */
-  area: Region;
-  scene?: WearScene;
-  weather?: WearWeather;
-  feeling?: WearFeeling;
-  /** 服装に対する満足度（星 5 段階） */
-  satisfaction?: Satisfaction;
-  memo?: string;
-};
+/**
+ * 評価の入力から、API に送る評価を作ります（空のメモは null）。
+ *
+ * @param form - 評価の入力
+ * @returns 評価
+ */
+export const toEvaluation = (form: EvaluationForm) => ({
+  feeling: form.feeling,
+  satisfaction: form.satisfaction,
+  memo: form.memo.trim() === '' ? null : form.memo.trim(),
+});
+
+/**
+ * 評価が 1 つでも入っているかを返します（一覧の未評価の印に使う）。
+ *
+ * @param record - 着用履歴
+ * @returns 評価済みか
+ */
+export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' | 'memo'>): boolean =>
+  record.feeling != null || record.satisfaction != null || (record.memo != null && record.memo !== '');
+
+/**
+ * 着用履歴の ID として正しいか（正の整数か）を返します。画面のパラメーターから変換した ID を確かめるのに使います。
+ *
+ * @param id - 調べる ID
+ * @returns 正しければ true
+ * @author satoshi.nagashiba@gmail.com
+ */
+export const isRecordId = (id: number | undefined): id is number =>
+  id !== undefined && Number.isSafeInteger(id) && id > 0;

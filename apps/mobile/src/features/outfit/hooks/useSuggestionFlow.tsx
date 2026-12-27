@@ -19,7 +19,7 @@ import { randomUUID } from 'expo-crypto';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
-import type { Satisfaction, WearFeeling } from '@/features/history/types';
+import { EMPTY_EVALUATION, type EvaluationForm } from '@/features/history/types';
 import { waitForJob } from '@/shared/api/waitForJob';
 import { useToday } from '@/shared/hooks/useToday';
 
@@ -46,9 +46,9 @@ export type SuggestState =
   | { type: 'done' };
 
 /** 着用履歴の登録で入力する評価（すべて任意）。 */
-export type RecordForm = { feeling: WearFeeling | null; satisfaction: Satisfaction | null; memo: string };
+export type RecordForm = EvaluationForm;
 
-const EMPTY_RECORD: RecordForm = { feeling: null, satisfaction: null, memo: '' };
+const EMPTY_RECORD: RecordForm = EMPTY_EVALUATION;
 
 /** 再提案・元に戻すの結果。gone なら提案結果がなくなっていたため、条件の入力からやり直す。 */
 export type ChangeResult = 'ok' | 'gone' | 'failed';
