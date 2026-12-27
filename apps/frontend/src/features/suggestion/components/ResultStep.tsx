@@ -12,8 +12,9 @@ import { useId, useState } from 'react';
 import { Button, ConfirmDialog, Dialog, EmptyState, IconButton, LoadingOverlay, Panel } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
+import { ItemThumb } from '@/features/closet';
+
 import type { SuggestionFlow } from '../hooks/useSuggestion';
-import { ItemThumb } from './ItemThumb';
 
 /**
  * 提案結果のコンポーネントです。全身コーディネートの案・提案理由・カテゴリー別候補を出し、

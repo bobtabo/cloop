@@ -17,3 +17,6 @@ export type ItemAttributes = components['schemas']['ItemAttributes'];
 
 /** 紐付けた商品情報。 */
 export type ItemProduct = NonNullable<Item['product']>;
+
+/** ほかの画面で選んだアイテム（提案の着用したい・避けたいアイテム、着用履歴のアイテムなど）。 */
+export type PickedItem = Pick<ItemSummary, 'id' | 'name' | 'category' | 'image_url'>;

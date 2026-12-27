@@ -21,18 +21,12 @@ import { addDays, compareDates, today } from '@cloop/shared';
 import { useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
+import { EMPTY_EVALUATION, type EvaluationForm, toEvaluation } from '@/features/history';
 import type { RegionCode } from '@/features/weather';
 import { useToday } from '@/shared/hooks/useToday';
 import { waitForJob } from '@/shared/lib/job';
 
-import type {
-  FeelingCode,
-  PickedItem,
-  SceneCode,
-  SuggestedItem,
-  SuggestionRegeneration,
-  SuggestionSet,
-} from '../types';
+import type { PickedItem, SceneCode, SuggestedItem, SuggestionRegeneration, SuggestionSet } from '../types';
 
 /** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
 export const MAX_PICKED_ITEMS = 10;
@@ -44,9 +38,9 @@ export type SuggestionStep = 'condition' | 'suggesting' | 'result' | 'record' | 
 export type TargetDay = 'today' | 'tomorrow';
 
 /** 着用履歴の登録で入力する評価。 */
-export type RecordForm = { feeling: FeelingCode | null; satisfaction: number | null; memo: string };
+export type RecordForm = EvaluationForm;
 
-const EMPTY_RECORD: RecordForm = { feeling: null, satisfaction: null, memo: '' };
+const EMPTY_RECORD: RecordForm = EMPTY_EVALUATION;
 
 const SUGGESTION_GONE = 'これまでの提案結果が見つかりませんでした。もう一度提案してください。';
 
@@ -293,9 +287,7 @@ export function useSuggestion() {
     if (!set) return;
     const body = {
       ...wearOf(set, items),
-      feeling: record.feeling,
-      satisfaction: record.satisfaction,
-      memo: record.memo.trim() === '' ? null : record.memo,
+      ...toEvaluation(record),
     };
     const checked = validateSchema('WearRecordCreate', body);
     setRecordErrors(checked.ok ? [] : checked.errors);
