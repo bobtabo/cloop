@@ -131,6 +131,19 @@ describe('クローゼット', () => {
     expect(new URL(api.sent('GET', '/items').at(-1)!.url).searchParams.get('cursor')).toBe('c-2');
   });
 
+  it('はじめの読み込みの途中で戻り、読み込み直せなければ、エラーと再試行を出す', async () => {
+    let calls = 0;
+    const api = await renderCloset(() => {
+      calls++;
+      // はじめの読み込みは返らないまま、戻ったときの読み込み直しは失敗する
+      return calls === 1 ? new Promise<Response>(() => undefined) : json(500, { message: 'internal_error' });
+    });
+    await waitFor(() => expect(api.sent('GET', '/items')).toHaveLength(1));
+    await act(async () => focusCallbacks.at(-1)!());
+    expect(await screen.findByRole('button', { name: '再試行' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText('読み込み中')).toBeNull();
+  });
+
   it('遷移元から渡されたカテゴリーで絞り込む', async () => {
     const api = await renderCloset(() => json(200, { items: [], next_cursor: null }), 'bottoms');
     await waitFor(() => expect(api.sent('GET', '/items')).toHaveLength(1));

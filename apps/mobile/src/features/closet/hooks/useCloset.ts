@@ -111,7 +111,12 @@ export function useCloset(initialCategory?: string) {
       if (current !== generation.current.current) return;
       // 戻ったときの読み込み直しに失敗しても、表示中の一覧は残し、続きも読み込めるようにする
       if (quiet && !page.ok) {
-        setState((previous) => (previous.type === 'loaded' ? { ...previous, nextCursor: previousCursor } : previous));
+        setState((previous) =>
+          previous.type === 'loaded'
+            ? { ...previous, nextCursor: previousCursor }
+            : // まだ一覧を出していなければ（はじめの読み込みの途中で戻ったとき）、ふつうのエラーにする
+              { type: 'error', error: page.error },
+        );
         setMoreError(page.error);
         return;
       }
