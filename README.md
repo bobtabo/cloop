@@ -80,7 +80,18 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - 生成 AI を開発に活用し、採用技術や設計判断、試行錯誤も記録します。
 - ソースコードは MIT ライセンスで公開しますが、第三者向けの運用環境やサポートは提供しません。
 
-### コメントの書き方
+### コーディング規約
+
+バックエンド・Web・スマホ・共通パッケージで共通の決まりです。
+
+#### ファイルの分け方
+
+- **`index.ts` はエクスポート専用**にします。実装・型定義は書かず、ほかのファイルを再エクスポートするだけにします（例：`packages/shared/src/date/index.ts` は `jst-date.ts` を再エクスポートするだけ）
+- **実装・型定義は、責務が分かる名前のファイル**に置きます（例：`error-messages.ts`・`validate-request.ts`・`wear-record.ts`）
+- **関連する型定義は、無理に 1 つずつのファイルに分けなくてよい**です（例：着用履歴の型をまとめた `wear-record.ts`）
+- 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。Expo Router の画面のファイル（`apps/mobile/src/app/**/index.tsx`）は、ファイルの名前がそのまま画面のパスになる決まりのため対象外です
+
+#### コメントの書き方
 
 TypeScript のファイルは、すべて次の形でコメントを書きます（OpenAPI から生成する `packages/api/src/generated` は除きます）。
 
