@@ -14,7 +14,11 @@ import {
   type PendingAuthorization,
 } from '../../../../src/features/auth/lib/authorization';
 import { codeChallengeOf, toBase64Url } from '../../../../src/features/auth/lib/pkce';
-import { googleRedirectUriOf, isProviderAvailable } from '../../../../src/features/auth/lib/providers';
+import {
+  googleRedirectUriFor,
+  googleRedirectUriOf,
+  isProviderAvailable,
+} from '../../../../src/features/auth/lib/providers';
 
 const PENDING: PendingAuthorization = {
   provider: 'google',
@@ -41,6 +45,16 @@ describe('プロバイダーの設定', () => {
       'com.googleusercontent.apps.123-abc:/oauthredirect',
     );
     expect(googleRedirectUriOf('')).toBe('');
+  });
+
+  it('Android の Google は、アプリリンク（https）を設定したときだけ使える（カスタムスキームは受け付けられないため）', () => {
+    const id = '123-abc.apps.googleusercontent.com';
+    expect(googleRedirectUriFor('android', id, '')).toBe('');
+    expect(googleRedirectUriFor('android', id, 'cloop://auth/callback')).toBe('');
+    expect(googleRedirectUriFor('android', id, 'https://app.example/auth/callback')).toBe(
+      'https://app.example/auth/callback',
+    );
+    expect(googleRedirectUriFor('ios', id, '')).toBe('com.googleusercontent.apps.123-abc:/oauthredirect');
   });
 
   it('クライアント ID が無いプロバイダーは使えない', () => {

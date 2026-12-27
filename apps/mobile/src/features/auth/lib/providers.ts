@@ -38,6 +38,7 @@ const GOOGLE_CLIENT_ID =
 const LINE_CHANNEL_ID = process.env.EXPO_PUBLIC_LINE_CHANNEL_ID ?? '';
 const AMAZON_CLIENT_ID = process.env.EXPO_PUBLIC_AMAZON_CLIENT_ID ?? '';
 const AUTH_REDIRECT_URI = process.env.EXPO_PUBLIC_AUTH_REDIRECT_URI || APP_REDIRECT_URI;
+const GOOGLE_ANDROID_REDIRECT_URI = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_REDIRECT_URI ?? '';
 
 /**
  * Google のスマホ用のクライアントで使う、クライアント ID を逆にしたスキームのリダイレクト URI を返します。
@@ -50,6 +51,21 @@ export function googleRedirectUriOf(clientId: string): string {
   return `${clientId.split('.').reverse().join('.')}:/oauthredirect`;
 }
 
+/**
+ * Google の認可画面から戻るリダイレクト URI を返します。
+ * iOS はクライアント ID を逆にしたスキームで戻ります。Android はカスタムスキームを Google が受け付けないため、
+ * アプリリンク（https）の URL を設定したときだけ使えます（未設定なら空文字。ボタンを押せなくします）。
+ *
+ * @param os - いま動いている OS
+ * @param clientId - その OS のクライアント ID
+ * @param androidRedirectUri - Android で戻るアプリリンクの URL
+ * @returns リダイレクト URI（使えなければ空文字）
+ */
+export function googleRedirectUriFor(os: NativePlatform, clientId: string, androidRedirectUri: string): string {
+  if (os === 'ios') return googleRedirectUriOf(clientId);
+  return clientId && androidRedirectUri.startsWith('https://') ? androidRedirectUri : '';
+}
+
 /** プロバイダーごとの認可画面の設定。 */
 export const PROVIDER_CONFIGS: Readonly<Record<Provider, ProviderConfig>> = {
   google: {
@@ -57,7 +73,7 @@ export const PROVIDER_CONFIGS: Readonly<Record<Provider, ProviderConfig>> = {
     scope: 'openid email profile',
     oidc: true,
     clientId: GOOGLE_CLIENT_ID,
-    redirectUri: googleRedirectUriOf(GOOGLE_CLIENT_ID),
+    redirectUri: googleRedirectUriFor(platform, GOOGLE_CLIENT_ID, GOOGLE_ANDROID_REDIRECT_URI),
   },
   line: {
     authorizeUrl: 'https://access.line.me/oauth2/v2.1/authorize',
@@ -81,4 +97,5 @@ export const PROVIDER_CONFIGS: Readonly<Record<Provider, ProviderConfig>> = {
  * @param provider - プロバイダー
  * @returns 使えるなら true
  */
-export const isProviderAvailable = (provider: Provider): boolean => PROVIDER_CONFIGS[provider].clientId !== '';
+export const isProviderAvailable = (provider: Provider): boolean =>
+  PROVIDER_CONFIGS[provider].clientId !== '' && PROVIDER_CONFIGS[provider].redirectUri !== '';
