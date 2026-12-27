@@ -137,35 +137,37 @@ export class WearRecordService {
    * すでに記録しているアイテムは、記録した時点の値のまま残します（論理削除済みでも残せます）。
    * 新しく足すアイテムは、本人の保有中のアイテムに限ります。
    *
-   * 着用したアイテムを記録するトランザクションの中で呼びます。足すアイテムの行を共有ロックするため、アイテムの編集と順番に進みます
+   * 着用したアイテムを記録するトランザクションの、最初の処理として呼びます。最初に着用したアイテムの行を共有ロックで読み
+   * （ロックする読み取りは、トランザクションの読み取りのスナップショットを作りません）、その後で記録済みのアイテムと代表画像を読みます。
+   * こうすると、スナップショットはロックを取った後に作られ、アイテムの編集と順番に進みます
    * （アイテムの編集が先に確定したら新しい代表画像を記録し、こちらが先なら、アイテムの編集の後片付けがこの参照を見て画像を残します）。
    *
    * @param userId - ユーザー ID
    * @param itemIds - 着用したアイテム
-   * @param recorded - すでに記録している着用したアイテム
-   * @returns 記録する着用したアイテム
+   * @param record - 編集する着用履歴（登録のときは null）
+   * @returns 記録する着用したアイテムと、編集前に記録していた着用したアイテム
    * @throws BusinessRuleError 新しく足すアイテムが、存在しない・ほかのユーザーの・論理削除済みのとき（invalid_item）
    */
   async snapshotItems(
     userId: number,
     itemIds: readonly number[],
-    recorded: readonly WearRecordItem[] = [],
-  ): Promise<WornItemSnapshot[]> {
+    record: WearRecord | null,
+  ): Promise<{ snapshots: WornItemSnapshot[]; recorded: WearRecordItem[] }> {
+    const owned = await this.deps.items.findByCondition(
+      new ItemCondition({ userId, ids: itemIds, limit: null, forShare: true }),
+    );
+    const recorded = record ? await this.findItems(record) : [];
     const recordedOf = new Map(recorded.map((item) => [item.itemId, item]));
     const addedIds = itemIds.filter((id) => !recordedOf.has(id));
-    // アイテムを共有ロックしてから代表画像を読む（アイテムの編集で外された画像を記録しないように、編集と順番に進める）
-    const owned = await this.deps.items.findByCondition(
-      new ItemCondition({ userId, ids: addedIds, limit: null, forShare: true }),
-    );
-    const representatives = await this.deps.itemImages.findRepresentatives(
-      new ItemImageCondition({ itemIds: addedIds }),
-    );
     const ownedOf = new Map(owned.map((item) => [item.requiredId, item]));
     if (addedIds.some((id) => !ownedOf.has(id))) {
       throw new BusinessRuleError('invalid_item', '着用したアイテムに、保有中でないアイテムがあります');
     }
+    const representatives = await this.deps.itemImages.findRepresentatives(
+      new ItemImageCondition({ itemIds: addedIds }),
+    );
     const imageOf = new Map(representatives.map((image) => [image.itemId, image.storageKey]));
-    return itemIds.map((itemId) => {
+    const snapshots = itemIds.map((itemId): WornItemSnapshot => {
       const kept = recordedOf.get(itemId);
       if (kept) {
         const { wearRecordId: _, ...snapshot } = kept;
@@ -180,6 +182,7 @@ export class WearRecordService {
         itemImageKey: imageOf.get(itemId) ?? null,
       };
     });
+    return { snapshots, recorded };
   }
 
   /**

@@ -38,18 +38,18 @@ export class WearRecordUpdate {
    */
   async execute(dto: WearRecordUpdateDto): Promise<void> {
     const { service } = this;
-    service.assertWornOn(dto.input.wornOn);
+    // ほかのユーザーの着用履歴は、入力の誤りより先に 404 にする
     const record = await service.findRecord(dto.userId, dto.wearRecordId);
+    service.assertWornOn(dto.input.wornOn);
     const reobserve = record.isWeatherChangedBy(dto.input);
     const observation = reobserve ? await service.observe(dto.input.region, dto.input.wornOn) : undefined;
     record.changeRecord({ ...dto.input }, service.now());
     if (observation !== undefined) record.observe(observation);
     const recorded = await this.transactions.run(async () => {
-      const current = await service.findItems(record);
-      const snapshots = await service.snapshotItems(dto.userId, dto.itemIds, current);
+      const snapshot = await service.snapshotItems(dto.userId, dto.itemIds, record);
       await service.updateRecord(record, dto.version);
-      await service.replaceItems(record, snapshots);
-      return current;
+      await service.replaceItems(record, snapshot.snapshots);
+      return snapshot.recorded;
     });
     const kept = new Set(dto.itemIds);
     await service.deleteUnreferencedImages(

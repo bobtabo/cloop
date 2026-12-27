@@ -87,12 +87,21 @@ describe('DrizzleItemRepository', () => {
     expect(await repository.findByCondition(condition({ ids: [] }))).toEqual([]);
   });
 
-  it('トランザクションの中で、読んだ行を共有ロックして読める', async () => {
+  it('共有ロックで読んだ行は、トランザクションが終わるまでほかの接続から更新できない', async () => {
     const a = await create({ name: 'a' });
-    const found = await transactions.run(() =>
-      repository.findByCondition(condition({ ids: [a.requiredId], limit: null, forShare: true })),
-    );
-    expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+    const other = await database.pool.getConnection();
+    try {
+      await other.query('SET SESSION innodb_lock_wait_timeout = 1');
+      const update = () => other.query('UPDATE items SET name = ? WHERE id = ?', ['b', a.requiredId]);
+      await transactions.run(async () => {
+        const found = await repository.findByCondition(condition({ ids: [a.requiredId], limit: null, forShare: true }));
+        expect(found.map((item) => item.requiredId)).toEqual([a.requiredId]);
+        await expect(update()).rejects.toThrow(/Lock wait timeout/);
+      });
+      await expect(update()).resolves.toBeDefined();
+    } finally {
+      other.release();
+    }
   });
 
   it('登録した属性を読み、ほかのユーザーのアイテムは見つからない', async () => {

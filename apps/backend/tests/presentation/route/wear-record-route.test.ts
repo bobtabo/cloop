@@ -62,7 +62,14 @@ async function setup() {
   const storage = new MemoryImageStorage();
   storage.objects.set('items/1/a.jpg', { body: new Uint8Array(), contentType: 'image/jpeg' });
   const weather = new FakeWeatherProvider();
-  const { app } = testApp({ ...repos, imageStorage: storage, weather, now: () => NOW });
+  // suffix を変えると、その後の署名付き URL が変わる（再送で URL を作り直したかを確かめるため）
+  const imageUrlSigner = {
+    suffix: '',
+    sign(key: string, expiresInSeconds: number) {
+      return Promise.resolve(`https://images.example.test/${key}?expires=${expiresInSeconds}${this.suffix}`);
+    },
+  };
+  const { app } = testApp({ ...repos, imageStorage: storage, weather, imageUrlSigner, now: () => NOW });
   let keys = 0;
   const request = (method: string, path: string, body?: unknown, options: { user?: string; key?: string } = {}) =>
     app.request(`/api${path}`, {
@@ -79,12 +86,12 @@ async function setup() {
     expect(res.status).toBe(200);
     return (await res.json()) as WearRecordJson;
   };
-  return { request, add, repos, storage, weather };
+  return { request, add, repos, storage, weather, imageUrlSigner };
 }
 
 describe('POST /api/wear-records/store', () => {
   it('着用情報・評価と、記録した時点のアイテム・着用日の気象の観測値を登録して返す', async () => {
-    const { request, weather } = await setup();
+    const { request, weather, imageUrlSigner } = await setup();
     const res = await request(
       'POST',
       '/wear-records/store',
@@ -129,14 +136,21 @@ describe('POST /api/wear-records/store', () => {
     expect(weather.calls).toEqual([{ kind: 'observe', region: 'osaka', date: '2026-12-26' }]);
 
     // 同じ冪等キーの再送は、登録し直さずに同じ着用履歴を返す
+    imageUrlSigner.suffix = '&signed=again';
     const replayed = await request(
       'POST',
       '/wear-records/store',
       { worn_on: '2026-12-26', region: 'osaka', item_ids: [2, 1] },
       { key: 'same-key' },
     );
+    expect(replayed.status).toBe(200);
     expect(replayed.headers.get('Idempotent-Replayed')).toBe('true');
-    expect(((await replayed.json()) as WearRecordJson).id).toBe(1);
+    // 応答はいまの着用履歴で作り直し、代表画像の署名付き URL も作り直す
+    const replayedJson = (await replayed.json()) as WearRecordJson;
+    expect(replayedJson).toEqual({
+      ...json,
+      items: [{ ...json.items[0]!, image_url: `${IMAGE}&signed=again` }, json.items[1]],
+    });
     expect(weather.calls).toHaveLength(1);
   });
 
@@ -175,9 +189,9 @@ describe('POST /api/wear-records/store', () => {
       { worn_on: '2026-12-27', region: 'tokyo', item_ids: [] },
       { worn_on: '2026-12-27', region: 'tokyo', item_ids: [1], satisfaction: 6 },
     ]) {
-      expect(await (await request('POST', '/wear-records/store', body)).json()).toMatchObject({
-        message: 'validation_error',
-      });
+      const res = await request('POST', '/wear-records/store', body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ message: 'validation_error' });
     }
   });
 });
@@ -363,15 +377,18 @@ describe('PUT /api/wear-records/{id}/update', () => {
     const { request, add } = await setup();
     const { id } = await add({ worn_on: '2026-12-27' });
     const body = { worn_on: '2026-12-27', region: 'tokyo', item_ids: [1], version: 5 };
-    expect(await (await request('PUT', `/wear-records/${id}/update`, body)).json()).toEqual({
-      message: 'version_conflict',
-    });
-    expect(
-      await (await request('PUT', `/wear-records/${id}/update`, { ...body, worn_on: '2026-12-28', version: 0 })).json(),
-    ).toEqual({ message: 'date_out_of_range' });
+    const conflict = await request('PUT', `/wear-records/${id}/update`, body);
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({ message: 'version_conflict' });
+    const future = { ...body, worn_on: '2026-12-28', version: 0 };
+    const outOfRange = await request('PUT', `/wear-records/${id}/update`, future);
+    expect(outOfRange.status).toBe(400);
+    expect(await outOfRange.json()).toEqual({ message: 'date_out_of_range' });
     expect((await request('PUT', `/wear-records/${id}/update`, { ...body, version: 0 }, { user: '2' })).status).toBe(
       404,
     );
+    // ほかのユーザーの着用履歴は、入力の誤り（未来の着用日）があっても 404
+    expect((await request('PUT', `/wear-records/${id}/update`, future, { user: '2' })).status).toBe(404);
   });
 });
 

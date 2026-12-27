@@ -43,7 +43,7 @@ export class WearRecordAdd {
     record.observe(observation);
     // 応答の詳細（署名付き URL を含む）もトランザクションの中で作る（確定した後に失敗すると、再送で二重に登録されるため）
     return this.transactions.run(async () => {
-      const snapshots = await service.snapshotItems(dto.userId, dto.itemIds);
+      const { snapshots } = await service.snapshotItems(dto.userId, dto.itemIds, null);
       const created = await service.createRecord(record);
       await service.replaceItems(created, snapshots);
       return service.toDetailVo(created);
