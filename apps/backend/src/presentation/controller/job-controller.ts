@@ -1,10 +1,10 @@
 import type { Context } from 'hono';
 
-import { ItemAnalysisAddDto } from '../../application/usecase/item-analysis/dto/item-analysis-add-dto';
-import { ItemAnalysisAdd } from '../../application/usecase/item-analysis/item-analysis-add';
-import { JobDetailDto } from '../../application/usecase/job/dto/job-detail-dto';
-import { JobDetail } from '../../application/usecase/job/job-detail';
-import { JobService, type JobServiceDeps } from '../../application/usecase/job/job-service';
+import { ItemAnalysisAddDto } from '../../application/item-analysis/dto/item-analysis-add-dto';
+import { ItemAnalysisAdd } from '../../application/item-analysis/item-analysis-add';
+import { JobDetailDto } from '../../application/job/dto/job-detail-dto';
+import { JobDetail } from '../../application/job/job-detail';
+import { JobService, type JobServiceDeps } from '../../application/job/job-service';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
 import { JobResponse } from '../response/job-response';

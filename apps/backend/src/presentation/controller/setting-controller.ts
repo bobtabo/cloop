@@ -1,10 +1,10 @@
 import type { Context } from 'hono';
 
-import { UserSettingDetailDto } from '../../application/usecase/user/dto/user-setting-detail-dto';
-import { UserSettingUpdateDto } from '../../application/usecase/user/dto/user-setting-update-dto';
-import { UserService, type UserServiceDeps } from '../../application/usecase/user/user-service';
-import { UserSettingDetail } from '../../application/usecase/user/user-setting-detail';
-import { UserSettingUpdate } from '../../application/usecase/user/user-setting-update';
+import { UserSettingDetailDto } from '../../application/user/dto/user-setting-detail-dto';
+import { UserSettingUpdateDto } from '../../application/user/dto/user-setting-update-dto';
+import { UserService, type UserServiceDeps } from '../../application/user/user-service';
+import { UserSettingDetail } from '../../application/user/user-setting-detail';
+import { UserSettingUpdate } from '../../application/user/user-setting-update';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
 import { SettingResponse } from '../response/setting-response';

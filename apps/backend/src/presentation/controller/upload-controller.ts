@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
 
-import { ImageUploadAddDto } from '../../application/usecase/image/dto/image-upload-add-dto';
-import { ImageService, type ImageServiceDeps } from '../../application/usecase/image/image-service';
-import { ImageUploadAdd } from '../../application/usecase/image/image-upload-add';
+import { ImageUploadAddDto } from '../../application/image/dto/image-upload-add-dto';
+import { ImageService, type ImageServiceDeps } from '../../application/image/image-service';
+import { ImageUploadAdd } from '../../application/image/image-upload-add';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireUserId } from '../middleware/authenticate';
 import { UploadResponse } from '../response/upload-response';

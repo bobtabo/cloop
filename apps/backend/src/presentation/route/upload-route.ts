@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import type { ImageServiceDeps } from '../../application/usecase/image/image-service';
+import type { ImageServiceDeps } from '../../application/image/image-service';
 import { UploadController } from '../controller/upload-controller';
 import type { AppEnv } from '../http/env';
 import type { Authenticator } from '../middleware/authenticate';

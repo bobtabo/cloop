@@ -68,7 +68,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
    - メソッド名は処理の目的にし、条件の項目を名前に入れません（1 件を特定して取る `findById`、一覧の `findByCondition` など）
    - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
-2. **UseCase は処理ごとのクラス**（`application/usecase/{業務}/`。処理ごとに分けるのは UseCase だけです）
+2. **UseCase は処理ごとのクラス**（`application/{業務}/`。処理ごとに分けるのは UseCase だけです）
    - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
    - 入力は DTO（`dto/`）。`execute(dto)` を 1 つ持ちます
    - トランザクションは UseCase が囲みます
@@ -119,15 +119,14 @@ apps/backend/src/
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
 │   └── worker/                 # SQS のイベントの受け取り（失敗したメッセージだけを返す）
-├── application/
-│   └── usecase/                # ユースケース（処理ごとのクラス・業務ごとの Service・dto/）
-│       ├── item/ user/         # アイテム・ユーザー（認証・利用設定・プロバイダー）
-│       ├── image/              # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
-│       ├── item-analysis/      # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
-│       ├── job/                # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
-│       ├── account/            # 退会の後片付け（AccountCleanup）
-│       ├── product/            # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
-│       └── weather/            # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
+├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
+│   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
+│   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
+│   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）
+│   ├── account/                # 退会の後片付け（AccountCleanup）
+│   ├── product/                # 商品情報の検索・連携（ItemProductAdd）・連携の解除（ItemProductDelete）・検索の順番と紐付け（ProductService）
+│   └── weather/                # 天気予報（WeatherForecastDetail）・予報のキャッシュと着用日の気象（WeatherService）
 ├── support/                    # ユーティリティ・横断的なインタフェース（クラスのカテゴリごと）
 │   ├── mappers/                # レイヤー間の詰め替え（assign）・名前の変換（toSnakeCase など）
 │   ├── enums/                  # 区分値の変換（enumOf・enumOrNull）

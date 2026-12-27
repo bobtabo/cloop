@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FORECAST_CACHE_TTL_SECONDS } from '../../application/usecase/weather/weather-service';
+import { FORECAST_CACHE_TTL_SECONDS } from '../../application/weather/weather-service';
 import { ExternalServiceError } from '../../domain/error';
 import { UserSetting } from '../../domain/user/entity/user-setting';
 import { fakeAuthDeps, MemoryCache } from '../../test/auth-fakes';

@@ -1,7 +1,7 @@
 import type { SQSEvent, SQSRecord } from 'aws-lambda';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { JobOutcome } from '../../application/usecase/job/job-run';
+import type { JobOutcome } from '../../application/job/job-run';
 import { captureLogger } from '../../test/helpers';
 import { getLogContext } from '../../infrastructure/logging/logger';
 import { createSqsHandler, parseJobMessage } from './sqs-handler';
