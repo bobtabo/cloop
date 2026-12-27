@@ -19,6 +19,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
+import { waitForJob } from '@/shared/lib/job';
 import {
   type ItemAttributes,
   type ItemForm,
@@ -34,14 +35,8 @@ import type { DetectedItem, SelectedImage } from '../types';
 /** 一度に選べる画像の枚数の上限（解析・登録の API の上限）。 */
 export const MAX_IMAGES = 10;
 
-/** ジョブの状態を問い合わせる間隔（ミリ秒）。 */
-export const POLL_INTERVAL_MS = 2000;
-
 /** 一度に登録できる件数（登録の API の上限）。 */
 export const MAX_REGISTER_ITEMS = 10;
-
-/** ジョブの完了を待つ上限（ミリ秒）。この時間がたっても完了しなければ、失敗として再実行できるようにします。 */
-export const POLL_TIMEOUT_MS = 3 * 60 * 1000;
 
 /** 登録の流れの段階（#41。登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。 */
 export type RegistrationStep = 'method' | 'confirm' | 'analyzing' | 'select' | 'edit' | 'complete';
@@ -86,9 +81,6 @@ export type Registration = {
 export const NOTHING_DETECTED = '服を検出できませんでした。服がはっきり写った画像を選び直してください。';
 const TOO_MANY_IMAGES = `画像は ${MAX_IMAGES} 枚まで選べます。${MAX_IMAGES} 枚を超えた分は追加していません。`;
 const IMAGE_UNREADABLE = '画像を読み込めませんでした。別の画像を選んでください。';
-const ANALYSIS_TIMEOUT = '解析に時間がかかっています。もう一度お試しください。';
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * アイテム登録の流れ（画像の選択 → 縮小・アップロード → AI 画像解析 → 登録対象の選択 → 確認・編集 → 一括登録）の状態を持ちます（#41）。
@@ -183,36 +175,13 @@ export function useRegistration(): Registration {
   /** 解析のジョブを登録し、完了するまで待ちます。 */
   const runAnalysis = async (
     keys: string[],
-  ): Promise<{ ok: true; items: DetectedItem[] } | { ok: false; error: ErrorDescription }> => {
+  ): Promise<{ ok: true; items: DetectedItem[] } | { ok: false; error: ErrorDescription | null }> => {
     const accepted = await api.POST('/item-analyses/store', { body: { image_keys: keys } });
     if (!accepted.data) return { ok: false, error: describeApiError(apiErrorOf(accepted)) };
-    const jobId = accepted.data.job_id;
-    const deadline = Date.now() + POLL_TIMEOUT_MS;
-    while (active.current && Date.now() < deadline) {
-      await sleep(POLL_INTERVAL_MS);
-      if (!active.current) break;
-      let job;
-      try {
-        job = await api.GET('/jobs/{job_id}', { params: { path: { job_id: jobId } } });
-      } catch {
-        // 一時的に通信できなくても、問い合わせを続ける
-        continue;
-      }
-      if (!job.data) {
-        const error = apiErrorOf(job);
-        // 5xx は一時的なものとして問い合わせを続ける
-        if (error.status >= 500) continue;
-        return { ok: false, error: describeApiError(error) };
-      }
-      if (job.data.status === 'failed') {
-        return { ok: false, error: { message: jobErrorMessages.analysis_failed, action: 'retry' } };
-      }
-      if (job.data.status === 'completed') {
-        const result = job.data.result as { detected_items?: DetectedItem[] } | undefined;
-        return { ok: true, items: result?.detected_items ?? [] };
-      }
-    }
-    return { ok: false, error: { message: ANALYSIS_TIMEOUT, action: 'retry' } };
+    const outcome = await waitForJob(api, accepted.data.job_id, () => active.current, jobErrorMessages.analysis_failed);
+    if (!outcome.ok) return { ok: false, error: outcome.cancelled ? null : outcome.error };
+    const result = outcome.result as { detected_items?: DetectedItem[] } | undefined;
+    return { ok: true, items: result?.detected_items ?? [] };
   };
 
   const analyze = () => {
@@ -238,6 +207,8 @@ export function useRegistration(): Registration {
         const analysis = await runAnalysis(keys);
         if (!active.current) return;
         if (!analysis.ok) {
+          // 画面を離れたら、何もしない
+          if (!analysis.error) return;
           // 一時領域の画像がない（有効期限切れなど）ときは、送り直す
           if (analysis.error.action === 'reselectImage') setImageKeys(null);
           setAnalysisError(analysis.error);

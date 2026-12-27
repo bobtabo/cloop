@@ -12,7 +12,7 @@ import { ToastProvider } from '@/shared/components';
 
 import { AuthProvider } from '../../../src/features/auth/hooks/AuthProvider';
 import { RegistrationScreen } from '../../../src/features/registration/components/RegistrationScreen';
-import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from '../../../src/features/registration/hooks/useRegistration';
+import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from '../../../src/shared/lib/job';
 import { BASE, fakeFetch, type Handler, json } from '../../helpers/api';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/closet/new' }));
@@ -328,7 +328,7 @@ describe('解析から登録まで', () => {
     });
     await selectAndAnalyze();
     await act(() => vi.advanceTimersByTimeAsync(POLL_TIMEOUT_MS + POLL_INTERVAL_MS * 2));
-    expect(await screen.findByRole('alert')).toHaveTextContent('解析に時間がかかっています');
+    expect(await screen.findByRole('alert')).toHaveTextContent('処理に時間がかかっています');
     expect(screen.getByRole('button', { name: 'もう一度解析する' })).toBeInTheDocument();
   });
 
