@@ -50,18 +50,7 @@ function Detail({ id }: { id: number }) {
   const [deleteError, setDeleteError] = useState<ApiError | null>(null);
   const { state } = detail;
 
-  const header = (
-    <div className="mb-3 flex items-center gap-2">
-      <Link
-        href="/history"
-        aria-label="着用履歴へ戻る"
-        className="flex size-11 items-center justify-center rounded-full"
-      >
-        <Icon name="back" />
-      </Link>
-      <h1 className="text-title font-extrabold">着用履歴</h1>
-    </div>
-  );
+  const header = <DetailHeader />;
   if (state.type === 'loading') {
     return (
       <>
@@ -87,68 +76,9 @@ function Detail({ id }: { id: number }) {
     <>
       {header}
       <div className="flex flex-col gap-4">
-        <Panel title="着用情報・天気" icon="calendar">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 pb-3 text-sm">
-            <Row label="着用日" value={formatJapaneseDate(record.worn_on, { weekday: true })} />
-            <Row label="活動地域" value={Region.label(record.region)} />
-            <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : 'なし'} />
-            <WeatherRows record={record} />
-          </dl>
-        </Panel>
-        <Panel title="着用アイテム" icon="shirt">
-          <ul className="flex flex-col gap-1.5 pb-3">
-            {record.items.map((item) => {
-              const body = (
-                <>
-                  <ItemThumb imageUrl={item.image_url} className="size-12" />
-                  <span className="flex flex-col">
-                    <span className="text-xs text-text-muted">{Category.label(item.item_category)}</span>
-                    <span className="font-bold">{item.item_name}</span>
-                    {item.is_deleted && <span className="text-xs text-text-muted">（クローゼットに無いアイテム）</span>}
-                  </span>
-                </>
-              );
-              return (
-                <li key={item.item_id}>
-                  {item.is_deleted ? (
-                    <span className="flex items-center gap-2">{body}</span>
-                  ) : (
-                    <Link href={`/closet/item?id=${item.item_id}`} className="flex items-center gap-2">
-                      {body}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
-        <Panel title="評価" icon="star">
-          <div className="flex flex-col gap-2 pb-3">
-            {isEvaluated(record) ? (
-              <>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-                  <Row label="体感評価" value={record.feeling ? Feeling.label(record.feeling) : '未登録'} />
-                  <Row label="満足度" value={record.satisfaction ? `星 ${record.satisfaction}（5 段階）` : '未登録'} />
-                  <Row label="メモ" value={record.memo ? record.memo : '未登録'} />
-                </dl>
-                <Button label="評価を編集" icon="edit" disabled={busy} onClick={() => setDialog('evaluation')} />
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-text-muted">
-                  まだ評価していません。着た感想を残すと、次の提案に活かされます。
-                </p>
-                <Button
-                  label="評価する"
-                  icon="star"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => setDialog('evaluation')}
-                />
-              </>
-            )}
-          </div>
-        </Panel>
+        <WearInfoPanel record={record} />
+        <WornItemsPanel record={record} />
+        <EvaluationPanel record={record} busy={busy} onEdit={() => setDialog('evaluation')} />
         <div className="flex flex-col gap-2">
           <Button label="着用情報を編集" icon="edit" disabled={busy} onClick={() => setDialog('edit')} />
           <Button
@@ -181,29 +111,16 @@ function Detail({ id }: { id: number }) {
           onClose={() => setDialog(null)}
         />
       )}
-      <ConfirmDialog
+      <DeleteDialog
         open={dialog === 'delete'}
-        title="着用履歴を削除"
-        message={
-          <>
-            この着用履歴と評価を削除します。元に戻せません。
-            {deleteError && (
-              <SaveError
-                error={deleteError}
-                onReload={() => {
-                  // ほかの操作で変わっていたら、確認を閉じて最新の内容を見てから削除し直せるようにする
-                  setDialog(null);
-                  setDeleteError(null);
-                  detail.reload();
-                }}
-              />
-            )}
-          </>
-        }
-        confirmLabel="削除する"
-        variant="danger"
-        icon="trash"
         busy={detail.busy === 'delete'}
+        error={deleteError}
+        onReload={() => {
+          // ほかの操作で変わっていたら、確認を閉じて最新の内容を見てから削除し直せるようにする
+          setDialog(null);
+          setDeleteError(null);
+          detail.reload();
+        }}
         onClose={() => {
           if (detail.busy !== 'delete') setDialog(null);
         }}
@@ -219,6 +136,152 @@ function Detail({ id }: { id: number }) {
         }
       />
     </>
+  );
+}
+
+/**
+ * 着用履歴の詳細の見出し（着用履歴へ戻るリンク付き）のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
+function DetailHeader() {
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <Link
+        href="/history"
+        aria-label="着用履歴へ戻る"
+        className="flex size-11 items-center justify-center rounded-full"
+      >
+        <Icon name="back" />
+      </Link>
+      <h1 className="text-title font-extrabold">着用履歴</h1>
+    </div>
+  );
+}
+
+/**
+ * 着用情報と、着用日の気象のパネルのコンポーネントです。
+ *
+ * @param props - 着用履歴
+ * @returns 描画する要素
+ */
+function WearInfoPanel({ record }: { record: WearRecord }) {
+  return (
+    <Panel title="着用情報・天気" icon="calendar">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 pb-3 text-sm">
+        <Row label="着用日" value={formatJapaneseDate(record.worn_on, { weekday: true })} />
+        <Row label="活動地域" value={Region.label(record.region)} />
+        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : 'なし'} />
+        <WeatherRows record={record} />
+      </dl>
+    </Panel>
+  );
+}
+
+/**
+ * 着用したアイテムのパネルのコンポーネントです。
+ * クローゼットに残っているアイテムは、アイテムの詳細へ移れます。
+ *
+ * @param props - 着用履歴
+ * @returns 描画する要素
+ */
+function WornItemsPanel({ record }: { record: WearRecord }) {
+  return (
+    <Panel title="着用アイテム" icon="shirt">
+      <ul className="flex flex-col gap-1.5 pb-3">
+        {record.items.map((item) => {
+          const body = (
+            <>
+              <ItemThumb imageUrl={item.image_url} className="size-12" />
+              <span className="flex flex-col">
+                <span className="text-xs text-text-muted">{Category.label(item.item_category)}</span>
+                <span className="font-bold">{item.item_name}</span>
+                {item.is_deleted && <span className="text-xs text-text-muted">（クローゼットに無いアイテム）</span>}
+              </span>
+            </>
+          );
+          return (
+            <li key={item.item_id}>
+              {item.is_deleted ? (
+                <span className="flex items-center gap-2">{body}</span>
+              ) : (
+                <Link href={`/closet/item?id=${item.item_id}`} className="flex items-center gap-2">
+                  {body}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+/**
+ * 評価のパネルのコンポーネントです。
+ * 評価していなければ、評価を促します。
+ *
+ * @param props - 着用履歴・処理中か・評価を編集する処理
+ * @returns 描画する要素
+ */
+function EvaluationPanel({ record, busy, onEdit }: { record: WearRecord; busy: boolean; onEdit: () => void }) {
+  return (
+    <Panel title="評価" icon="star">
+      <div className="flex flex-col gap-2 pb-3">
+        {isEvaluated(record) ? (
+          <>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+              <Row label="体感評価" value={record.feeling ? Feeling.label(record.feeling) : '未登録'} />
+              <Row label="満足度" value={record.satisfaction ? `星 ${record.satisfaction}（5 段階）` : '未登録'} />
+              <Row label="メモ" value={record.memo ? record.memo : '未登録'} />
+            </dl>
+            <Button label="評価を編集" icon="edit" disabled={busy} onClick={onEdit} />
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-text-muted">まだ評価していません。着た感想を残すと、次の提案に活かされます。</p>
+            <Button label="評価する" icon="star" variant="primary" disabled={busy} onClick={onEdit} />
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+type DeleteDialogProps = {
+  open: boolean;
+  busy: boolean;
+  /** 削除の失敗 */
+  error: ApiError | null;
+  onReload: () => void;
+  onClose: () => void;
+  onConfirm: () => void;
+};
+
+/**
+ * 着用履歴の削除の確認のコンポーネントです。
+ *
+ * @param props - 開いているか・処理中か・削除の失敗・再読み込み・閉じる・削除する処理
+ * @returns 描画する要素
+ */
+function DeleteDialog({ open, busy, error, onReload, onClose, onConfirm }: DeleteDialogProps) {
+  return (
+    <ConfirmDialog
+      open={open}
+      title="着用履歴を削除"
+      message={
+        <>
+          この着用履歴と評価を削除します。元に戻せません。
+          {error && <SaveError error={error} onReload={onReload} />}
+        </>
+      }
+      confirmLabel="削除する"
+      variant="danger"
+      icon="trash"
+      busy={busy}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />
   );
 }
 

@@ -35,25 +35,38 @@ export function WearFilterDialog({ open, filter, onApply, onClose }: WearFilterD
   return <FilterBody filter={filter} onApply={onApply} onClose={onClose} />;
 }
 
+/**
+ * シーンの一覧で、シーンを選ぶ・外すを切り替えます。
+ *
+ * @param scenes - 選んでいるシーン
+ * @param scene - 切り替えるシーン
+ * @returns 切り替えた後のシーン
+ */
+const toggled = (scenes: readonly SceneCode[], scene: SceneCode) =>
+  scenes.includes(scene) ? scenes.filter((value) => value !== scene) : [...scenes, scene];
+
+/**
+ * アイテムの一覧で、アイテムを選ぶ・外すを切り替えます。
+ * 選べる数の上限まで選んでいたら、それ以上は足しません。
+ *
+ * @param items - 選んでいるアイテム
+ * @param item - 切り替えるアイテム
+ * @returns 切り替えた後のアイテム
+ */
+const toggledItem = (items: readonly PickedItem[], item: PickedItem) =>
+  items.some((value) => value.id === item.id)
+    ? items.filter((value) => value.id !== item.id)
+    : items.length >= MAX_FILTER_ITEMS
+      ? items
+      : [...items, item];
+
 function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'open'>) {
   // 開いたときの条件から始め、「絞り込む」まで一覧には反映しない
   const [draft, setDraft] = useState<WearFilter>(filter);
   const [picking, setPicking] = useState(false);
   const invalidRange = draft.from !== '' && draft.to !== '' && draft.from > draft.to;
-  const toggleScene = (scene: SceneCode) =>
-    setDraft({
-      ...draft,
-      scenes: draft.scenes.includes(scene) ? draft.scenes.filter((value) => value !== scene) : [...draft.scenes, scene],
-    });
-  const toggleItem = (item: PickedItem) =>
-    setDraft({
-      ...draft,
-      items: draft.items.some((value) => value.id === item.id)
-        ? draft.items.filter((value) => value.id !== item.id)
-        : draft.items.length >= MAX_FILTER_ITEMS
-          ? draft.items
-          : [...draft.items, item],
-    });
+  const toggleScene = (scene: SceneCode) => setDraft({ ...draft, scenes: toggled(draft.scenes, scene) });
+  const toggleItem = (item: PickedItem) => setDraft({ ...draft, items: toggledItem(draft.items, item) });
   return (
     <>
       <Dialog
