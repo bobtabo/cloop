@@ -14,7 +14,7 @@ export type AppEnv = (typeof APP_ENVS)[number];
 
 /**
  * バックエンドの設定。
- * 読み込みは loadConfig。
+ * 読み込みは `loadConfig`。
  */
 export type Config = {
   appEnv: AppEnv;

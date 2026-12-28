@@ -22,6 +22,8 @@ export default tseslint.config(
       'infra/**',
       // OpenAPI から生成したファイル（pnpm --filter @cloop/api generate）
       'packages/*/src/generated/**',
+      // DBML から生成したモデル（pnpm --filter @cloop/backend db:schema）
+      'apps/backend/src/infrastructure/model/**',
     ],
   },
   js.configs.recommended,
@@ -39,8 +41,6 @@ export default tseslint.config(
   // コメントの書き方（AGENTS.md の「コメントの書き方」）：行コメントの文末の句点・TSDoc の参照のタグ・説明の途中の空行・1 行 1 文
   {
     files: ['**/*.{ts,tsx,js,mjs}'],
-    // DBML から生成するモデルは、生成スクリプト（apps/backend/scripts/dbml-to-drizzle.mjs）の形のまま
-    ignores: ['apps/backend/src/infrastructure/model/**'],
     plugins: { cloop: commentRules },
     rules: {
       'cloop/no-line-comment-period': 'error',

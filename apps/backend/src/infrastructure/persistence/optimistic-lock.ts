@@ -21,9 +21,9 @@ type ResultHeader = { affectedRows: number };
 
 /**
  * 楽観排他ロックで更新します（#31・#33）。
+ * where には、必ずユーザー ID の条件を含めます（ほかのユーザーの行は「無い」と同じ扱いにします、#29）。
  * - `version` が一致したときだけ更新し、`version` を 1 増やし、`updated_at` を現在日時にします
  * - 更新できなかったら、行があれば 409（version_conflict）、無ければ 404（not_found）にします
- * where には、必ずユーザー ID の条件を含めます（ほかのユーザーの行は「無い」と同じ扱いにします、#29）。
  *
  * @param executor - クエリの投げ先
  * @param table - テーブル

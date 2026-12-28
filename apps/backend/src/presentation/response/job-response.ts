@@ -27,16 +27,28 @@ const isItemAnalysisDetail = (value: unknown): value is ItemAnalysisResultDetail
 const isSuggestionSetDetail = (value: unknown): value is SuggestionSetDetail =>
   typeof value === 'object' && value !== null && typeof (value as SuggestionSetDetail).latest === 'object';
 
-/** 非同期ジョブの応答（値オブジェクト → API の形）。 */
+/**
+ * 非同期ジョブの応答（値オブジェクト → API の形）です。
+ *
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
 export const JobResponse = {
-  /** 登録を受け付けた（202）。 */
+  /**
+   * 登録を受け付けた（202）ときの応答を作ります。
+   *
+   * @param job - 登録したジョブ
+   * @returns 受け付けの応答の本文
+   */
   accepted(job: Job) {
     return { job_id: job.jobId, status: job.status };
   },
 
   /**
-   * ジョブの状態（OpenAPI の Job）。
-   * 結果は完了したときだけ、理由は失敗したときだけ含める。
+   * ジョブの状態（OpenAPI の Job）の応答を作ります。
+   * 結果は完了したときだけ、理由は失敗したときだけ含めます。
+   *
+   * @param vo - ジョブの状態の値オブジェクト
+   * @returns 状態の応答の本文
    */
   detail(vo: JobDetailVo) {
     const converted =

@@ -49,7 +49,8 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
 
 # コメントの書き方（句点・1 行 1 文・空行・参照のタグ）と大きさの上限（ESLint の cloop/*・max-lines-per-function・max-lines）
-pnpm -s exec eslint . | grep -E 'cloop/|max-lines' || true
+# エラー（cloop/*）があれば失敗する。警告（max-lines-per-function・max-lines）は出力を見て確かめる
+pnpm -s exec eslint .
 ```
 
 ## 4. レビューするとき

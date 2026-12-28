@@ -6,6 +6,12 @@
 
 // コメントの書き方の決まり（AGENTS.md の「コメントの書き方」）を確かめる ESLint のルール
 
+/** TSDoc で使ってよいタグ（行頭の @param など・文中の {@inheritDoc}、JavaScript の型注釈の @type） */
+const ALLOWED_TAGS = ['param', 'returns', 'throws', 'author', 'inheritDoc', 'type'];
+
+/** 参照のタグ（書かない） */
+const REFERENCE_TAGS = ['see', 'link'];
+
 /** ファイルコメント（この形のまま空行を残す）の目印 */
 const FILE_HEADER = 'This is a program developed by BobTabo';
 
@@ -83,7 +89,8 @@ const tsdocStyle = {
     type: 'suggestion',
     messages: {
       reference: 'TSDoc に @see・{@link} などの参照のタグを書きません。',
-      blank: 'TSDoc の説明の途中に空行を入れません（空行は説明とタグの間だけ）。',
+      tag: 'TSDoc で使うタグは @param・@returns・@throws・@author・{@inheritDoc} だけです。',
+      blank: 'TSDoc の空行は、説明とタグの間の 1 行だけにします。',
       sentence: 'TSDoc は句点（。）で改行します（1 行 1 文）。1 行の中の区切りには読点（、）を使います。',
     },
   },
@@ -93,16 +100,25 @@ const tsdocStyle = {
         if (!isDocComment(comment) || comment.value.includes(FILE_HEADER)) continue;
         const lines = docLines(comment);
         let code = false;
+        let tagged = false;
         lines.forEach(({ text, line }, index) => {
           const loc = { start: { line, column: 0 }, end: { line, column: text.length } };
           if (text.includes('```')) code = !code;
-          if (/@see\b|\{@link/.test(text)) context.report({ loc, messageId: 'reference' });
-          if (!code && hasPeriodInLine(text)) context.report({ loc, messageId: 'sentence' });
+          if (code) return;
+          const tags = [...text.matchAll(/^@(\w+)|\{@(\w+)/g)].map((match) => match[1] ?? match[2]);
+          for (const tag of tags) {
+            if (REFERENCE_TAGS.includes(tag)) context.report({ loc, messageId: 'reference' });
+            else if (!ALLOWED_TAGS.includes(tag)) context.report({ loc, messageId: 'tag' });
+          }
+          if (hasPeriodInLine(text)) context.report({ loc, messageId: 'sentence' });
+          const inside = index > 0 && index < lines.length - 1;
           const previous = lines[index - 1]?.text ?? '';
           const next = lines[index + 1]?.text ?? '';
-          if (text === '' && previous && !previous.startsWith('@') && next && !next.startsWith('@') && !code) {
+          // 空行は、説明の後・最初のタグの前の 1 行だけ
+          if (inside && text === '' && !(previous && !tagged && next.startsWith('@'))) {
             context.report({ loc, messageId: 'blank' });
           }
+          if (text.startsWith('@')) tagged = true;
         });
       }
     },
