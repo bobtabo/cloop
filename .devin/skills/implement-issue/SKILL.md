@@ -28,6 +28,7 @@ bobtabo/cloop の Issue を実装し、`develop` への PR を作成するまで
    - アーキテクチャ（バックエンド #15、Web #16、スマホアプリ #17）
    - 開発規約（#10）
 3. 変更するディレクトリの `README.md` を読む。
+4. ルートの `AGENTS.md`（実装の決まり）を読む。実装中とコミット前の確かめ方は coding-rules Skill に従う。
 
 ```bash
 NUM=59   # 対象 Issue 番号に置き換える

@@ -146,8 +146,8 @@ cloop/
 │   ├── api-spec/              # API 仕様（OpenAPI）
 │   ├── database/              # データベース設計（DBML）
 │   └── ui-flow/               # スマホアプリの画面フロー（UI フロー閲覧ツール）
-├── AGENTS.md                  # AI ツール共通の指示
-├── CLAUDE.md                  # Claude Code 固有の指示
+├── AGENTS.md                  # 実装の決まり（AI の実装・レビューで共通。cubic・Codex・Claude Code・Devin が参照）
+├── CLAUDE.md                  # Claude Code 固有の指示（AGENTS.md を読み込む）
 ├── cubic.yaml                 # cubic（AI レビュー）の設定
 ├── README.md
 └── LICENSE

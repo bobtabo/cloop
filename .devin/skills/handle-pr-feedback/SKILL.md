@@ -46,6 +46,8 @@ cubic がレビューの上限に達している間は、Codex（`chatgpt-codex-
 - どちらも無く、cubic のチェックが skipping（cubic が止まっている）なら、Codex が担当。PR に `@codex review` とコメントして頼む（Codex は作成時の自動レビューが走らないこともある）。
 cubic の指摘には `P0`〜`P3`、Codex の指摘には `P1`〜`P3` の重要度が付く。人のレビュー指摘も同じ手順で扱う。
 
+実装の決まり（ファイルの分け方・TSDoc など）への指摘は、ルートの `AGENTS.md` と照らして判断する（coding-rules Skill）。
+
 指摘ごとに次のどれかを判断する。
 
 | 判定 | 条件 | 対応 |
