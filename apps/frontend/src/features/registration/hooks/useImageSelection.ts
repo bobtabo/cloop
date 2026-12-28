@@ -73,6 +73,7 @@ export function useImageSelection() {
       setImages(rest);
       return rest.length;
     },
+    /** 選んだ画像のプレビューの URL をすべて解放し、選択を空にします。 */
     clear: () => {
       for (const image of images) release(image);
       setImages([]);
