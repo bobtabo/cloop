@@ -21,6 +21,7 @@ const CHECK_INTERVAL_MS = 60 * 1000;
 export function useToday(): string {
   const [value, setValue] = useState(today);
   useEffect(() => {
+    /** 今日の日付を、いまの日付にします。 */
     const update = () => setValue(today());
     const timer = setInterval(update, CHECK_INTERVAL_MS);
     document.addEventListener('visibilitychange', update);

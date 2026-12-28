@@ -9,11 +9,10 @@
 import { Category } from '@cloop/shared';
 import { createPortal } from 'react-dom';
 
-import { Button, Dialog, ErrorState, Spinner, TextField } from '@/shared/components';
+import { Button, Dialog, ErrorState, ItemThumb, Spinner, TextField } from '@/shared/components';
 
 import { useCloset } from '../hooks/useCloset';
 import type { PickedItem } from '../types';
-import { ItemThumb } from './ItemThumb';
 
 type ItemPickerDialogProps = {
   open: boolean;
@@ -41,6 +40,13 @@ export function ItemPickerDialog(props: ItemPickerDialogProps) {
   return createPortal(<PickerBody {...props} />, document.body);
 }
 
+/**
+ * アイテムを選ぶダイアログの中身のコンポーネントです。
+ * 開いているあいだだけ、クローゼットを読み込みます。
+ *
+ * @param props - 見出し・選んだアイテム・選べる数・除くアイテム・切り替える処理・閉じる処理
+ * @returns 描画する要素
+ */
 function PickerBody({ title, selected, max, excluded = [], onToggle, onClose }: ItemPickerDialogProps) {
   const closet = useCloset();
   const { state } = closet;

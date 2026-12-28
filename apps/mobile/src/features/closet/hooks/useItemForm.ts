@@ -53,22 +53,45 @@ export function useItemForm(
   }
 
   // 入力を変えたら、その項目のエラーと保存のエラーを消す
+  /**
+   * 項目の値を変え、その項目のエラーと保存の失敗を消します。
+   *
+   * @param key - 項目
+   * @param value - 新しい値
+   */
   const change = (key: keyof ItemForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => current.filter((error) => error.field !== key));
     setSaveError(null);
   };
 
+  /**
+   * 項目のエラーの文言を返します。
+   *
+   * @param field - 項目
+   * @returns エラーの文言（なければ null）
+   */
   const errorOf = (field: keyof ItemForm): string | null => itemFieldErrorOf(errors, field);
 
   return {
     form,
+    /**
+     * 項目の値を変えます。
+     *
+     * @param key - 項目
+     * @param value - 新しい値
+     */
     setField: (key: keyof ItemForm, value: string) => change(key, value),
-    /** 購入価格は数字だけ受け付ける */
+    /**
+     * 購入価格を変えます（数字だけ受け付けます）。
+     *
+     * @param value - 入力した値
+     */
     setPurchasePrice: (value: string) => change('purchase_price', value.replace(/\D/g, '')),
     errorOf,
     saveError,
     othersOpen,
+    /** その他の項目を開く・閉じるを切り替えます。 */
     toggleOthers: () => setOthersOpen((open) => !open),
     /**
      * 確かめてから保存する。

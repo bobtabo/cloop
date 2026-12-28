@@ -4,12 +4,15 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Region } from '@cloop/shared';
+
 import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 
-import type { RegionCode, WeatherForecast } from '../types';
+import type { WeatherForecast } from '../types';
 
 /** 天気予報の読み込みの状態。 */
 export type WeatherState =
@@ -30,7 +33,7 @@ export type WeatherState =
  */
 export function useWeather(
   date: string,
-  region: RegionCode | null,
+  region: Region | null,
 ): { state: WeatherState; reload: () => void; refresh: () => void } {
   const api = useApi();
   // どの地域・日付の結果かを持ち、変わったあとは読み込み終わるまで前の結果を出さない
@@ -39,6 +42,7 @@ export function useWeather(
   const state: WeatherState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
   const generation = useRef({ current: 0 });
 
+  /** 天気予報を読み込み、最後に始めた読み込みの結果だけを使います。 */
   const load = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WeatherState;
@@ -61,10 +65,12 @@ export function useWeather(
     void load();
   }, [load]);
 
+  /** 天気予報を読み込み直します（読み込み中の表示にはしません）。 */
   const refresh = useCallback(() => void load(), [load]);
 
   return {
     state,
+    /** 読み込み中にして、天気予報を読み込み直します。 */
     reload: () => {
       setLoaded(null);
       void load();

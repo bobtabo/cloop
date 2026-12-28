@@ -8,10 +8,8 @@
 
 import { Category } from '@cloop/shared';
 
-import { IconButton, Panel } from '@/shared/components';
+import { IconButton, ItemThumb, Panel } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
-
-import { ItemThumb } from '@/features/closet';
 
 import type { SuggestionFlow } from '../hooks/useSuggestion';
 

@@ -37,7 +37,9 @@ export function useWearRecordForm() {
     memoError: memoError ? fieldErrorMessageOf(memoError.code) : null,
     recording: flow.recording,
     error: flow.recordError,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** 着用履歴を記録し、ホームへ戻ります。 */
     submit: async () => {
       if (await flow.submitRecord()) {
         showToast('着用履歴に登録しました');

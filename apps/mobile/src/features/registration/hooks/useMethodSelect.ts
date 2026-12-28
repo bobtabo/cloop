@@ -24,8 +24,11 @@ export function useMethodSelect() {
 
   return {
     notice: registration.notice,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** カメラの画面を開きます。 */
     openCamera: () => router.push('/items/new/camera'),
+    /** アルバムから画像を選び、登録を始めます（選んでいるあいだは、何もしません）。 */
     openAlbum: async () => {
       if (picking.current) return;
       picking.current = true;

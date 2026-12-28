@@ -44,6 +44,11 @@ export function useMyPage(): MyPage {
   // 読み込みが重なったら、最後に始めた読み込みの結果だけを使う
   const generation = useRef({ current: 0 });
 
+  /**
+   * ユーザー・利用設定・連携しているプロバイダーを読み込み、読み込みの状態を返します。
+   *
+   * @returns 読み込みの状態
+   */
   const load = useCallback(async (): Promise<MyPageState> => {
     try {
       const [me, settings, providers] = await Promise.all([
@@ -61,6 +66,7 @@ export function useMyPage(): MyPage {
   }, [api]);
 
   // 読み込み直すあいだも、いまの内容を出したままにする
+  /** マイページの内容を読み込み直し、最後に始めた読み込みの結果だけを使います。 */
   const reload = useCallback(async () => {
     const current = ++generation.current.current;
     const next = await load();

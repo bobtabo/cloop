@@ -6,6 +6,8 @@
 
 'use client';
 
+import type { Region } from '@cloop/shared';
+
 import {
   apiErrorOf,
   createIdempotencyKey,
@@ -21,14 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/features/auth';
 import { useToday } from '@/shared/hooks/useToday';
 
-import {
-  EMPTY_EVALUATION,
-  type EvaluationForm,
-  type RegionCode,
-  toEvaluation,
-  toWearInput,
-  type WearForm,
-} from '../types';
+import { EMPTY_EVALUATION, type EvaluationForm, toEvaluation, toWearInput, type WearForm } from '../types';
 import { validateWearForm } from '../types/validate';
 
 /**
@@ -57,7 +52,7 @@ export function useNewWearRecord(onRegistered: (id: number) => void) {
         const settings = await api.GET('/settings');
         const region = settings.data?.region;
         if (active.current && region)
-          setFormState((value) => (value.region ? value : { ...value, region: region as RegionCode }));
+          setFormState((value) => (value.region ? value : { ...value, region: region as Region }));
       } catch {
         // 読み込めなくても、活動地域を選んで登録できる
       }
@@ -68,15 +63,26 @@ export function useNewWearRecord(onRegistered: (id: number) => void) {
   }, [api]);
 
   // 内容を変えたら、新しい登録として送る
+  /**
+   * 着用情報の入力を変え、新しい登録として送るようにします。
+   *
+   * @param next - 新しい入力
+   */
   const setForm = (next: WearForm) => {
     setFormState(next);
     idempotencyKey.current = null;
   };
+  /**
+   * 評価の入力を変え、新しい登録として送るようにします。
+   *
+   * @param next - 新しい入力
+   */
   const setEvaluation = (next: EvaluationForm) => {
     setEvaluationState(next);
     idempotencyKey.current = null;
   };
 
+  /** 入力を確かめて、着用履歴を登録します。 */
   const submit = () => {
     const body = { ...toWearInput(form), ...toEvaluation(evaluation) };
     const checked = validateSchema('WearEvaluation', toEvaluation(evaluation));

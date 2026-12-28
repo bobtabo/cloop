@@ -39,6 +39,7 @@ export function useWearRecord(id: number) {
   const [busy, setBusy] = useState<WearRecordBusy>(null);
   const generation = useRef({ current: 0 });
 
+  /** 着用履歴を読み込み直し、最後に始めた読み込みの結果だけを使います。 */
   const refresh = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WearRecordState;
@@ -61,7 +62,14 @@ export function useWearRecord(id: number) {
 
   const version = state.type === 'loaded' ? state.record.version : 0;
 
-  /** 操作を送り、成功したら読み込み直します（読み込み直すまで処理中のままにする）。 */
+  /**
+   * 操作を送り、成功したら読み込み直します（読み込み直すまで処理中のままにする）。
+   *
+   * @param kind - 操作の種類
+   * @param send - 送る処理
+   * @param reload - 成功したら読み込み直すか
+   * @returns 失敗（成功したら null）
+   */
   const run = async (kind: NonNullable<WearRecordBusy>, send: () => Promise<Sent>, reload = true) => {
     setBusy(kind);
     try {
@@ -79,6 +87,7 @@ export function useWearRecord(id: number) {
   return {
     state,
     busy,
+    /** 読み込み中にして、着用履歴を読み込み直します。 */
     reload: () => {
       setState({ type: 'loading' });
       void refresh();

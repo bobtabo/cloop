@@ -50,12 +50,22 @@ function parse(raw: string | null): Credentials | null {
 export function createSecureTokenStore(): TokenStore {
   let cache: { credentials: Credentials | null } | null = null;
 
+  /**
+   * 端末に保存した認証情報を読み込みます（読み込んだら覚えておきます）。
+   *
+   * @returns 読み込んだ認証情報
+   */
   const load = async () => {
     cache ??= { credentials: parse(await SecureStore.getItemAsync(TOKEN_KEYS.credentials, OPTIONS)) };
     return cache;
   };
 
   return {
+    /**
+     * 保存した認証情報を返します。
+     *
+     * @returns 認証情報（なければ null）
+     */
     get: async () => (await load()).credentials,
     async save(credentials: Credentials) {
       await SecureStore.setItemAsync(TOKEN_KEYS.credentials, JSON.stringify(credentials), OPTIONS);

@@ -45,6 +45,7 @@ export function useSplash() {
   }, [waited, status]);
 
   return {
+    /** 起動の画面を見せ終えたことにします。 */
     start: () => setWaited(true),
     unavailable: waited && status === 'unavailable',
     retry: () => void restore(),

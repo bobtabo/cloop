@@ -109,6 +109,12 @@ function takePending(): PendingAuthorization | null {
 function isPendingAuthorization(value: unknown): value is PendingAuthorization {
   if (typeof value !== 'object' || value === null) return false;
   const pending = value as Record<string, unknown>;
+  /**
+   * 項目が、空でない文字列かを返します。
+   *
+   * @param key - 項目の名前
+   * @returns 空でない文字列なら true
+   */
   const isText = (key: string) => typeof pending[key] === 'string' && pending[key] !== '';
   return (
     PURPOSES.includes(pending.purpose as AuthorizationPurpose) &&

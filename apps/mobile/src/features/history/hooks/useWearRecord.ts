@@ -119,12 +119,18 @@ export function useWearRecord(id: number) {
     actionError,
     /** 評価の入力 */
     evaluation,
+    /**
+     * 評価の入力を変え、直した項目のエラーを消します。
+     *
+     * @param next - 新しい入力
+     */
     setEvaluation: (next: EvaluationForm) => {
       setFieldErrors((errors) => withoutFixed(errors, evaluation, next));
       setEvaluationState(next);
       setActionError(null);
     },
     fieldErrors,
+    /** いまの評価から入力を作り、評価のダイアログを開きます。 */
     openEvaluation: () => {
       if (!record) return;
       setEvaluationState(toEvaluationForm(record));
@@ -132,6 +138,7 @@ export function useWearRecord(id: number) {
       setActionError(null);
       setDialog('evaluation');
     },
+    /** 評価の入力を確かめて保存します。 */
     saveEvaluation: async () => {
       if (!record || busy) return;
       const body = toEvaluation(evaluation);
@@ -149,10 +156,12 @@ export function useWearRecord(id: number) {
         },
       );
     },
+    /** 削除の確認を開きます。 */
     openDelete: () => {
       setActionError(null);
       setDialog('delete');
     },
+    /** 着用履歴を削除し、前の画面に戻ります。 */
     remove: async () => {
       if (!record || busy) return;
       setActionError(null);
@@ -166,9 +175,11 @@ export function useWearRecord(id: number) {
         },
       );
     },
+    /** 開いているダイアログを閉じます（処理中は閉じません）。 */
     closeDialog: () => {
       if (!busy) setDialog(null);
     },
+    /** 着用情報の編集を開きます。 */
     openEdit: () => router.push({ pathname: '/wear/edit', params: { id: String(id) } }),
     /**
      * アイテム詳細を開きます（クローゼットに残っているアイテムだけ開けます）。
@@ -176,6 +187,7 @@ export function useWearRecord(id: number) {
      * @param itemId - アイテムの ID
      */
     openItem: (itemId: number) => router.push({ pathname: '/items/[id]', params: { id: String(itemId) } }),
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
   };
 }

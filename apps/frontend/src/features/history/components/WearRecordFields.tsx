@@ -8,13 +8,14 @@
 
 import { type FieldError, fieldErrorMessageOf } from '@cloop/api';
 import { Category, Region, Scene } from '@cloop/shared';
+
 import { useId, useState } from 'react';
 
-import { ItemPickerDialog, ItemThumb, type PickedItem } from '@/features/closet';
-import { Button, IconButton, TextField } from '@/shared/components';
+import { ItemPickerDialog, type PickedItem } from '@/features/closet';
+import { Button, IconButton, ItemThumb, TextField } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
-import { MAX_WORN_ITEMS, type RegionCode, type SceneCode, type WearForm } from '../types';
+import { MAX_WORN_ITEMS, type WearForm } from '../types';
 
 const selectClass = 'min-h-[46px] w-full rounded-md border bg-input-background px-3 text-lg disabled:bg-surface-muted';
 
@@ -60,6 +61,11 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
   const regionError = errorOf('region');
   const regionErrorId = useId();
   const itemsError = errorOf('item_ids');
+  /**
+   * 着用したアイテムを、選ぶ・外すを切り替えます（上限を超えては選べません）。
+   *
+   * @param item - アイテム
+   */
   const toggle = (item: PickedItem) =>
     onChange({
       ...form,
@@ -89,7 +95,7 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
           required
           aria-invalid={regionError ? true : undefined}
           aria-describedby={regionError ? regionErrorId : undefined}
-          onChange={(event) => onChange({ ...form, region: (event.target.value || null) as RegionCode | null })}
+          onChange={(event) => onChange({ ...form, region: (event.target.value || null) as Region | null })}
         >
           {!form.region && <option value="">選んでください</option>}
           {Region.items.map((item) => (
@@ -109,7 +115,7 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
         <select
           className={cx(selectClass, 'border-border-control')}
           value={form.scene ?? ''}
-          onChange={(event) => onChange({ ...form, scene: (event.target.value || null) as SceneCode | null })}
+          onChange={(event) => onChange({ ...form, scene: (event.target.value || null) as Scene | null })}
         >
           <option value="">指定しない</option>
           {Scene.items.map((item) => (

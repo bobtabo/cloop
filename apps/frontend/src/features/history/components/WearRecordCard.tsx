@@ -7,8 +7,7 @@
 import { Feeling, formatJapaneseDate, Region, Scene } from '@cloop/shared';
 import Link from 'next/link';
 
-import { ItemThumb } from '@/features/closet';
-import { Icon } from '@/shared/components';
+import { Icon, ItemThumb } from '@/shared/components';
 
 import { isEvaluated, type WearRecord } from '../types';
 

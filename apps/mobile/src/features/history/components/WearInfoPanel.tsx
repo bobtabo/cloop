@@ -5,6 +5,7 @@
  */
 
 import { Region, Scene, WeatherCondition } from '@cloop/shared';
+
 import { StyleSheet } from 'react-native';
 
 import { Panel } from '@/shared/components';
@@ -14,7 +15,20 @@ import type { WearRecord } from '../types';
 import { DetailRow } from './DetailRow';
 import { WeatherIcon } from './WearIcons';
 
+/**
+ * 気温を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 気温
+ * @returns 表示用の文字列
+ */
 const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
+/**
+ * 数値に単位を付けます（値がなければ「—」）。
+ *
+ * @param value - 数値
+ * @param suffix - 単位
+ * @returns 表示用の文字列
+ */
 const unit = (value: number | null | undefined, suffix: string) =>
   typeof value === 'number' ? `${value}${suffix}` : '—';
 

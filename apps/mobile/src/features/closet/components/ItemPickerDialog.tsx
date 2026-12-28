@@ -153,6 +153,12 @@ function PickerRow({ item, checked, blocked, disabled, onPress }: PickerRowProps
   );
 }
 
+/**
+ * クローゼットのアイテムを、選んだアイテムにします。
+ *
+ * @param item - アイテム
+ * @returns 選んだアイテム
+ */
 const toPicked = (item: ItemSummary): PickedItem => ({
   id: item.id,
   name: item.name,

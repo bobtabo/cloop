@@ -102,7 +102,13 @@ export function useRegistration(): Registration {
 
   const selection = useImageSelection();
   const items = useItemRegister(api, active, {
+    /** 登録できたら、完了の画面に進みます。 */
     onRegistered: () => setStep('complete'),
+    /**
+     * 一時領域の画像がなくなっていたら、案内を出して、はじめからやり直します。
+     *
+     * @param message - 出す案内
+     */
     onImageGone: (message) => restart(message),
   });
 
@@ -144,6 +150,11 @@ export function useRegistration(): Registration {
     setStep('select');
   };
 
+  /**
+   * 選んだ画像・解析の結果・入力を消し、はじめからやり直します。
+   *
+   * @param message - 出す案内
+   */
   const restart = (message: string | null = null) => {
     selection.clear();
     setImageKeys(null);
@@ -160,6 +171,11 @@ export function useRegistration(): Registration {
     step,
     notice,
     images: selection.images,
+    /**
+     * 画像を追加し、画像の確認に進みます（上限を超えた分は追加せず、案内を出します）。
+     *
+     * @param files - 選んだファイル
+     */
     addImages: (files: readonly File[]) => {
       const added = selection.add(files);
       setNotice(added.overflow ? TOO_MANY_IMAGES : null);
@@ -167,10 +183,16 @@ export function useRegistration(): Registration {
       setImageKeys(null);
       if (added.count > 0) setStep('confirm');
     },
+    /**
+     * 画像を外します（すべて外したら、登録方法の選択に戻ります）。
+     *
+     * @param id - 外す画像の ID
+     */
     removeImage: (id: string) => {
       setImageKeys(null);
       if (selection.remove(id) === 0) setStep('method');
     },
+    /** 選んだ画像を解析します。 */
     analyze: () => {
       setStep('analyzing');
       setAnalysisError(null);
@@ -184,7 +206,13 @@ export function useRegistration(): Registration {
     nothingDetected,
     detected,
     selected,
+    /**
+     * 登録の対象を、選ぶ・外すを切り替えます。
+     *
+     * @param index - 検出アイテムの位置
+     */
     toggleSelected: (index: number) => setSelected((current) => toggleIndex(current, index)),
+    /** 選んだ検出アイテムで入力欄を作り、入力の確認に進みます。 */
     confirmSelection: () => {
       items.prepare(detected, selected);
       setStep('edit');
@@ -192,6 +220,7 @@ export function useRegistration(): Registration {
     forms: items.forms,
     setForm: items.setForm,
     fieldErrors: items.fieldErrors,
+    /** 選んだアイテムを登録します。 */
     register: () => items.register(detected, selected),
     registering: items.registering,
     registerError: items.registerError,

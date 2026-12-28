@@ -5,7 +5,9 @@
  */
 
 import { describeApiError } from '@cloop/api';
+
 import { Region, WeatherCondition } from '@cloop/shared';
+
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { WeatherIcon } from '@/features/history';
@@ -126,9 +128,33 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * 数値が入っているかを返します。
+ *
+ * @param value - 数値
+ * @returns 数値なら true
+ */
 const isNumber = (value: number | null | undefined): value is number => typeof value === 'number';
+/**
+ * 気温を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 気温
+ * @returns 表示用の文字列
+ */
 const celsius = (value: number | null | undefined) => (isNumber(value) ? `${Math.round(value)}°C` : '—');
+/**
+ * 気温を読み上げ用にします（値がなければ「不明」）。
+ *
+ * @param value - 気温
+ * @returns 読み上げ用の文字列
+ */
 const spoken = (value: number | null | undefined) => (isNumber(value) ? `${Math.round(value)}度` : '不明');
+/**
+ * 割合を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 割合
+ * @returns 表示用の文字列
+ */
 const percent = (value: number | null | undefined) => (isNumber(value) ? `${value}%` : '—');
 
 const styles = StyleSheet.create({

@@ -5,8 +5,11 @@
  */
 
 import { Region } from '@cloop/shared';
+
 import type { ReactNode } from 'react';
+
 import { useMemo } from 'react';
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ItemPickerDialog } from '@/features/closet';

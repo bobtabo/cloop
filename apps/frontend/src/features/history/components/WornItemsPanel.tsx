@@ -9,8 +9,7 @@
 import { Category } from '@cloop/shared';
 import Link from 'next/link';
 
-import { ItemThumb } from '@/features/closet';
-import { Panel } from '@/shared/components';
+import { ItemThumb, Panel } from '@/shared/components';
 
 import type { WearRecord } from '../types';
 

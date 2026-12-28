@@ -19,11 +19,4 @@ export {
   toItemForm,
   validateItemAttributes,
 } from './types';
-export {
-  categoryFilterLabel,
-  itemCategories,
-  type CategoryFilter,
-  type Item,
-  type ItemCategory,
-  type ItemColor,
-} from './types';
+export { categoryFilterLabel, itemCategories, type CategoryFilter, type Item } from './types';

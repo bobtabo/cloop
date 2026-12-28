@@ -114,6 +114,11 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     setPhotoList(next);
   };
 
+  /**
+   * 画像・解析の結果・入力を消し、はじめからやり直します。
+   *
+   * @param message - 出す案内
+   */
   const reset = (message: string | null = null) => {
     analysis.reset();
     setSource(null);
@@ -129,6 +134,12 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     source,
     photos,
     notice,
+    /**
+     * 画像を選び直し、登録を始め直します（上限を超えた分は除き、案内を出します）。
+     *
+     * @param next - 画像の取り方
+     * @param list - 画像
+     */
     setPhotos: (next, list) => {
       reset();
       setSource(next);
@@ -136,6 +147,11 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       setNotice(list.length > kept.length ? TOO_MANY_PHOTOS : null);
       changePhotos(kept);
     },
+    /**
+     * 画像を追加します（同じ画像は足さず、上限を超えた分は除いて案内を出します）。
+     *
+     * @param list - 画像
+     */
     addPhotos: (list) => {
       // 同じ画像（同じ URI）は、二度は足さない
       const seen = new Set(photos.map((photo) => photo.uri));
@@ -144,15 +160,27 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       setNotice(fresh.length > room ? TOO_MANY_PHOTOS : null);
       if (room > 0 && fresh.length > 0) changePhotos([...photos, ...fresh.slice(0, room)]);
     },
+    /**
+     * 画像を外します。
+     *
+     * @param id - 外す画像の ID
+     */
     removePhoto: (id) => {
       changePhotos(photos.filter((photo) => photo.id !== id));
       // 減らしたら、上限を超えた旨の案内は消す
       setNotice(null);
     },
     analysis: analysis.analysis,
+    /** 選んだ画像を解析します。 */
     analyze: () => analysis.analyze(photos),
     cancelAnalysis: analysis.cancel,
     detected,
+    /**
+     * 検出アイテムの画像を返します（送った画像の端末の URI、無ければ、解析が返した URL）。
+     *
+     * @param item - 検出アイテム
+     * @returns 画像の URI
+     */
     imageOf: (item) => {
       const { uploaded } = analysis;
       const key = item.image_keys[0];
@@ -161,11 +189,22 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       return photos.find((photo) => photo.id === photoId)?.uri ?? item.image_urls?.[0];
     },
     selected,
+    /**
+     * 登録の対象を、選ぶ・外すを切り替えます。
+     *
+     * @param index - 検出アイテムの位置
+     */
     toggleSelected: (index) => setSelected((current) => toggleIndex(current, index)),
+    /** 選んだ検出アイテムで、確認・編集の入力欄を作ります。 */
     confirmSelection: () => items.prepare(detected, selected),
     forms: items.forms,
     setField: items.setField,
     fieldErrors: items.fieldErrors,
+    /**
+     * 選んだアイテムを登録します（画像がなくなっていたら、はじめからやり直します）。
+     *
+     * @returns 登録の結果
+     */
     register: async () => {
       const result = await items.register(detected, selected);
       if (!('gone' in result)) return result;

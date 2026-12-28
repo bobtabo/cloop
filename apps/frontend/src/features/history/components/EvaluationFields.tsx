@@ -10,7 +10,7 @@ import { Feeling } from '@cloop/shared';
 import { Icon, TextField } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
-import { type EvaluationForm, type FeelingCode, MEMO_MAX_LENGTH } from '../types';
+import { type EvaluationForm, MEMO_MAX_LENGTH } from '../types';
 
 type EvaluationFieldsProps = {
   value: EvaluationForm;
@@ -41,7 +41,7 @@ export function EvaluationFields({ value, disabled, errors = [], onChange }: Eva
               label={item.label}
               checked={value.feeling === item.code}
               onChange={() =>
-                onChange({ ...value, feeling: value.feeling === item.code ? null : (item.code as FeelingCode) })
+                onChange({ ...value, feeling: value.feeling === item.code ? null : (item.code as Feeling) })
               }
             />
           ))}
@@ -95,6 +95,12 @@ export function EvaluationFields({ value, disabled, errors = [], onChange }: Eva
 
 type ChoiceProps = { name: string; label: string; checked: boolean; onChange: () => void };
 
+/**
+ * 評価の選択肢の 1 つのコンポーネントです。
+ *
+ * @param props - 名前・表示名・選んでいるか・選ぶ処理
+ * @returns 描画する要素
+ */
 function Choice({ name, label, checked, onChange }: ChoiceProps) {
   return (
     <label

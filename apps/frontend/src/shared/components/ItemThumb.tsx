@@ -8,8 +8,8 @@
 
 import { useState } from 'react';
 
-import { Icon } from '@/shared/components';
-import { cx } from '@/shared/lib/cx';
+import { Icon } from './Icon';
+import { cx } from '../lib/cx';
 
 type ItemThumbProps = {
   imageUrl?: string | null;

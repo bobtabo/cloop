@@ -45,6 +45,7 @@ export function ItemEditDialog({ open, item, busy, onSave, onReload, onClose }: 
   const [error, setError] = useState<ErrorDescription | null>(null);
   const [reloading, setReloading] = useState(false);
 
+  /** 入力を確かめて保存し、保存できたらダイアログを閉じます。 */
   const submit = async () => {
     const attributes = toItemAttributes(form);
     const errors = validateItemAttributes(attributes);

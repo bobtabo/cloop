@@ -7,12 +7,13 @@
 'use client';
 
 import { Scene } from '@cloop/shared';
+
 import { useState } from 'react';
 
 import { ItemPickerDialog, type PickedItem } from '@/features/closet';
 import { Button, Dialog, IconButton, TextField } from '@/shared/components';
 
-import { NO_WEAR_FILTER, type SceneCode, type WearFilter } from '../types';
+import { NO_WEAR_FILTER, type WearFilter } from '../types';
 
 /** 絞り込みで選べるアイテムの数。 */
 const MAX_FILTER_ITEMS = 10;
@@ -43,7 +44,7 @@ export function WearFilterDialog({ open, filter, onApply, onClose }: WearFilterD
  * @param scene - 切り替えるシーン
  * @returns 切り替えた後のシーン
  */
-const toggled = (scenes: readonly SceneCode[], scene: SceneCode) =>
+const toggled = (scenes: readonly Scene[], scene: Scene) =>
   scenes.includes(scene) ? scenes.filter((value) => value !== scene) : [...scenes, scene];
 
 /**
@@ -61,6 +62,13 @@ const toggledItem = (items: readonly PickedItem[], item: PickedItem) =>
       ? items
       : [...items, item];
 
+/**
+ * 絞り込みのダイアログの中身のコンポーネントです。
+ * 開いたときの条件から始め、「絞り込む」まで一覧には反映しません。
+ *
+ * @param props - 絞り込みの条件・反映する処理・閉じる処理
+ * @returns 描画する要素
+ */
 function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'open'>) {
   // 開いたときの条件から始め、「絞り込む」まで一覧には反映しない
   const [draft, setDraft] = useState<WearFilter>(filter);
@@ -71,7 +79,7 @@ function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'o
    *
    * @param scene - 着用シーン
    */
-  const toggleScene = (scene: SceneCode) => setDraft({ ...draft, scenes: toggled(draft.scenes, scene) });
+  const toggleScene = (scene: Scene) => setDraft({ ...draft, scenes: toggled(draft.scenes, scene) });
   /**
    * アイテムの条件を、選ぶ・外すを切り替えます。
    *
@@ -89,6 +97,7 @@ function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'o
           icon: 'filter',
           network: false,
           disabled: invalidRange,
+          /** 絞り込みの条件を反映し、ダイアログを閉じます。 */
           onClick: () => {
             onApply(draft);
             onClose();
@@ -122,8 +131,8 @@ function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'o
                   <input
                     type="checkbox"
                     className="size-5"
-                    checked={draft.scenes.includes(item.code as SceneCode)}
-                    onChange={() => toggleScene(item.code as SceneCode)}
+                    checked={draft.scenes.includes(item.code as Scene)}
+                    onChange={() => toggleScene(item.code as Scene)}
                   />
                   {item.label}
                 </label>

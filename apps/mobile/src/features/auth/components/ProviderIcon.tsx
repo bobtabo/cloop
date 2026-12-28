@@ -4,16 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Provider } from '@cloop/shared';
+
 import { StyleSheet, View } from 'react-native';
+
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText } from '@/shared/components';
 import { radius } from '@/shared/theme';
 
-import type { AuthProvider } from '../types';
-
 type ProviderIconProps = {
-  provider: AuthProvider;
+  provider: Provider;
   size?: number;
 };
 

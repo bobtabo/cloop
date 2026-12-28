@@ -4,13 +4,15 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Scene } from '@cloop/shared';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
 import type { PickedItem } from '@/features/closet';
 import { useToday } from '@/shared/hooks/useToday';
 
-import { MAX_WORN_ITEMS, type WearScene, wearScenes } from '../types';
+import { MAX_WORN_ITEMS, wearScenes } from '../types';
 import { NO_WEAR_FILTER, type WearFilter, type WearPeriod, wearPeriods } from '../types/wear-filter';
 import { useWearHistoryPages } from './useWearHistoryPages';
 
@@ -61,16 +63,31 @@ export function useWearHistory() {
     periods: wearPeriods,
     scenes: wearScenes,
     maxItems: MAX_WORN_ITEMS,
+    /**
+     * 絞り込みの期間を変えます。
+     *
+     * @param period - 期間
+     */
     setPeriod: (period: WearPeriod) => {
       if (period !== filter.period) setFilter({ ...filter, period });
     },
-    toggleScene: (scene: WearScene) =>
+    /**
+     * 着用シーンの絞り込みを、選ぶ・外すを切り替えます。
+     *
+     * @param scene - 着用シーン
+     */
+    toggleScene: (scene: Scene) =>
       setFilter({
         ...filter,
         scenes: filter.scenes.includes(scene)
           ? filter.scenes.filter((value) => value !== scene)
           : [...filter.scenes, scene],
       }),
+    /**
+     * アイテムの絞り込みを、選ぶ・外すを切り替えます。
+     *
+     * @param item - アイテム
+     */
     toggleItem: (item: PickedItem) =>
       setFilter({
         ...filter,
@@ -78,18 +95,29 @@ export function useWearHistory() {
           ? filter.items.filter((value) => value.id !== item.id)
           : [...filter.items, item],
       }),
+    /** 絞り込みをやめます。 */
     resetFilter: () => {
       if (isFiltered) setFilter(NO_WEAR_FILTER);
     },
     isFiltered,
     dialog,
+    /** 絞り込みのダイアログを開きます。 */
     openFilter: () => setDialog('filter'),
     /** 絞り込みのアイテムを選ぶ（閉じたら絞り込みに戻る） */
     openItemPicker: () => setDialog('items'),
+    /** 絞り込みのアイテムを選ぶダイアログを閉じ、絞り込みに戻ります。 */
     closeItemPicker: () => setDialog('filter'),
+    /** 開いているダイアログを閉じます。 */
     closeDialog: () => setDialog(null),
+    /**
+     * 着用履歴の詳細を開きます。
+     *
+     * @param id - 着用履歴の ID
+     */
     openRecord: (id: number) => router.push({ pathname: '/wear/[id]', params: { id: String(id) } }),
+    /** 着用履歴のカレンダーを開きます。 */
     openCalendar: () => router.push('/wear/calendar'),
+    /** 着用履歴の登録を開きます。 */
     openNew: () => router.push('/wear/new'),
   };
 }

@@ -5,10 +5,12 @@
  */
 
 import { apiErrorOf, describeApiError, errorMessages, networkError } from '@cloop/api';
+
 import { Provider } from '@cloop/shared';
+
 import { router } from 'expo-router';
 
-import { authorize, type AuthProvider, type useAuth } from '@/features/auth';
+import { authorize, type useAuth } from '@/features/auth';
 import { useToast } from '@/shared/components';
 
 import type { MyPageBusy } from './useMyPage';
@@ -44,7 +46,7 @@ export function useAccountActions(
    *
    * @param provider - 連携するプロバイダー
    */
-  const link = async (provider: AuthProvider) => {
+  const link = async (provider: Provider) => {
     if (busy) return;
     setBusy('link');
     try {
@@ -73,7 +75,7 @@ export function useAccountActions(
    *
    * @param provider - 外部サービス
    */
-  const unlink = async (provider: AuthProvider) => {
+  const unlink = async (provider: Provider) => {
     if (busy) return;
     setBusy('unlink');
     try {
@@ -114,7 +116,7 @@ export function useAccountActions(
    *
    * @param provider - もう一度ログインするプロバイダー
    */
-  const withdraw = async (provider: AuthProvider) => {
+  const withdraw = async (provider: Provider) => {
     if (busy) return;
     setBusy('withdraw');
     setDialogError(null);

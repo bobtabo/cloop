@@ -26,6 +26,12 @@ export function usePhotoConfirm() {
   // 表示中の画像が削除された場合は先頭を表示する
   const active = photos.find((photo) => photo.id === activeId) ?? photos[0];
 
+  /**
+   * アルバムから画像を選びます（選んでいるあいだは、何もしません）。
+   *
+   * @param limit - 選べる枚数
+   * @param apply - 選んだ画像を使う処理
+   */
   const pick = async (limit: number, apply: (list: Awaited<ReturnType<typeof pickPhotos>>) => void) => {
     if (picking.current) return;
     picking.current = true;
@@ -54,12 +60,14 @@ export function usePhotoConfirm() {
     analyzeLabel: photos.length > 1 ? `${photos.length}枚の画像で解析する` : 'この画像で解析する',
     retakeLabel: fromCamera ? '撮り直す' : '別の画像を選択',
     fromCamera,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
     /** 撮り直す（カメラの画面に戻る）・選び直す（OS の選択画面から選び直す） */
     retake: () => {
       if (fromCamera) router.back();
       else void pick(MAX_PHOTOS, (list) => registration.setPhotos('album', list));
     },
+    /** 解析の画面に進みます。 */
     analyze: () => router.push('/items/new/analyzing'),
   };
 }

@@ -71,6 +71,7 @@ export function useItemDetail(id: number): ItemDetail {
   const path = { params: { path: { id } } };
 
   // 読み込み直したら、前の操作のエラー（競合など）は消す
+  /** 前の操作のエラーを消し、アイテムを読み込み直します。 */
   const reload = useCallback(async () => {
     setError(null);
     await refresh();
@@ -106,6 +107,10 @@ export function useItemDetail(id: number): ItemDetail {
     }
   };
 
+  /**
+   * お気に入りを切り替えます。
+   * 先に表示を変え、失敗したら戻します。
+   */
   const toggleFavorite = () => {
     if (!item || busy) return;
     const next = !item.is_favorite;
@@ -125,6 +130,12 @@ export function useItemDetail(id: number): ItemDetail {
     );
   };
 
+  /**
+   * アイテムの情報を保存し、読み込み直します。
+   *
+   * @param attributes - アイテムの情報
+   * @returns 操作の結果
+   */
   const save = async (attributes: ItemAttributes): Promise<ActionResult> => {
     if (!item) return { ok: false, error: describeApiError(networkError()) };
     return run(
@@ -142,6 +153,7 @@ export function useItemDetail(id: number): ItemDetail {
     );
   };
 
+  /** アイテムを削除し、クローゼットへ戻ります。 */
   const remove = async () => {
     if (!item) return;
     const result = await run('remove', () =>
@@ -155,6 +167,7 @@ export function useItemDetail(id: number): ItemDetail {
     router.replace('/closet');
   };
 
+  /** 商品情報を取得し、アイテムの情報を上書きします。 */
   const fetchProduct = async () => {
     if (!item) return;
     const result = await run(
@@ -168,6 +181,7 @@ export function useItemDetail(id: number): ItemDetail {
     if (!result.ok) setError(result.error);
   };
 
+  /** 商品情報の連携を解除し、読み込み直します。 */
   const unlinkProduct = async () => {
     if (!item) return;
     const result = await run(

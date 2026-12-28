@@ -5,17 +5,18 @@
  */
 
 import { type FieldError, validateSchema } from '@cloop/api';
-import { compareDates, formatSlashDate, parseSlashDate } from '@cloop/shared';
+
+import { compareDates, formatSlashDate, parseSlashDate, type Region, type Scene } from '@cloop/shared';
 
 import type { PickedItem } from '@/features/closet';
 
-import type { RegionCode, WearRecord, WearScene } from './wear-record';
+import type { WearRecord } from './wear-record';
 
 /**
  * 着用情報の入力（登録・編集）。
  * 着用日は「2026/12/01」の形の文字です。
  */
-export type WearForm = { wornOn: string; region: RegionCode | null; scene: WearScene | null; items: PickedItem[] };
+export type WearForm = { wornOn: string; region: Region | null; scene: Scene | null; items: PickedItem[] };
 
 /** 着用日の入力の誤りの文言。 */
 export const WORN_ON_ERROR = '着用日は「2026/12/01」の形で、今日までの日付を入力してください。';

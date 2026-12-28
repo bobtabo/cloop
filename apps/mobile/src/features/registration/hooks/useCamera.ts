@@ -61,7 +61,12 @@ export function useCamera(adding: boolean) {
     }, [getPermission]),
   );
 
-  /** 撮影・選択した画像を、追加なら足して戻り、そうでなければ登録を始め直して確認に進む */
+  /**
+   * 撮影・選択した画像を、追加なら足して戻り、そうでなければ登録を始め直して確認に進みます。
+   *
+   * @param source - 画像の取り方（カメラ・アルバム）
+   * @param photos - 画像
+   */
   const applyPhotos = (source: 'camera' | 'album', photos: Awaited<ReturnType<typeof pickPhotos>>) => {
     if (adding) {
       registration.addPhotos(photos);
@@ -81,13 +86,18 @@ export function useCamera(adding: boolean) {
     /** カメラの許可（まだ分からなければ null） */
     permission,
     requestPermission,
+    /** カメラの準備ができたことにします。 */
     onReady: () => setReady(true),
     ready,
     flash,
+    /** フラッシュを使うかを切り替えます。 */
     toggleFlash: () => setFlash((value) => !value),
     facing,
+    /** 前と後ろのカメラを切り替えます。 */
     toggleFacing: () => setFacing((value) => (value === 'back' ? 'front' : 'back')),
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** 写真を撮ります（撮っているあいだ・準備ができていないときは、何もしません）。 */
     shoot: async () => {
       if (shot.current || !view || !ready) return;
       shot.current = true;
@@ -101,6 +111,7 @@ export function useCamera(adding: boolean) {
         showToast('撮影できませんでした。もう一度お試しください');
       }
     },
+    /** アルバムから画像を選びます（選んでいるあいだは、何もしません）。 */
     openAlbum: async () => {
       if (picking.current) return;
       picking.current = true;

@@ -4,10 +4,12 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { schemaPropertyLimit } from '@cloop/api';
+
 import { EMPTY_EVALUATION, type EvaluationForm } from '@/features/history';
 
 /** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
-export const MAX_PICKED_ITEMS = 10;
+export const MAX_PICKED_ITEMS = schemaPropertyLimit('SuggestionCondition', 'wanted_item_ids');
 
 /** 提案の流れの段階（#41、条件 → 提案中 → 提案結果 → 着用履歴の登録 → 登録完了）。 */
 export type SuggestionStep = 'condition' | 'suggesting' | 'result' | 'record' | 'recorded';

@@ -5,8 +5,11 @@
  */
 
 import { Provider } from '@cloop/shared';
+
 import { router } from 'expo-router';
+
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
 import Svg, { Path } from 'react-native-svg';
 
 import { mockImages } from '@/mocks/images';
@@ -15,7 +18,6 @@ import { useOnline } from '@/shared/hooks/useOnline';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useLogin } from '../hooks/useLogin';
-import type { AuthProvider } from '../types';
 import { PolicyLinks } from './PolicyLinks';
 import { ProviderIcon } from './ProviderIcon';
 
@@ -90,12 +92,18 @@ export function LoginScreen() {
  * @returns 描画する要素
  */
 type ProviderButtonProps = {
-  provider: AuthProvider;
+  provider: Provider;
   disabled: boolean;
   busy: boolean;
   onPress: () => void;
 };
 
+/**
+ * プロバイダーでログインするボタンのコンポーネントです。
+ *
+ * @param props - プロバイダー・押せないか・処理中か・押したときの処理
+ * @returns 描画する要素
+ */
 function ProviderButton({ provider, disabled, busy, onPress }: ProviderButtonProps) {
   const unavailable = disabled || busy;
   return (

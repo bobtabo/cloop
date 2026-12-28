@@ -4,12 +4,13 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Lifestyle, Region, TemperatureTendency as TemperatureTendencyEnum } from '@cloop/shared';
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
+
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, Panel, ToggleChip } from '@/shared/components';
 
-import { temperatureTendencies, type Settings, type TemperatureTendency } from '../types';
+import { temperatureTendencies, type Settings } from '../types';
 import { MyPageRow } from './MyPageRow';
 
 type SettingsPanelProps = {
@@ -52,7 +53,7 @@ export function SettingsPanel({
             {temperatureTendencies.map((value) => (
               <ToggleChip
                 key={value}
-                label={TemperatureTendencyEnum.label(value)}
+                label={TemperatureTendency.label(value)}
                 selected={settings.temperature_tendency === value}
                 disabled={disabled}
                 onPress={() => {

@@ -6,12 +6,14 @@
 
 'use client';
 
+import type { Region } from '@cloop/shared';
+
 import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 
-import type { RegionCode, WeatherForecast } from '../types';
+import type { WeatherForecast } from '../types';
 
 /**
  * 天気予報の状態。
@@ -31,7 +33,7 @@ export type WeatherState =
  * @param region - 活動地域（null なら利用設定の活動地域）
  * @returns 状態と、読み込み直す操作
  */
-export function useWeather(date: string, region: RegionCode | null): { state: WeatherState; reload: () => void } {
+export function useWeather(date: string, region: Region | null): { state: WeatherState; reload: () => void } {
   const api = useApi();
   // どの地域・日付の結果かを持ち、選び直したあとは読み込み終わるまで前の結果を出さない
   const [loaded, setLoaded] = useState<{ key: string; state: WeatherState } | null>(null);
@@ -39,6 +41,7 @@ export function useWeather(date: string, region: RegionCode | null): { state: We
   const state: WeatherState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
   const generation = useRef({ current: 0 });
 
+  /** 天気予報を読み込み、最後に始めた読み込みの結果だけを使います。 */
   const load = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WeatherState;
@@ -63,6 +66,7 @@ export function useWeather(date: string, region: RegionCode | null): { state: We
 
   return {
     state,
+    /** 読み込み中にして、天気予報を読み込み直します。 */
     reload: () => {
       setLoaded(null);
       void load();

@@ -6,7 +6,7 @@
 
 import type { ErrorDescription } from '@cloop/api';
 
-import { EMPTY_EVALUATION, type EvaluationForm } from '@/features/history/types';
+import { EMPTY_EVALUATION, type EvaluationForm } from '@/features/history';
 
 import type { SuggestionPhase } from './suggestion';
 

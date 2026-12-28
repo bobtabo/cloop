@@ -5,12 +5,12 @@
  */
 
 import type { ApiError } from '@cloop/api';
-import { addDays } from '@cloop/shared';
+import { addDays, type Scene } from '@cloop/shared';
 
 import type { PickedItem } from '@/features/closet';
 
 import { parseDate, shiftMonth, toDateString } from './date';
-import type { WearRecord, WearScene } from './wear-record';
+import type { WearRecord } from './wear-record';
 
 /** 一度に読み込む着用履歴の数。 */
 export const WEAR_PAGE_SIZE = 30;
@@ -23,7 +23,7 @@ export type WearPeriod = (typeof wearPeriods)[number];
 export type WearFilter = {
   period: WearPeriod;
   /** 着用シーン（選んだもののいずれか、空なら指定しない） */
-  scenes: readonly WearScene[];
+  scenes: readonly Scene[];
   /** 着用したアイテム（選んだもののいずれかを着用した履歴、空なら指定しない） */
   items: readonly PickedItem[];
 };

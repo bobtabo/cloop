@@ -4,9 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { PickedItem } from '@/features/closet';
+import type { Scene } from '@cloop/shared';
 
-import type { SceneCode } from './wear-record';
+import type { PickedItem } from '@/features/closet';
 
 /** 着用履歴の絞り込みの条件。 */
 export type WearFilter = {
@@ -14,7 +14,7 @@ export type WearFilter = {
   from: string;
   /** 着用日の To（空なら指定しない）。 */
   to: string;
-  scenes: readonly SceneCode[];
+  scenes: readonly Scene[];
   items: readonly PickedItem[];
 };
 

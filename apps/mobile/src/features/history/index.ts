@@ -10,4 +10,4 @@ export { WearRecordScreen } from './components/WearRecordScreen';
 export { WearRecordEditorScreen } from './components/WearRecordEditorScreen';
 export { EvaluationFields } from './components/EvaluationFields';
 export { FeelingIcon, WeatherIcon } from './components/WearIcons';
-export type { EvaluationForm, WearRecord } from './types';
+export { EMPTY_EVALUATION, type EvaluationForm, type WearRecord } from './types';

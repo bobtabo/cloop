@@ -4,20 +4,14 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { addDays, compareDates } from '@cloop/shared';
+import { addDays, compareDates, type Region, type Scene } from '@cloop/shared';
+
 import { useEffect, useState } from 'react';
 
 import type { useApi } from '@/features/auth';
 import { useToday } from '@/shared/hooks/useToday';
 
-import {
-  MAX_PICKED_ITEMS,
-  type PickedItem,
-  type RegionCode,
-  type SceneCode,
-  type SuggestionDay,
-  type SuggestionSet,
-} from '../types';
+import { MAX_PICKED_ITEMS, type PickedItem, type SuggestionDay, type SuggestionSet } from '../types';
 
 /**
  * 選んだアイテムの一覧で、アイテムを選ぶ・外すを切り替えます。
@@ -45,8 +39,8 @@ const toggle = (list: PickedItem[], item: PickedItem) =>
  */
 export function useSuggestionFlowConditions(api: ReturnType<typeof useApi>, isMounted: () => boolean) {
   const [day, setDay] = useState<SuggestionDay>('today');
-  const [region, setRegion] = useState<RegionCode | null>(null);
-  const [scene, setScene] = useState<SceneCode | null>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
   const [wanted, setWanted] = useState<PickedItem[]>([]);
   const [avoided, setAvoided] = useState<PickedItem[]>([]);
   const [previous, setPrevious] = useState<SuggestionSet | null>(null);
@@ -66,7 +60,7 @@ export function useSuggestionFlowConditions(api: ReturnType<typeof useApi>, isMo
       const page = closet.status === 'fulfilled' ? closet.value.data : undefined;
       if (page) setClosetEmpty(page.items.length === 0);
       const saved = settings.status === 'fulfilled' ? settings.value.data?.region : null;
-      if (saved) setRegion((value) => value ?? (saved as RegionCode));
+      if (saved) setRegion((value) => value ?? (saved as Region));
       const found = current.status === 'fulfilled' ? current.value.data : undefined;
       if (found) setPrevious((value) => value ?? found);
     })();

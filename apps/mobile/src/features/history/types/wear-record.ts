@@ -4,20 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { components } from '@cloop/api';
-import { Feeling, Scene, WeatherCondition as WeatherConditionEnum, type CodeOf } from '@cloop/shared';
+import { type components, schemaPropertyLimit } from '@cloop/api';
+
+import { Feeling, Scene, WeatherCondition } from '@cloop/shared';
 
 /** 着用シーン（#3、区分値のコード、表示名は Scene.label で取る） */
 export const wearScenes = Scene.codes;
-export type WearScene = CodeOf<typeof Scene>;
-
 /** 暑さ／寒さに対する評価（体感評価、#3 §4.1、表示名は Feeling.label で取る） */
 export const wearFeelings = Feeling.codes;
-export type WearFeeling = CodeOf<typeof Feeling>;
 
 /** 天候（表示名は WeatherCondition.label で取る） */
-export const weatherConditions = WeatherConditionEnum.codes;
-export type WeatherCondition = CodeOf<typeof WeatherConditionEnum>;
+export const weatherConditions = WeatherCondition.codes;
 
 /** 服装に対する満足度（星 5 段階、#3 §4.2） */
 export type Satisfaction = 1 | 2 | 3 | 4 | 5;
@@ -37,17 +34,14 @@ export type WearCalendarDay = components['schemas']['WearCalendarDay'];
 /** 気象の観測値。 */
 export type WeatherObservation = components['schemas']['WeatherObservation'];
 
-/** 活動地域。 */
-export type RegionCode = WearRecord['region'];
-
 /** メモの上限の文字数（API の上限）。 */
-export const MEMO_MAX_LENGTH = 1000;
+export const MEMO_MAX_LENGTH = schemaPropertyLimit('WearEvaluation', 'memo');
 
 /** 1 つの着用履歴に入れられるアイテムの数（API の上限）。 */
-export const MAX_WORN_ITEMS = 30;
+export const MAX_WORN_ITEMS = schemaPropertyLimit('WearRecordInput', 'item_ids');
 
 /** 着用時の評価の入力（どれも任意）。 */
-export type EvaluationForm = { feeling: WearFeeling | null; satisfaction: Satisfaction | null; memo: string };
+export type EvaluationForm = { feeling: Feeling | null; satisfaction: Satisfaction | null; memo: string };
 
 /** 評価の入力の初期値（未入力）。 */
 export const EMPTY_EVALUATION: EvaluationForm = { feeling: null, satisfaction: null, memo: '' };

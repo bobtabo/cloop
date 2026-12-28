@@ -46,6 +46,12 @@ export function WearRecordDetailScreen() {
   return <Detail id={id} />;
 }
 
+/**
+ * 着用履歴の詳細の中身のコンポーネントです。
+ *
+ * @param props - 着用履歴の ID
+ * @returns 描画する要素
+ */
 function Detail({ id }: { id: number }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -151,6 +157,12 @@ type SaveDialogProps<T> = {
   onClose: () => void;
 };
 
+/**
+ * 評価を登録・編集するダイアログのコンポーネントです。
+ *
+ * @param props - 着用履歴・処理中か・保存する処理・読み込み直す処理・閉じる処理
+ * @returns 描画する要素
+ */
 function EvaluationDialog({ record, busy, onSave, onReload, onClose }: SaveDialogProps<EvaluationForm>) {
   const [form, setForm] = useState<EvaluationForm>(() => toEvaluationForm(record));
   const [error, setError] = useState<ApiError | null>(null);
@@ -162,6 +174,7 @@ function EvaluationDialog({ record, busy, onSave, onReload, onClose }: SaveDialo
       submit={{
         label: '保存する',
         busy,
+        /** 評価を保存し、保存できたらダイアログを閉じます。 */
         onClick: () =>
           void onSave(form).then((failure) => {
             if (failure) setError(failure);
@@ -185,6 +198,12 @@ function EvaluationDialog({ record, busy, onSave, onReload, onClose }: SaveDialo
   );
 }
 
+/**
+ * 着用情報を編集するダイアログのコンポーネントです。
+ *
+ * @param props - 着用履歴・処理中か・保存する処理・読み込み直す処理・閉じる処理
+ * @returns 描画する要素
+ */
 function EditDialog({ record, busy, onSave, onReload, onClose }: SaveDialogProps<WearForm>) {
   const today = useToday();
   const [form, setForm] = useState<WearForm>(() => toWearForm(record));
@@ -200,6 +219,7 @@ function EditDialog({ record, busy, onSave, onReload, onClose }: SaveDialogProps
       submit={{
         label: '保存する',
         busy,
+        /** 入力を確かめて着用情報を保存し、保存できたらダイアログを閉じます。 */
         onClick: () => {
           const errors = validateWearForm(form, today);
           setFieldErrors(errors);

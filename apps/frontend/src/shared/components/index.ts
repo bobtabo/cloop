@@ -14,6 +14,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Icon, iconNames, type IconName } from './Icon';
 export { IconButton } from './IconButton';
+export { ItemThumb } from './ItemThumb';
 export { LoadingOverlay } from './LoadingOverlay';
 export { OfflineBanner } from './OfflineBanner';
 export { Panel } from './Panel';

@@ -26,6 +26,7 @@ export function LogoutButton() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  /** ログアウトし、ログイン画面へ戻ります。 */
   const confirm = async () => {
     setBusy(true);
     try {

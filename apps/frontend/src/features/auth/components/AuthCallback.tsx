@@ -53,6 +53,11 @@ export function AuthCallback() {
     }
     const returnTo = result.pending?.returnTo ?? '/login';
 
+    /**
+     * 認可の結果で、ログイン・連携・退会を行います。
+     *
+     * @returns 結果（失敗のときは、出す文言）
+     */
     const run = async (): Promise<Outcome> => {
       if (result.type === 'failed') return { ok: false, message: errorMessages.invalid_authorization };
       const { pending, authorization } = result;

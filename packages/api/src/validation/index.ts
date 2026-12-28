@@ -7,3 +7,4 @@
 export type { FieldError, FieldErrorCode, OperationRules, ParameterRule, SchemaRule } from './types';
 export type { ValidationResult } from './validate';
 export * from './validate-request';
+export * from './property-limit';
