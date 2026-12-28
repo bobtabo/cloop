@@ -57,6 +57,7 @@ export { WITHDRAWN_MESSAGE } from './useAccountActions';
  * 利用設定・ログイン方法（プロバイダーの追加・解除）・ログアウト・退会（再認証）を扱います。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useMyPage() {
   const { api, signOut } = useAuth();

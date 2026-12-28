@@ -59,6 +59,7 @@ const withFavorite =
  *
  * @param id - アイテム ID
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemDetail(id: number): ItemDetail {
   const api = useApi();

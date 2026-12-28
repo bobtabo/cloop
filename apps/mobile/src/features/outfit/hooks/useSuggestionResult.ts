@@ -19,6 +19,7 @@ type ReproposalDialog = 'change_items' | 'keep_items' | null;
  * 再提案すると、提案の画面の案も新しい提案になります。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionResult() {
   const flow = useSuggestionFlow();

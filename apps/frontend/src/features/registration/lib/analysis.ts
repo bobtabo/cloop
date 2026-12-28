@@ -24,6 +24,7 @@ const IMAGE_UNREADABLE = '画像を読み込めませんでした。別の画像
  * @param api - API のクライアント
  * @param images - 選んだ画像
  * @returns 画像のキー、または失敗
+ * @author satoshi.nagashiba@gmail.com
  */
 export async function uploadImages(
   api: Api,
@@ -53,6 +54,7 @@ export async function uploadImages(
  * @param keys - 一時領域の画像のキー
  * @param isActive - 問い合わせを続けるか（画面を離れたら false）
  * @returns 検出したアイテム、または失敗（画面を離れたときの error は null）
+ * @author satoshi.nagashiba@gmail.com
  */
 export async function analyzeImages(
   api: Api,

@@ -34,6 +34,7 @@ type RegenerationItemsDialogProps = {
  *
  * @param props - 再提案の種類・アイテム・選んだアイテム・選ぶ処理・閉じる処理・再提案する処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function RegenerationItemsDialog({
   pattern,

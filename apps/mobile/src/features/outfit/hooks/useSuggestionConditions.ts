@@ -27,6 +27,7 @@ const SCENE_OPTIONS: readonly (SceneCode | typeof NO_SCENE)[] = [NO_SCENE, ...Sc
  * 活動地域は利用設定の活動地域を初めの値にします。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionConditions() {
   const flow = useSuggestionFlow();

@@ -27,6 +27,7 @@ type EvaluationFieldsProps = {
  *
  * @param props - 評価の入力・変えたときの処理・メモの誤り・押せないか
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function EvaluationFields({ value, onChange, memoError, disabled }: EvaluationFieldsProps) {
   return (

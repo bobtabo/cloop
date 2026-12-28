@@ -32,6 +32,7 @@ const selectClass =
  *
  * @param props - 提案の流れ
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
   const weather = useWeather(flow.targetDate, flow.region);

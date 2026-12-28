@@ -15,6 +15,7 @@ type Response = { data?: unknown; error?: unknown; response: globalThis.Response
  * アイテムへの操作を 1 つずつ送り、処理中の操作を持ちます。
  *
  * @returns 処理中の操作と、操作を送る処理
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemAction() {
   const [busy, setBusy] = useState<ItemBusy>(null);

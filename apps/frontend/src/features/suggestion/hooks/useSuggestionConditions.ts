@@ -39,6 +39,7 @@ const toggle = (list: PickedItem[], item: PickedItem) =>
  * @param api - API のクライアント
  * @param active - 画面を開いているか
  * @returns 条件の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionConditions(api: ReturnType<typeof useApi>, active: ActiveRef) {
   const [day, setDay] = useState<TargetDay>('today');

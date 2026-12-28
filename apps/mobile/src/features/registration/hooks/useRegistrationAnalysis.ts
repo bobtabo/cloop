@@ -30,6 +30,7 @@ export type AnalysisState =
  * @param isMounted - 登録の流れを開いているか
  * @param onDetected - 解析できたときの処理（検出したアイテム）
  * @returns 解析の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useRegistrationAnalysis(
   api: ReturnType<typeof useApi>,

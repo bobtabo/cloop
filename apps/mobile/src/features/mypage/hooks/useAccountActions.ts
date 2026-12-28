@@ -31,6 +31,7 @@ export const WITHDRAWN_MESSAGE = '退会しました。ご利用ありがとう�
  * @param auth - ログインの状態と操作
  * @param context - マイページの状態と操作
  * @returns 操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useAccountActions(
   { api, signOut }: Pick<ReturnType<typeof useAuth>, 'api' | 'signOut'>,

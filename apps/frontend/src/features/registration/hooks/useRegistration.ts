@@ -85,6 +85,7 @@ const toggleIndex = (current: number[], index: number) => {
  *   通信が切れて結果が分からないときは、同じキーで送り直します
  *
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useRegistration(): Registration {
   const api = useApi();

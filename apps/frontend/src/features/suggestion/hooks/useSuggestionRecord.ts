@@ -47,6 +47,7 @@ const wearOf = (set: SuggestionSet, items: readonly SuggestedItem[]) => ({
  * @param active - 画面を開いているか
  * @param onRecorded - 登録できたときの処理
  * @returns 登録の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionRecord(api: ReturnType<typeof useApi>, active: ActiveRef, onRecorded: () => void) {
   const [record, setRecordState] = useState<RecordForm>(EMPTY_RECORD);

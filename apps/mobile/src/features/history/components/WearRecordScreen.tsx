@@ -35,6 +35,7 @@ import { FeelingIcon, WeatherIcon } from './WearIcons';
  *
  * @param props - 着用履歴の ID
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function WearRecordScreen({ id }: { id: number }) {
   const detail = useWearRecord(id);

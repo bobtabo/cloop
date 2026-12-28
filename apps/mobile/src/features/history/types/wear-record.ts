@@ -57,6 +57,7 @@ export const EMPTY_EVALUATION: EvaluationForm = { feeling: null, satisfaction: n
  *
  * @param record - 着用履歴
  * @returns 評価の入力
+ * @author satoshi.nagashiba@gmail.com
  */
 export const toEvaluationForm = (record: WearRecord): EvaluationForm => ({
   feeling: record.feeling ?? null,
@@ -69,6 +70,7 @@ export const toEvaluationForm = (record: WearRecord): EvaluationForm => ({
  *
  * @param form - 評価の入力
  * @returns 評価
+ * @author satoshi.nagashiba@gmail.com
  */
 export const toEvaluation = (form: EvaluationForm) => ({
   feeling: form.feeling,
@@ -81,6 +83,7 @@ export const toEvaluation = (form: EvaluationForm) => ({
  *
  * @param record - 着用履歴
  * @returns 評価済みか
+ * @author satoshi.nagashiba@gmail.com
  */
 export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' | 'memo'>): boolean =>
   record.feeling != null || record.satisfaction != null || (record.memo != null && record.memo !== '');
@@ -91,6 +94,7 @@ export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' 
  *
  * @param id - 調べる ID
  * @returns 正しければ true
+ * @author satoshi.nagashiba@gmail.com
  */
 export const isRecordId = (id: number | undefined): id is number =>
   id !== undefined && Number.isSafeInteger(id) && id > 0;

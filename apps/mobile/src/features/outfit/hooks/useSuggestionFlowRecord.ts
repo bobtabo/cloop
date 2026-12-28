@@ -42,6 +42,7 @@ const wearOf = (set: SuggestionSet, items: readonly SuggestedItem[]) => ({
  * @param api - API のクライアント
  * @param isMounted - 画面を開いているか
  * @returns 登録の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionFlowRecord(api: ReturnType<typeof useApi>, isMounted: () => boolean) {
   const [record, setRecordState] = useState<RecordForm>(EMPTY_RECORD);

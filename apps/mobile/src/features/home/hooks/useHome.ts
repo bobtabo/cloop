@@ -19,6 +19,7 @@ import { useWeather } from './useWeather';
  * 今日の天気予報（利用設定の活動地域）を読み込みます。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useHome() {
   const { hasUnreadNotification, markNotificationsRead } = useMockStore();

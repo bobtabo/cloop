@@ -24,6 +24,7 @@ import { SuggestedOutfit } from './SuggestedOutfit';
  *
  * @param props - 提案の流れ
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function ResultStep({ flow }: { flow: SuggestionFlow }) {
   const [picker, setPicker] = useState<ItemsPattern | null>(null);

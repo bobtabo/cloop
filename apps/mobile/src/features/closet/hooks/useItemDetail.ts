@@ -32,6 +32,7 @@ export type ActionResult = { ok: true } | { ok: false; error: ErrorDescription }
  *
  * @param url - 商品ページの URL
  * @returns 開いてよい URL（開けなければ null）
+ * @author satoshi.nagashiba@gmail.com
  */
 export const safeProductUrl = (url: string): string | null => (/^https?:\/\//i.test(url) ? url : null);
 
@@ -53,6 +54,7 @@ const openProductPage = (url: string) => {
  *
  * @param id - アイテム ID
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemDetail(id: number) {
   const { state, setState, refresh, discardLoading } = useItemLoader(id);

@@ -62,6 +62,7 @@ async function fetchWearPage(
  * @param filter - 絞り込みの条件
  * @param today - 今日の日付
  * @returns 一覧の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWearHistoryPages(filter: WearFilter, today: string) {
   const api = useApi();

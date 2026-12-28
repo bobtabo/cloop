@@ -28,6 +28,7 @@ import { TargetItemsDialog } from './TargetItemsDialog';
  * 提案結果・再提案の画面のコンポーネントです（#2 §2.4・§3）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionResultScreen() {
   const screen = useSuggestionResult();

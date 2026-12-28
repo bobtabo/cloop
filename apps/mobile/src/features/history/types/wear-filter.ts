@@ -43,6 +43,7 @@ export type WearHistoryState =
  * @param period - 期間
  * @param today - 今日の日付
  * @returns 着用日の From・To（指定しないなら空）
+ * @author satoshi.nagashiba@gmail.com
  */
 export function periodRange(period: WearPeriod, today: string): { from?: string; to?: string } {
   if (period === 'すべて') return {};

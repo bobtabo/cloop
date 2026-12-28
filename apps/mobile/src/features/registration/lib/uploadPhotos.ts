@@ -24,6 +24,7 @@ const IMAGE_UNREADABLE = '画像を読み込めませんでした。別の画像
  * @param targets - 送る画像
  * @param onSending - JPEG にし終えて、送り始めるときの処理
  * @returns 送った画像のキー、または失敗
+ * @author satoshi.nagashiba@gmail.com
  */
 export async function uploadPhotos(
   api: ReturnType<typeof useApi>,

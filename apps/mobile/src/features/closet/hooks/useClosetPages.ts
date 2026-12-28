@@ -56,6 +56,7 @@ async function fetchClosetPage(
  *
  * @param filter - 絞り込みの条件
  * @returns 一覧の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useClosetPages(filter: ClosetFilter) {
   const api = useApi();

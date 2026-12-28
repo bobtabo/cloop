@@ -46,6 +46,7 @@ const withFavorite =
  * @param item - 読み込んだアイテム（読み込んでいなければ null）
  * @param context - アイテム詳細の状態と操作
  * @returns 操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemOperations(
   id: number,

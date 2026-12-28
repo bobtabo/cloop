@@ -54,6 +54,7 @@ const withoutFixed = (errors: FieldError[], before: EvaluationForm, after: Evalu
  *
  * @param id - 着用履歴の ID
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWearRecord(id: number) {
   const api = useApi();

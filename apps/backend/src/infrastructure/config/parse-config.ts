@@ -172,6 +172,7 @@ const webOrigins = (env: EnvSource, reader: EnvReader): string[] => {
  * @param env - 環境変数
  * @returns 設定
  * @throws ConfigError 足りない値・誤った値があるとき（まとめて知らせる）
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export function parseConfig(env: EnvSource): Config {
   const reader = new EnvReader(env);

@@ -24,6 +24,7 @@ export type EditorState =
  *
  * @param id - 編集する着用履歴の ID（登録なら undefined）
  * @returns 読み込みの状態・入力・バージョンと操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWearRecordSource(id?: number) {
   const api = useApi();

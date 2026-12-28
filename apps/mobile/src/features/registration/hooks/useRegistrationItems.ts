@@ -64,6 +64,7 @@ function serverFieldErrors(errors: readonly FieldError[], position: number): Fie
  * @param api - API のクライアント
  * @param isMounted - 登録の流れを開いているか
  * @returns 入力の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useRegistrationItems(api: ReturnType<typeof useApi>, isMounted: () => boolean) {
   const [forms, setForms] = useState<ItemForm[]>([]);

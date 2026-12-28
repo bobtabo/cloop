@@ -29,6 +29,7 @@ type WearFilterDialogProps = {
  *
  * @param props - 開いているか・いまの条件・絞り込む処理・閉じる処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function WearFilterDialog({ open, filter, onApply, onClose }: WearFilterDialogProps) {
   if (!open) return null;

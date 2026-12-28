@@ -27,6 +27,7 @@ type CandidateGroupViewProps = {
  *
  * @param props - 候補・組み合わせに入っているか・選ぶ処理・出し直す処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function CandidateGroupView({ group, isInOutfit, onToggle, onReshuffle }: CandidateGroupViewProps) {
   return (

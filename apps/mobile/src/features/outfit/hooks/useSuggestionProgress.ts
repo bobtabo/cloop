@@ -20,6 +20,7 @@ import { useSuggestionFlow } from './useSuggestionFlow';
  * 進み具合の % は出さず、いまの段階だけを出します（#13）。
  *
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionProgress() {
   const flow = useSuggestionFlow();

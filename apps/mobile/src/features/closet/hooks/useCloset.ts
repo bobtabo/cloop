@@ -19,6 +19,7 @@ export { CLOSET_PAGE_SIZE, type ClosetState, FILTER_DELAY_MS } from '../types/cl
  *
  * @param initialCategory - 遷移元から渡されたカテゴリー（マイページのワードローブなど）
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useCloset(initialCategory?: string) {
   const [filter, setFilterState] = useState<ClosetFilter>(NO_FILTER);

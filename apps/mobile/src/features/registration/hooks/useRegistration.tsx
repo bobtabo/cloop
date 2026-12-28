@@ -86,6 +86,7 @@ const toggleIndex = (current: number[], index: number) => {
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function RegistrationProvider({ children }: { children: ReactNode }) {
   const api = useApi();
@@ -180,6 +181,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
  * 登録の流れの状態と操作を返します（RegistrationProvider の中で使います）。
  *
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useRegistration(): Registration {
   const registration = useContext(RegistrationContext);

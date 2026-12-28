@@ -33,6 +33,7 @@ export type SuggestionFlow = ReturnType<typeof useSuggestion>;
  * - 着用履歴の登録は冪等キーを付けて送り、登録できるまでは同じキーで送り直します
  *
  * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestion() {
   const api = useApi();

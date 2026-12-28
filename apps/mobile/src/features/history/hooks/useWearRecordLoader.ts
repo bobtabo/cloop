@@ -20,6 +20,7 @@ import type { WearRecordState } from './useWearRecord';
  *
  * @param id - 着用履歴の ID
  * @returns 読み込みの状態と、読み込み直す処理（読み込めた着用履歴を返す）
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWearRecordLoader(id: number) {
   const api = useApi();

@@ -17,6 +17,7 @@ const CHECK_INTERVAL_MS = 60 * 1000;
  * 画面を開いたまま日付が変わったとき・アプリが前面に戻ったときにも新しい日付にします。
  *
  * @returns 今日の日付
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useToday(): string {
   const [value, setValue] = useState(today);

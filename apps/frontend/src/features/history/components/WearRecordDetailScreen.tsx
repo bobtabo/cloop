@@ -35,6 +35,7 @@ import { WearRecordFields } from './WearRecordFields';
  * 評価の登録・編集、着用情報の編集、削除を行います（#3・#41）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function WearRecordDetailScreen() {
   const id = Number(useSearchParams().get('id'));

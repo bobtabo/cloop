@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef } from 'react';
  * 非同期の処理が終わったときに、画面を閉じていたら状態を変えないために使います。
  *
  * @returns 画面を開いていれば true を返す関数
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useMounted(): () => boolean {
   const mounted = useRef(true);

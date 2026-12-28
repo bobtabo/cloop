@@ -211,6 +211,7 @@ const mountOutfitRoutes = (app: ApiApp, deps: AppDependencies, { authenticate, n
  *
  * @param deps - アプリが使う部品
  * @returns Hono のアプリ
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export function createApp(deps: AppDependencies) {
   const app = createBaseApp();

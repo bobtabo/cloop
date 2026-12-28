@@ -24,6 +24,7 @@ type RegenerationPanelProps = {
  *
  * @param props - 提案の流れ・ダイアログを開く処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function RegenerationPanel({ flow, onPick, onRevert }: RegenerationPanelProps) {
   const busy = flow.working !== null;

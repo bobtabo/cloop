@@ -19,6 +19,7 @@ import type { ItemDetailState } from './useItemDetail';
  *
  * @param id - アイテム ID
  * @returns 読み込みの状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemLoader(id: number) {
   const api = useApi();

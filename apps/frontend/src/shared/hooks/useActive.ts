@@ -16,6 +16,7 @@ export type ActiveRef = { readonly current: boolean };
  * 非同期の処理が終わったときに、画面を閉じていたら状態を変えないために使います。
  *
  * @returns 画面を開いているかの参照
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useActive(): ActiveRef {
   const active = useRef(true);

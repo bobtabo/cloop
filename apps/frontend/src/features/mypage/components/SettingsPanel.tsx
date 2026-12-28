@@ -34,6 +34,7 @@ const selectClass = 'min-h-[46px] w-full rounded-md border border-border-control
  *
  * @param props - いまの利用設定・保存したあとの処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProps) {
   const api = useApi();

@@ -26,6 +26,7 @@ export type WeatherState =
  * @param date - 日付（今日・明日）
  * @param region - 活動地域（null なら利用設定の活動地域）
  * @returns 読み込みの状態と、読み込み直す操作（refresh は読み込み中の表示を出さずに読み込み直す）
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useWeather(
   date: string,

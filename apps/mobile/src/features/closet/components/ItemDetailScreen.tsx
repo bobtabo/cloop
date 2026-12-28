@@ -106,6 +106,7 @@ function specsOf(item: ItemDetail): [string, string][] {
  *
  * @param props - アイテム ID（URL の値）
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function ItemDetailScreen({ id }: { id: string }) {
   const itemId = Number(id);

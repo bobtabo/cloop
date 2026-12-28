@@ -28,6 +28,7 @@ import { CandidateGroupView } from './CandidateGroupView';
  * 提案を選んだうえで、候補からアイテムを入れ替えて組み合わせを決めます（#2 §2.3 の 2 方式を統合）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionProposalScreen() {
   const screen = useSuggestionProposal();

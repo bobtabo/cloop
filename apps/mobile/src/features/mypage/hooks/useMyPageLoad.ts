@@ -17,6 +17,7 @@ import type { MyPageLoad } from './useMyPage';
  *
  * @param api - API のクライアント
  * @returns 読み込みの状態と、読み込み直す処理
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useMyPageLoad(api: ReturnType<typeof useAuth>['api']) {
   const [load, setLoad] = useState<MyPageLoad>({ type: 'loading' });

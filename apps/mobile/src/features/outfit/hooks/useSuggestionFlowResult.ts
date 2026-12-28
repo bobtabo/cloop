@@ -32,6 +32,7 @@ type ResultEvents = {
  * @param isMounted - 画面を開いているか
  * @param events - 状態が変わったときに知らせる先
  * @returns 提案結果の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionFlowResult(
   api: ReturnType<typeof useApi>,

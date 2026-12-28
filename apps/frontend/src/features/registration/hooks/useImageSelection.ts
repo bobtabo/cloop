@@ -17,6 +17,7 @@ import { MAX_IMAGES } from '../types/registration-flow';
  * 選べる枚数の上限を超えた分は追加しません。
  *
  * @returns 選んだ画像と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useImageSelection() {
   const [images, setImages] = useState<SelectedImage[]>([]);

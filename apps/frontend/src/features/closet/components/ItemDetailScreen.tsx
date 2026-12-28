@@ -36,6 +36,7 @@ const PRODUCT_SERVICES = ExternalService.items.map((service) => service.label).j
  * URL の `?id=` のアイテムを出します（静的エクスポートのため、パスではなくクエリで受け取ります）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function ItemDetailScreen() {
   const id = Number(useSearchParams().get('id'));

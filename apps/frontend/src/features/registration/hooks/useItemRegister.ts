@@ -59,6 +59,7 @@ function serverFieldErrors(errors: readonly FieldError[], position: number): Fie
  * @param active - 画面を開いているか
  * @param events - 登録の結果を知らせる先
  * @returns 入力の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useItemRegister(api: ReturnType<typeof useApi>, active: ActiveRef, events: RegisterEvents) {
   const [forms, setForms] = useState<ItemForm[]>([]);

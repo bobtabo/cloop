@@ -46,6 +46,7 @@ function errorMessageOf(fieldErrors: WearRecordFieldsProps['fieldErrors'], field
  *
  * @param props - 入力の値・今日の日付・項目のエラー・押せないか・変える処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function WearRecordFields({ form, today, fieldErrors, disabled, onChange }: WearRecordFieldsProps) {
   const [picking, setPicking] = useState(false);

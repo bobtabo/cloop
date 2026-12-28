@@ -20,6 +20,7 @@ import { WearRecordCard } from './WearRecordCard';
  * 期間・着用シーン・アイテムで絞り込め、カレンダー・登録の画面を開けます。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function HistoryScreen() {
   const history = useWearHistory();
