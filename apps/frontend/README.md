@@ -70,7 +70,7 @@ apps/frontend/
 │   ├── features/               # 機能ごとのコード（components・hooks・types・api）
 │   │   ├── auth/               # ログインの状態（セッションは @cloop/api の createSession）とソーシャルログイン（lib/ に認可の URL・PKCE）
 │   │   ├── closet/             # クローゼット（一覧・絞り込み・アイテム詳細・編集・商品情報。アイテムを選ぶダイアログ・サムネイルは提案・着用履歴と共通）
-│   │   ├── registration/       # アイテム登録（lib/ に画像の JPEG への変換・署名付き POST のアップロード）
+│   │   ├── registration/       # アイテム登録（lib/ に画像の JPEG への変換・署名付き POST のアップロード・解析の依頼）
 │   │   ├── home/               # ホーム（天気予報と提案への入口）
 │   │   ├── weather/            # 天気予報（ホーム・提案の条件で使う）
 │   │   ├── suggestion/         # コーディネート提案（条件・提案結果・再提案・着用履歴の登録）
@@ -79,7 +79,7 @@ apps/frontend/
 │   │   └── policy/             # 利用規約・プライバシーポリシー
 │   └── shared/                 # アプリ内の共通処理
 │       ├── components/         # 画面の部品
-│       ├── hooks/              # 共通の Hooks（通信の状態など）
+│       ├── hooks/              # 共通の Hooks（通信の状態・今日の日付・画面を開いているかなど）
 │       ├── api/                # API の URL
 │       └── lib/                # 小さな関数・ジョブの完了を待つ処理（job.ts）
 ├── tests/                      # 単体テスト（src/ と同じ構成）と準備（setup.ts）
