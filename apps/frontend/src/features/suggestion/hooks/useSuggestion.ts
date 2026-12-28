@@ -45,10 +45,16 @@ export function useSuggestion() {
   const conditions = useSuggestionConditions(api, active);
   const result = useSuggestionResult(api, active, {
     // 条件に戻ったときに開ける前回の提案結果も、いまの結果にする
+    /**
+     * 提案結果を出したら、前回の提案結果として覚え、結果の画面に進みます。
+     *
+     * @param set - 提案結果
+     */
     onShown: (set) => {
       conditions.setPrevious(set);
       setStep('result');
     },
+    /** 提案結果がなくなっていたら、案内を出して、条件の入力に戻ります。 */
     onGone: () => {
       conditions.setPrevious(null);
       setNotice(SUGGESTION_GONE);
@@ -61,6 +67,7 @@ export function useSuggestion() {
   const canRecord =
     set !== null && compareDates(set.condition.target_date, conditions.currentDay) <= 0 && items.length > 0;
 
+  /** 入力した条件で提案し、提案結果を待ちます（活動地域が未設定なら、何もしません）。 */
   const suggest = () => {
     const { region } = conditions;
     if (!region) return;
@@ -104,12 +111,18 @@ export function useSuggestion() {
     ...conditions,
     step,
     notice,
+    /**
+     * 前回の提案結果を出します。
+     *
+     * @returns 出したか（前回の提案結果がなければ null）
+     */
     showPrevious: () => conditions.previous && result.show(conditions.previous),
     suggest,
     suggestError,
     ...result,
     resultError: result.error,
     canRecord,
+    /** いまのコーディネートを着用履歴として記録する画面に進みます（記録できないときは、何もしません）。 */
     startRecord: () => {
       if (!canRecord) return;
       recording.start(set, items);
@@ -120,6 +133,11 @@ export function useSuggestion() {
     recordErrors: recording.errors,
     recording: recording.recording,
     recordError: recording.error,
+    /**
+     * いまのコーディネートを、着用履歴として記録します。
+     *
+     * @returns 記録を始めたか（提案結果がなければ null）
+     */
     submitRecord: () => set && recording.submit(set, items),
     goTo: setStep,
   };

@@ -40,6 +40,13 @@ export function ItemPickerDialog(props: ItemPickerDialogProps) {
   return createPortal(<PickerBody {...props} />, document.body);
 }
 
+/**
+ * アイテムを選ぶダイアログの中身のコンポーネントです。
+ * 開いているあいだだけ、クローゼットを読み込みます。
+ *
+ * @param props - 見出し・選んだアイテム・選べる数・除くアイテム・切り替える処理・閉じる処理
+ * @returns 描画する要素
+ */
 function PickerBody({ title, selected, max, excluded = [], onToggle, onClose }: ItemPickerDialogProps) {
   const closet = useCloset();
   const { state } = closet;

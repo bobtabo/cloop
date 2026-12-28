@@ -42,6 +42,11 @@ export function ProviderPanel({ providers, onChanged }: ProviderPanelProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * プロバイダーとの連携を解除し、読み込み直します。
+   *
+   * @param provider - 連携を解除するプロバイダー
+   */
   const unlink = async (provider: Provider) => {
     setBusy(true);
     try {

@@ -61,6 +61,11 @@ export function WearRecordFields({ form, today, fieldErrors, disabled, onChange 
   const regionError = errorOf('region');
   const regionErrorId = useId();
   const itemsError = errorOf('item_ids');
+  /**
+   * 着用したアイテムを、選ぶ・外すを切り替えます（上限を超えては選べません）。
+   *
+   * @param item - アイテム
+   */
   const toggle = (item: PickedItem) =>
     onChange({
       ...form,

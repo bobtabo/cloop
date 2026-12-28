@@ -19,7 +19,13 @@ import { useWearCalendar } from '../hooks/useWearCalendar';
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-/** 月（YYYY-MM）に月数を足します。 */
+/**
+ * 月（YYYY-MM）に月数を足します。
+ *
+ * @param month - 月
+ * @param delta - 足す月数
+ * @returns 足した月
+ */
 const shiftMonth = (month: string, delta: number) => {
   const [year, value] = month.split('-').map(Number) as [number, number];
   const index = year * 12 + (value - 1) + delta;
@@ -42,9 +48,20 @@ export function WearCalendar() {
   const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const days = calendar.state.type === 'loaded' ? calendar.state.days : [];
+  /**
+   * 日付の着用履歴を返します。
+   *
+   * @param date - 日付
+   * @returns その日の着用履歴（なければ undefined）
+   */
   const dayOf = (date: string) => days.find((day) => day.date === date);
   const selectedDay = selected ? dayOf(selected) : undefined;
 
+  /**
+   * 表示する月を変え、選んでいる日を外します。
+   *
+   * @param delta - 足す月数
+   */
   const move = (delta: number) => {
     setMonth(shiftMonth(month, delta));
     setSelected(null);

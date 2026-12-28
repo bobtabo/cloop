@@ -77,6 +77,7 @@ export function useCloset(): Closet {
     [api, filter],
   );
 
+  /** 最初のページから読み込み直し、最後に始めた読み込みの結果だけを使います。 */
   const loadFirst = useCallback(async () => {
     const current = ++generation.current.current;
     setState({ type: 'loading' });
@@ -100,6 +101,10 @@ export function useCloset(): Closet {
     };
   }, [loadFirst]);
 
+  /**
+   * 次のページを読み込みます。
+   * 絞り込みを変えたあとに届いた結果は使いません。
+   */
   const loadMore = useCallback(() => {
     if (state.type !== 'loaded' || !state.nextCursor || loadingMore) return;
     const current = generation.current.current;
@@ -123,6 +128,11 @@ export function useCloset(): Closet {
   }, [state, loadingMore, fetchPage]);
 
   // 絞り込みを変えたら、読み込むまでのあいだも前の条件の続きを読み込まない（前のカーソルは使えないため）
+  /**
+   * 絞り込みを変え、前の条件の読み込みの結果と続きを使わないようにします。
+   *
+   * @param next - 新しい絞り込み
+   */
   const setFilter = useCallback((next: ClosetFilter) => {
     generation.current.current++;
     setFilterState(next);

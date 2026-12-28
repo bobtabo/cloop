@@ -62,6 +62,13 @@ const toggledItem = (items: readonly PickedItem[], item: PickedItem) =>
       ? items
       : [...items, item];
 
+/**
+ * 絞り込みのダイアログの中身のコンポーネントです。
+ * 開いたときの条件から始め、「絞り込む」まで一覧には反映しません。
+ *
+ * @param props - 絞り込みの条件・反映する処理・閉じる処理
+ * @returns 描画する要素
+ */
 function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'open'>) {
   // 開いたときの条件から始め、「絞り込む」まで一覧には反映しない
   const [draft, setDraft] = useState<WearFilter>(filter);
@@ -90,6 +97,7 @@ function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'o
           icon: 'filter',
           network: false,
           disabled: invalidRange,
+          /** 絞り込みの条件を反映し、ダイアログを閉じます。 */
           onClick: () => {
             onApply(draft);
             onClose();

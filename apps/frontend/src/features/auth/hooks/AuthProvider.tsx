@@ -82,22 +82,26 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
     void session.restore().then(setStatus);
   }, [session]);
 
+  /** 保存したセッションから、ログインの状態を戻します。 */
   const restore = useCallback(async () => {
     setStatus('restoring');
     setStatus(await session.restore());
   }, [session]);
 
+  /** ログインした状態にし、案内を消します。 */
   const signIn = useCallback(async () => {
     await session.signIn(null);
     setNotice(null);
     setStatus('authenticated');
   }, [session]);
 
+  /** ログアウトした状態にします。 */
   const signOut = useCallback(async () => {
     await session.signOut();
     setStatus('unauthenticated');
   }, [session]);
 
+  /** 案内を消します。 */
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthContextValue>(

@@ -82,6 +82,7 @@ export function useWearRecords() {
     [api, filter],
   );
 
+  /** 最初のページから読み込み直し、最後に始めた読み込みの結果だけを使います。 */
   const loadFirst = useCallback(async () => {
     const current = ++generation.current.current;
     setState({ type: 'loading' });
@@ -104,6 +105,10 @@ export function useWearRecords() {
     };
   }, [loadFirst]);
 
+  /**
+   * 次のページを読み込みます。
+   * 絞り込みを変えたあとに届いた結果は使いません。
+   */
   const loadMore = useCallback(() => {
     if (state.type !== 'loaded' || !state.nextCursor || loadingMore) return;
     const current = generation.current.current;

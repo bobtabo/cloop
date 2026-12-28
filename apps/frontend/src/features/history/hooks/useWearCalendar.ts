@@ -30,6 +30,7 @@ export function useWearCalendar(month: string) {
   const [loaded, setLoaded] = useState<{ month: string; state: WearCalendarState } | null>(null);
   const generation = useRef({ current: 0 });
 
+  /** 月の着用履歴を読み込み、最後に始めた読み込みの結果だけを使います。 */
   const load = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WearCalendarState;
@@ -51,6 +52,7 @@ export function useWearCalendar(month: string) {
   const state: WearCalendarState = loaded && loaded.month === month ? loaded.state : { type: 'loading' };
   return {
     state,
+    /** 読み込み中にして、月の着用履歴を読み込み直します。 */
     reload: () => {
       setLoaded(null);
       void load();

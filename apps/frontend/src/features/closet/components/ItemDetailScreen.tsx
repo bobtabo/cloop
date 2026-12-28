@@ -49,6 +49,7 @@ function ItemDetailContent({ id }: { id: number }) {
   const [dialog, setDialog] = useState<ItemDetailDialog>('none');
   const [reloading, setReloading] = useState(false);
   const { state } = detail;
+  /** 開いているダイアログを閉じます。 */
   const close = () => setDialog('none');
 
   if (state.type === 'loading') {

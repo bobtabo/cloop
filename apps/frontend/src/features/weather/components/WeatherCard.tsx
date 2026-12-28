@@ -116,6 +116,12 @@ export function WeatherCard({ state, onRetry }: WeatherCardProps) {
   );
 }
 
+/**
+ * 天気予報の項目の 1 つのコンポーネントです。
+ *
+ * @param props - 項目名・値
+ * @returns 描画する要素
+ */
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-surface-bright px-2 py-1.5">
@@ -125,7 +131,19 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * 気温を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 気温
+ * @returns 表示用の文字列
+ */
 const celsius = (value: number | null | undefined) =>
   value === null || value === undefined ? '—' : `${Math.round(value)}℃`;
 
+/**
+ * 割合を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 割合
+ * @returns 表示用の文字列
+ */
 const percent = (value: number | null | undefined) => (value === null || value === undefined ? '—' : `${value}%`);

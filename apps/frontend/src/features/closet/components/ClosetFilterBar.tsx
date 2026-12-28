@@ -28,6 +28,11 @@ const chipClass =
  * @returns 描画する要素
  */
 export function ClosetFilterBar({ filter, onChange }: ClosetFilterBarProps) {
+  /**
+   * カテゴリーの絞り込みを、選ぶ・外すを切り替えます。
+   *
+   * @param category - カテゴリー
+   */
   const toggleCategory = (category: Category) =>
     onChange({
       ...filter,

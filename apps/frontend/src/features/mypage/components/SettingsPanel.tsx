@@ -48,6 +48,7 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
     draft.temperature_tendency !== settings.temperature_tendency ||
     draft.lifestyle !== settings.lifestyle;
 
+  /** 利用設定を保存します（活動地域が未設定なら、何もしません）。 */
   const save = async () => {
     const { region } = draft;
     if (!region) return;

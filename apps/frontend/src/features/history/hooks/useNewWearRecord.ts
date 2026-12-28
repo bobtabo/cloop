@@ -63,15 +63,26 @@ export function useNewWearRecord(onRegistered: (id: number) => void) {
   }, [api]);
 
   // 内容を変えたら、新しい登録として送る
+  /**
+   * 着用情報の入力を変え、新しい登録として送るようにします。
+   *
+   * @param next - 新しい入力
+   */
   const setForm = (next: WearForm) => {
     setFormState(next);
     idempotencyKey.current = null;
   };
+  /**
+   * 評価の入力を変え、新しい登録として送るようにします。
+   *
+   * @param next - 新しい入力
+   */
   const setEvaluation = (next: EvaluationForm) => {
     setEvaluationState(next);
     idempotencyKey.current = null;
   };
 
+  /** 入力を確かめて、着用履歴を登録します。 */
   const submit = () => {
     const body = { ...toWearInput(form), ...toEvaluation(evaluation) };
     const checked = validateSchema('WearEvaluation', toEvaluation(evaluation));

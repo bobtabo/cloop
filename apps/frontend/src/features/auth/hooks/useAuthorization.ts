@@ -31,6 +31,11 @@ export function useAuthorization(purpose: AuthorizationPurpose, returnTo: string
   const [pending, setPending] = useState<Provider | null>(null);
   // 認可画面から「戻る」で、移る前の画面がそのまま戻ったとき（bfcache）は、もう一度選べるようにする
   useEffect(() => {
+    /**
+     * 戻るボタンなどでページを表示し直したときに、認可の途中の状態を消します。
+     *
+     * @param event - ページの表示のイベント
+     */
     const reset = (event: PageTransitionEvent) => {
       if (event.persisted) setPending(null);
     };

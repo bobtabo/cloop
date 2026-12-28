@@ -33,14 +33,31 @@ const selectClass = 'min-h-[46px] w-full rounded-md border bg-input-background p
  * @returns 描画する要素
  */
 export function ItemFields({ form, fieldErrors, disabled: busy, onChange: setForm }: ItemFieldsProps) {
+  /**
+   * 項目のエラーの文言を返します。
+   *
+   * @param field - 項目
+   * @returns エラーの文言（なければ undefined）
+   */
   const errorOf = (field: keyof ItemForm) => {
     const found = fieldErrors.find((value) => value.field === field);
     return found ? fieldErrorMessageOf(found.code) : undefined;
   };
+  /**
+   * 文字の入力欄に渡す、値・エラー・変える処理を返します。
+   *
+   * @param field - 項目
+   * @returns 入力欄に渡す値
+   */
   const text = (field: keyof ItemForm) => ({
     value: form[field],
     error: errorOf(field),
     disabled: busy,
+    /**
+     * 入力した値で、項目を変えます。
+     *
+     * @param event - 入力のイベント
+     */
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }),
   });
   const otherHasError = fieldErrors.some((value) => (OTHER_FIELDS as readonly string[]).includes(value.field));

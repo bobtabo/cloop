@@ -95,6 +95,12 @@ export function EvaluationFields({ value, disabled, errors = [], onChange }: Eva
 
 type ChoiceProps = { name: string; label: string; checked: boolean; onChange: () => void };
 
+/**
+ * 評価の選択肢の 1 つのコンポーネントです。
+ *
+ * @param props - 名前・表示名・選んでいるか・選ぶ処理
+ * @returns 描画する要素
+ */
 function Choice({ name, label, checked, onChange }: ChoiceProps) {
   return (
     <label
