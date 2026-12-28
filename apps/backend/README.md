@@ -228,7 +228,8 @@ app.post(
 
 ### エラー
 
-Domain・Application・Infrastructure は、`errors/` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。
+Domain・Application・Infrastructure は、`errors/` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。<br/>
+設定の読み込みの誤り（`ConfigError`）は、起動前に止めるための Infrastructure の中だけのエラーのため、`infrastructure/config/` に置きます。
 
 | エラー | HTTP | ログのレベル |
 |---|---|---|
