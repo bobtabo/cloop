@@ -8,3 +8,14 @@ reviews:
     # develop 向けの PR だけを自動レビューし、main 向けの PR はレビューしない（#10・#11）
     base_branches:
       - 'main'
+  # 実装の決まり（ファイルの分け方・コメント・バックエンドの層の分け方など）。本文は AGENTS.md だけに書く
+  custom_rules:
+    - name: 実装の決まり（AGENTS.md）
+      description: >-
+        AGENTS.md の実装の決まりから外れた変更を指摘する。特に「Review guidelines」の観点を確かめる。
+        自動生成のファイルと、AGENTS.md で例外として挙げたものは指摘しない。
+      file_paths:
+        - AGENTS.md
+      exclude:
+        - packages/api/src/generated/**
+        - apps/backend/src/infrastructure/model/**
