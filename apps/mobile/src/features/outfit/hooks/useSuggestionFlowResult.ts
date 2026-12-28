@@ -100,6 +100,7 @@ export function useSuggestionFlowResult(
    * 提案をし直し、出し直した提案結果を出します。
    *
    * @param body - し直しの条件
+   * @returns 変えられたか（ok）・提案結果がなくなっていたか（gone）・失敗したか（failed）
    */
   const regenerate = (body: SuggestionRegeneration) =>
     perform('regenerate', async () => {
@@ -119,6 +120,8 @@ export function useSuggestionFlowResult(
 
   /**
    * 提案のし直しを取り消し、前の提案結果に戻します。
+   *
+   * @returns 戻せたか（ok）・提案結果がなくなっていたか（gone）・失敗したか（failed）
    */
   const revert = () =>
     perform('revert', async () => {

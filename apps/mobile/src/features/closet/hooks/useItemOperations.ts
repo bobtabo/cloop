@@ -57,7 +57,12 @@ export function useItemOperations(
   const { showToast } = useToast();
   const path = { params: { path: { id } } };
 
-  /** 操作を送ります（前の操作のエラーは消します）。 */
+  /**
+   * 操作を送ります（前の操作のエラーは消します）。
+   *
+   * @param args - 操作の種類・送る処理・送れたときの続きの処理
+   * @returns 操作の結果
+   */
   const run: typeof send = (...args) => {
     setError(null);
     return send(...args);
