@@ -87,8 +87,18 @@ export function useSuggestionFlowConditions(api: ReturnType<typeof useApi>, isMo
     scene,
     setScene,
     wanted,
+    /**
+     * 使いたいアイテムを、選ぶ・外すを切り替えます。
+     *
+     * @param item - アイテム
+     */
     toggleWanted: (item: PickedItem) => setWanted((list) => toggle(list, item)),
     avoided,
+    /**
+     * 避けたいアイテムを、選ぶ・外すを切り替えます。
+     *
+     * @param item - アイテム
+     */
     toggleAvoided: (item: PickedItem) => setAvoided((list) => toggle(list, item)),
     /** 続きを見られる前回の提案結果 */
     previous: continuable ? previous : null,

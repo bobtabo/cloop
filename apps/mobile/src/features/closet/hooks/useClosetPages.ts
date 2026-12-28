@@ -160,6 +160,7 @@ export function useClosetPages(filter: ClosetFilter) {
     loadingMore,
     moreError,
     loadMore,
+    /** 最初のページから読み込み直します。 */
     reload: () => void loadFirst(),
     forgetCursor,
     /** 絞り込みを変えたときに、始まっている読み込みの結果を使わず、前の条件の続きも読み込まないようにします。 */

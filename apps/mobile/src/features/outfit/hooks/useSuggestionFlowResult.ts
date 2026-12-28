@@ -147,6 +147,7 @@ export function useSuggestionFlowResult(
           : [...items, item];
       setCustom({ ...custom, [outfitIndex]: next });
     },
+    /** 選んでいるコーディネートの入れ替えを消し、提案のときの内容に戻します。 */
     resetCustom: () => {
       const rest = { ...custom };
       delete rest[outfitIndex];

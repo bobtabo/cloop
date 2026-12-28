@@ -112,6 +112,11 @@ export function useSuggestionRecord(api: ReturnType<typeof useApi>, active: Acti
 
   return {
     record,
+    /**
+     * 着用の記録の入力を変えます。
+     *
+     * @param next - 新しい入力
+     */
     setRecord: (next: RecordForm) => {
       setRecordState(next);
       // 内容を変えたら、新しい登録として送る

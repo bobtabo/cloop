@@ -88,6 +88,7 @@ export function useWearRecordSource(id: number | undefined, today: string) {
     setForm,
     version,
     load,
+    /** 読み込み中にして、編集する着用履歴を読み込み直します（形の正しくない ID では何もしません）。 */
     reload: () => {
       if (!isRecordId(id)) return;
       setState({ type: 'loading' });

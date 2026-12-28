@@ -138,6 +138,12 @@ export function useItemRegister(api: ReturnType<typeof useApi>, active: ActiveRe
 
   return {
     forms,
+    /**
+     * 1 件のアイテムの入力を変えます。
+     *
+     * @param index - アイテムの位置
+     * @param form - 新しい入力
+     */
     setForm: (index: number, form: ItemForm) => {
       setForms((current) => current.map((value, position) => (position === index ? form : value)));
       // 内容を変えたら、新しい登録として送る
@@ -153,6 +159,7 @@ export function useItemRegister(api: ReturnType<typeof useApi>, active: ActiveRe
     forget: () => {
       formsFor.current = null;
     },
+    /** 登録の入力・項目のエラー・登録の失敗と、入力を作った元の選択を消します。 */
     reset: () => {
       setForms([]);
       setFieldErrors([]);

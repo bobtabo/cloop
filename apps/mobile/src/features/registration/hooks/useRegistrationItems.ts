@@ -157,6 +157,13 @@ export function useRegistrationItems(api: ReturnType<typeof useApi>, isMounted: 
       }
       setRegisterError(null);
     },
+    /**
+     * 1 件のアイテムの項目を変え、その項目のエラーと登録の失敗を消します。
+     *
+     * @param index - アイテムの位置
+     * @param key - 項目
+     * @param next - 新しい値
+     */
     setField: (index: number, key: keyof ItemForm, next: string) => {
       setForms((current) => current.map((form, position) => (position === index ? { ...form, [key]: next } : form)));
       // 直した項目のエラーは消す
@@ -175,6 +182,7 @@ export function useRegistrationItems(api: ReturnType<typeof useApi>, isMounted: 
       formsFor.current = null;
       idempotencyKey.current = null;
     },
+    /** 登録したアイテムの一覧を消します。 */
     clearRegistered: () => setRegistered([]),
   };
 }

@@ -120,6 +120,7 @@ export function useSuggestionResult(api: ReturnType<typeof useApi>, active: Acti
   return {
     set,
     show,
+    /** いまの提案結果を消します。 */
     clear: () => setSet(null),
     outfits,
     outfitIndex,
@@ -144,6 +145,7 @@ export function useSuggestionResult(api: ReturnType<typeof useApi>, active: Acti
           : [...items, item];
       setCustom({ ...custom, [outfitIndex]: next });
     },
+    /** 選んでいるコーディネートの入れ替えを消し、提案のときの内容に戻します。 */
     resetCustom: () => {
       const rest = { ...custom };
       delete rest[outfitIndex];

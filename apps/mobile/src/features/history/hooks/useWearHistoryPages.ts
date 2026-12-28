@@ -152,6 +152,7 @@ export function useWearHistoryPages(filter: WearFilter, today: string) {
     loadingMore,
     moreError,
     loadMore,
+    /** 最初のページから読み込み直します。 */
     reload: () => void loadFirst(),
     /** 絞り込みを変えたときに、読み込むまでのあいだも前の条件の続きを読み込まないようにします（前のカーソルは使えないため）。 */
     invalidate: () => {

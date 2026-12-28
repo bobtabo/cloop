@@ -67,6 +67,7 @@ export function useWearRecordLoader(id: number) {
   return {
     state,
     refresh,
+    /** 読み込み中にして、着用履歴を読み込み直します。 */
     reload: () => {
       setState({ type: 'loading' });
       void refresh();
