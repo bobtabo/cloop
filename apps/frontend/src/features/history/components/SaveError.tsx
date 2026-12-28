@@ -11,9 +11,11 @@ import { type ApiError, describeApiError } from '@cloop/api';
 import { Button } from '@/shared/components';
 
 /**
- * 保存に失敗したときの表示。
- * ほかの操作で内容が変わっていたら（409）、最新の内容を読み込めるようにする。
+ * 保存に失敗したときの表示のコンポーネントです。
+ * ほかの操作で内容が変わっていたら（409）、最新の内容を読み込めるようにします。
  *
+ * @param props - 失敗・読み込み直す処理
+ * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
 export function SaveError({ error, onReload }: { error: ApiError; onReload: () => void }) {

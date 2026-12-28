@@ -73,6 +73,8 @@ export function useWearRecord(id: number) {
   /**
    * 送った操作の失敗を出します。
    * ほかで変わっていた・なくなっていたら、最新を読み込み直します。
+   *
+   * @param error - API の失敗
    */
   const fail = (error: ApiError) => {
     setFieldErrors(error.errors);
@@ -168,7 +170,11 @@ export function useWearRecord(id: number) {
       if (!busy) setDialog(null);
     },
     openEdit: () => router.push({ pathname: '/wear/edit', params: { id: String(id) } }),
-    /** クローゼットに残っているアイテムだけ、アイテム詳細を開ける */
+    /**
+     * アイテム詳細を開きます（クローゼットに残っているアイテムだけ開けます）。
+     *
+     * @param itemId - アイテムの ID
+     */
     openItem: (itemId: number) => router.push({ pathname: '/items/[id]', params: { id: String(itemId) } }),
     back: () => router.back(),
   };

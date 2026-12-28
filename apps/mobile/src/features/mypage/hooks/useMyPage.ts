@@ -81,8 +81,10 @@ export function useMyPage() {
   const data = load.type === 'loaded' ? load.data : null;
 
   /**
-   * 利用設定を保存する。
-   * 活動地域が未設定なら、先に選んでもらう（保存には活動地域が要るため）
+   * 利用設定を保存します。
+   * 活動地域が未設定なら、先に選んでもらいます（保存には活動地域が要るため）。
+   *
+   * @param patch - 変える利用設定
    */
   const saveSettings = async (patch: Partial<SettingsInput>) => {
     if (!data || busy) return;

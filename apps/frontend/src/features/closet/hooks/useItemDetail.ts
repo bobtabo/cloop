@@ -81,6 +81,11 @@ export function useItemDetail(id: number): ItemDetail {
   /**
    * 操作を送り、結果をエラーの説明にします。
    * 続きの処理（読み込み直しなど）が終わるまで、処理中のままにします。
+   *
+   * @param kind - 操作の種類
+   * @param send - 送る処理
+   * @param then - 送れたときの続きの処理
+   * @returns 操作の結果
    */
   const run = async (
     kind: ItemBusy,

@@ -39,7 +39,11 @@ export function useAccountActions(
 ) {
   const { showToast } = useToast();
 
-  /** プロバイダーを追加します（認可画面を開き、戻ってきた認可コードで連携します）。 */
+  /**
+   * プロバイダーを追加します（認可画面を開き、戻ってきた認可コードで連携します）。
+   *
+   * @param provider - 連携するプロバイダー
+   */
   const link = async (provider: AuthProvider) => {
     if (busy) return;
     setBusy('link');
@@ -107,6 +111,8 @@ export function useAccountActions(
   /**
    * 退会します。
    * 本人であることを、連携しているプロバイダーでもう一度ログインして確かめます。
+   *
+   * @param provider - もう一度ログインするプロバイダー
    */
   const withdraw = async (provider: AuthProvider) => {
     if (busy) return;

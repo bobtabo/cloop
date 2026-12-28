@@ -104,7 +104,11 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     setSelected(found.slice(0, MAX_REGISTER_ITEMS).map((_, index) => index));
   });
 
-  /** 画像が変わったら、解析の結果と送った画像を使わない */
+  /**
+   * 画像を変え、解析の結果と送った画像を使わないようにします。
+   *
+   * @param next - 新しい画像
+   */
   const changePhotos = (next: RegistrationPhoto[]) => {
     analysis.reset();
     setPhotoList(next);
