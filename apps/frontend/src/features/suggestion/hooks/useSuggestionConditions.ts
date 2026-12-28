@@ -10,11 +10,12 @@ import { addDays, compareDates, today } from '@cloop/shared';
 import { useEffect, useState } from 'react';
 
 import type { useApi } from '@/features/auth';
+import type { ActiveRef } from '@/shared/hooks/useActive';
 import type { RegionCode } from '@/features/weather';
 import { useToday } from '@/shared/hooks/useToday';
 
 import type { PickedItem, SceneCode, SuggestionSet } from '../types';
-import { type ActiveRef, MAX_PICKED_ITEMS, type TargetDay } from '../types/suggestion-flow';
+import { MAX_PICKED_ITEMS, type TargetDay } from '../types/suggestion-flow';
 
 /**
  * 選んだアイテムの一覧で、アイテムを選ぶ・外すを切り替えます。

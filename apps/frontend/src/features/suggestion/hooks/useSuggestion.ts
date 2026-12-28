@@ -8,9 +8,10 @@
 
 import { apiErrorOf, describeApiError, type ErrorDescription, jobErrorMessages, networkError } from '@cloop/api';
 import { compareDates } from '@cloop/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { useApi } from '@/features/auth';
+import { useActive } from '@/shared/hooks/useActive';
 import { waitForJob } from '@/shared/lib/job';
 
 import type { SuggestionSet } from '../types';
@@ -38,13 +39,7 @@ export function useSuggestion() {
   const [step, setStep] = useState<SuggestionStep>('condition');
   const [notice, setNotice] = useState<string | null>(null);
   const [suggestError, setSuggestError] = useState<ErrorDescription | null>(null);
-  const active = useRef(true);
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
+  const active = useActive();
 
   const conditions = useSuggestionConditions(api, active);
   const result = useSuggestionResult(api, active, {

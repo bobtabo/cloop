@@ -19,10 +19,11 @@ import {
 import { useRef, useState } from 'react';
 
 import type { useApi } from '@/features/auth';
+import type { ActiveRef } from '@/shared/hooks/useActive';
 import { toEvaluation } from '@/features/history';
 
 import type { SuggestedItem, SuggestionSet } from '../types';
-import { type ActiveRef, EMPTY_RECORD, type RecordForm } from '../types/suggestion-flow';
+import { EMPTY_RECORD, type RecordForm } from '../types/suggestion-flow';
 
 /**
  * 提案結果から、着用履歴に登録する着用の内容（評価を除く）を作ります。

@@ -10,10 +10,10 @@ import { apiErrorOf, describeApiError, type ErrorDescription, jobErrorMessages, 
 import { useState } from 'react';
 
 import type { useApi } from '@/features/auth';
+import type { ActiveRef } from '@/shared/hooks/useActive';
 import { waitForJob } from '@/shared/lib/job';
 
 import type { SuggestedItem, SuggestionRegeneration, SuggestionSet } from '../types';
-import type { ActiveRef } from '../types/suggestion-flow';
 
 /** 提案結果を出すときに、いまの選択を残すか */
 type KeepOptions = { index?: boolean; custom?: boolean };

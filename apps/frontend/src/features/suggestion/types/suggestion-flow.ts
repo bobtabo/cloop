@@ -23,6 +23,3 @@ export const EMPTY_RECORD: RecordForm = EMPTY_EVALUATION;
 
 /** 提案結果がなくなっていたときの案内。 */
 export const SUGGESTION_GONE = 'これまでの提案結果が見つかりませんでした。もう一度提案してください。';
-
-/** 画面を閉じたかを確かめるための参照（閉じた後は状態を変えない）。 */
-export type ActiveRef = { readonly current: boolean };
