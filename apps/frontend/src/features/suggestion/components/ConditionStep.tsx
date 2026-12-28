@@ -55,32 +55,7 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
           </p>
         )}
         {flow.previous && <Button label="前回の提案結果を見る" icon="refresh" onClick={flow.showPrevious} />}
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-bold">着用予定日</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {DAYS.map((option) => (
-              <label
-                key={option.value}
-                className={cx(
-                  'flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border font-bold has-focus-visible:outline-2 has-focus-visible:outline-primary',
-                  flow.day === option.value
-                    ? 'border-primary bg-primary text-text-on-primary'
-                    : 'border-border-control bg-surface-bright',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="target-day"
-                  className="sr-only"
-                  checked={flow.day === option.value}
-                  onChange={() => flow.setDay(option.value)}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-          <p className="text-sm text-text-muted">{formatJapaneseDate(flow.targetDate, { weekday: true })}</p>
-        </fieldset>
+        <TargetDayField flow={flow} />
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-bold">活動地域</span>
           <select
@@ -148,6 +123,43 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
   );
 }
 
+/**
+ * 着用予定日（今日・明日）を選ぶ欄のコンポーネントです。
+ *
+ * @param props - 提案の流れ
+ * @returns 描画する要素
+ */
+function TargetDayField({ flow }: { flow: SuggestionFlow }) {
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-sm font-bold">着用予定日</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {DAYS.map((option) => (
+          <label
+            key={option.value}
+            className={cx(
+              'flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border font-bold has-focus-visible:outline-2 has-focus-visible:outline-primary',
+              flow.day === option.value
+                ? 'border-primary bg-primary text-text-on-primary'
+                : 'border-border-control bg-surface-bright',
+            )}
+          >
+            <input
+              type="radio"
+              name="target-day"
+              className="sr-only"
+              checked={flow.day === option.value}
+              onChange={() => flow.setDay(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      <p className="text-sm text-text-muted">{formatJapaneseDate(flow.targetDate, { weekday: true })}</p>
+    </fieldset>
+  );
+}
+
 type PickedListProps = {
   title: string;
   items: readonly PickedItem[];
@@ -155,6 +167,12 @@ type PickedListProps = {
   onAdd: () => void;
 };
 
+/**
+ * 選んだアイテム（着用したい・避けたい）の一覧と、選び直すボタンのコンポーネントです。
+ *
+ * @param props - 見出し・アイテム・外す処理・選ぶ処理
+ * @returns 描画する要素
+ */
 function PickedList({ title, items, onRemove, onAdd }: PickedListProps) {
   return (
     <section aria-label={title} className="flex flex-col gap-1.5">
