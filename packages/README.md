@@ -179,6 +179,15 @@ validateRequest('listItems', { query, path, header, body }); // バックエン�
 - クエリ・パス・ヘッダーの文字列は、スキーマの型（数値・真偽値・配列）に直してから確かめます。
 - 今日・明日の判定、所有権など、DB やほかの値を見ないと決まらない業務ルールは対象外です（バックエンドのドメインで確かめます）。
 
+画面の入力の上限（選べる数・文字数）は、同じルールから取り出します。アプリで数を書き写しません。
+
+```ts
+import { requestBodyPropertyLimit, schemaPropertyLimit } from '@cloop/api';
+
+schemaPropertyLimit('WearEvaluation', 'memo'); // 1000（文字列の長さ、配列なら要素の数）
+requestBodyPropertyLimit('createItems', 'items'); // 10（操作のリクエストの本文の項目）
+```
+
 ### エラーの文言と次の操作・参照の再試行（Web・スマホ）
 
 | 関数・定数 | 内容 |
