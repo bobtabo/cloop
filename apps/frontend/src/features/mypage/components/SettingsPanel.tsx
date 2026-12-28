@@ -83,67 +83,7 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
         }}
       >
         <fieldset disabled={busy} className="flex flex-col gap-4">
-          <Field label="活動地域">
-            {(id) => (
-              <select
-                id={id}
-                required
-                className={selectClass}
-                value={draft.region ?? ''}
-                onChange={(event) =>
-                  setDraft({ ...draft, region: Region.is(event.target.value) ? event.target.value : null })
-                }
-              >
-                <option value="" disabled>
-                  選んでください
-                </option>
-                {Region.items.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-bold">体感の傾向</legend>
-            <div className="flex gap-2">
-              {TemperatureTendency.items.map((item) => (
-                <label
-                  key={item.code}
-                  className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border-control bg-surface-bright text-md has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold"
-                >
-                  <input
-                    type="radio"
-                    name="temperature_tendency"
-                    value={item.code}
-                    checked={draft.temperature_tendency === item.code}
-                    onChange={() => setDraft({ ...draft, temperature_tendency: item.code })}
-                  />
-                  {item.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Field label="ライフスタイル">
-            {(id) => (
-              <select
-                id={id}
-                className={selectClass}
-                value={draft.lifestyle ?? ''}
-                onChange={(event) =>
-                  setDraft({ ...draft, lifestyle: Lifestyle.is(event.target.value) ? event.target.value : null })
-                }
-              >
-                <option value="">未設定</option>
-                {Lifestyle.items.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          <SettingsFields draft={draft} onChange={setDraft} />
         </fieldset>
         {error && (
           <p role="alert" className="text-sm font-bold text-danger">
@@ -172,6 +112,80 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
         />
       </form>
     </Panel>
+  );
+}
+
+/**
+ * 利用設定の入力欄（活動地域・体感の傾向・ライフスタイル）のコンポーネントです。
+ *
+ * @param props - 入力の値・変える処理
+ * @returns 描画する要素
+ */
+function SettingsFields({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
+  return (
+    <>
+      <Field label="活動地域">
+        {(id) => (
+          <select
+            id={id}
+            required
+            className={selectClass}
+            value={draft.region ?? ''}
+            onChange={(event) =>
+              onChange({ ...draft, region: Region.is(event.target.value) ? event.target.value : null })
+            }
+          >
+            <option value="" disabled>
+              選んでください
+            </option>
+            {Region.items.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-sm font-bold">体感の傾向</legend>
+        <div className="flex gap-2">
+          {TemperatureTendency.items.map((item) => (
+            <label
+              key={item.code}
+              className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border-control bg-surface-bright text-md has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold"
+            >
+              <input
+                type="radio"
+                name="temperature_tendency"
+                value={item.code}
+                checked={draft.temperature_tendency === item.code}
+                onChange={() => onChange({ ...draft, temperature_tendency: item.code })}
+              />
+              {item.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="ライフスタイル">
+        {(id) => (
+          <select
+            id={id}
+            className={selectClass}
+            value={draft.lifestyle ?? ''}
+            onChange={(event) =>
+              onChange({ ...draft, lifestyle: Lifestyle.is(event.target.value) ? event.target.value : null })
+            }
+          >
+            <option value="">未設定</option>
+            {Lifestyle.items.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+    </>
   );
 }
 
