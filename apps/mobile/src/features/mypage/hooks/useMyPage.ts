@@ -4,18 +4,20 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { type ApiError, apiErrorOf, describeApiError, errorMessages, networkError } from '@cloop/api';
-import { Lifestyle, Provider, Region } from '@cloop/shared';
+import { type ApiError, apiErrorOf, describeApiError, networkError } from '@cloop/api';
+import { Lifestyle, Region } from '@cloop/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { CategoryFilter } from '@/features/closet';
-import { authorize, useAuth, type AuthProvider } from '@/features/auth';
+import { useAuth, type AuthProvider } from '@/features/auth';
 import { mockWardrobeThumbnails } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 import { useToast } from '@/shared/components';
 
 import { lifestyles, regions, type MyPageData, type ProviderLink, type SettingsInput } from '../types';
+import { useAccountActions } from './useAccountActions';
+import { useMyPageLoad } from './useMyPageLoad';
 
 type SelectableSetting = 'region' | 'lifestyle';
 
@@ -48,54 +50,24 @@ const settingOptions: Record<SelectableSetting, SettingOption> = {
 
 const wardrobeCategories = ['tops', 'bottoms', 'outer'] as const;
 
-/** 退会したあとに出す案内。 */
-export const WITHDRAWN_MESSAGE = '退会しました。ご利用ありがとうございました。';
+export { WITHDRAWN_MESSAGE } from './useAccountActions';
 
 /**
  * マイページの画面のロジックです。
  * 利用設定・ログイン方法（プロバイダーの追加・解除）・ログアウト・退会（再認証）を扱います。
  *
  * @returns 画面の状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
 export function useMyPage() {
   const { api, signOut } = useAuth();
   const store = useMockStore();
   const { showToast } = useToast();
   const { setup } = useLocalSearchParams<{ setup?: string }>();
-  const [load, setLoad] = useState<MyPageLoad>({ type: 'loading' });
+  const { load, reload } = useMyPageLoad(api);
   const [dialog, setDialog] = useState<MyPageDialog>({ type: 'none' });
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [busy, setBusy] = useState<MyPageBusy>(null);
-  // 読み込みが重なったら、最後に始めた読み込みの結果だけを使う
-  const generation = useRef({ current: 0 });
-
-  const reload = useCallback(async () => {
-    const current = ++generation.current.current;
-    let next: MyPageLoad;
-    try {
-      const [me, settings, providers] = await Promise.all([
-        api.GET('/auth/me'),
-        api.GET('/settings'),
-        api.GET('/providers'),
-      ]);
-      if (!me.data) next = { type: 'error', error: apiErrorOf(me) };
-      else if (!settings.data) next = { type: 'error', error: apiErrorOf(settings) };
-      else if (!providers.data) next = { type: 'error', error: apiErrorOf(providers) };
-      else next = { type: 'loaded', data: { me: me.data, settings: settings.data, providers: providers.data.data } };
-    } catch {
-      next = { type: 'error', error: networkError() };
-    }
-    if (current === generation.current.current) setLoad(next);
-  }, [api]);
-
-  useEffect(() => {
-    const loads = generation.current;
-    void reload();
-    return () => {
-      // 画面を離れたら、届いた結果を使わない
-      loads.current++;
-    };
-  }, [reload]);
 
   const closeDialog = useCallback(() => {
     setDialog({ type: 'none' });
@@ -109,8 +81,10 @@ export function useMyPage() {
   const data = load.type === 'loaded' ? load.data : null;
 
   /**
-   * 利用設定を保存する。
-   * 活動地域が未設定なら、先に選んでもらう（保存には活動地域が要るため）
+   * 利用設定を保存します。
+   * 活動地域が未設定なら、先に選んでもらいます（保存には活動地域が要るため）。
+   *
+   * @param patch - 変える利用設定
    */
   const saveSettings = async (patch: Partial<SettingsInput>) => {
     if (!data || busy) return;
@@ -148,89 +122,7 @@ export function useMyPage() {
     }
   };
 
-  /** プロバイダーを追加する（認可画面を開き、戻ってきた認可コードで連携する） */
-  const link = async (provider: AuthProvider) => {
-    if (busy) return;
-    setBusy('link');
-    try {
-      const result = await authorize(provider);
-      if (result.type === 'cancelled') return;
-      if (result.type === 'failed') {
-        showToast(errorMessages.invalid_authorization);
-        return;
-      }
-      const response = await api.POST('/providers/store', { body: result.authorization });
-      if (!response.data) {
-        showToast(describeApiError(apiErrorOf(response)).message);
-        return;
-      }
-      showToast(`${Provider.label(provider)}を連携しました`);
-      await reload();
-    } catch {
-      showToast(describeApiError(networkError()).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const unlink = async (provider: AuthProvider) => {
-    if (busy) return;
-    setBusy('unlink');
-    try {
-      const response = await api.DELETE('/providers/{provider}/delete', { params: { path: { provider } } });
-      if (!response.data) {
-        setDialogError(describeApiError(apiErrorOf(response)).message);
-        return;
-      }
-      closeDialog();
-      showToast(`${Provider.label(provider)}の連携を解除しました`);
-      await reload();
-    } catch {
-      setDialogError(describeApiError(networkError()).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const logout = async () => {
-    setBusy('logout');
-    // API の失敗にかかわらず、端末のユーザー ID と JWT は消える（#28）
-    await signOut();
-    setBusy(null);
-    closeDialog();
-    router.replace('/login');
-  };
-
-  /**
-   * 退会する。
-   * 本人であることを、連携しているプロバイダーでもう一度ログインして確かめる
-   */
-  const withdraw = async (provider: AuthProvider) => {
-    if (busy) return;
-    setBusy('withdraw');
-    setDialogError(null);
-    try {
-      const result = await authorize(provider);
-      if (result.type === 'cancelled') return;
-      if (result.type === 'failed') {
-        setDialogError(errorMessages.invalid_authorization);
-        return;
-      }
-      const response = await api.DELETE('/auth/me/delete', { body: result.authorization });
-      if (!response.data) {
-        setDialogError(describeApiError(apiErrorOf(response)).message);
-        return;
-      }
-      await signOut();
-      closeDialog();
-      router.replace('/login');
-      showToast(WITHDRAWN_MESSAGE);
-    } catch {
-      setDialogError(describeApiError(networkError()).message);
-    } finally {
-      setBusy(null);
-    }
-  };
+  const account = useAccountActions({ api, signOut }, { busy, setBusy, setDialogError, closeDialog, reload });
 
   // アイテムの数は、クローゼットを API につなぐまで仮のデータで出す
   const wardrobe = wardrobeCategories.map((category) => ({
@@ -257,15 +149,15 @@ export function useMyPage() {
 
     selectProvider: (providerLink: ProviderLink) => {
       if (providerLink.linked) open({ type: 'unlink', provider: providerLink.provider });
-      else void link(providerLink.provider);
+      else void account.link(providerLink.provider);
     },
-    unlink: (provider: AuthProvider) => void unlink(provider),
+    unlink: (provider: AuthProvider) => void account.unlink(provider),
 
     confirmLogout: () => open({ type: 'logout' }),
-    logout: () => void logout(),
+    logout: () => void account.logout(),
     confirmWithdraw: () => open({ type: 'withdraw' }),
     reauthenticate: () => open({ type: 'reauthenticate' }),
-    withdraw: (provider: AuthProvider) => void withdraw(provider),
+    withdraw: (provider: AuthProvider) => void account.withdraw(provider),
   };
 }
 

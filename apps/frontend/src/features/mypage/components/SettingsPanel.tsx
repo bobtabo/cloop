@@ -7,13 +7,13 @@
 'use client';
 
 import { apiErrorOf, describeApiError, type ErrorDescription, networkError } from '@cloop/api';
-import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
-import { useId, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { useApi } from '@/features/auth';
 import { Button, Panel, useToast } from '@/shared/components';
 
 import type { Settings } from '../hooks/useMyPage';
+import { type Draft, SettingsFields } from './SettingsFields';
 
 type SettingsPanelProps = {
   settings: Settings;
@@ -23,10 +23,6 @@ type SettingsPanelProps = {
   onReload: () => Promise<void>;
 };
 
-type Draft = Pick<Settings, 'region' | 'temperature_tendency' | 'lifestyle'>;
-
-const selectClass = 'min-h-[46px] w-full rounded-md border border-border-control bg-input-background px-3 text-lg';
-
 /**
  * 利用設定（活動地域・体感の傾向・ライフスタイル）を変えて保存するコンポーネントです（#41）。
  * 楽観排他ロックのバージョンを付けて保存します。
@@ -34,6 +30,7 @@ const selectClass = 'min-h-[46px] w-full rounded-md border border-border-control
  *
  * @param props - いまの利用設定・保存したあとの処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProps) {
   const api = useApi();
@@ -83,67 +80,7 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
         }}
       >
         <fieldset disabled={busy} className="flex flex-col gap-4">
-          <Field label="活動地域">
-            {(id) => (
-              <select
-                id={id}
-                required
-                className={selectClass}
-                value={draft.region ?? ''}
-                onChange={(event) =>
-                  setDraft({ ...draft, region: Region.is(event.target.value) ? event.target.value : null })
-                }
-              >
-                <option value="" disabled>
-                  選んでください
-                </option>
-                {Region.items.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-bold">体感の傾向</legend>
-            <div className="flex gap-2">
-              {TemperatureTendency.items.map((item) => (
-                <label
-                  key={item.code}
-                  className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border-control bg-surface-bright text-md has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold"
-                >
-                  <input
-                    type="radio"
-                    name="temperature_tendency"
-                    value={item.code}
-                    checked={draft.temperature_tendency === item.code}
-                    onChange={() => setDraft({ ...draft, temperature_tendency: item.code })}
-                  />
-                  {item.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Field label="ライフスタイル">
-            {(id) => (
-              <select
-                id={id}
-                className={selectClass}
-                value={draft.lifestyle ?? ''}
-                onChange={(event) =>
-                  setDraft({ ...draft, lifestyle: Lifestyle.is(event.target.value) ? event.target.value : null })
-                }
-              >
-                <option value="">未設定</option>
-                {Lifestyle.items.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          <SettingsFields draft={draft} onChange={setDraft} />
         </fieldset>
         {error && (
           <p role="alert" className="text-sm font-bold text-danger">
@@ -172,23 +109,5 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
         />
       </form>
     </Panel>
-  );
-}
-
-/**
- * 見出し付きの入力欄の枠です。
- *
- * @param props - 見出し・入力欄（見出しと結び付ける id を受け取る）
- * @returns 描画する要素
- */
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-bold">
-        {label}
-      </label>
-      {children(id)}
-    </div>
   );
 }

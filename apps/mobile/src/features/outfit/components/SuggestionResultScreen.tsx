@@ -4,13 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Icon,
-  ItemCollage,
   LoadingOverlay,
   Panel,
   PillButton,
@@ -21,12 +19,14 @@ import {
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionResult } from '../hooks/useSuggestionResult';
+import { OutfitSummary } from './OutfitSummary';
 import { TargetItemsDialog } from './TargetItemsDialog';
 
 /**
  * 提案結果・再提案の画面のコンポーネントです（#2 §2.4・§3）。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionResultScreen() {
   const screen = useSuggestionResult();
@@ -46,21 +46,7 @@ export function SuggestionResultScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title="提案結果" onBack={screen.back} />
-      <View style={styles.summary}>
-        <ItemCollage items={screen.items} style={styles.collage} />
-        <View style={styles.items} accessibilityRole="list">
-          {screen.items.map((item) => (
-            <View key={item.id} style={styles.itemRow}>
-              <AppText size="xs" color={colors.textMuted} style={styles.category}>
-                {Category.label(item.category)}
-              </AppText>
-              <AppText size="sm" weight="bold" style={styles.itemName}>
-                {item.name}
-              </AppText>
-            </View>
-          ))}
-        </View>
-      </View>
+      <OutfitSummary items={screen.items} />
 
       <Panel title={screen.changed ? '提案理由（再提案）' : '提案理由'} icon="bot" style={styles.panel}>
         <AppText size="md" style={styles.reason} accessibilityLiveRegion="polite">
@@ -197,30 +183,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     paddingVertical: 25,
-  },
-  summary: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  collage: {
-    width: 150,
-    height: 170,
-    borderRadius: radius.xl,
-  },
-  items: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  itemRow: {
-    gap: 0,
-  },
-  category: {
-    lineHeight: 16,
-  },
-  itemName: {
-    lineHeight: 20,
   },
   panel: {
     paddingBottom: spacing.md,

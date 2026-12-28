@@ -107,6 +107,103 @@ export type AppDependencies = {
 };
 
 /**
+ * `/api` から始まる、空の Hono のアプリを作ります。
+ *
+ * @returns Hono のアプリ
+ */
+const createBaseApp = () => new Hono<AppEnv>().basePath('/api');
+
+/** API のアプリ（ルートを付ける前） */
+type ApiApp = ReturnType<typeof createBaseApp>;
+
+/** ルートで共通に使う部品 */
+type RouteContext = { authenticate: Authenticator; now: () => Date };
+
+/**
+ * クローゼット（画像のアップロード・アイテム・商品情報）のルートを付けます。
+ *
+ * @param app - API のアプリ
+ * @param deps - アプリが使う部品
+ * @param context - ルートで共通に使う部品
+ */
+const mountClosetRoutes = (app: ApiApp, deps: AppDependencies, { authenticate, now }: RouteContext): void => {
+  const closet = {
+    authenticate,
+    imageUrlSigner: deps.imageUrlSigner,
+    items: deps.items,
+    itemImages: deps.itemImages,
+    itemProducts: deps.itemProducts,
+    wearRecordItems: deps.wearRecordItems,
+    transactions: deps.auth.transactions,
+    storage: deps.imageStorage,
+    sanitizer: deps.imageSanitizer,
+    createId: deps.createId,
+    now,
+  };
+  app.route(
+    '/',
+    uploadRoute({ authenticate, storage: deps.imageStorage, sanitizer: deps.imageSanitizer, createId: deps.createId }),
+  );
+  app.route('/', itemRoute({ ...closet, idempotencyStore: deps.idempotencyStore }));
+  app.route('/', productRoute({ ...closet, productSearchers: deps.productSearchers }));
+};
+
+/**
+ * ジョブ・着用履歴・天気・コーディネート提案のルートを付けます。
+ *
+ * @param app - API のアプリ
+ * @param deps - アプリが使う部品
+ * @param context - ルートで共通に使う部品
+ */
+const mountOutfitRoutes = (app: ApiApp, deps: AppDependencies, { authenticate, now }: RouteContext): void => {
+  const weather = { weather: deps.weather, cache: deps.sharedCache, userSettings: deps.auth.userSettings };
+  app.route(
+    '/',
+    jobRoute({
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      store: deps.jobStore,
+      queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
+      createId: deps.createId,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    wearRecordRoute({
+      ...weather,
+      authenticate,
+      idempotencyStore: deps.idempotencyStore,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      storage: deps.imageStorage,
+      imageUrlSigner: deps.imageUrlSigner,
+      transactions: deps.auth.transactions,
+      now,
+    }),
+  );
+  app.route('/', weatherRoute({ ...weather, authenticate, now }));
+  app.route(
+    '/',
+    suggestionRoute({
+      ...weather,
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      jobs: { store: deps.jobStore, queue: deps.jobQueue, createId: deps.createId },
+      items: deps.items,
+      itemImages: deps.itemImages,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      imageUrlSigner: deps.imageUrlSigner,
+      now,
+    }),
+  );
+};
+
+/**
  * API のアプリを作ります（#15・#31）。
  * パスはすべて /api から始めます。
  * ミドルウェアの順は、リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルートです。
@@ -114,9 +211,10 @@ export type AppDependencies = {
  *
  * @param deps - アプリが使う部品
  * @returns Hono のアプリ
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export function createApp(deps: AppDependencies) {
-  const app = new Hono<AppEnv>().basePath('/api');
+  const app = createBaseApp();
 
   app.use('*', requestContext(deps.logger, deps.createRequestId));
   app.use('*', accessLog());
@@ -131,107 +229,8 @@ export function createApp(deps: AppDependencies) {
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
-  app.route(
-    '/',
-    uploadRoute({
-      authenticate,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-    }),
-  );
-  app.route(
-    '/',
-    itemRoute({
-      authenticate,
-      idempotencyStore: deps.idempotencyStore,
-      imageUrlSigner: deps.imageUrlSigner,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      itemProducts: deps.itemProducts,
-      wearRecordItems: deps.wearRecordItems,
-      transactions: deps.auth.transactions,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    productRoute({
-      authenticate,
-      imageUrlSigner: deps.imageUrlSigner,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      itemProducts: deps.itemProducts,
-      wearRecordItems: deps.wearRecordItems,
-      transactions: deps.auth.transactions,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-      productSearchers: deps.productSearchers,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    jobRoute({
-      authenticate,
-      rateLimitStore: deps.rateLimitStore,
-      store: deps.jobStore,
-      queue: deps.jobQueue,
-      imageUrlSigner: deps.imageUrlSigner,
-      createId: deps.createId,
-      now,
-    }),
-  );
-
-  app.route(
-    '/',
-    wearRecordRoute({
-      authenticate,
-      idempotencyStore: deps.idempotencyStore,
-      wearRecords: deps.wearRecords,
-      wearRecordItems: deps.wearRecordItems,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      storage: deps.imageStorage,
-      weather: deps.weather,
-      cache: deps.sharedCache,
-      userSettings: deps.auth.userSettings,
-      imageUrlSigner: deps.imageUrlSigner,
-      transactions: deps.auth.transactions,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    weatherRoute({
-      authenticate,
-      weather: deps.weather,
-      cache: deps.sharedCache,
-      userSettings: deps.auth.userSettings,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    suggestionRoute({
-      authenticate,
-      rateLimitStore: deps.rateLimitStore,
-      jobs: { store: deps.jobStore, queue: deps.jobQueue, createId: deps.createId },
-      cache: deps.sharedCache,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      userSettings: deps.auth.userSettings,
-      wearRecords: deps.wearRecords,
-      wearRecordItems: deps.wearRecordItems,
-      weather: deps.weather,
-      imageUrlSigner: deps.imageUrlSigner,
-      now,
-    }),
-  );
+  mountClosetRoutes(app, deps, { authenticate, now });
+  mountOutfitRoutes(app, deps, { authenticate, now });
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

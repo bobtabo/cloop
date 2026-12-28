@@ -27,20 +27,36 @@ type WearRecordFieldsProps = {
 };
 
 /**
+ * 項目のエラーから、その項目に出す文言を返します。
+ *
+ * @param fieldErrors - 項目のエラー
+ * @param field - 項目名
+ * @returns 出す文言（エラーがなければ undefined）
+ */
+function errorMessageOf(fieldErrors: WearRecordFieldsProps['fieldErrors'], field: string) {
+  const error = fieldErrors.find((value) => value.field === field || value.field.startsWith(`${field}[`));
+  if (!error) return undefined;
+  if (field === 'worn_on' && error.code === 'out_of_range') return '今日以前の日付を選んでください。';
+  if (field === 'item_ids' && error.code === 'required') return 'アイテムを 1 つ以上選んでください。';
+  return fieldErrorMessageOf(error.code);
+}
+
+/**
  * 着用情報（着用日・活動地域・シーン・着用したアイテム）の入力欄のコンポーネントです（登録・編集で使う）。
  *
  * @param props - 入力の値・今日の日付・項目のエラー・押せないか・変える処理
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export function WearRecordFields({ form, today, fieldErrors, disabled, onChange }: WearRecordFieldsProps) {
   const [picking, setPicking] = useState(false);
-  const errorOf = (field: string) => {
-    const error = fieldErrors.find((value) => value.field === field || value.field.startsWith(`${field}[`));
-    if (!error) return undefined;
-    if (field === 'worn_on' && error.code === 'out_of_range') return '今日以前の日付を選んでください。';
-    if (field === 'item_ids' && error.code === 'required') return 'アイテムを 1 つ以上選んでください。';
-    return fieldErrorMessageOf(error.code);
-  };
+  /**
+   * 項目のエラーの文言を返します。
+   *
+   * @param field - 項目
+   * @returns エラーの文言（なければ undefined）
+   */
+  const errorOf = (field: string) => errorMessageOf(fieldErrors, field);
   const regionError = errorOf('region');
   const regionErrorId = useId();
   const itemsError = errorOf('item_ids');

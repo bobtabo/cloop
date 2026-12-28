@@ -18,6 +18,7 @@ import { type ChangeResult, useSuggestionFlow } from './useSuggestionFlow';
  *
  * @param result - 再提案・元に戻すの結果
  * @returns 続けられるか
+ * @author satoshi.nagashiba@gmail.com
  */
 export function handleChange(result: ChangeResult): boolean {
   if (result === 'gone') router.dismissTo('/suggest');
