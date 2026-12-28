@@ -88,6 +88,7 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
     void restoreOrUnavailable(session).then(setStatus);
   }, [session]);
 
+  /** 保存したセッションから、ログインの状態を戻します。 */
   const restore = useCallback(async () => {
     setStatus('restoring');
     setStatus(await restoreOrUnavailable(session));
@@ -102,11 +103,13 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
     [session],
   );
 
+  /** ログアウトした状態にします。 */
   const signOut = useCallback(async () => {
     await session.signOut();
     setStatus('unauthenticated');
   }, [session]);
 
+  /** 案内を消します。 */
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthContextValue>(

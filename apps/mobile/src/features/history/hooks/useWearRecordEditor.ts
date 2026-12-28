@@ -112,6 +112,12 @@ export function useWearRecordEditor(id?: number) {
   const [dialog, setDialog] = useState<'region' | 'items' | null>(null);
   const idempotencyKey = useRef<string | null>(null);
 
+  /**
+   * 着用情報の入力を変え、直した項目のエラーを消します（送っているあいだは変えません）。
+   *
+   * @param next - 新しい入力
+   * @param fields - 変えた項目
+   */
   const change = (next: WearForm, fields: readonly string[]) => {
     // 送っている間は変えない（結果が分からず同じ冪等キーで送り直すときに、別の登録にしないため）
     if (busy) return;
@@ -123,6 +129,7 @@ export function useWearRecordEditor(id?: number) {
     idempotencyKey.current = null;
   };
 
+  /** 入力を確かめて、着用履歴を登録・保存します。 */
   const submit = async () => {
     if (busy) return;
     const checkedEvaluation = editing ? null : validateSchema('WearEvaluation', toEvaluation(evaluation));
@@ -169,15 +176,40 @@ export function useWearRecordEditor(id?: number) {
     state,
     reload,
     form,
+    /**
+     * 着用日を変えます。
+     *
+     * @param wornOn - 着用日
+     */
     setWornOn: (wornOn: string) => change({ ...form, wornOn }, ['worn_on']),
+    /**
+     * 活動地域を変え、選ぶダイアログを閉じます。
+     *
+     * @param region - 活動地域
+     */
     setRegion: (region: Region) => {
       change({ ...form, region }, ['region']);
       setDialog(null);
     },
+    /**
+     * 着用シーンを変えます。
+     *
+     * @param scene - 着用シーン（指定しないなら null）
+     */
     setScene: (scene: Scene | null) => change({ ...form, scene }, ['scene']),
+    /**
+     * 着用したアイテムを、選ぶ・外すを切り替えます。
+     *
+     * @param item - アイテム
+     */
     toggleItem: (item: PickedItem) => change({ ...form, items: toggled(form.items, item) }, ['item_ids']),
     maxItems: MAX_WORN_ITEMS,
     evaluation,
+    /**
+     * 評価の入力を変え、評価のエラーを消します（送っているあいだは変えません）。
+     *
+     * @param next - 新しい入力
+     */
     setEvaluation: (next: EvaluationForm) => {
       if (busy) return;
       setEvaluationState(next);
@@ -189,14 +221,18 @@ export function useWearRecordEditor(id?: number) {
     error,
     busy,
     dialog,
+    /** 活動地域を選ぶダイアログを開きます（送っているあいだは開きません）。 */
     openRegion: () => {
       if (!busy) setDialog('region');
     },
+    /** アイテムを選ぶダイアログを開きます（送っているあいだは開きません）。 */
     openItems: () => {
       if (!busy) setDialog('items');
     },
+    /** 開いているダイアログを閉じます。 */
     closeDialog: () => setDialog(null),
     submit,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
   };
 }

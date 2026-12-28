@@ -64,6 +64,7 @@ export function useItemDetail(id: number) {
   const [photoIndex, setPhotoIndex] = useState(0);
 
   // 読み込み直したら、前の操作のエラー（競合など）は消す
+  /** 前の操作のエラーを消し、アイテムを読み込み直します。 */
   const reload = useCallback(async () => {
     setError(null);
     await refresh();
@@ -79,6 +80,7 @@ export function useItemDetail(id: number) {
     setState,
     discardLoading,
     setError,
+    /** 開いているダイアログを閉じます。 */
     closeDialog: () => setDialog('none'),
     reload,
   });
@@ -91,14 +93,21 @@ export function useItemDetail(id: number) {
     photoIndex: shownIndex,
     setPhotoIndex,
     dialog,
+    /** アイテムのメニューを開きます。 */
     openMenu: () => setDialog('menu'),
+    /** アイテムの編集を開きます。 */
     openEdit: () => setDialog('edit'),
+    /** 削除の確認を開きます。 */
     confirmRemove: () => setDialog('confirmRemove'),
+    /** 商品情報の取得の確認を開きます。 */
     confirmProduct: () => setDialog('confirmProduct'),
+    /** 商品情報の連携の解除の確認を開きます。 */
     confirmUnlink: () => setDialog('confirmUnlink'),
+    /** 開いているダイアログを閉じます（処理中は閉じません）。 */
     closeDialog: () => {
       if (!busy) setDialog('none');
     },
+    /** お気に入りを切り替えます（処理中は何もしません）。 */
     toggleFavorite: () => {
       if (!busy) operations.toggleFavorite();
     },
@@ -108,6 +117,7 @@ export function useItemDetail(id: number) {
     unlinkProduct: () => void operations.unlinkProduct(),
     /** 商品ページを、OS のブラウザーで開く（http・https のときだけ） */
     openProductPage,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
   };
 }

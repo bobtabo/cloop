@@ -35,6 +35,14 @@ type ItemFieldsProps = {
  * @returns 描画する要素
  */
 export function ItemFields({ form, onChange, errorOf, othersOpen, onToggleOthers, disabled = false }: ItemFieldsProps) {
+  /**
+   * 文字の入力欄を作ります。
+   *
+   * @param key - 項目
+   * @param label - 項目名
+   * @param props - 入力欄に渡す、ほかの設定
+   * @returns 入力欄
+   */
   const field = (key: keyof ItemForm, label: string, props: Partial<ComponentProps<typeof TextInput>> = {}) => (
     <TextField
       key={key}

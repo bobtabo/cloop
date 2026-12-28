@@ -48,6 +48,12 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
   const editor = useWearRecordEditor(id);
   const { state, form } = editor;
   const title = editor.editing ? '着用情報の編集' : '着用履歴の登録';
+  /**
+   * 項目のエラーの文言を返します。
+   *
+   * @param field - 項目
+   * @returns エラーの文言（なければ null）
+   */
   const errorOf = (field: string) => {
     const error = editor.fieldErrors.find((value) => value.field === field);
     if (!error) return null;

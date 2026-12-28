@@ -35,7 +35,9 @@ export function useSelectItems() {
     /** 一度に登録できる件数を超えて検出したか（案内を出す） */
     overLimit: detected.length > MAX_REGISTER_ITEMS,
     canProceed: selected.length > 0,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** 選んだアイテムで入力欄を作り、確認・編集の画面に進みます。 */
     proceed: () => {
       registration.confirmSelection();
       router.push('/items/new/edit');

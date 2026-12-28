@@ -48,6 +48,7 @@ function useSuggestionFlowState() {
   const result = useSuggestionFlowResult(api, isMounted, {
     // 条件に戻ったときに開ける前回の提案結果も、いまの結果にする
     onShown: setPrevious,
+    /** 提案結果がなくなっていたら、案内を出して、提案の前に戻ります。 */
     onGone: () => {
       setPrevious(null);
       setNotice(SUGGESTION_GONE);
@@ -60,6 +61,7 @@ function useSuggestionFlowState() {
   const canRecord =
     set !== null && compareDates(set.condition.target_date, conditions.currentDay) <= 0 && items.length > 0;
 
+  /** 入力した条件で提案し、提案結果を待ちます（活動地域が未設定なら、何もしません）。 */
   const suggest = () => {
     const { region } = conditions;
     if (!region) return;
@@ -112,6 +114,11 @@ function useSuggestionFlowState() {
   return {
     notice,
     ...conditions,
+    /**
+     * 前回の提案結果を出します。
+     *
+     * @returns 出したか
+     */
     showPrevious: () => {
       if (!conditions.previous) return false;
       setNotice(null);
@@ -126,6 +133,11 @@ function useSuggestionFlowState() {
     cancelSuggest: stopSuggest,
     ...result,
     canRecord,
+    /**
+     * いまのコーディネートで、着用の記録を始めます。
+     *
+     * @returns 始めたか（記録できないときは false）
+     */
     startRecord: () => {
       if (!set || !canRecord) return false;
       recording.start(set, items);
@@ -136,6 +148,11 @@ function useSuggestionFlowState() {
     recordErrors: recording.recordErrors,
     recording: recording.recording,
     recordError: recording.recordError,
+    /**
+     * いまのコーディネートを、着用履歴として記録します。
+     *
+     * @returns 記録できたか
+     */
     submitRecord: async () => (set ? recording.submit(set, items) : false),
   };
 }

@@ -47,6 +47,12 @@ const settingOptions: Record<SelectableSetting, SettingOption> = {
   lifestyle: {
     title: 'ライフスタイル',
     options: lifestyles,
+    /**
+     * ライフスタイルの表示名を返します（区分値でなければ、そのまま返します）。
+     *
+     * @param value - ライフスタイル
+     * @returns 表示名
+     */
     labelOf: (value) => (Lifestyle.is(value) ? Lifestyle.label(value) : value),
   },
 };
@@ -72,10 +78,16 @@ export function useMyPage() {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [busy, setBusy] = useState<MyPageBusy>(null);
 
+  /** ダイアログを閉じ、ダイアログのエラーを消します。 */
   const closeDialog = useCallback(() => {
     setDialog({ type: 'none' });
     setDialogError(null);
   }, []);
+  /**
+   * ダイアログを開きます（前のエラーは消します）。
+   *
+   * @param next - 開くダイアログ
+   */
   const open = (next: MyPageDialog) => {
     setDialogError(null);
     setDialog(next);
@@ -138,27 +150,46 @@ export function useMyPage() {
     load,
     reload: () => void reload(),
     setup: setup === '1',
+    /** 利用設定の案内を飛ばし、ホームへ進みます。 */
     skipSetup: () => router.replace('/home'),
     busy,
     dialog,
     dialogError,
     closeDialog,
     wardrobe,
+    /**
+     * カテゴリーで絞ったクローゼットを開きます。
+     *
+     * @param category - カテゴリー
+     */
     openWardrobe: (category: CategoryFilter) => router.navigate({ pathname: '/closet', params: { category } }),
 
     settingOptions,
+    /**
+     * 利用設定を選ぶダイアログを開きます。
+     *
+     * @param setting - 利用設定の項目
+     */
     openSetting: (setting: SelectableSetting) => open({ type: 'setting', setting }),
     saveSettings: (patch: Partial<SettingsInput>) => void saveSettings(patch),
 
+    /**
+     * 連携していれば解除の確認を開き、連携していなければ連携します。
+     *
+     * @param providerLink - プロバイダーと連携の状態
+     */
     selectProvider: (providerLink: ProviderLink) => {
       if (providerLink.linked) open({ type: 'unlink', provider: providerLink.provider });
       else void account.link(providerLink.provider);
     },
     unlink: (provider: Provider) => void account.unlink(provider),
 
+    /** ログアウトの確認を開きます。 */
     confirmLogout: () => open({ type: 'logout' }),
     logout: () => void account.logout(),
+    /** 退会の確認を開きます。 */
     confirmWithdraw: () => open({ type: 'withdraw' }),
+    /** 退会の前に、もう一度ログインするプロバイダーを選ぶダイアログを開きます。 */
     reauthenticate: () => open({ type: 'reauthenticate' }),
     withdraw: (provider: Provider) => void account.withdraw(provider),
   };

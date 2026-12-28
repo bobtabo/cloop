@@ -54,6 +54,12 @@ export function MyPageScreen() {
   );
 }
 
+/**
+ * 読み込めたときのマイページの中身のコンポーネントです。
+ *
+ * @param props - マイページの状態・読み込んだ内容
+ * @returns 描画する要素
+ */
 function Loaded({ myPage, data }: { myPage: MyPageState; data: MyPageData }) {
   const busy = myPage.busy !== null;
   return (
@@ -100,9 +106,16 @@ function Loaded({ myPage, data }: { myPage: MyPageState; data: MyPageData }) {
   );
 }
 
+/**
+ * マイページのダイアログのコンポーネントです。
+ *
+ * @param props - マイページの状態・読み込んだ内容
+ * @returns 描画する要素
+ */
 function MyPageDialogs({ myPage, data }: { myPage: MyPageState; data: MyPageData }) {
   const { dialog, dialogError, closeDialog, busy } = myPage;
   // 進んでいるあいだは閉じない（結果を出す先がなくなるため）
+  /** ダイアログを閉じます（処理中は閉じません）。 */
   const close = () => {
     if (!busy) closeDialog();
   };
@@ -121,6 +134,7 @@ function MyPageDialogs({ myPage, data }: { myPage: MyPageState; data: MyPageData
         onClose={close}
         submit={{
           label: '解除する',
+          /** プロバイダーとの連携を解除します。 */
           onPress: () => myPage.unlink(provider),
           variant: 'danger',
           busy: busy === 'unlink',
@@ -201,6 +215,11 @@ function MyPageDialogs({ myPage, data }: { myPage: MyPageState; data: MyPageData
   return null;
 }
 
+/**
+ * マイページの上部の背景のコンポーネントです。
+ *
+ * @returns 描画する要素
+ */
 function SkyBackground() {
   return (
     <View style={styles.sky} pointerEvents="none">

@@ -55,10 +55,21 @@ export function useCloset(initialCategory?: string) {
 
   return {
     filter,
+    /**
+     * キーワードの絞り込みを変えます。
+     *
+     * @param keyword - キーワード
+     */
     setKeyword: (keyword: string) => setFilter({ ...filter, keyword }),
+    /**
+     * カテゴリーの絞り込みを変えます。
+     *
+     * @param next - カテゴリー（すべてなら null）
+     */
     setCategory: (next: Category | null) => {
       if (next !== filter.category) setFilter({ ...filter, category: next });
     },
+    /** お気に入りだけに絞るかを切り替えます。 */
     toggleFavoriteOnly: () => setFilter({ ...filter, favoriteOnly: !filter.favoriteOnly }),
     categories: Category.codes,
     state: pages.state,
@@ -66,7 +77,13 @@ export function useCloset(initialCategory?: string) {
     moreError: pages.moreError,
     loadMore: pages.loadMore,
     reload: pages.reload,
+    /** アイテムの登録を開きます。 */
     openRegistration: () => router.push('/items/new'),
+    /**
+     * アイテム詳細を開きます。
+     *
+     * @param id - アイテムの ID
+     */
     openItem: (id: number) => router.push({ pathname: '/items/[id]', params: { id: String(id) } }),
   };
 }

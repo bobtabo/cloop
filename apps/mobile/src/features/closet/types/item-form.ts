@@ -41,6 +41,12 @@ export const OTHER_FIELDS = ['pattern', 'material', 'thickness', 'size', 'purcha
  * @returns 入力欄の値
  */
 export function toItemForm(item: ItemAttributes): ItemForm {
+  /**
+   * 値を、入力欄の文字にします（値がなければ空）。
+   *
+   * @param value - 値
+   * @returns 入力欄の文字
+   */
   const text = (value: string | number | null | undefined) =>
     value === null || value === undefined ? '' : String(value);
   return {
@@ -68,6 +74,12 @@ export function toItemForm(item: ItemAttributes): ItemForm {
  * @returns アイテムの属性（形式の検証の前）
  */
 export function toItemAttributes(form: ItemForm): Record<keyof ItemAttributes, unknown> {
+  /**
+   * 入力の前後の空白を除き、空なら null にします。
+   *
+   * @param value - 入力
+   * @returns 送る値
+   */
   const optional = (value: string) => (value.trim() === '' ? null : value.trim());
   const price = form.purchase_price.trim();
   const date = form.purchase_date.trim();

@@ -43,11 +43,17 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MockState>(initialState);
 
   const store = useMemo<MockStore>(() => {
+    /**
+     * 見本のデータを変えます。
+     *
+     * @param recipe - いまのデータから、変える項目を作る処理
+     */
     const update = (recipe: (current: MockState) => Partial<MockState>) =>
       setState((current) => ({ ...current, ...recipe(current) }));
 
     return {
       ...state,
+      /** お知らせを既読にします。 */
       markNotificationsRead: () => update(() => ({ hasUnreadNotification: false })),
     };
   }, [state]);

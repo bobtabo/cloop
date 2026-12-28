@@ -49,20 +49,40 @@ export function useSuggestionProposal() {
     index,
     total,
     select: flow.selectOutfit,
+    /** 前のコーディネートを出します。 */
     prev: () => flow.selectOutfit((index - 1 + total) % total),
+    /** 次のコーディネートを出します。 */
     next: () => flow.selectOutfit((index + 1) % total),
     candidates: flow.set?.latest.candidates ?? [],
+    /**
+     * アイテムが、いまのコーディネートに入っているかを返します。
+     *
+     * @param itemId - アイテムの ID
+     * @returns 入っていれば true
+     */
     isInOutfit: (itemId: number) => flow.items.some((item) => item.id === itemId),
+    /**
+     * 候補のアイテムを、コーディネートに入れる・外すを切り替えます。
+     *
+     * @param item - アイテム
+     */
     toggleCandidate: (item: SuggestedItem) => flow.toggleCandidate(item),
     working: flow.working,
     error: flow.resultError,
+    /**
+     * カテゴリーの候補を出し直します。
+     *
+     * @param category - カテゴリー
+     */
     reshuffle: async (category: Category) => {
       if (handleChange(await flow.regenerate({ pattern: 'category', category }))) {
         showToast(`${Category.label(category)}の候補を出し直しました`);
       }
     },
     resetCustomization: flow.resetCustom,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** いまのコーディネートに決め、結果の画面に進みます（アイテムがなければ、何もしません）。 */
     decide: () => {
       if (flow.items.length === 0) return;
       router.push('/suggest/result');

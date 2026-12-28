@@ -39,9 +39,22 @@ export function useEditItems() {
     form,
     image: item ? registration.imageOf(item) : undefined,
     position: { current: position + 1, total: forms.length },
+    /**
+     * 表示しているアイテムの項目を変えます。
+     *
+     * @param key - 項目
+     * @param value - 新しい値
+     */
     setField: (key: keyof ItemForm, value: string) => registration.setField(position, key, value),
+    /**
+     * 表示しているアイテムの項目のエラーの文言を返します。
+     *
+     * @param key - 項目
+     * @returns エラーの文言（なければ null）
+     */
     errorOf: (key: keyof ItemForm) => itemFieldErrorOf(errors, key),
     othersOpen,
+    /** その他の項目を開く・閉じるを切り替えます。 */
     toggleOthers: () => setOpened((current) => ({ ...current, [position]: !othersOpen })),
     isFirst: position === 0,
     isLast: position >= forms.length - 1,
@@ -49,9 +62,13 @@ export function useEditItems() {
     canProceed: Boolean(form?.name.trim()),
     registering: registration.registering,
     registerError: registration.registerError,
+    /** 前のアイテムを表示します。 */
     prev: () => setIndex(Math.max(0, position - 1)),
+    /** 次のアイテムを表示します。 */
     next: () => setIndex(Math.min(forms.length - 1, position + 1)),
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
+    /** アイテムを登録し、登録できたら完了の画面に進みます（送っているあいだは、何もしません）。 */
     submit: async () => {
       if (submitting.current) return;
       submitting.current = true;

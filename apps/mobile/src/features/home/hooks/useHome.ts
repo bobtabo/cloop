@@ -57,15 +57,19 @@ export function useHome() {
      * 未読があるときだけ表示する
      */
     notification: unreadOnOpen ? '今日の天気に合わせたコーディネートを提案できます。' : null,
+    /** お知らせを開き、既読にします。 */
     openNotifications: () => {
       setUnreadOnOpen(hasUnreadNotification);
       markNotificationsRead();
       setNotificationsOpen(true);
     },
+    /** お知らせを閉じます。 */
     closeNotifications: () => setNotificationsOpen(false),
     /** コーディネート提案（提案条件の入力から始める） */
     openSuggestion: () => router.push('/suggest'),
+    /** クローゼットを開きます。 */
     openCloset: () => router.navigate('/closet'),
+    /** 着用履歴を開きます。 */
     openHistory: () => router.navigate('/history'),
   };
 }

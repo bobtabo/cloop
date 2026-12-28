@@ -98,6 +98,12 @@ type ProviderButtonProps = {
   onPress: () => void;
 };
 
+/**
+ * プロバイダーでログインするボタンのコンポーネントです。
+ *
+ * @param props - プロバイダー・押せないか・処理中か・押したときの処理
+ * @returns 描画する要素
+ */
 function ProviderButton({ provider, disabled, busy, onPress }: ProviderButtonProps) {
   const unavailable = disabled || busy;
   return (

@@ -93,8 +93,26 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
   );
 }
 
+/**
+ * 数値が入っているかを返します。
+ *
+ * @param value - 数値
+ * @returns 数値なら true
+ */
 const hasValue = (value: number | null | undefined) => typeof value === 'number';
+/**
+ * 気温を表示用にします（値がなければ「—」）。
+ *
+ * @param value - 気温
+ * @returns 表示用の文字列
+ */
 const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
+/**
+ * 気温を読み上げ用にします（値がなければ「不明」）。
+ *
+ * @param value - 気温
+ * @returns 読み上げ用の文字列
+ */
 const spoken = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}度` : '不明');
 
 const styles = StyleSheet.create({

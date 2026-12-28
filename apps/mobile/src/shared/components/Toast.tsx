@@ -30,6 +30,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  /**
+   * 通知を出し、決まった時間で消します。
+   *
+   * @param next - 通知の文言
+   */
   const showToast = useCallback((next: string) => {
     clearTimeout(timer.current);
     setMessage(next);

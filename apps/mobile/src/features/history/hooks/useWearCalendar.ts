@@ -59,6 +59,7 @@ export function useWearCalendar() {
   const state: WearCalendarState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
   const generation = useRef({ current: 0 });
 
+  /** 月の着用履歴を読み込み、最後に始めた読み込みの結果だけを使います。 */
   const load = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WearCalendarState;
@@ -95,6 +96,14 @@ export function useWearCalendar() {
     const byDate = new Map<string, WearCalendarDay['records']>();
     loadedDays?.forEach((day) => byDate.set(day.date, day.records));
 
+    /**
+     * カレンダーの 1 日分を作ります。
+     *
+     * @param month - 年と月
+     * @param day - 日
+     * @param inMonth - 表示している月の日か
+     * @returns カレンダーの 1 日分
+     */
     const toDay = ({ year, month: value }: YearMonth, day: number, inMonth: boolean): CalendarDay => {
       const date = toDateString(year, value, day);
       return {
@@ -128,17 +137,25 @@ export function useWearCalendar() {
     month,
     state,
     weeks,
+    /** 読み込み中にして、月の着用履歴を読み込み直します。 */
     reload: () => {
       setLoaded(null);
       void load();
     },
+    /** 前の月を表示します。 */
     prevMonth: () => setMonth((current) => shiftMonth(current, -1)),
+    /** 次の月を表示します。 */
     nextMonth: () => setMonth((current) => shiftMonth(current, 1)),
-    /** その日の着用履歴を開く（同じ日に複数あれば、最後に記録したもの） */
+    /**
+     * その日の着用履歴を開きます（同じ日に複数あれば、最後に記録したもの）。
+     *
+     * @param day - カレンダーの日
+     */
     openDay: (day: CalendarDay) => {
       const record = day.records[day.records.length - 1];
       if (record) router.push({ pathname: '/wear/[id]', params: { id: String(record.id) } });
     },
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
   };
 }

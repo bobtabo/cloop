@@ -26,6 +26,12 @@ export type JobOutcome =
 
 const TIMEOUT_MESSAGE = '処理に時間がかかっています。もう一度お試しください。';
 
+/**
+ * 指定した時間だけ待ちます。
+ *
+ * @param ms - 待つ時間（ミリ秒）
+ * @returns 待ち終わる Promise
+ */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**

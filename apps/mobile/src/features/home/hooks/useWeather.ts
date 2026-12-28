@@ -42,6 +42,7 @@ export function useWeather(
   const state: WeatherState = loaded && loaded.key === key ? loaded.state : { type: 'loading' };
   const generation = useRef({ current: 0 });
 
+  /** 天気予報を読み込み、最後に始めた読み込みの結果だけを使います。 */
   const load = useCallback(async () => {
     const loads = ++generation.current.current;
     let next: WeatherState;
@@ -64,10 +65,12 @@ export function useWeather(
     void load();
   }, [load]);
 
+  /** 天気予報を読み込み直します（読み込み中の表示にはしません）。 */
   const refresh = useCallback(() => void load(), [load]);
 
   return {
     state,
+    /** 読み込み中にして、天気予報を読み込み直します。 */
     reload: () => {
       setLoaded(null);
       void load();
