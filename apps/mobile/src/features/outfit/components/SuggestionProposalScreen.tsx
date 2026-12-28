@@ -20,6 +20,7 @@ import {
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionProposal } from '../hooks/useSuggestionProposal';
+import { NoProposal } from './NoProposal';
 import { CandidateGroupView } from './CandidateGroupView';
 
 /**
@@ -118,39 +119,7 @@ export function SuggestionProposalScreen() {
   );
 }
 
-/**
- * 提案を出せないとき（提案結果がない・条件に合うアイテムがない）の画面のコンポーネントです。
- *
- * @param props - 提案結果がないか・戻る処理
- * @returns 描画する要素
- */
-function NoProposal({ missing, onBack }: { missing: boolean; onBack: () => void }) {
-  return (
-    <Screen edges={['top', 'bottom']}>
-      <ScreenHeader title="コーディネート提案" onBack={onBack} />
-      {missing ? (
-        <AppText size="sm" align="center" style={styles.missing}>
-          提案結果がありません。
-        </AppText>
-      ) : (
-        <View style={styles.empty}>
-          <AppText size="md" weight="bold" align="center">
-            条件に合うアイテムが見つかりませんでした
-          </AppText>
-          <AppText size="sm" align="center" color={colors.textMuted}>
-            避けたいアイテムを減らすか、クローゼットにアイテムを登録してから、もう一度お試しください。
-          </AppText>
-          <PillButton label="条件を変更する" variant="primary" onPress={onBack} />
-        </View>
-      )}
-    </Screen>
-  );
-}
-
 const styles = StyleSheet.create({
-  missing: {
-    marginTop: spacing.xl,
-  },
   alert: {
     marginBottom: spacing.md,
   },
@@ -158,10 +127,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
-  },
-  empty: {
-    gap: spacing.md,
-    paddingVertical: 25,
   },
   carousel: {
     flexDirection: 'row',

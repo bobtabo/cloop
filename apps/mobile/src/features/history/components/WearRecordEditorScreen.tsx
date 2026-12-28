@@ -5,8 +5,8 @@
  */
 
 import { describeApiError, fieldErrorMessageOf } from '@cloop/api';
-import { Region, Scene } from '@cloop/shared';
-import { type ReactNode, useMemo } from 'react';
+import { Region } from '@cloop/shared';
+import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { ItemPickerDialog, type PickedItem } from '@/features/closet';
@@ -21,13 +21,14 @@ import {
   Screen,
   ScreenHeader,
   SelectField,
-  ToggleChip,
 } from '@/shared/components';
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useWearRecordEditor } from '../hooks/useWearRecordEditor';
-import { type RegionCode, WORN_ON_ERROR, type WearScene, wearScenes } from '../types';
+import { type RegionCode, WORN_ON_ERROR } from '../types';
+import { EditorField } from './EditorField';
 import { EvaluationFields } from './EvaluationFields';
+import { SceneField } from './SceneField';
 
 /** 活動地域の選択肢。 */
 const REGIONS = Region.codes as readonly RegionCode[];
@@ -73,7 +74,7 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title={title} onBack={editor.back} />
 
-      <Field label="着用日" error={errorOf('worn_on')}>
+      <EditorField label="着用日" error={errorOf('worn_on')}>
         <TextInput
           value={form.wornOn}
           onChangeText={editor.setWornOn}
@@ -84,26 +85,26 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
           editable={!editor.busy}
           style={[styles.input, errorOf('worn_on') !== null && styles.inputError]}
         />
-      </Field>
+      </EditorField>
 
-      <Field label="活動地域" error={errorOf('region')}>
+      <EditorField label="活動地域" error={errorOf('region')}>
         <SelectField
           accessibilityLabel="活動地域"
           value={form.region ? Region.label(form.region) : '選択してください'}
           onPress={editor.openRegion}
         />
-      </Field>
+      </EditorField>
 
       <SceneField scene={form.scene} error={errorOf('scene')} disabled={editor.busy} onSelect={editor.setScene} />
 
-      <Field label={`着用したアイテム（${form.items.length} / ${editor.maxItems}）`} error={errorOf('item_ids')}>
+      <EditorField label={`着用したアイテム（${form.items.length} / ${editor.maxItems}）`} error={errorOf('item_ids')}>
         <View style={styles.items}>
           {form.items.map((item) => (
             <WornRow key={item.id} item={item} onRemove={() => editor.toggleItem(item)} />
           ))}
           <PillButton label="アイテムを選ぶ" icon="plus" onPress={editor.openItems} disabled={editor.busy} />
         </View>
-      </Field>
+      </EditorField>
 
       {!editor.editing && (
         <View style={styles.evaluation}>
@@ -149,67 +150,6 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
   );
 }
 
-type SceneFieldProps = {
-  scene: WearScene | null;
-  error: string | null;
-  disabled: boolean;
-  onSelect: (scene: WearScene | null) => void;
-};
-
-/**
- * 着用シーン（任意）を選ぶ欄のコンポーネントです。
- *
- * @param props - 選んでいるシーン・誤り・押せないか・選ぶ処理
- * @returns 描画する要素
- */
-function SceneField({ scene: selected, error, disabled, onSelect }: SceneFieldProps) {
-  return (
-    <Field label="着用シーン（任意）" error={error}>
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="着用シーン">
-        <ToggleChip
-          label="指定しない"
-          role="radio"
-          selected={selected === null}
-          onPress={() => onSelect(null)}
-          disabled={disabled}
-        />
-        {wearScenes.map((scene) => (
-          <ToggleChip
-            key={scene}
-            label={Scene.label(scene)}
-            role="radio"
-            selected={selected === scene}
-            onPress={() => onSelect(scene)}
-            disabled={disabled}
-          />
-        ))}
-      </View>
-    </Field>
-  );
-}
-
-/**
- * 項目名・入力欄・誤りの文言のコンポーネントです。
- *
- * @param props - 項目名・誤り・入力欄
- * @returns 描画する要素
- */
-function Field({ label, error, children }: { label: string; error: string | null; children: ReactNode }) {
-  return (
-    <View style={styles.field}>
-      <AppText size="md" weight="extrabold">
-        {label}
-      </AppText>
-      {children}
-      {error && (
-        <AppText size="sm" color={colors.danger} accessibilityLiveRegion="polite">
-          {error}
-        </AppText>
-      )}
-    </View>
-  );
-}
-
 /**
  * 選んだアイテムの 1 行（× で外す）のコンポーネントです。
  *
@@ -233,10 +173,6 @@ const styles = StyleSheet.create({
   status: {
     paddingVertical: 25,
   },
-  field: {
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  },
   input: {
     minHeight: 46,
     paddingHorizontal: spacing.md,
@@ -250,11 +186,6 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.danger,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
   },
   items: {
     gap: spacing.xs,

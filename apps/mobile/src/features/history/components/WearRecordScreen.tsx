@@ -5,8 +5,8 @@
  */
 
 import { describeApiError, fieldErrorMessageOf } from '@cloop/api';
-import { Category, Feeling, Region, Scene, WeatherCondition } from '@cloop/shared';
-import { type ReactNode, useMemo } from 'react';
+import { Category } from '@cloop/shared';
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -27,7 +27,8 @@ import { useWearRecord } from '../hooks/useWearRecord';
 import { isEvaluated, type WearRecord, type WornItem } from '../types';
 import { formatDate } from '../types/date';
 import { EvaluationFields } from './EvaluationFields';
-import { FeelingIcon, WeatherIcon } from './WearIcons';
+import { EvaluationPanel } from './EvaluationPanel';
+import { WearInfoPanel } from './WearInfoPanel';
 
 /**
  * 着用履歴詳細の画面のコンポーネントです（#3）。
@@ -152,95 +153,6 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
 }
 
 /**
- * 着用情報と、着用日の天気のパネルのコンポーネントです。
- *
- * @param props - 着用履歴
- * @returns 描画する要素
- */
-function WearInfoPanel({ record }: { record: WearRecord }) {
-  const { weather } = record;
-  const condition = weather.weather_condition ?? null;
-  const observed = [
-    weather.weather_condition,
-    weather.high_celsius,
-    weather.low_celsius,
-    weather.precipitation_mm,
-    weather.humidity_percent,
-    weather.wind_speed_mps,
-  ].some((value) => value !== null && value !== undefined);
-  return (
-    <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
-      <Row label="活動地域" value={Region.label(record.region)} />
-      <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '指定なし'} muted={!record.scene} />
-      {observed ? (
-        <>
-          <Row
-            label="天候"
-            value={condition ? WeatherCondition.label(condition) : '不明'}
-            muted={!condition}
-            leading={condition && <WeatherIcon condition={condition} size={20} />}
-          />
-          <Row label="最高／最低気温" value={`${celsius(weather.high_celsius)} / ${celsius(weather.low_celsius)}`} />
-          <Row label="降水量" value={unit(weather.precipitation_mm, ' mm')} />
-          <Row label="湿度" value={unit(weather.humidity_percent, '%')} />
-          <Row label="風速" value={unit(weather.wind_speed_mps, ' m/s')} last />
-        </>
-      ) : (
-        <Row label="天気" value="取得できませんでした" muted last />
-      )}
-    </Panel>
-  );
-}
-
-/**
- * 評価（体感評価・満足度・メモ）のパネルのコンポーネントです。
- *
- * @param props - 着用履歴
- * @returns 描画する要素
- */
-function EvaluationPanel({ record }: { record: WearRecord }) {
-  const { feeling, satisfaction } = record;
-  return (
-    <Panel title="評価" icon="like" style={styles.panel}>
-      <Row
-        label="体感評価"
-        value={feeling ? Feeling.label(feeling) : '未登録'}
-        muted={!feeling}
-        leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
-      />
-      <View
-        style={styles.row}
-        accessible
-        accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}
-      >
-        <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
-          満足度
-        </AppText>
-        {satisfaction ? (
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((value) => (
-              <Icon
-                key={value}
-                name="star"
-                size={20}
-                color={value <= satisfaction ? colors.star : colors.starEmpty}
-                // 満たない星は線だけにして、色以外でも区別できるようにする
-                fill={value <= satisfaction ? colors.star : undefined}
-              />
-            ))}
-          </View>
-        ) : (
-          <AppText size="md" color={colors.textMuted}>
-            未登録
-          </AppText>
-        )}
-      </View>
-      <Row label="メモ" value={record.memo || 'なし'} muted={!record.memo} last />
-    </Panel>
-  );
-}
-
-/**
  * 着用したアイテムの 1 行のコンポーネントです。
  * クローゼットから削除したアイテムは開けません。
  *
@@ -270,40 +182,6 @@ function WornItemRow({ item, onOpen }: { item: WornItem; onOpen: () => void }) {
       </View>
       {openable && <Icon name="right" size={18} />}
     </Pressable>
-  );
-}
-
-const celsius = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value)}°C` : '—');
-const unit = (value: number | null | undefined, suffix: string) =>
-  typeof value === 'number' ? `${value}${suffix}` : '—';
-
-type RowProps = {
-  label: string;
-  value: string;
-  muted?: boolean;
-  leading?: ReactNode;
-  last?: boolean;
-};
-
-/**
- * 詳細の 1 行（項目名と値）のコンポーネントです。
- *
- * @param props - 項目名・値・薄く表示するか・前に置く要素・最後の行か
- * @returns 描画する要素
- */
-function Row({ label, value, muted, leading, last }: RowProps) {
-  return (
-    <View style={[styles.row, last && styles.lastRow]} accessible accessibilityLabel={`${label}：${value}`}>
-      <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
-        {label}
-      </AppText>
-      <View style={styles.value}>
-        {leading}
-        <AppText size="md" weight="semibold" color={muted ? colors.textMuted : colors.text} style={styles.valueText}>
-          {value}
-        </AppText>
-      </View>
-    </View>
   );
 }
 
@@ -342,32 +220,5 @@ const styles = StyleSheet.create({
   },
   itemText: {
     flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 40,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  lastRow: {
-    borderBottomWidth: 0,
-  },
-  label: {
-    width: 108,
-  },
-  value: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  valueText: {
-    flex: 1,
-  },
-  stars: {
-    flexDirection: 'row',
-    gap: spacing.xxs,
   },
 });

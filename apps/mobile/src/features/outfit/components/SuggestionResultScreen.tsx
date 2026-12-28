@@ -4,13 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Category } from '@cloop/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Icon,
-  ItemCollage,
   LoadingOverlay,
   Panel,
   PillButton,
@@ -21,7 +19,7 @@ import {
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionResult } from '../hooks/useSuggestionResult';
-import type { SuggestedItem } from '../types';
+import { OutfitSummary } from './OutfitSummary';
 import { TargetItemsDialog } from './TargetItemsDialog';
 
 /**
@@ -142,32 +140,6 @@ type ReproposalOptionProps = {
 };
 
 /**
- * 提案した服装（コラージュとアイテムの一覧）のコンポーネントです。
- *
- * @param props - 着用するアイテム
- * @returns 描画する要素
- */
-function OutfitSummary({ items }: { items: readonly SuggestedItem[] }) {
-  return (
-    <View style={styles.summary}>
-      <ItemCollage items={items} style={styles.collage} />
-      <View style={styles.items} accessibilityRole="list">
-        {items.map((item) => (
-          <View key={item.id} style={styles.itemRow}>
-            <AppText size="xs" color={colors.textMuted} style={styles.category}>
-              {Category.label(item.category)}
-            </AppText>
-            <AppText size="sm" weight="bold" style={styles.itemName}>
-              {item.name}
-            </AppText>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/**
  * 再提案の選択肢のコンポーネントです。
  *
  * @param props - アイコン・見出し・説明・押せないか・押したときの処理
@@ -211,30 +183,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     paddingVertical: 25,
-  },
-  summary: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  collage: {
-    width: 150,
-    height: 170,
-    borderRadius: radius.xl,
-  },
-  items: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  itemRow: {
-    gap: 0,
-  },
-  category: {
-    lineHeight: 16,
-  },
-  itemName: {
-    lineHeight: 20,
   },
   panel: {
     paddingBottom: spacing.md,
