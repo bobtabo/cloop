@@ -8,12 +8,13 @@
 
 import { type ApiError, apiErrorOf, describeApiError, type ErrorDescription, networkError } from '@cloop/api';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 import { useToast } from '@/shared/components';
 
 import type { Item, ItemAttributes } from '../types';
+import { useItemLoader } from './useItemLoader';
 
 /** 詳細の読み込みの状態。 */
 export type ItemDetailState = { type: 'loading' } | { type: 'error'; error: ApiError } | { type: 'loaded'; item: Item };
@@ -41,6 +42,17 @@ export type ItemDetail = {
 type Response = { data?: unknown; error?: unknown; response: globalThis.Response };
 
 /**
+ * 読み込んだアイテムのお気に入りを変えた状態を作る関数を返します。
+ *
+ * @param isFavorite - お気に入りか
+ * @returns 前の状態から次の状態を作る関数（読み込んでいなければ変えない）
+ */
+const withFavorite =
+  (isFavorite: boolean) =>
+  (previous: ItemDetailState): ItemDetailState =>
+    previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: isFavorite } } : previous;
+
+/**
  * アイテムの詳細を読み込み、お気に入り・編集・削除・商品情報の取得と解除の操作を作ります（#41）。
  * 編集・削除・商品情報の操作は、楽観排他ロックのバージョンを付けて送ります。
  * お気に入りはバージョンを使いません。
@@ -52,40 +64,15 @@ export function useItemDetail(id: number): ItemDetail {
   const api = useApi();
   const router = useRouter();
   const { showToast } = useToast();
-  const [state, setState] = useState<ItemDetailState>({ type: 'loading' });
+  const { state, setState, refresh, discardLoading } = useItemLoader(id);
   const [busy, setBusy] = useState<ItemBusy>(null);
   const [error, setError] = useState<ErrorDescription | null>(null);
-  // 読み込みが重なったら、最後に始めた読み込みの結果だけを使う
-  const generation = useRef({ current: 0 });
   const path = { params: { path: { id } } };
-
-  const load = useCallback(async (): Promise<ItemDetailState> => {
-    try {
-      const response = await api.GET('/items/{id}', { params: { path: { id } } });
-      return response.data ? { type: 'loaded', item: response.data } : { type: 'error', error: apiErrorOf(response) };
-    } catch {
-      return { type: 'error', error: networkError() };
-    }
-  }, [api, id]);
-
-  const refresh = useCallback(async () => {
-    const current = ++generation.current.current;
-    const next = await load();
-    if (current === generation.current.current) setState(next);
-  }, [load]);
 
   // 読み込み直したら、前の操作のエラー（競合など）は消す
   const reload = useCallback(async () => {
     setError(null);
     await refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const loads = generation.current;
-    void refresh();
-    return () => {
-      loads.current++;
-    };
   }, [refresh]);
 
   const item = state.type === 'loaded' ? state.item : null;
@@ -122,15 +109,11 @@ export function useItemDetail(id: number): ItemDetail {
       (result) => {
         if (result.ok) {
           // 送っているあいだに始まった読み込みの結果は使わず（古い値で上書きしないように）、送った値を出す
-          generation.current.current++;
-          setState((previous) =>
-            previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: next } } : previous,
-          );
+          discardLoading();
+          setState(withFavorite(next));
           return;
         }
-        setState((previous) =>
-          previous.type === 'loaded' ? { type: 'loaded', item: { ...previous.item, is_favorite: !next } } : previous,
-        );
+        setState(withFavorite(!next));
         setError(result.error);
       },
     );

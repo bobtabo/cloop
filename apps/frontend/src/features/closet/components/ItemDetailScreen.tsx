@@ -23,7 +23,7 @@ import {
   Spinner,
 } from '@/shared/components';
 
-import { useItemDetail } from '../hooks/useItemDetail';
+import { type ItemDetail, useItemDetail } from '../hooks/useItemDetail';
 import type { Item } from '../types';
 import { ItemEditDialog } from './ItemEditDialog';
 import { ProductPanel } from './ProductPanel';
@@ -112,30 +112,7 @@ function ItemDetailContent({ id }: { id: number }) {
           )}
         </div>
       )}
-      <Panel title="アイテム情報" icon="shirt">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 pb-2 text-md">
-          <Attribute label="カテゴリー" value={Category.label(item.category)} />
-          <Attribute label="カラー" value={item.color ? Color.label(item.color) : null} />
-          <Attribute label="ブランド" value={item.brand} />
-          <Attribute
-            label="購入価格"
-            value={
-              item.purchase_price === null || item.purchase_price === undefined
-                ? null
-                : `${item.purchase_price.toLocaleString('ja-JP')} 円`
-            }
-          />
-          <Attribute label="購入日" value={item.purchase_date} />
-          <Attribute label="柄" value={item.pattern} />
-          <Attribute label="素材" value={item.material} />
-          <Attribute label="生地の厚さ" value={item.thickness ? Thickness.label(item.thickness) : null} />
-          <Attribute label="サイズ" value={item.size} />
-          <Attribute label="購入ショップ" value={item.purchase_shop} />
-          <Attribute label="着用回数" value={`${item.wear_count} 回`} />
-          <Attribute label="最終着用日" value={item.last_worn_on} />
-        </dl>
-        {item.memo && <p className="pb-2 text-md whitespace-pre-wrap">{item.memo}</p>}
-      </Panel>
+      <ItemInfoPanel item={item} />
       {item.product ? (
         <ProductPanel product={item.product} disabled={busy} onUnlink={() => setDialog('unlink')} />
       ) : null}
@@ -165,6 +142,63 @@ function ItemDetailContent({ id }: { id: number }) {
           onClose={close}
         />
       )}
+      <ItemConfirmDialogs dialog={dialog} detail={detail} onClose={close} />
+      <LoadingOverlay open={detail.busy === 'product'} message="商品情報を検索中…" description={PRODUCT_SERVICES} />
+    </>
+  );
+}
+
+/**
+ * アイテムの属性・着用の集計・メモのパネルのコンポーネントです。
+ *
+ * @param props - アイテム
+ * @returns 描画する要素
+ */
+function ItemInfoPanel({ item }: { item: Item }) {
+  return (
+    <Panel title="アイテム情報" icon="shirt">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 pb-2 text-md">
+        <Attribute label="カテゴリー" value={Category.label(item.category)} />
+        <Attribute label="カラー" value={item.color ? Color.label(item.color) : null} />
+        <Attribute label="ブランド" value={item.brand} />
+        <Attribute
+          label="購入価格"
+          value={
+            item.purchase_price === null || item.purchase_price === undefined
+              ? null
+              : `${item.purchase_price.toLocaleString('ja-JP')} 円`
+          }
+        />
+        <Attribute label="購入日" value={item.purchase_date} />
+        <Attribute label="柄" value={item.pattern} />
+        <Attribute label="素材" value={item.material} />
+        <Attribute label="生地の厚さ" value={item.thickness ? Thickness.label(item.thickness) : null} />
+        <Attribute label="サイズ" value={item.size} />
+        <Attribute label="購入ショップ" value={item.purchase_shop} />
+        <Attribute label="着用回数" value={`${item.wear_count} 回`} />
+        <Attribute label="最終着用日" value={item.last_worn_on} />
+      </dl>
+      {item.memo && <p className="pb-2 text-md whitespace-pre-wrap">{item.memo}</p>}
+    </Panel>
+  );
+}
+
+type ItemConfirmDialogsProps = {
+  /** 開いているダイアログ */
+  dialog: Dialog;
+  detail: ItemDetail;
+  onClose: () => void;
+};
+
+/**
+ * 商品情報の取得・連携の解除・アイテムの削除の確認のコンポーネントです。
+ *
+ * @param props - 開いているダイアログ・アイテム詳細の状態と操作・閉じる処理
+ * @returns 描画する要素
+ */
+function ItemConfirmDialogs({ dialog, detail, onClose }: ItemConfirmDialogsProps) {
+  return (
+    <>
       <ConfirmDialog
         open={dialog === 'product'}
         title="商品情報を取得"
@@ -172,10 +206,10 @@ function ItemDetailContent({ id }: { id: number }) {
         confirmLabel="取得して上書きする"
         variant="primary"
         onConfirm={() => {
-          close();
+          onClose();
           void detail.fetchProduct();
         }}
-        onClose={close}
+        onClose={onClose}
       />
       <ConfirmDialog
         open={dialog === 'unlink'}
@@ -183,8 +217,8 @@ function ItemDetailContent({ id }: { id: number }) {
         message="商品情報の連携を解除します。上書きしたアイテム情報は元に戻りません。"
         confirmLabel="解除する"
         busy={detail.busy === 'unlink'}
-        onConfirm={() => void detail.unlinkProduct().then(close)}
-        onClose={detail.busy === 'unlink' ? () => undefined : close}
+        onConfirm={() => void detail.unlinkProduct().then(onClose)}
+        onClose={detail.busy === 'unlink' ? () => undefined : onClose}
       />
       <ConfirmDialog
         open={dialog === 'remove'}
@@ -192,10 +226,9 @@ function ItemDetailContent({ id }: { id: number }) {
         message="このアイテムを削除します。着用履歴からは、削除後も参照できます。"
         confirmLabel="削除する"
         busy={detail.busy === 'remove'}
-        onConfirm={() => void detail.remove().then(close)}
-        onClose={detail.busy === 'remove' ? () => undefined : close}
+        onConfirm={() => void detail.remove().then(onClose)}
+        onClose={detail.busy === 'remove' ? () => undefined : onClose}
       />
-      <LoadingOverlay open={detail.busy === 'product'} message="商品情報を検索中…" description={PRODUCT_SERVICES} />
     </>
   );
 }
