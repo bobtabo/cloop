@@ -9,11 +9,10 @@
 import { Category } from '@cloop/shared';
 import { createPortal } from 'react-dom';
 
-import { Button, Dialog, ErrorState, Spinner, TextField } from '@/shared/components';
+import { Button, Dialog, ErrorState, ItemThumb, Spinner, TextField } from '@/shared/components';
 
 import { useCloset } from '../hooks/useCloset';
 import type { PickedItem } from '../types';
-import { ItemThumb } from './ItemThumb';
 
 type ItemPickerDialogProps = {
   open: boolean;

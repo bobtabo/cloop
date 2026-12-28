@@ -20,3 +20,4 @@ export {
   type AuthStatus,
 } from './hooks/AuthSessionProvider';
 export { useSessionExpiry } from './hooks/useSessionExpiry';
+export { SETUP_ROUTE } from './hooks/useLogin';

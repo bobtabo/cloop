@@ -4,14 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { addDays, Region, Scene } from '@cloop/shared';
+import { addDays, formatShortDate, Region, Scene } from '@cloop/shared';
 
 import { router } from 'expo-router';
 
 import { useState } from 'react';
-
-import { formatShortDate } from '@/features/history/types/date';
-import { regions } from '@/features/mypage/types';
 
 import { MAX_PICKED_ITEMS, type SuggestionDay } from '../types';
 import { useSuggestionFlow } from './useSuggestionFlow';
@@ -50,7 +47,7 @@ export function useSuggestionConditions() {
     dayOptions,
     region: flow.region,
     regionLabel: flow.region ? Region.label(flow.region) : '選択してください',
-    areas: regions as readonly Region[],
+    areas: Region.codes,
     setRegion: (value: Region) => {
       flow.setRegion(value);
       setDialog(null);

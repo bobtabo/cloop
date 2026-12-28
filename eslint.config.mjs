@@ -56,6 +56,23 @@ export default tseslint.config(
       'max-lines': ['error', { max: 1000, skipBlankLines: true, skipComments: true }],
     },
   },
+  // ほかの機能は index.ts から読み込む（AGENTS.md の「Web・スマホ」）、機能の中のファイルを直接読み込まない
+  {
+    files: ['apps/frontend/{src,tests}/**/*.{ts,tsx}', 'apps/mobile/{src,tests}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/features/*/*'],
+              message: 'ほかの機能は、その機能の index.ts（@/features/{機能}）から読み込んでください。',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Node.js で動くもの（バックエンド・スクリプト・設定ファイル）
   {
     files: ['apps/backend/**', '**/*.config.{js,mjs,ts}', '**/scripts/**'],

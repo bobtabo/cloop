@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Item } from '@/features/closet/types';
+import type { Item } from '@/features/closet';
 
 import { mockImages } from './images';
 

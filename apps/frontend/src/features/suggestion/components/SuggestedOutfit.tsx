@@ -6,12 +6,11 @@
 
 'use client';
 
+import { ItemThumb } from '@/shared/components';
 import { Category } from '@cloop/shared';
 import { useId } from 'react';
 
 import { cx } from '@/shared/lib/cx';
-
-import { ItemThumb } from '@/features/closet';
 
 import type { SuggestionFlow } from '../hooks/useSuggestion';
 

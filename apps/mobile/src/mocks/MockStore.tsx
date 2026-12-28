@@ -6,7 +6,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { Item } from '@/features/closet/types';
+import type { Item } from '@/features/closet';
 
 import { mockItems } from './data';
 

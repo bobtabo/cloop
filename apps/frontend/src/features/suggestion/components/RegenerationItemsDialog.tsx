@@ -7,9 +7,7 @@
 'use client';
 
 import { Category } from '@cloop/shared';
-import { Dialog } from '@/shared/components';
-
-import { ItemThumb } from '@/features/closet';
+import { Dialog, ItemThumb } from '@/shared/components';
 
 import type { SuggestedItem } from '../types';
 

@@ -9,7 +9,6 @@ export { ClosetScreen } from './components/ClosetScreen';
 export { ItemDetailScreen } from './components/ItemDetailScreen';
 export { ItemFields } from './components/ItemFields';
 export { ItemPickerDialog } from './components/ItemPickerDialog';
-export { ItemThumb } from './components/ItemThumb';
 export { useCloset } from './hooks/useCloset';
 export {
   type ItemAttributes,

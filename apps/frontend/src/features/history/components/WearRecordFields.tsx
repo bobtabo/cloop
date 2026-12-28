@@ -11,8 +11,8 @@ import { Category, Region, Scene } from '@cloop/shared';
 
 import { useId, useState } from 'react';
 
-import { ItemPickerDialog, ItemThumb, type PickedItem } from '@/features/closet';
-import { Button, IconButton, TextField } from '@/shared/components';
+import { ItemPickerDialog, type PickedItem } from '@/features/closet';
+import { Button, IconButton, ItemThumb, TextField } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
 import { MAX_WORN_ITEMS, type WearForm } from '../types';

@@ -7,7 +7,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { SETUP_ROUTE } from '@/features/auth/hooks/useLogin';
+import { SETUP_ROUTE } from '@/features/auth';
 import { mockImages } from '@/mocks/images';
 import { useMockStore } from '@/mocks/MockStore';
 import { useToday } from '@/shared/hooks/useToday';

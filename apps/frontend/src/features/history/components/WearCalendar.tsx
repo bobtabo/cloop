@@ -11,8 +11,7 @@ import { formatJapaneseDate } from '@cloop/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { ItemThumb } from '@/features/closet';
-import { ErrorState, IconButton, Spinner } from '@/shared/components';
+import { ErrorState, IconButton, ItemThumb, Spinner } from '@/shared/components';
 import { useToday } from '@/shared/hooks/useToday';
 import { cx } from '@/shared/lib/cx';
 
