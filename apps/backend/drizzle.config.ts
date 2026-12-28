@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// Drizzle Kit の設定（#22）。スキーマは DBML から生成する（pnpm --filter @cloop/backend db:schema）。
-// generate・check は DB に接続しない。DB への適用は scripts/migrate.ts（pnpm db:migrate）で行う。
+// Drizzle Kit の設定（#22）。スキーマは DBML から生成する（pnpm --filter @cloop/backend db:schema）
+// generate・check は DB に接続しない。DB への適用は scripts/migrate.ts（pnpm db:migrate）で行う
 import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({

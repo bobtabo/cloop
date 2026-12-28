@@ -48,6 +48,9 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
 
+# 行コメント（//）の文末に句点（。）が無いか
+git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '^\s*//.*。\s*$' || true
+
 # 100 ステップを超える関数・1000 ステップを超えるファイルが無いか（ESLint の max-lines-per-function・max-lines）
 pnpm -s exec eslint . | grep -E 'max-lines' || true
 ```

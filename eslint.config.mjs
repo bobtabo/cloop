@@ -1,4 +1,4 @@
-// モノレポ共通の ESLint 設定（Flat Config）。アプリごとの追加ルールはこのファイルにまとめる。
+// モノレポ共通の ESLint 設定（Flat Config）。アプリごとの追加ルールはこのファイルにまとめる
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -34,7 +34,7 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
-  // 大きさの上限（AGENTS.md の「大きさの上限」）：1 関数 100 ステップ・1 ファイル 1000 ステップ（空行・コメントを除く）。
+  // 大きさの上限（AGENTS.md の「大きさの上限」）：1 関数 100 ステップ・1 ファイル 1000 ステップ（空行・コメントを除く）
   // テストは対象外。いま超えている関数を分け終える（#216）までは警告にする
   {
     files: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],

@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// AI の呼び出し（#35「Gemini API 連携」）。用途ごとのインタフェースにし、Gemini 固有の型を Application 層に出さない。
-// 実装は Infrastructure 層（Gemini API・テストとローカル用の偽物）。
+// AI の呼び出し（#35「Gemini API 連携」）。用途ごとのインタフェースにし、Gemini 固有の型を Application 層に出さない
+// 実装は Infrastructure 層（Gemini API・テストとローカル用の偽物）
 
 import type { SuggestionInput } from '../suggestion-input';
 

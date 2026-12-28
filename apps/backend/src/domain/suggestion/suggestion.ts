@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// コーディネート提案（#2・#35「AI コーディネート提案・再提案」）。
-// 提案結果はテーブルにせず、ユーザーごとに初回と直前の 1 組をキャッシュに一時的に保持する（#23）。
+// コーディネート提案（#2・#35「AI コーディネート提案・再提案」）
+// 提案結果はテーブルにせず、ユーザーごとに初回と直前の 1 組をキャッシュに一時的に保持する（#23）
 
 import type { Category, DateString, Region, Scene } from '@cloop/shared';
 

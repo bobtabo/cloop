@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// DBML から生成するスキーマ（schema.ts）が使う列の型（手で書くもの）。
+// DBML から生成するスキーマ（schema.ts）が使う列の型（手で書くもの）
 import { customType } from 'drizzle-orm/mysql-core';
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;

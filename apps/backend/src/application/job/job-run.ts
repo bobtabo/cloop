@@ -97,7 +97,7 @@ export class JobRun {
       return { action: 'done' };
     }
     if (claimed.state === 'busy') {
-      // ほかのワーカーが実行している（重複配信）か、実行中に落ちたワーカーの権利が残っている。
+      // ほかのワーカーが実行している（重複配信）か、実行中に落ちたワーカーの権利が残っている
       // メッセージは消さず、権利の期限の後にもう一度確かめる（終わっていれば消し、落ちていれば取り直して実行する）
       logger.info('job_already_running', { job_type: message.type, receive_count: receiveCount });
       return { action: 'retry', delaySeconds: leaseSeconds };

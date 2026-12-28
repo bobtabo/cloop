@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// 画面の部品（#41）。スマホアプリの共通の部品（apps/mobile/src/shared/components）と見た目・動きを揃える。
-// 仕組みが違うため、スマホとは部品を共有しない（#19）。
+// 画面の部品（#41）。スマホアプリの共通の部品（apps/mobile/src/shared/components）と見た目・動きを揃える
+// 仕組みが違うため、スマホとは部品を共有しない（#19）
 export { AiProgress, type ProgressStep } from './AiProgress';
 export { AppShell, PageTitle } from './AppShell';
 export { Button } from './Button';

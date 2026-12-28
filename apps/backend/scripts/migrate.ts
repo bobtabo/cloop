@@ -5,8 +5,8 @@
  */
 
 // マイグレーションを DB に適用する（#22）。使い方: pnpm --filter @cloop/backend db:migrate
-// drizzle-kit migrate は失敗時にエラーの内容を表示しないため、drizzle-orm の migrate() を使い、エラーを出力する。
-// 接続先は環境変数（DB_HOST・DB_PORT・DB_NAME・DB_USER・DB_PASSWORD）。ローカルは apps/backend/.env を読む。
+// drizzle-kit migrate は失敗時にエラーの内容を表示しないため、drizzle-orm の migrate() を使い、エラーを出力する
+// 接続先は環境変数（DB_HOST・DB_PORT・DB_NAME・DB_USER・DB_PASSWORD）。ローカルは apps/backend/.env を読む
 import { fileURLToPath } from 'node:url';
 
 import { drizzle } from 'drizzle-orm/mysql2';

@@ -6,7 +6,7 @@
 
 import { defineConfig } from 'vitest/config';
 
-// 単体テスト（DB・Valkey を使わない）。結合テストは vitest.integration.config.ts。
+// 単体テスト（DB・Valkey を使わない）。結合テストは vitest.integration.config.ts
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// 非同期ジョブ（#13）。API がジョブを登録して SQS に送り、ワーカーの Lambda が実行する。
+// 非同期ジョブ（#13）。API がジョブを登録して SQS に送り、ワーカーの Lambda が実行する
 
 /** ジョブの種類（OpenAPI の Job.type）。 */
 export const JOB_TYPES = ['item_analysis', 'suggestion', 'suggestion_regeneration'] as const;

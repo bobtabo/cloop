@@ -1,8 +1,8 @@
-// DBML（@dbml/core）から Drizzle ORM の MySQL スキーマ（mysql-core）を生成するスクリプト。
+// DBML（@dbml/core）から Drizzle ORM の MySQL スキーマ（mysql-core）を生成するスクリプト
 // 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output-dir>
 // 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model
 // 1 テーブルを 1 ファイル（テーブル名のケバブケース。例: item_images → item-images.ts）に出力し、
-// index.ts で全テーブルを再エクスポートする（Drizzle Kit・drizzle() にはまとめて渡す）。
+// index.ts で全テーブルを再エクスポートする（Drizzle Kit・drizzle() にはまとめて渡す）
 // 依存: @dbml/core（apps/backend の devDependencies に追加する）
 import fs from 'node:fs';
 import path from 'node:path';
