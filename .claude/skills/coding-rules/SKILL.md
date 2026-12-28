@@ -47,6 +47,9 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
 
+# TSDoc に @see・{@link} などの参照のタグが無いか
+git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '@see\b|\{@link' || true
+
 # 行コメント（//）の文末に句点（。）が無いか
 git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '^\s*//.*。\s*$' || true
 

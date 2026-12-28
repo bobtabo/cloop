@@ -24,7 +24,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * ジョブ（画像解析・提案・再提案）が完了するまで、状態を問い合わせます（#13。進み具合の % は出さない）。
- * 一時的な失敗（通信・5xx）では問い合わせを続け、{@link POLL_TIMEOUT_MS} 問い合わせても完了しなければ失敗にします。
+ * 一時的な失敗（通信・5xx）では問い合わせを続け、`POLL_TIMEOUT_MS` のあいだ問い合わせても完了しなければ失敗にします。
  *
  * @param api - API のクライアント
  * @param jobId - ジョブの ID
