@@ -26,7 +26,7 @@ import {
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useWearRecordEditor } from '../hooks/useWearRecordEditor';
-import { type RegionCode, WORN_ON_ERROR, wearScenes } from '../types';
+import { type RegionCode, WORN_ON_ERROR, type WearScene, wearScenes } from '../types';
 import { EvaluationFields } from './EvaluationFields';
 
 /** 活動地域の選択肢。 */
@@ -93,27 +93,7 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
         />
       </Field>
 
-      <Field label="着用シーン（任意）" error={errorOf('scene')}>
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="着用シーン">
-          <ToggleChip
-            label="指定しない"
-            role="radio"
-            selected={form.scene === null}
-            onPress={() => editor.setScene(null)}
-            disabled={editor.busy}
-          />
-          {wearScenes.map((scene) => (
-            <ToggleChip
-              key={scene}
-              label={Scene.label(scene)}
-              role="radio"
-              selected={form.scene === scene}
-              onPress={() => editor.setScene(scene)}
-              disabled={editor.busy}
-            />
-          ))}
-        </View>
-      </Field>
+      <SceneField scene={form.scene} error={errorOf('scene')} disabled={editor.busy} onSelect={editor.setScene} />
 
       <Field label={`着用したアイテム（${form.items.length} / ${editor.maxItems}）`} error={errorOf('item_ids')}>
         <View style={styles.items}>
@@ -165,6 +145,45 @@ export function WearRecordEditorScreen({ id }: { id?: number }) {
         onClose={editor.closeDialog}
       />
     </Screen>
+  );
+}
+
+type SceneFieldProps = {
+  scene: WearScene | null;
+  error: string | null;
+  disabled: boolean;
+  onSelect: (scene: WearScene | null) => void;
+};
+
+/**
+ * 着用シーン（任意）を選ぶ欄のコンポーネントです。
+ *
+ * @param props - 選んでいるシーン・誤り・押せないか・選ぶ処理
+ * @returns 描画する要素
+ */
+function SceneField({ scene: selected, error, disabled, onSelect }: SceneFieldProps) {
+  return (
+    <Field label="着用シーン（任意）" error={error}>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="着用シーン">
+        <ToggleChip
+          label="指定しない"
+          role="radio"
+          selected={selected === null}
+          onPress={() => onSelect(null)}
+          disabled={disabled}
+        />
+        {wearScenes.map((scene) => (
+          <ToggleChip
+            key={scene}
+            label={Scene.label(scene)}
+            role="radio"
+            selected={selected === scene}
+            onPress={() => onSelect(scene)}
+            disabled={disabled}
+          />
+        ))}
+      </View>
+    </Field>
   );
 }
 

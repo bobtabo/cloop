@@ -64,17 +64,7 @@ export function WearRecordScreen({ id }: { id: number }) {
  * @returns 描画する要素
  */
 function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnType<typeof useWearRecord> }) {
-  const { weather, feeling, satisfaction } = record;
-  const condition = weather.weather_condition ?? null;
   const memoError = detail.fieldErrors.find((error) => error.field === 'memo');
-  const observed = [
-    weather.weather_condition,
-    weather.high_celsius,
-    weather.low_celsius,
-    weather.precipitation_mm,
-    weather.humidity_percent,
-    weather.wind_speed_mps,
-  ].some((value) => value !== null && value !== undefined);
 
   return (
     <>
@@ -95,64 +85,10 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
         </View>
       </Panel>
 
-      <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
-        <Row label="活動地域" value={Region.label(record.region)} />
-        <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '指定なし'} muted={!record.scene} />
-        {observed ? (
-          <>
-            <Row
-              label="天候"
-              value={condition ? WeatherCondition.label(condition) : '不明'}
-              muted={!condition}
-              leading={condition && <WeatherIcon condition={condition} size={20} />}
-            />
-            <Row label="最高／最低気温" value={`${celsius(weather.high_celsius)} / ${celsius(weather.low_celsius)}`} />
-            <Row label="降水量" value={unit(weather.precipitation_mm, ' mm')} />
-            <Row label="湿度" value={unit(weather.humidity_percent, '%')} />
-            <Row label="風速" value={unit(weather.wind_speed_mps, ' m/s')} last />
-          </>
-        ) : (
-          <Row label="天気" value="取得できませんでした" muted last />
-        )}
-      </Panel>
+      <WearInfoPanel record={record} />
       <PillButton label="着用情報を編集" icon="edit" onPress={detail.openEdit} style={styles.action} />
 
-      <Panel title="評価" icon="like" style={styles.panel}>
-        <Row
-          label="体感評価"
-          value={feeling ? Feeling.label(feeling) : '未登録'}
-          muted={!feeling}
-          leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
-        />
-        <View
-          style={styles.row}
-          accessible
-          accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}
-        >
-          <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
-            満足度
-          </AppText>
-          {satisfaction ? (
-            <View style={styles.stars}>
-              {[1, 2, 3, 4, 5].map((value) => (
-                <Icon
-                  key={value}
-                  name="star"
-                  size={20}
-                  color={value <= satisfaction ? colors.star : colors.starEmpty}
-                  // 満たない星は線だけにして、色以外でも区別できるようにする
-                  fill={value <= satisfaction ? colors.star : undefined}
-                />
-              ))}
-            </View>
-          ) : (
-            <AppText size="md" color={colors.textMuted}>
-              未登録
-            </AppText>
-          )}
-        </View>
-        <Row label="メモ" value={record.memo || 'なし'} muted={!record.memo} last />
-      </Panel>
+      <EvaluationPanel record={record} />
       <PillButton
         label={isEvaluated(record) ? '評価を編集' : '評価を登録'}
         icon="like"
@@ -211,6 +147,95 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
         )}
       </Dialog>
     </>
+  );
+}
+
+/**
+ * 着用情報と、着用日の天気のパネルのコンポーネントです。
+ *
+ * @param props - 着用履歴
+ * @returns 描画する要素
+ */
+function WearInfoPanel({ record }: { record: WearRecord }) {
+  const { weather } = record;
+  const condition = weather.weather_condition ?? null;
+  const observed = [
+    weather.weather_condition,
+    weather.high_celsius,
+    weather.low_celsius,
+    weather.precipitation_mm,
+    weather.humidity_percent,
+    weather.wind_speed_mps,
+  ].some((value) => value !== null && value !== undefined);
+  return (
+    <Panel title="着用情報・天気" icon="pin" style={styles.panel}>
+      <Row label="活動地域" value={Region.label(record.region)} />
+      <Row label="着用シーン" value={record.scene ? Scene.label(record.scene) : '指定なし'} muted={!record.scene} />
+      {observed ? (
+        <>
+          <Row
+            label="天候"
+            value={condition ? WeatherCondition.label(condition) : '不明'}
+            muted={!condition}
+            leading={condition && <WeatherIcon condition={condition} size={20} />}
+          />
+          <Row label="最高／最低気温" value={`${celsius(weather.high_celsius)} / ${celsius(weather.low_celsius)}`} />
+          <Row label="降水量" value={unit(weather.precipitation_mm, ' mm')} />
+          <Row label="湿度" value={unit(weather.humidity_percent, '%')} />
+          <Row label="風速" value={unit(weather.wind_speed_mps, ' m/s')} last />
+        </>
+      ) : (
+        <Row label="天気" value="取得できませんでした" muted last />
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * 評価（体感評価・満足度・メモ）のパネルのコンポーネントです。
+ *
+ * @param props - 着用履歴
+ * @returns 描画する要素
+ */
+function EvaluationPanel({ record }: { record: WearRecord }) {
+  const { feeling, satisfaction } = record;
+  return (
+    <Panel title="評価" icon="like" style={styles.panel}>
+      <Row
+        label="体感評価"
+        value={feeling ? Feeling.label(feeling) : '未登録'}
+        muted={!feeling}
+        leading={feeling && <FeelingIcon feeling={feeling} size={20} />}
+      />
+      <View
+        style={styles.row}
+        accessible
+        accessibilityLabel={`満足度：${satisfaction ? `5段階中${satisfaction}` : '未登録'}`}
+      >
+        <AppText size="sm" weight="bold" color={colors.textMuted} style={styles.label}>
+          満足度
+        </AppText>
+        {satisfaction ? (
+          <View style={styles.stars}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Icon
+                key={value}
+                name="star"
+                size={20}
+                color={value <= satisfaction ? colors.star : colors.starEmpty}
+                // 満たない星は線だけにして、色以外でも区別できるようにする
+                fill={value <= satisfaction ? colors.star : undefined}
+              />
+            ))}
+          </View>
+        ) : (
+          <AppText size="md" color={colors.textMuted}>
+            未登録
+          </AppText>
+        )}
+      </View>
+      <Row label="メモ" value={record.memo || 'なし'} muted={!record.memo} last />
+    </Panel>
   );
 }
 
