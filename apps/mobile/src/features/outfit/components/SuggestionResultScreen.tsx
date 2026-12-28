@@ -21,6 +21,7 @@ import {
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useSuggestionResult } from '../hooks/useSuggestionResult';
+import type { SuggestedItem } from '../types';
 import { TargetItemsDialog } from './TargetItemsDialog';
 
 /**
@@ -46,21 +47,7 @@ export function SuggestionResultScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title="提案結果" onBack={screen.back} />
-      <View style={styles.summary}>
-        <ItemCollage items={screen.items} style={styles.collage} />
-        <View style={styles.items} accessibilityRole="list">
-          {screen.items.map((item) => (
-            <View key={item.id} style={styles.itemRow}>
-              <AppText size="xs" color={colors.textMuted} style={styles.category}>
-                {Category.label(item.category)}
-              </AppText>
-              <AppText size="sm" weight="bold" style={styles.itemName}>
-                {item.name}
-              </AppText>
-            </View>
-          ))}
-        </View>
-      </View>
+      <OutfitSummary items={screen.items} />
 
       <Panel title={screen.changed ? '提案理由（再提案）' : '提案理由'} icon="bot" style={styles.panel}>
         <AppText size="md" style={styles.reason} accessibilityLiveRegion="polite">
@@ -152,6 +139,32 @@ type ReproposalOptionProps = {
   disabled?: boolean;
   onPress: () => void;
 };
+
+/**
+ * 提案した服装（コラージュとアイテムの一覧）のコンポーネントです。
+ *
+ * @param props - 着用するアイテム
+ * @returns 描画する要素
+ */
+function OutfitSummary({ items }: { items: readonly SuggestedItem[] }) {
+  return (
+    <View style={styles.summary}>
+      <ItemCollage items={items} style={styles.collage} />
+      <View style={styles.items} accessibilityRole="list">
+        {items.map((item) => (
+          <View key={item.id} style={styles.itemRow}>
+            <AppText size="xs" color={colors.textMuted} style={styles.category}>
+              {Category.label(item.category)}
+            </AppText>
+            <AppText size="sm" weight="bold" style={styles.itemName}>
+              {item.name}
+            </AppText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 /**
  * 再提案の選択肢のコンポーネントです。
