@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Feeling, WeatherCondition } from '@cloop/shared';
+import { Feeling, formatJapaneseDate, WeatherCondition } from '@cloop/shared';
 
 import { useMemo } from 'react';
 
@@ -14,7 +14,6 @@ import { AppText, Icon, ItemCollage } from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { isEvaluated, type WearRecord } from '../types';
-import { formatDate } from '../types/date';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
 /**
@@ -35,7 +34,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
   // 天候が分からなくても、気温が分かれば出す
   const observed = condition !== null || hasValue(weather.high_celsius) || hasValue(weather.low_celsius);
   const summary = [
-    formatDate(record.worn_on),
+    formatJapaneseDate(record.worn_on, { weekday: true }),
     record.items.map((item) => item.item_name).join('、'),
     observed &&
       `${condition ? WeatherCondition.label(condition) : '天候不明'}、最高${spoken(weather.high_celsius)}、最低${spoken(weather.low_celsius)}`,
@@ -55,7 +54,7 @@ export function WearRecordCard({ record, onPress }: { record: WearRecord; onPres
       <ItemCollage items={items} style={styles.collage} />
       <View style={styles.text}>
         <AppText size="lg" weight="extrabold">
-          {formatDate(record.worn_on)}
+          {formatJapaneseDate(record.worn_on, { weekday: true })}
         </AppText>
         {observed && (
           <View style={styles.row}>

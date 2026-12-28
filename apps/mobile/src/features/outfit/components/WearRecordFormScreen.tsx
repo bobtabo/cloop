@@ -4,12 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Region, Scene } from '@cloop/shared';
+import { formatJapaneseDate, Region, Scene } from '@cloop/shared';
 
 import { StyleSheet, View } from 'react-native';
 
 import { EvaluationFields } from '@/features/history';
-import { formatDate } from '@/features/history/types/date';
 import { AppText, Icon, ItemCollage, PillButton, Screen, ScreenHeader } from '@/shared/components';
 import { colors, spacing } from '@/shared/theme';
 
@@ -41,7 +40,7 @@ export function WearRecordFormScreen() {
       <View style={styles.summary}>
         <ItemCollage items={form.items} style={styles.collage} />
         <View style={styles.info}>
-          <InfoRow icon="calendar" text={formatDate(form.date)} />
+          <InfoRow icon="calendar" text={formatJapaneseDate(form.date, { weekday: true })} />
           {form.area && <InfoRow icon="pin" text={Region.label(form.area)} />}
           <InfoRow icon="temperature" text={form.scene ? Scene.label(form.scene) : 'シーンの指定なし'} />
         </View>

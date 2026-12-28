@@ -5,7 +5,7 @@
  */
 
 import { createMemoryTokenStore, errorMessages, fieldErrorMessageOf } from '@cloop/api';
-import { addDays, formatSlashDate, today } from '@cloop/shared';
+import { addDays, formatJapaneseDate, formatSlashDate, today } from '@cloop/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
 
@@ -18,7 +18,6 @@ import { WearRecordEditorScreen } from '../../../src/features/history/components
 import { WearRecordScreen } from '../../../src/features/history/components/WearRecordScreen';
 import { periodRange } from '../../../src/features/history/hooks/useWearHistory';
 import { WORN_ON_ERROR } from '../../../src/features/history/types';
-import { formatDate } from '../../../src/features/history/types/date';
 import { BASE, fakeFetch, json, type Handler } from '../../helpers/api';
 
 // 画面の切り替えを、テストの中の小さなスタックで行う
@@ -130,7 +129,7 @@ const queryOf = (request: Request) => new URL(request.url).searchParams;
 describe('着用履歴の一覧', () => {
   it('新しい順に読み込み、未評価の履歴に印を付ける', async () => {
     const api = await renderFlow();
-    expect(await screen.findByText(formatDate(today()))).toBeOnTheScreen();
+    expect(await screen.findByText(formatJapaneseDate(today(), { weekday: true }))).toBeOnTheScreen();
     expect(screen.getByText('ちょうど良かった')).toBeOnTheScreen();
     expect(screen.getByText('未評価')).toBeOnTheScreen();
     const query = queryOf(api.sent('GET', '/wear-records')[0]!);
@@ -147,7 +146,7 @@ describe('着用履歴の一覧', () => {
           : json(200, { items: [TODAY_RECORD], next_cursor: 'next-1' }),
     });
     await fireEvent.press(await screen.findByRole('button', { name: 'さらに読み込む' }));
-    expect(await screen.findByText(formatDate(addDays(today(), -5)))).toBeOnTheScreen();
+    expect(await screen.findByText(formatJapaneseDate(addDays(today(), -5), { weekday: true }))).toBeOnTheScreen();
     expect(api.sent('GET', '/wear-records')).toHaveLength(2);
   });
 
@@ -158,7 +157,7 @@ describe('着用履歴の一覧', () => {
           ? json(200, { items: [record(12, YESTERDAY, { items: [worn(2, 'シャツ')] })], next_cursor: null })
           : json(200, { items: [TODAY_RECORD, YESTERDAY_RECORD], next_cursor: null }),
     });
-    await screen.findByText(formatDate(today()));
+    await screen.findByText(formatJapaneseDate(today(), { weekday: true }));
     await fireEvent.press(screen.getByRole('button', { name: '絞り込み' }));
     await fireEvent.press(screen.getByRole('radio', { name: '今月' }));
     await fireEvent.press(screen.getByRole('button', { name: '休日' }));
@@ -168,9 +167,11 @@ describe('着用履歴の一覧', () => {
     await fireEvent.press(screen.getByRole('button', { name: '閉じる' }));
     // 絞り込んだ結果の着用履歴だけを出す
     expect(
-      await screen.findByRole('button', { name: `${formatDate(YESTERDAY)}。シャツ。晴れ、最高18度、最低9度。未評価` }),
+      await screen.findByRole('button', {
+        name: `${formatJapaneseDate(YESTERDAY, { weekday: true })}。シャツ。晴れ、最高18度、最低9度。未評価`,
+      }),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(formatDate(today()))).toBeNull();
+    expect(screen.queryByText(formatJapaneseDate(today(), { weekday: true }))).toBeNull();
     await waitFor(() => {
       const query = queryOf(api.sent('GET', '/wear-records').at(-1)!);
       const range = periodRange('今月', today());
@@ -360,7 +361,9 @@ describe('着用履歴のカレンダー', () => {
       },
       '/wear/calendar',
     );
-    await fireEvent.press(await screen.findByRole('button', { name: `今日、${formatDate(today())}、ニット` }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: `今日、${formatJapaneseDate(today(), { weekday: true })}、ニット` }),
+    );
     expect(mockNavigation.stack.at(-1)).toEqual({ pathname: '/wear/[id]', params: { id: '10' } });
     expect(queryOf(api.sent('GET', '/wear-records/calendar')[0]!).get('month')).toBe(today().slice(0, 7));
   });

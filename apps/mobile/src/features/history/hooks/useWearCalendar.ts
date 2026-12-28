@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { weekdayOf } from '@cloop/shared';
 import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { useApi } from '@/features/auth';
 import { useToday } from '@/shared/hooks/useToday';
 
 import type { WearCalendarDay } from '../types';
-import { daysInMonth, parseDate, shiftMonth, toDateString, weekdayOf, type YearMonth } from '../types/date';
+import { daysInMonth, parseDate, shiftMonth, toDateString, type YearMonth } from '../types/date';
 
 /** カレンダーの 1 日。 */
 export type CalendarDay = {

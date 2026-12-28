@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { formatJapaneseDate } from '@cloop/shared';
 import { describeApiError } from '@cloop/api';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -12,7 +13,7 @@ import { AppText, ErrorState, IconButton, ItemCollage, Screen, ScreenHeader } fr
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { useWearCalendar, type CalendarDay } from '../hooks/useWearCalendar';
-import { formatDate, formatMonth, weekdayLabels } from '../types/date';
+import { formatMonth, weekdayLabels } from '../types/date';
 
 /**
  * 曜日の文字色（日曜は赤、土曜は青）を返します。
@@ -89,7 +90,7 @@ function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
     [wornItems],
   );
   const names = (wornItems ?? []).map((item) => item.item_name).join('、');
-  const label = `${day.isToday ? '今日、' : ''}${formatDate(day.date)}${worn ? `、${names}` : '、記録なし'}`;
+  const label = `${day.isToday ? '今日、' : ''}${formatJapaneseDate(day.date, { weekday: true })}${worn ? `、${names}` : '、記録なし'}`;
 
   return (
     <Pressable

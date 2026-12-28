@@ -5,7 +5,7 @@
  */
 
 import { describeApiError, fieldErrorMessageOf } from '@cloop/api';
-import { Category } from '@cloop/shared';
+import { Category, formatJapaneseDate } from '@cloop/shared';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -25,7 +25,6 @@ import { colors, radius, spacing } from '@/shared/theme';
 
 import { useWearRecord } from '../hooks/useWearRecord';
 import { isEvaluated, type WearRecord, type WornItem } from '../types';
-import { formatDate } from '../types/date';
 import { EvaluationFields } from './EvaluationFields';
 import { EvaluationPanel } from './EvaluationPanel';
 import { WearInfoPanel } from './WearInfoPanel';
@@ -71,7 +70,7 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
   return (
     <>
       <AppText size="xxl" weight="extrabold" align="center" style={styles.date}>
-        {formatDate(record.worn_on)}
+        {formatJapaneseDate(record.worn_on, { weekday: true })}
       </AppText>
       {detail.actionError && detail.dialog === null && (
         <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
@@ -141,7 +140,7 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
           network: true,
         }}
       >
-        <DialogMessage>{`${formatDate(record.worn_on)}の着用履歴を削除します。元に戻せません。`}</DialogMessage>
+        <DialogMessage>{`${formatJapaneseDate(record.worn_on, { weekday: true })}の着用履歴を削除します。元に戻せません。`}</DialogMessage>
         {detail.actionError && (
           <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.alert}>
             {detail.actionError.message}
