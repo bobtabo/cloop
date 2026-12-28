@@ -37,6 +37,11 @@ export function useWearHistory() {
   const pages = useWearHistoryPages(filter, today);
   const [dialog, setDialog] = useState<'filter' | 'items' | null>(null);
 
+  /**
+   * 絞り込みを変え、前の条件の読み込みの結果を使わないようにします。
+   *
+   * @param next - 新しい絞り込み
+   */
   const setFilter = (next: WearFilter) => {
     pages.invalidate();
     setFilterState(next);

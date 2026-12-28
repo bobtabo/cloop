@@ -23,6 +23,9 @@ export function useMyPageLoad(api: ReturnType<typeof useAuth>['api']) {
   const [load, setLoad] = useState<MyPageLoad>({ type: 'loading' });
   const generation = useRef({ current: 0 });
 
+  /**
+   * ユーザー・利用設定・外部サービスの連携を読み込み直し、最後に始めた読み込みの結果だけを使います。
+   */
   const reload = useCallback(async () => {
     const current = ++generation.current.current;
     let next: MyPageLoad;

@@ -48,8 +48,19 @@ export function useRegistrationAnalysis(
     };
   }, []);
 
+  /**
+   * 写真を送り、写っているアイテムを解析します。
+   * 送った画像がなくなっていたときは、次は送り直します。
+   *
+   * @param photos - 写真
+   */
   const analyze = (photos: readonly RegistrationPhoto[]) => {
     const current = ++run.current.current;
+    /**
+     * 結果を使ってよいかを返します。
+     *
+     * @returns 画面を開いていて、いまの解析なら true
+     */
     const isCurrent = () => isMounted() && current === run.current.current;
     setAnalysis({ type: 'running', phase: uploaded ? 'analyze' : 'prepare' });
     void (async () => {

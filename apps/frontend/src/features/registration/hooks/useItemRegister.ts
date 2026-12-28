@@ -89,6 +89,13 @@ export function useItemRegister(api: ReturnType<typeof useApi>, active: ActiveRe
     idempotencyKey.current = null;
   };
 
+  /**
+   * 選んだアイテムの入力を確かめて、登録します。
+   * 結果が分からなかったときは、二重に登録しないよう、同じ冪等キーのまま送り直せるようにします。
+   *
+   * @param detected - 解析で見つかったアイテム
+   * @param selected - 登録するアイテムの位置
+   */
   const register = (detected: readonly DetectedItem[], selected: readonly number[]) => {
     const attributes = forms.map((form) => toItemAttributes(form));
     const errors = attributes.map((value) => validateItemAttributes(value));

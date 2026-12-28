@@ -129,6 +129,10 @@ export function useWearHistoryPages(filter: WearFilter, today: string) {
     }, []),
   );
 
+  /**
+   * 次のページを読み込みます。
+   * 絞り込みを変えたあとに届いた結果は使いません。
+   */
   const loadMore = useCallback(() => {
     if (state.type !== 'loaded' || !state.nextCursor || loadingMore) return;
     const current = generation.current.current;

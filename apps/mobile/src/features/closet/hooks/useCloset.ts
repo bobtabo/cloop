@@ -25,6 +25,11 @@ export function useCloset(initialCategory?: string) {
   const [filter, setFilterState] = useState<ClosetFilter>(NO_FILTER);
   const pages = useClosetPages(filter);
 
+  /**
+   * 絞り込みを変え、前の条件の読み込みの結果を使わないようにします。
+   *
+   * @param next - 新しい絞り込み
+   */
   const setFilter = (next: ClosetFilter) => {
     pages.invalidate();
     setFilterState(next);

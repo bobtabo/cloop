@@ -64,6 +64,11 @@ export function useAccountActions(
     }
   };
 
+  /**
+   * 外部サービスとの連携を解除し、読み込み直します。
+   *
+   * @param provider - 外部サービス
+   */
   const unlink = async (provider: AuthProvider) => {
     if (busy) return;
     setBusy('unlink');
@@ -83,6 +88,9 @@ export function useAccountActions(
     }
   };
 
+  /**
+   * ログアウトし、ログイン画面へ戻ります。
+   */
   const logout = async () => {
     setBusy('logout');
     // API の失敗にかかわらず、端末のユーザー ID と JWT は消える（#28）

@@ -63,6 +63,10 @@ export function useItemOperations(
     return send(...args);
   };
 
+  /**
+   * お気に入りを切り替えます。
+   * 先に表示を変え、失敗したら戻します。
+   */
   const toggleFavorite = () => {
     if (!item) return;
     const next = !item.is_favorite;
@@ -82,6 +86,12 @@ export function useItemOperations(
     );
   };
 
+  /**
+   * アイテムの情報を保存し、読み込み直します。
+   *
+   * @param attributes - アイテムの情報
+   * @returns 操作の結果
+   */
   const save = async (attributes: ItemAttributes): Promise<ActionResult> => {
     if (!item) return { ok: false, error: describeApiError(networkError()) };
     const result = await run(
@@ -103,6 +113,9 @@ export function useItemOperations(
     return result;
   };
 
+  /**
+   * アイテムを削除し、クローゼットへ戻ります。
+   */
   const remove = async () => {
     if (!item) return;
     const result = await run('remove', () =>
@@ -117,6 +130,9 @@ export function useItemOperations(
     router.navigate('/closet');
   };
 
+  /**
+   * 商品情報を取得し、アイテムの情報を上書きします。
+   */
   const fetchProduct = async () => {
     if (!item) return;
     closeDialog();
@@ -133,6 +149,9 @@ export function useItemOperations(
     if (!result.ok) setError(result.error);
   };
 
+  /**
+   * 商品情報の連携を解除し、読み込み直します。
+   */
   const unlinkProduct = async () => {
     if (!item) return;
     closeDialog();

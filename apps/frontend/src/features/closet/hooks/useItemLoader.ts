@@ -26,6 +26,11 @@ export function useItemLoader(id: number) {
   const [state, setState] = useState<ItemDetailState>({ type: 'loading' });
   const generation = useRef({ current: 0 });
 
+  /**
+   * アイテムを読み込み、読み込みの状態を返します。
+   *
+   * @returns 読み込みの状態
+   */
   const load = useCallback(async (): Promise<ItemDetailState> => {
     try {
       const response = await api.GET('/items/{id}', { params: { path: { id } } });
@@ -35,6 +40,9 @@ export function useItemLoader(id: number) {
     }
   }, [api, id]);
 
+  /**
+   * アイテムを読み込み直し、最後に始めた読み込みの結果だけを使います。
+   */
   const refresh = useCallback(async () => {
     const current = ++generation.current.current;
     const next = await load();

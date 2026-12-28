@@ -66,7 +66,17 @@ function FilterBody({ filter, onApply, onClose }: Omit<WearFilterDialogProps, 'o
   const [draft, setDraft] = useState<WearFilter>(filter);
   const [picking, setPicking] = useState(false);
   const invalidRange = draft.from !== '' && draft.to !== '' && draft.from > draft.to;
+  /**
+   * 着用シーンの条件を、選ぶ・外すを切り替えます。
+   *
+   * @param scene - 着用シーン
+   */
   const toggleScene = (scene: SceneCode) => setDraft({ ...draft, scenes: toggled(draft.scenes, scene) });
+  /**
+   * アイテムの条件を、選ぶ・外すを切り替えます。
+   *
+   * @param item - アイテム
+   */
   const toggleItem = (item: PickedItem) => setDraft({ ...draft, items: toggledItem(draft.items, item) });
   return (
     <>

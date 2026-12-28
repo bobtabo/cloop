@@ -50,6 +50,12 @@ function errorMessageOf(fieldErrors: WearRecordFieldsProps['fieldErrors'], field
  */
 export function WearRecordFields({ form, today, fieldErrors, disabled, onChange }: WearRecordFieldsProps) {
   const [picking, setPicking] = useState(false);
+  /**
+   * 項目のエラーの文言を返します。
+   *
+   * @param field - 項目
+   * @returns エラーの文言（なければ undefined）
+   */
   const errorOf = (field: string) => errorMessageOf(fieldErrors, field);
   const regionError = errorOf('region');
   const regionErrorId = useId();

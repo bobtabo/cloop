@@ -46,6 +46,11 @@ export function ResultStep({ flow }: { flow: SuggestionFlow }) {
     );
   }
 
+  /**
+   * し直しの対象のアイテムを選ぶダイアログを開きます。
+   *
+   * @param pattern - し直しの種類
+   */
   const openPicker = (pattern: ItemsPattern) => {
     setTargets([]);
     setPicker(pattern);

@@ -43,6 +43,12 @@ export function useSuggestionResult(api: ReturnType<typeof useApi>, active: Acti
   const [working, setWorking] = useState<'regenerate' | 'revert' | null>(null);
   const [error, setError] = useState<ErrorDescription | null>(null);
 
+  /**
+   * 提案結果を出し、前回の提案結果として覚えさせます。
+   *
+   * @param next - 提案結果
+   * @param keep - 選んでいるコーディネート・入れ替えを残すか
+   */
   const show = (next: SuggestionSet, keep: KeepOptions = {}) => {
     setSet(next);
     if (!keep.custom) setCustom({});
@@ -84,6 +90,11 @@ export function useSuggestionResult(api: ReturnType<typeof useApi>, active: Acti
       });
   };
 
+  /**
+   * 提案をし直し、出し直した提案結果を出します。
+   *
+   * @param body - し直しの条件
+   */
   const regenerate = (body: SuggestionRegeneration) =>
     perform('regenerate', async () => {
       const accepted = await api.POST('/suggestion-regenerations/store', { body });
@@ -103,6 +114,9 @@ export function useSuggestionResult(api: ReturnType<typeof useApi>, active: Acti
       show(outcome.result as SuggestionSet, { index: body.pattern !== 'all', custom: body.pattern === 'category' });
     });
 
+  /**
+   * 提案のし直しを取り消し、前の提案結果に戻します。
+   */
   const revert = () =>
     perform('revert', async () => {
       const reverted = await api.PATCH('/suggestions/revert');

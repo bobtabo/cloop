@@ -72,6 +72,12 @@ export function useSuggestionFlowRecord(api: ReturnType<typeof useApi>, isMounte
     setRecordError(null);
   };
 
+  /**
+   * 着用の記録の入力を変え、直した項目のエラーを消します。
+   * 送っているあいだは変えません。
+   *
+   * @param next - 新しい入力
+   */
   const setRecord = (next: RecordForm) => {
     // 送っているあいだは変えない（結果の分からない登録を、同じキーで送り直せるようにする）
     if (recording) return;
@@ -88,6 +94,13 @@ export function useSuggestionFlowRecord(api: ReturnType<typeof useApi>, isMounte
     setRecordError(null);
   };
 
+  /**
+   * 提案したコーディネートを、着用履歴として記録します。
+   *
+   * @param set - 提案結果
+   * @param items - 着用したアイテム
+   * @returns 記録できたか
+   */
   const submit = async (set: SuggestionSet, items: readonly SuggestedItem[]): Promise<boolean> => {
     if (recording) return false;
     const body = {

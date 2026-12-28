@@ -27,6 +27,11 @@ export function useWearRecordLoader(id: number) {
   const [state, setState] = useState<WearRecordState>(isRecordId(id) ? { type: 'loading' } : { type: 'notFound' });
   const generation = useRef({ current: 0 });
 
+  /**
+   * 着用履歴を読み込み直し、最後に始めた読み込みの結果だけを使います。
+   *
+   * @returns 読み込んだ着用履歴（読み込めなかった・新しい読み込みが始まったときは null）
+   */
   const refresh = useCallback(async (): Promise<WearRecord | null> => {
     // 不正な ID（壊れたリンク等）は問い合わせずに、見つからないとして出す
     if (!isRecordId(id)) return null;

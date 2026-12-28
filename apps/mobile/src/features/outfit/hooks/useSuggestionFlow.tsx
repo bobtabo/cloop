@@ -64,6 +64,11 @@ function useSuggestionFlowState() {
     const { region } = conditions;
     if (!region) return;
     const current = ++run.current.current;
+    /**
+     * 結果を使ってよいかを返します。
+     *
+     * @returns 画面を開いていて、いまの提案なら true
+     */
     const isCurrent = () => isMounted() && current === run.current.current;
     setNotice(null);
     setSuggestion({ type: 'running', phase: 'send' });

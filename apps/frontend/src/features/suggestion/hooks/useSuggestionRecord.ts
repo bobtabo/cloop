@@ -77,6 +77,12 @@ export function useSuggestionRecord(api: ReturnType<typeof useApi>, active: Acti
     recordFor.current = outfitKey;
   };
 
+  /**
+   * 提案したコーディネートを、着用履歴として記録します。
+   *
+   * @param set - 提案結果
+   * @param items - 着用したアイテム
+   */
   const submit = (set: SuggestionSet, items: readonly SuggestedItem[]) => {
     const body = { ...wearOf(set, items), ...toEvaluation(record) };
     const checked = validateSchema('WearRecordCreate', body);
