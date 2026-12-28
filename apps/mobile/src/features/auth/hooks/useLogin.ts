@@ -4,13 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Provider } from '@cloop/shared';
+
 import { apiErrorOf, describeApiError, errorMessages, networkError } from '@cloop/api';
+
 import { router } from 'expo-router';
+
 import { useCallback, useRef, useState } from 'react';
 
 import { authorize } from '../lib/authorization';
 import { isProviderAvailable } from '../lib/providers';
-import { authProviders, type AuthProvider } from '../types';
+import { authProviders } from '../types';
 import { useAuth } from './AuthSessionProvider';
 
 /** はじめてログインしたときに開く画面（利用設定の案内）。 */
@@ -24,13 +28,13 @@ export const SETUP_ROUTE = { pathname: '/mypage', params: { setup: '1' } } as co
  */
 export function useLogin() {
   const { api, signIn } = useAuth();
-  const [pending, setPending] = useState<AuthProvider | null>(null);
+  const [pending, setPending] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   // ボタンを続けて押しても、認可画面は 1 つだけ開く
   const running = useRef(false);
 
   const loginWith = useCallback(
-    async (provider: AuthProvider) => {
+    async (provider: Provider) => {
       if (running.current) return;
       running.current = true;
       setPending(provider);

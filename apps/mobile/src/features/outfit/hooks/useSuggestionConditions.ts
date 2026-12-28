@@ -5,13 +5,15 @@
  */
 
 import { addDays, Region, Scene } from '@cloop/shared';
+
 import { router } from 'expo-router';
+
 import { useState } from 'react';
 
 import { formatShortDate } from '@/features/history/types/date';
 import { regions } from '@/features/mypage/types';
 
-import { MAX_PICKED_ITEMS, type RegionCode, type SceneCode, type SuggestionDay } from '../types';
+import { MAX_PICKED_ITEMS, type SuggestionDay } from '../types';
 import { useSuggestionFlow } from './useSuggestionFlow';
 
 type ConditionDialog = 'area' | 'scene' | 'want' | 'avoid' | null;
@@ -20,7 +22,7 @@ type ConditionDialog = 'area' | 'scene' | 'want' | 'avoid' | null;
 export const NO_SCENE = 'none' as const;
 
 /** 着用シーンの選択肢（指定しないを含む）。 */
-const SCENE_OPTIONS: readonly (SceneCode | typeof NO_SCENE)[] = [NO_SCENE, ...Scene.codes];
+const SCENE_OPTIONS: readonly (Scene | typeof NO_SCENE)[] = [NO_SCENE, ...Scene.codes];
 
 /**
  * 提案条件の入力画面のロジックです（#2 §2.2）。
@@ -48,16 +50,16 @@ export function useSuggestionConditions() {
     dayOptions,
     region: flow.region,
     regionLabel: flow.region ? Region.label(flow.region) : '選択してください',
-    areas: regions as readonly RegionCode[],
-    setRegion: (value: RegionCode) => {
+    areas: regions as readonly Region[],
+    setRegion: (value: Region) => {
       flow.setRegion(value);
       setDialog(null);
     },
     scene: flow.scene ?? NO_SCENE,
     sceneLabel: flow.scene ? Scene.label(flow.scene) : '指定しない',
     scenes: SCENE_OPTIONS,
-    sceneLabelOf: (value: SceneCode | typeof NO_SCENE) => (value === NO_SCENE ? '指定しない' : Scene.label(value)),
-    setScene: (value: SceneCode | typeof NO_SCENE) => {
+    sceneLabelOf: (value: Scene | typeof NO_SCENE) => (value === NO_SCENE ? '指定しない' : Scene.label(value)),
+    setScene: (value: Scene | typeof NO_SCENE) => {
       flow.setScene(value === NO_SCENE ? null : value);
       setDialog(null);
     },

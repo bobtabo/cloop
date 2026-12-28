@@ -5,12 +5,15 @@
  */
 
 import { type ApiError, apiErrorOf, describeApiError, networkError } from '@cloop/api';
-import { Lifestyle, Region } from '@cloop/shared';
+
+import { Lifestyle, type Provider, Region } from '@cloop/shared';
+
 import { router, useLocalSearchParams } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 
 import type { CategoryFilter } from '@/features/closet';
-import { useAuth, type AuthProvider } from '@/features/auth';
+import { useAuth } from '@/features/auth';
 import { mockWardrobeThumbnails } from '@/mocks/data';
 import { useMockStore } from '@/mocks/MockStore';
 import { useToast } from '@/shared/components';
@@ -24,7 +27,7 @@ type SelectableSetting = 'region' | 'lifestyle';
 /** マイページのダイアログ。 */
 export type MyPageDialog =
   | { type: 'none' }
-  | { type: 'unlink'; provider: AuthProvider }
+  | { type: 'unlink'; provider: Provider }
   | { type: 'setting'; setting: SelectableSetting }
   | { type: 'logout' }
   | { type: 'withdraw' }
@@ -151,13 +154,13 @@ export function useMyPage() {
       if (providerLink.linked) open({ type: 'unlink', provider: providerLink.provider });
       else void account.link(providerLink.provider);
     },
-    unlink: (provider: AuthProvider) => void account.unlink(provider),
+    unlink: (provider: Provider) => void account.unlink(provider),
 
     confirmLogout: () => open({ type: 'logout' }),
     logout: () => void account.logout(),
     confirmWithdraw: () => open({ type: 'withdraw' }),
     reauthenticate: () => open({ type: 'reauthenticate' }),
-    withdraw: (provider: AuthProvider) => void account.withdraw(provider),
+    withdraw: (provider: Provider) => void account.withdraw(provider),
   };
 }
 

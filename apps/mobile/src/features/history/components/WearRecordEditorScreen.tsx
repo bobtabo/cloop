@@ -5,8 +5,11 @@
  */
 
 import { describeApiError, fieldErrorMessageOf } from '@cloop/api';
+
 import { Region } from '@cloop/shared';
+
 import { useMemo } from 'react';
+
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { ItemPickerDialog, type PickedItem } from '@/features/closet';
@@ -25,13 +28,13 @@ import {
 import { colors, fontFamily, fontSize, radius, spacing } from '@/shared/theme';
 
 import { useWearRecordEditor } from '../hooks/useWearRecordEditor';
-import { type RegionCode, WORN_ON_ERROR } from '../types';
+import { WORN_ON_ERROR } from '../types';
 import { EditorField } from './EditorField';
 import { EvaluationFields } from './EvaluationFields';
 import { SceneField } from './SceneField';
 
 /** 活動地域の選択肢。 */
-const REGIONS = Region.codes as readonly RegionCode[];
+const REGIONS = Region.codes as readonly Region[];
 
 /**
  * 着用履歴の登録・着用情報の編集の画面のコンポーネントです（#3）。

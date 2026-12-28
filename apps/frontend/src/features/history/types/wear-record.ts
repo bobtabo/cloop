@@ -4,7 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { components } from '@cloop/api';
+import type { Feeling } from '@cloop/shared';
+
+import { type components, schemaPropertyLimit } from '@cloop/api';
 
 /** 着用履歴。 */
 export type WearRecord = components['schemas']['WearRecord'];
@@ -18,23 +20,14 @@ export type WearCalendarDay = components['schemas']['WearCalendarDay'];
 /** 気象の観測値。 */
 export type WeatherObservation = components['schemas']['WeatherObservation'];
 
-/** 着用シーン。 */
-export type SceneCode = NonNullable<WearRecord['scene']>;
-
-/** 活動地域。 */
-export type RegionCode = WearRecord['region'];
-
-/** 着用時の暑さ／寒さの評価。 */
-export type FeelingCode = NonNullable<components['schemas']['WearEvaluation']['feeling']>;
-
-/** メモの上限の文字数。 */
-export const MEMO_MAX_LENGTH = 1000;
+/** メモの上限の文字数（API の上限）。 */
+export const MEMO_MAX_LENGTH = schemaPropertyLimit('WearEvaluation', 'memo');
 
 /** 1 つの着用履歴に入れられるアイテムの数（API の上限）。 */
-export const MAX_WORN_ITEMS = 30;
+export const MAX_WORN_ITEMS = schemaPropertyLimit('WearRecordInput', 'item_ids');
 
 /** 着用時の評価の入力（どれも任意）。 */
-export type EvaluationForm = { feeling: FeelingCode | null; satisfaction: number | null; memo: string };
+export type EvaluationForm = { feeling: Feeling | null; satisfaction: number | null; memo: string };
 
 /** 評価の入力の初期値（未入力）。 */
 export const EMPTY_EVALUATION: EvaluationForm = { feeling: null, satisfaction: null, memo: '' };

@@ -4,6 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Region, Scene } from '@cloop/shared';
+
 import {
   type ApiError,
   apiErrorOf,
@@ -14,8 +16,11 @@ import {
   networkError,
   validateSchema,
 } from '@cloop/api';
+
 import { randomUUID } from 'expo-crypto';
+
 import { router } from 'expo-router';
+
 import { useRef, useState } from 'react';
 
 import { useApi } from '@/features/auth';
@@ -28,12 +33,10 @@ import {
   EMPTY_EVALUATION,
   type EvaluationForm,
   MAX_WORN_ITEMS,
-  type RegionCode,
   toEvaluation,
   toWearInput,
   validateWearForm,
   type WearForm,
-  type WearScene,
 } from '../types';
 import { useWearRecordSource } from './useWearRecordSource';
 
@@ -58,7 +61,7 @@ type WearRecordRequest = {
   /** 登録の冪等キー（編集では null） */
   key: string | null;
   /** 着用情報と評価（編集では評価を送らない） */
-  body: ReturnType<typeof toWearInput> & ReturnType<typeof toEvaluation> & { region: RegionCode };
+  body: ReturnType<typeof toWearInput> & ReturnType<typeof toEvaluation> & { region: Region };
 };
 
 /**
@@ -167,11 +170,11 @@ export function useWearRecordEditor(id?: number) {
     reload,
     form,
     setWornOn: (wornOn: string) => change({ ...form, wornOn }, ['worn_on']),
-    setRegion: (region: RegionCode) => {
+    setRegion: (region: Region) => {
       change({ ...form, region }, ['region']);
       setDialog(null);
     },
-    setScene: (scene: WearScene | null) => change({ ...form, scene }, ['scene']),
+    setScene: (scene: Scene | null) => change({ ...form, scene }, ['scene']),
     toggleItem: (item: PickedItem) => change({ ...form, items: toggled(form.items, item) }, ['item_ids']),
     maxItems: MAX_WORN_ITEMS,
     evaluation,

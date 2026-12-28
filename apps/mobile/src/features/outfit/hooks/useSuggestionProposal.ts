@@ -5,9 +5,9 @@
  */
 
 import { Category } from '@cloop/shared';
+
 import { router } from 'expo-router';
 
-import type { ItemCategory } from '@/features/closet/types';
 import { useToast } from '@/shared/components';
 
 import type { SuggestedItem } from '../types';
@@ -56,7 +56,7 @@ export function useSuggestionProposal() {
     toggleCandidate: (item: SuggestedItem) => flow.toggleCandidate(item),
     working: flow.working,
     error: flow.resultError,
-    reshuffle: async (category: ItemCategory) => {
+    reshuffle: async (category: Category) => {
       if (handleChange(await flow.regenerate({ pattern: 'category', category }))) {
         showToast(`${Category.label(category)}の候補を出し直しました`);
       }

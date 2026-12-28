@@ -6,15 +6,15 @@
 
 'use client';
 
-import { addDays, compareDates, today } from '@cloop/shared';
+import { addDays, compareDates, type Region, type Scene, today } from '@cloop/shared';
+
 import { useEffect, useState } from 'react';
 
 import type { useApi } from '@/features/auth';
 import type { ActiveRef } from '@/shared/hooks/useActive';
-import type { RegionCode } from '@/features/weather';
 import { useToday } from '@/shared/hooks/useToday';
 
-import type { PickedItem, SceneCode, SuggestionSet } from '../types';
+import type { PickedItem, SuggestionSet } from '../types';
 import { MAX_PICKED_ITEMS, type TargetDay } from '../types/suggestion-flow';
 
 /**
@@ -43,8 +43,8 @@ const toggle = (list: PickedItem[], item: PickedItem) =>
  */
 export function useSuggestionConditions(api: ReturnType<typeof useApi>, active: ActiveRef) {
   const [day, setDay] = useState<TargetDay>('today');
-  const [region, setRegion] = useState<RegionCode | null>(null);
-  const [scene, setScene] = useState<SceneCode | null>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
   const [wanted, setWanted] = useState<PickedItem[]>([]);
   const [avoided, setAvoided] = useState<PickedItem[]>([]);
   const [previous, setPrevious] = useState<SuggestionSet | null>(null);
@@ -56,7 +56,7 @@ export function useSuggestionConditions(api: ReturnType<typeof useApi>, active: 
         const [settings, current] = await Promise.allSettled([api.GET('/settings'), api.GET('/suggestions/current')]);
         if (!active.current) return;
         const region = settings.status === 'fulfilled' ? settings.value.data?.region : null;
-        if (region) setRegion((value) => value ?? (region as RegionCode));
+        if (region) setRegion((value) => value ?? (region as Region));
         const set = current.status === 'fulfilled' ? current.value.data : undefined;
         if (set && compareDates(set.condition.target_date, today()) >= 0) setPrevious((value) => value ?? set);
       } catch {

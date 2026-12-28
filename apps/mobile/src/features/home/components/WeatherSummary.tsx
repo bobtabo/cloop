@@ -5,7 +5,9 @@
  */
 
 import { describeApiError } from '@cloop/api';
+
 import { Region, WeatherCondition } from '@cloop/shared';
+
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { WeatherIcon } from '@/features/history';

@@ -10,7 +10,7 @@ export { authorize, type AuthorizationResult, type SocialAuthorization } from '.
 export { isProviderAvailable } from './lib/providers';
 export { ProviderIcon } from './components/ProviderIcon';
 export { SplashScreen } from './components/SplashScreen';
-export { authProviders, type AuthProvider } from './types';
+export { authProviders } from './types';
 export {
   AuthSessionProvider,
   SESSION_EXPIRED_MESSAGE,

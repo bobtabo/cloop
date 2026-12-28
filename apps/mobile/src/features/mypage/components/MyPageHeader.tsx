@@ -5,17 +5,19 @@
  */
 
 import { Provider } from '@cloop/shared';
+
 import { useMemo } from 'react';
+
 import { StyleSheet, View } from 'react-native';
 
-import { ProviderIcon, type AuthProvider } from '@/features/auth';
+import { ProviderIcon } from '@/features/auth';
 import { AppText, Icon, Photo } from '@/shared/components';
 import { colors, radius, shadow } from '@/shared/theme';
 
 type MyPageHeaderProps = {
   /** プロバイダーのプロフィール画像の URL（無ければ人のアイコンを出す） */
   avatarUrl: string | null;
-  loggedInWith: AuthProvider;
+  loggedInWith: Provider;
 };
 
 /**

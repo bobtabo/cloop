@@ -5,24 +5,17 @@
  */
 
 import type { components } from '@cloop/api';
-import {
-  Lifestyle as LifestyleEnum,
-  Region as RegionEnum,
-  TemperatureTendency as TemperatureTendencyEnum,
-  type CodeOf,
-} from '@cloop/shared';
+
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 
 /** 活動地域のコード。 */
-export const regions = RegionEnum.codes;
-export type Region = CodeOf<typeof RegionEnum>;
+export const regions = Region.codes;
 
 /** 体感の傾向のコード。 */
-export const temperatureTendencies = TemperatureTendencyEnum.codes;
-export type TemperatureTendency = CodeOf<typeof TemperatureTendencyEnum>;
+export const temperatureTendencies = TemperatureTendency.codes;
 
 /** ライフスタイルのコード。 */
-export const lifestyles = LifestyleEnum.codes;
-export type Lifestyle = CodeOf<typeof LifestyleEnum>;
+export const lifestyles = Lifestyle.codes;
 
 /** ログイン中のユーザー（GET /auth/me）。 */
 export type AuthMe = components['schemas']['AuthMe'];

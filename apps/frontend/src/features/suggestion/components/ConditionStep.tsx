@@ -7,15 +7,16 @@
 'use client';
 
 import { Region, Scene } from '@cloop/shared';
+
 import { useState } from 'react';
 
-import { type RegionCode, useWeather, WeatherCard } from '@/features/weather';
+import { useWeather, WeatherCard } from '@/features/weather';
 import { Button, IconButton } from '@/shared/components';
 
 import { ItemPickerDialog } from '@/features/closet';
 
 import { MAX_PICKED_ITEMS, type SuggestionFlow } from '../hooks/useSuggestion';
-import type { PickedItem, SceneCode } from '../types';
+import type { PickedItem } from '../types';
 import { TargetDayField } from './TargetDayField';
 
 const selectClass =
@@ -57,7 +58,7 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
           <select
             className={selectClass}
             value={flow.region ?? ''}
-            onChange={(event) => flow.setRegion((event.target.value || null) as RegionCode | null)}
+            onChange={(event) => flow.setRegion((event.target.value || null) as Region | null)}
           >
             {!flow.region && <option value="">選んでください</option>}
             {Region.items.map((item) => (
@@ -73,7 +74,7 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
           <select
             className={selectClass}
             value={flow.scene ?? ''}
-            onChange={(event) => flow.setScene((event.target.value || null) as SceneCode | null)}
+            onChange={(event) => flow.setScene((event.target.value || null) as Scene | null)}
           >
             <option value="">指定しない</option>
             {Scene.items.map((item) => (

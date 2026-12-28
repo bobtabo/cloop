@@ -5,19 +5,20 @@
  */
 
 import { Scene } from '@cloop/shared';
+
 import { StyleSheet, View } from 'react-native';
 
 import { ToggleChip } from '@/shared/components';
 import { spacing } from '@/shared/theme';
 
-import { type WearScene, wearScenes } from '../types';
+import { wearScenes } from '../types';
 import { EditorField } from './EditorField';
 
 type SceneFieldProps = {
-  scene: WearScene | null;
+  scene: Scene | null;
   error: string | null;
   disabled: boolean;
-  onSelect: (scene: WearScene | null) => void;
+  onSelect: (scene: Scene | null) => void;
 };
 
 /**

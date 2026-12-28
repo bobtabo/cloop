@@ -10,7 +10,7 @@ import { Feeling } from '@cloop/shared';
 import { Icon, TextField } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
-import { type EvaluationForm, type FeelingCode, MEMO_MAX_LENGTH } from '../types';
+import { type EvaluationForm, MEMO_MAX_LENGTH } from '../types';
 
 type EvaluationFieldsProps = {
   value: EvaluationForm;
@@ -41,7 +41,7 @@ export function EvaluationFields({ value, disabled, errors = [], onChange }: Eva
               label={item.label}
               checked={value.feeling === item.code}
               onChange={() =>
-                onChange({ ...value, feeling: value.feeling === item.code ? null : (item.code as FeelingCode) })
+                onChange({ ...value, feeling: value.feeling === item.code ? null : (item.code as Feeling) })
               }
             />
           ))}

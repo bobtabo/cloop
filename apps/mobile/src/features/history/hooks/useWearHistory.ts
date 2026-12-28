@@ -4,13 +4,15 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Scene } from '@cloop/shared';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
 import type { PickedItem } from '@/features/closet';
 import { useToday } from '@/shared/hooks/useToday';
 
-import { MAX_WORN_ITEMS, type WearScene, wearScenes } from '../types';
+import { MAX_WORN_ITEMS, wearScenes } from '../types';
 import { NO_WEAR_FILTER, type WearFilter, type WearPeriod, wearPeriods } from '../types/wear-filter';
 import { useWearHistoryPages } from './useWearHistoryPages';
 
@@ -64,7 +66,7 @@ export function useWearHistory() {
     setPeriod: (period: WearPeriod) => {
       if (period !== filter.period) setFilter({ ...filter, period });
     },
-    toggleScene: (scene: WearScene) =>
+    toggleScene: (scene: Scene) =>
       setFilter({
         ...filter,
         scenes: filter.scenes.includes(scene)

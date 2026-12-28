@@ -5,13 +5,15 @@
  */
 
 import { type ApiError, apiErrorOf, networkError } from '@cloop/api';
-import { formatSlashDate } from '@cloop/shared';
+
+import { formatSlashDate, type Region } from '@cloop/shared';
+
 import { useCallback, useEffect, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 import { useMounted } from '@/shared/hooks/useMounted';
 
-import { isRecordId, type RegionCode, toWearForm, type WearForm, type WearRecord } from '../types';
+import { isRecordId, toWearForm, type WearForm, type WearRecord } from '../types';
 
 /** 編集する着用履歴の読み込みの状態（登録では loaded から始める）。 */
 export type EditorState =
@@ -69,8 +71,7 @@ export function useWearRecordSource(id: number | undefined, today: string) {
     try {
       const settings = await api.GET('/settings');
       const region = settings.data?.region;
-      if (isMounted() && region)
-        setForm((value) => (value.region ? value : { ...value, region: region as RegionCode }));
+      if (isMounted() && region) setForm((value) => (value.region ? value : { ...value, region: region as Region }));
     } catch {
       // 読み込めなくても、活動地域を選べば登録できる
     }

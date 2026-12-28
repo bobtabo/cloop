@@ -4,18 +4,14 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Category, type CodeOf, type Color, type ExternalService } from '@cloop/shared';
+import { Category, type Color, type ExternalService } from '@cloop/shared';
+
 import type { ImageSourcePropType } from 'react-native';
 
-/** カテゴリー（区分値のコード、表示名は Category.label で取る）。 */
-export type ItemCategory = CodeOf<typeof Category>;
 export const itemCategories = Category.codes;
 
-/** カラー（区分値のコード、表示名・見本の色は Color で取る）。 */
-export type ItemColor = CodeOf<typeof Color>;
-
 /** クローゼットの一覧で使う絞り込み（all はすべて）。 */
-export type CategoryFilter = 'all' | ItemCategory;
+export type CategoryFilter = 'all' | Category;
 export const categoryFilters: readonly CategoryFilter[] = ['all', ...Category.codes];
 
 /**
@@ -30,8 +26,8 @@ export const categoryFilterLabel = (filter: CategoryFilter) => (filter === 'all'
 export type Item = {
   id: string;
   name: string;
-  category: ItemCategory;
-  color: ItemColor;
+  category: Category;
+  color: Color;
   material: string;
   brand: string;
   /**
@@ -60,7 +56,7 @@ export type Item = {
 
 /** 外部サービス（楽天市場・Yahoo!ショッピング）の商品検索 API で取得できる商品情報。 */
 export type ProductInfo = {
-  service: CodeOf<typeof ExternalService>;
+  service: ExternalService;
   /**
    * 販売価格（円）。
    * 取得時点の価格で、購入価格とは限らない（#5 §4）

@@ -26,9 +26,3 @@ export type SuggestedItem = components['schemas']['SuggestedItem'];
 
 /** 再提案の指定。 */
 export type SuggestionRegeneration = components['schemas']['SuggestionRegeneration'];
-
-/** 着用シーン。 */
-export type SceneCode = NonNullable<SuggestionCondition['scene']>;
-
-/** 着用時の暑さ／寒さの評価。 */
-export type FeelingCode = NonNullable<components['schemas']['WearEvaluation']['feeling']>;

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { components } from '@cloop/api';
+import { type components, schemaPropertyLimit } from '@cloop/api';
 
 /** ユーザーの提案結果（初回と直前の 1 組）と、提案の条件・提案に使った天気予報。 */
 export type SuggestionSet = components['schemas']['SuggestionSet'];
@@ -27,17 +27,11 @@ export type SuggestedItem = components['schemas']['SuggestedItem'];
 /** 再提案の指定。 */
 export type SuggestionRegeneration = components['schemas']['SuggestionRegeneration'];
 
-/** 活動地域。 */
-export type RegionCode = NonNullable<SuggestionCondition['region']>;
-
-/** 着用シーン。 */
-export type SceneCode = NonNullable<SuggestionCondition['scene']>;
-
 /** 着用したい・避けたいアイテムとして選んだもの。 */
 export type { PickedItem } from '@/features/closet';
 
 /** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
-export const MAX_PICKED_ITEMS = 10;
+export const MAX_PICKED_ITEMS = schemaPropertyLimit('SuggestionCondition', 'wanted_item_ids');
 
 /** 着用予定日（#2 §1、今日または明日） */
 export const suggestionDays = ['today', 'tomorrow'] as const;

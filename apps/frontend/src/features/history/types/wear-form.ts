@@ -4,12 +4,14 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Region, Scene } from '@cloop/shared';
+
 import type { PickedItem } from '@/features/closet';
 
-import type { RegionCode, SceneCode, WearRecord } from './wear-record';
+import type { WearRecord } from './wear-record';
 
 /** 着用情報の入力（登録・編集）。 */
-export type WearForm = { wornOn: string; region: RegionCode | null; scene: SceneCode | null; items: PickedItem[] };
+export type WearForm = { wornOn: string; region: Region | null; scene: Scene | null; items: PickedItem[] };
 
 /**
  * 着用履歴から、着用情報の入力を作ります（編集のはじめの値）。
