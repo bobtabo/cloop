@@ -7,7 +7,7 @@
 import { AppError } from '../support/errors/app-error';
 
 /**
- * 項目に紐付かない形式の誤り（400 `bad_request`。JSON として読めないなど）のクラスです。
+ * 項目に紐付かない形式の誤り（400 `bad_request`、JSON として読めないなど）のクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

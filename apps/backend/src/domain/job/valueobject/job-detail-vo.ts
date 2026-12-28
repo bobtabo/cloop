@@ -22,9 +22,15 @@ export class JobDetailVo {
   readonly jobId!: string;
   readonly type!: JobType;
   readonly status!: JobStatus;
-  /** 完了したときだけの結果（画像解析は ItemAnalysisResultDetail）。完了していなければ undefined。 */
+  /**
+   * 完了したときだけの結果（画像解析は ItemAnalysisResultDetail）。
+   * 完了していなければ undefined。
+   */
   readonly result!: unknown;
-  /** 失敗したときだけの理由。失敗していなければ undefined。 */
+  /**
+   * 失敗したときだけの理由。
+   * 失敗していなければ undefined。
+   */
   readonly failure!: JobFailureCode | null | undefined;
 
   /**

@@ -11,7 +11,8 @@ import type { UserLoginDto } from './dto/user-login-dto';
 import type { UserService } from './user-service';
 
 /**
- * ログインするユーザーを特定・登録する UseCase クラスです。プロバイダーのアカウントでユーザーを探し、いなければ登録します。
+ * ログインするユーザーを特定・登録する UseCase クラスです。
+ * プロバイダーのアカウントでユーザーを探し、いなければ登録します。
  * 同じプロバイダーのアカウントで同時に初回ログインしたら、作られた方のユーザーでログインします。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

@@ -7,7 +7,7 @@
 import { AppError } from '../support/errors/app-error';
 
 /**
- * CSRF 対策の不合格（403 `forbidden`。Web アプリのクッキーを使うリクエスト。#31）のエラークラスです。
+ * CSRF 対策の不合格（403 `forbidden`、Web アプリのクッキーを使うリクエスト、#31）のエラークラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

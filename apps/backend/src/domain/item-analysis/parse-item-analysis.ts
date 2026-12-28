@@ -28,12 +28,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * 任意の文字列の項目を整えます。
- * 空白を整え、空なら null にします。上限を超える値は、判定できなかったものとして null にします。
+ * 空白を整え、空なら null にします。
+ * 上限を超える値は、判定できなかったものとして null にします。
  *
  * @param value - AI が返した値
  * @param maxLength - 文字数の上限
  * @param field - 項目の名前（エラーの位置）
- * @returns 整えた文字列。判定できなければ null
+ * @returns 整えた文字列。
+ * 判定できなければ null
  * @throws InvalidAiOutputError 文字列でも null でもないとき
  */
 function optionalText(value: unknown, maxLength: number, field: string): string | null {
@@ -49,7 +51,8 @@ function optionalText(value: unknown, maxLength: number, field: string): string 
  * @param value - AI が返した値
  * @param is - 区分値かを判定する関数
  * @param field - 項目の名前（エラーの位置）
- * @returns 区分値。null なら null
+ * @returns 区分値。
+ * null なら null
  * @throws InvalidAiOutputError 区分値でも null でもないとき
  */
 function optionalCode<Code extends string>(
@@ -63,7 +66,7 @@ function optionalCode<Code extends string>(
 }
 
 /**
- * AI の矩形（[上, 左, 下, 右]。0〜1000）を、比率の矩形にします。
+ * AI の矩形（[上, 左, 下, 右]、0〜1000）を、比率の矩形にします。
  * 範囲の外・幅や高さの無い矩形は受け付けません。
  *
  * @param value - AI が返した矩形

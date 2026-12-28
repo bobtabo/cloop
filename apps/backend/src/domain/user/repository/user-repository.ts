@@ -17,7 +17,8 @@ export interface UserRepository {
    * ユーザーを 1 件取得します。
    *
    * @param condition - 検索条件
-   * @returns ユーザーのエンティティ。無ければ null
+   * @returns ユーザーのエンティティ。
+   * 無ければ null
    */
   findById(condition: UserCondition): Promise<User | null>;
   /**
@@ -25,7 +26,8 @@ export interface UserRepository {
    * 同じユーザーの連携の解除を順に並べ、2 つを同時に解除して 0 件にしないためです。
    *
    * @param condition - 検索条件
-   * @returns ユーザーのエンティティ。無ければ null
+   * @returns ユーザーのエンティティ。
+   * 無ければ null
    */
   lockById(condition: UserCondition): Promise<User | null>;
   /**

@@ -62,7 +62,8 @@ const copy = (item: Item) => new Item({ ...item });
 const within = <T>(values: readonly T[] | null, value: T) => values === null || values.includes(value);
 
 /**
- * Condition の指定した項目（null 以外）がすべて行と等しいかを判定します（日時は時刻で比べます）。配列の項目は呼ぶ側で比べます。
+ * Condition の指定した項目（null 以外）がすべて行と等しいかを判定します（日時は時刻で比べます）。
+ * 配列の項目は呼ぶ側で比べます。
  *
  * @param row - 行
  * @param condition - 検索条件
@@ -169,7 +170,8 @@ export class MemoryWearRecordItemRepository implements WearRecordItemRepository 
 const key = (row: WearRecordItem) => `${row.wearRecordId}:${row.itemId}`;
 
 /**
- * メモリーのアイテムの Repository クラスです（テスト用）。並び替え・キーワードは DB の実装と同じ考え方で JS で行います。
+ * メモリーのアイテムの Repository クラスです（テスト用）。
+ * 並び替え・キーワードは DB の実装と同じ考え方で JS で行います。
  * 並び替えの値の比較は DB の照合順序と違うことがあるため、DB の動きは結合テストで確かめます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -190,7 +192,8 @@ export class MemoryItemRepository implements ItemRepository {
    *
    * @param userId - ユーザー ID
    * @param id - アイテム ID
-   * @returns アイテム。無ければ undefined
+   * @returns アイテム。
+   * 無ければ undefined
    */
   private find(userId: number, id: number) {
     return this.rows.find((row) => row.id === id && row.userId === userId && row.deletedAt === null);

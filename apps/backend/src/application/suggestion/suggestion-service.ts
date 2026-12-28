@@ -63,7 +63,10 @@ type WearHistoryFields = Omit<WearRecord, (typeof WEAR_HISTORY_EXCLUDED_FIELDS)[
 export const SUGGESTION_IMAGE_URL_EXPIRES_SECONDS = 60 * 60;
 
 export type SuggestionServiceDeps = {
-  /** 提案結果の保持先（使えなくても止めないキャッシュ。#23）。天気予報のキャッシュにも使う。 */
+  /**
+   * 提案結果の保持先（使えなくても止めないキャッシュ、#23）。
+   * 天気予報のキャッシュにも使う。
+   */
   cache: Cache;
   items: Pick<ItemRepository, 'findByCondition'>;
   itemImages: Pick<ItemImageRepository, 'findRepresentatives'>;
@@ -82,11 +85,11 @@ export type SuggestionConditionInput = Omit<SuggestionCondition, 'region'> & { r
 /** 本人の保有中のアイテム（AI に渡す属性と、提案結果に載せる名前・カテゴリー・代表画像）。 */
 export type OwnedItems = { items: Item[]; suggested: Map<number, SuggestedItem> };
 
-/** いまのアイテムで確かめた提案結果（stored は保持している値のまま。置き換えるときの比較に使う）。 */
+/** いまのアイテムで確かめた提案結果（stored は保持している値のまま、置き換えるときの比較に使う）。 */
 export type VerifiedSuggestionSet = { stored: SuggestionSet; set: SuggestionSet; owned: OwnedItems };
 
 /**
- * 提案結果のキャッシュのキーを作ります（ユーザーごとに 1 組。退会時に消す）。
+ * 提案結果のキャッシュのキーを作ります（ユーザーごとに 1 組、退会時に消す）。
  *
  * @param userId - ユーザー ID
  * @returns キャッシュのキー
@@ -220,7 +223,7 @@ export class SuggestionService {
   }
 
   /**
-   * AI に渡す情報を組み立てます（アイテムは属性だけ、着用履歴は新しい順に上限まで。#35）。
+   * AI に渡す情報を組み立てます（アイテムは属性だけ、着用履歴は新しい順に上限まで、#35）。
    *
    * @param userId - ユーザー ID
    * @param input - 提案の条件・天気予報・保有中のアイテム・直前の結果・再提案の指定

@@ -22,7 +22,8 @@ const registerLinkClass =
   'flex min-h-[44px] items-center gap-1 rounded-full border border-primary-gradient-end bg-linear-to-b from-primary-gradient-start to-primary-gradient-end px-3.5 text-md font-extrabold text-text-on-primary shadow-card';
 
 /**
- * 着用履歴の画面のコンポーネントです。一覧（絞り込み・未評価の印・続きの読み込み）とカレンダーを、アイコンで切り替えます（#41）。
+ * 着用履歴の画面のコンポーネントです。
+ * 一覧（絞り込み・未評価の印・続きの読み込み）とカレンダーを、アイコンで切り替えます（#41）。
  *
  * @returns 描画する要素
  */

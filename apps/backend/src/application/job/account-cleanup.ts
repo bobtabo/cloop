@@ -12,7 +12,10 @@ import type { AccountCleanupDto } from './dto/account-cleanup-dto';
 export type AccountCleanupOptions = {
   /** デッドレターキューに移すまでの受信回数（SQS の maxReceiveCount と合わせる）。 */
   maxReceiveCount: number;
-  /** 再試行の間隔（秒）。回数ごとに延ばす。 */
+  /**
+   * 再試行の間隔（秒）。
+   * 回数ごとに延ばす。
+   */
   retryDelaySeconds?: (receiveCount: number) => number;
 };
 
@@ -27,8 +30,10 @@ const defaultRetryDelay = (receiveCount: number) => Math.min(30 * 2 ** (receiveC
 /**
  * 退会したユーザーの画像（S3）とキャッシュ（Valkey）を消す UseCase クラスです（#30）。
  * - 何度実行しても結果は変わりません（SQS の重複配信・再試行に備えます）
- * - ユーザーがまだいるときは消しません（退会の DB の削除より先に届いた・DB の削除に失敗した）。後でもう一度確かめます
- * - 失敗したら、回数の上限まで再試行します。上限に達したら、ログに残してデッドレターキューに移します（監視で検知します。#50）
+ * - ユーザーがまだいるときは消しません（退会の DB の削除より先に届いた・DB の削除に失敗した）。
+ *   後でもう一度確かめます
+ * - 失敗したら、回数の上限まで再試行します。
+ *   上限に達したら、ログに残してデッドレターキューに移します（監視で検知します、#50）
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -64,7 +69,7 @@ export class AccountCleanup {
     try {
       if (await this.service.userExists(userId)) {
         if (giveUp) {
-          // 退会の DB の削除に失敗した（退会は完了していない）。消さずにデッドレターキューに移す
+          // 退会の DB の削除に失敗した（退会は完了していない）、消さずにデッドレターキューに移す
           logger.error('account_cleanup_user_exists', { ...fields, dead_letter: true });
           return { action: 'retry', delaySeconds: 0 };
         }

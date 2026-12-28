@@ -24,7 +24,8 @@ import { colors, radius, shadow, spacing } from '@/shared/theme';
 import { useSuggestionProposal } from '../hooks/useSuggestionProposal';
 
 /**
- * コーディネート提案の画面のコンポーネントです。全身コーディネートの提案と、カテゴリーごとのアイテム候補を 1 画面にまとめます。
+ * コーディネート提案の画面のコンポーネントです。
+ * 全身コーディネートの提案と、カテゴリーごとのアイテム候補を 1 画面にまとめます。
  * 提案を選んだうえで、候補からアイテムを入れ替えて組み合わせを決めます（#2 §2.3 の 2 方式を統合）。
  *
  * @returns 描画する要素

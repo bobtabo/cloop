@@ -9,7 +9,7 @@ import type { UserSettingUpdateDto } from './dto/user-setting-update-dto';
 import { type UserService, userGone } from './user-service';
 
 /**
- * 利用設定を保存する UseCase クラスです（楽観排他ロック。version の違いは 409）。
+ * 利用設定を保存する UseCase クラスです（楽観排他ロック、version の違いは 409）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

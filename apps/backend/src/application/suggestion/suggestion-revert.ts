@@ -12,7 +12,7 @@ import type { SuggestionService } from './suggestion-service';
 const REVERT_ATTEMPTS = 3;
 
 /**
- * 直前の提案結果を、初回の提案結果に戻す UseCase クラスです（AI は呼びません。#35「再提案・差し替え・元に戻す」）。
+ * 直前の提案結果を、初回の提案結果に戻す UseCase クラスです（AI は呼びません、#35「再提案・差し替え・元に戻す」）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

@@ -13,7 +13,7 @@ import type { RegistrationPhoto } from '../types';
  * OS の写真の選択画面から、画像を選びます（写真のライブラリー全体を読む権限は求めません）。
  *
  * @param limit - 選べる枚数の上限
- * @returns 選んだ画像（選んだ順。やめたら空）
+ * @returns 選んだ画像（選んだ順、やめたら空）
  */
 export async function pickPhotos(limit: number): Promise<RegistrationPhoto[]> {
   if (limit <= 0) return [];

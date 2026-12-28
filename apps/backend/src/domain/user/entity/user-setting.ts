@@ -29,7 +29,7 @@ export type UserSettingFields = {
 const INITIAL_TEMPERATURE_TENDENCY: TemperatureTendency = 'normal';
 
 /**
- * 利用設定（user_settings の 1 行。ユーザーと 1 対 1）のエンティティクラスです。
+ * 利用設定（user_settings の 1 行、ユーザーと 1 対 1）のエンティティクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -51,7 +51,7 @@ export class UserSetting {
   }
 
   /**
-   * 初回登録の利用設定（体感の傾向は「普通」。活動地域・ライフスタイルは未設定）を作ります。
+   * 初回登録の利用設定（体感の傾向は「普通」、活動地域・ライフスタイルは未設定）を作ります。
    *
    * @param userId - ユーザー ID
    * @param now - 現在の日時

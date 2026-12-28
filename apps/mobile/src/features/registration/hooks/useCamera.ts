@@ -76,7 +76,7 @@ export function useCamera(adding: boolean) {
   return {
     /** カメラを受け取る（CameraView の ref に渡す） */
     setCameraView: setView,
-    /** 表示中か（表示中だけカメラを動かす。カメラのプレビューは 1 つだけ動かせるため） */
+    /** 表示中か（表示中だけカメラを動かす、カメラのプレビューは 1 つだけ動かせるため） */
     focused,
     /** カメラの許可（まだ分からなければ null） */
     permission,
@@ -92,7 +92,7 @@ export function useCamera(adding: boolean) {
       if (shot.current || !view || !ready) return;
       shot.current = true;
       try {
-        // 縮小・JPEG への変換はアップロードの前に行う。位置情報などの EXIF は受け取らない
+        // 縮小・JPEG への変換はアップロードの前に行う、位置情報などの EXIF は受け取らない
         const picture = await view.takePictureAsync({ quality: 1, exif: false });
         if (!visible.current) return;
         applyPhotos('camera', [{ id: randomUUID(), uri: picture.uri, width: picture.width, height: picture.height }]);

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { Providers } from './providers';
 
-// 文字は Noto Sans JP（#41）。ビルドのときに取り込み、自前で配信する
+// 文字は Noto Sans JP（#41）、ビルドのときに取り込み、自前で配信する
 const notoSansJp = Noto_Sans_JP({
   weight: ['400', '500', '600', '700', '800'],
   subsets: ['latin'],

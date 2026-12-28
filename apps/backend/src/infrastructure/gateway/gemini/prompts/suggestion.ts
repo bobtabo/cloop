@@ -43,7 +43,10 @@ export const SUGGESTION_INSTRUCTION = `あなたはユーザーの服選びを�
 - pattern が keep_items：previous.outfits[outfit_index] の item_ids のアイテムを必ず含めて、ほかを組み直した案を出す。
 - pattern が category：category のカテゴリーの候補だけを、previous と違うアイテムで出し直す（outfits は空の配列でよい）。`;
 
-/** 応答の JSON Schema（構造化出力）。区分値は列挙で渡し、選択肢以外を返させない。 */
+/**
+ * 応答の JSON Schema（構造化出力）。
+ * 区分値は列挙で渡し、選択肢以外を返させない。
+ */
 export const SUGGESTION_SCHEMA = {
   type: 'object',
   properties: {

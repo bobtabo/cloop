@@ -32,7 +32,7 @@ export function isRetryable(error: ApiError): boolean {
 }
 
 /**
- * API のエラーを、画面に出す文言と次の操作にします（#33・#41。Web・スマホ）。
+ * API のエラーを、画面に出す文言と次の操作にします（#33・#41、Web・スマホ）。
  *
  * @param error - API のエラー
  * @returns 文言と次の操作

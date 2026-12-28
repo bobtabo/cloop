@@ -32,7 +32,8 @@ import { SettingsPanel } from './SettingsPanel';
 import { WardrobePanel } from './WardrobePanel';
 
 /**
- * マイページの画面です。利用設定・ログイン方法・ログアウト・退会と、利用規約などへのリンクを出します。
+ * マイページの画面です。
+ * 利用設定・ログイン方法・ログアウト・退会と、利用規約などへのリンクを出します。
  *
  * @returns 描画する要素
  */

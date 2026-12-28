@@ -96,7 +96,7 @@ export function parseConfig(env: EnvSource): Config {
     const names = ['CLOUDFRONT_DOMAIN', 'CLOUDFRONT_KEY_PAIR_ID', 'CLOUDFRONT_PRIVATE_KEY'] as const;
     const values = names.map((name) => optional(name));
     if (values.every((value) => value === null)) {
-      // AWS の各環境は CloudFront で配信する（バケットは CloudFront からだけ読める。#24）
+      // AWS の各環境は CloudFront で配信する（バケットは CloudFront からだけ読める、#24）
       if (appEnv !== 'local' && appEnv !== 'test') problems.push(`${names.join('・')} がありません`);
       return null;
     }
@@ -138,7 +138,10 @@ export function parseConfig(env: EnvSource): Config {
       timeoutMs: positiveInt('PRODUCT_SEARCH_TIMEOUT_MS', 6_000),
     };
   };
-  /** すべて指定するか、すべて省くかの組。AWS の各環境は必須。 */
+  /**
+   * すべて指定するか、すべて省くかの組。
+   * AWS の各環境は必須。
+   */
   const group = <N extends string>(label: string, names: readonly N[], required: boolean): Record<N, string> | null => {
     const values = names.map((name) => optional(name));
     if (values.every((value) => value === null)) {
@@ -201,7 +204,7 @@ export function parseConfig(env: EnvSource): Config {
     .map((origin) => origin.trim())
     .filter((origin) => origin !== '');
   for (const origin of webOrigins) {
-    // オリジンはスキーム・ホスト・ポートだけ（末尾の / やパスを含めない）。* は使わない（#29）
+    // オリジンはスキーム・ホスト・ポートだけ（末尾の / やパスを含めない）、* は使わない（#29）
     if (!isOrigin(origin)) problems.push(`WEB_ORIGINS の ${origin} はオリジン（例：https://cloop.com）にしてください`);
   }
 

@@ -12,11 +12,11 @@ import { createMemoryTokenStore, type TokenStore } from './tokens';
 
 /** API クライアントの設定。 */
 export type ApiClientOptions = {
-  /** API の URL（末尾の `/api` まで。例：`https://apis.cloop.com/api`）。 */
+  /** API の URL（末尾の `/api` まで、例：`https://apis.cloop.com/api`）。 */
   baseUrl: string;
   /**
    * 動かすアプリ。
-   * - `web`：ログイン状態を HttpOnly のクッキーで送る（`credentials: 'include'`。CSRF 対策の `X-Requested-With` を付ける）
+   * - `web`：ログイン状態を HttpOnly のクッキーで送る（`credentials: 'include'`、CSRF 対策の `X-Requested-With` を付ける）
    * - `native`：保存した JWT を `Authorization: Bearer` で、ユーザー ID を `X-User-Id` で送る
    */
   platform: 'web' | 'native';
@@ -37,7 +37,7 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set(['/auth/login']);
 /**
  * API クライアントを作ります。
  * - Web はすべてのリクエストでクッキーを送り、スマホはユーザー ID と JWT の組を付けます（ログインを除く）
- * - `401` を受けたら、保存した組を消して onUnauthenticated を呼びます（取り直しはしません。ログインし直します）
+ * - `401` を受けたら、保存した組を消して onUnauthenticated を呼びます（取り直しはしません、ログインし直します）
  *
  * @param options - 接続先・プラットフォーム・fetch・トークンの保存先・未認証のときの処理
  * @returns API クライアント

@@ -7,9 +7,11 @@
 import type { ReactNode } from 'react';
 
 /**
- * アイコン（24×24 の線画）。スマホアプリの Icon（apps/mobile/src/shared/components/Icon.tsx）と同じ図形を使う。
+ * アイコン（24×24 の線画）。
+ * スマホアプリの Icon（apps/mobile/src/shared/components/Icon.tsx）と同じ図形を使う。
  * 線の色は color（既定は文字の色を引き継ぐ currentColor）、塗りが必要なアイコンは fill で指定する。
- * アイコンは飾りとして読み上げから外す。意味を伝えるときは、ボタンなどに aria-label を付ける。
+ * アイコンは飾りとして読み上げから外す。
+ * 意味を伝えるときは、ボタンなどに aria-label を付ける。
  */
 const glyphs = {
   home: () => <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -169,7 +171,10 @@ type IconProps = {
   name: IconName;
   size?: number;
   color?: string;
-  /** 図形の塗り。未指定なら塗りなし */
+  /**
+   * 図形の塗り。
+   * 未指定なら塗りなし
+   */
   fill?: string;
   strokeWidth?: number;
   /** 180 度回転（評価の「好みではない」等） */

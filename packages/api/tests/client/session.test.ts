@@ -13,7 +13,10 @@ const json = (status: number, body: unknown) =>
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
-/** パスごとに応答を決める fetch。送られたリクエストを記録する。 */
+/**
+ * パスごとに応答を決める fetch。
+ * 送られたリクエストを記録する。
+ */
 function fakeFetch(routes: Record<string, Handler>) {
   const requests: Request[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

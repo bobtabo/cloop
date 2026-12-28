@@ -14,7 +14,7 @@ export type ItemSort = 'created_at' | 'name' | 'last_worn_on';
 export type SortType = 'asc' | 'desc';
 
 /**
- * 一覧のカーソル（前のページの最後の行の並び替えの値と ID。キーセット方式）の値オブジェクトクラスです。
+ * 一覧のカーソル（前のページの最後の行の並び替えの値と ID、キーセット方式）の値オブジェクトクラスです。
  * 並び替えの条件と一緒に持ち、条件の違うカーソルは受け付けません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -71,7 +71,8 @@ export class ItemCursor {
    * @param text - カーソルの文字列
    * @param sort - 並び順の項目
    * @param sortType - 並び順の向き
-   * @returns カーソル。形の違う・条件の違うカーソルは null
+   * @returns カーソル。
+   * 形の違う・条件の違うカーソルは null
    */
   static decode(text: string, sort: ItemSort, sortType: SortType): ItemCursor | null {
     try {

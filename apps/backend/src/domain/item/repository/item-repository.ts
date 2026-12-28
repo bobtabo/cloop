@@ -18,7 +18,8 @@ export interface ItemRepository {
    * アイテムを 1 件取得します。
    *
    * @param condition - 検索条件
-   * @returns アイテムのエンティティ。無ければ null
+   * @returns アイテムのエンティティ。
+   * 無ければ null
    */
   findById(condition: ItemCondition): Promise<Item | null>;
   /**

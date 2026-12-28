@@ -9,7 +9,7 @@ import type { DateString, Region, WeatherCondition } from '@cloop/shared';
 import { assign } from '../../../support/mappers/assign';
 
 /**
- * 天気予報（活動地域・日付の 1 日分。取得できなかった項目は null）の値オブジェクトクラスです。
+ * 天気予報（活動地域・日付の 1 日分、取得できなかった項目は null）の値オブジェクトクラスです。
  * 天気予報はテーブルにせず、外部 API から取得します（#20・#35）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

@@ -4,13 +4,19 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-/** 区分値の 1 件。コードは DB・API に保存・送受信する値、表示名は画面に出す値。 */
+/**
+ * 区分値の 1 件。
+ * コードは DB・API に保存・送受信する値、表示名は画面に出す値。
+ */
 export type EnumItem<Code extends string> = {
   readonly code: Code;
   readonly label: string;
 };
 
-/** 区分値の定義。並び順は items の順とする。 */
+/**
+ * 区分値の定義。
+ * 並び順は items の順とする。
+ */
 export type EnumDefinition<Code extends string, Item extends EnumItem<Code>> = {
   /** 並び順どおりの区分値。 */
   readonly items: readonly Item[];

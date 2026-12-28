@@ -7,7 +7,8 @@
 import { AppError } from '../support/errors/app-error';
 
 /**
- * 外部サービスのエラー（503 `service_unavailable`）のクラスです。外部のレート制限は 429（`too_many_requests`）にします。
+ * 外部サービスのエラー（503 `service_unavailable`）のクラスです。
+ * 外部のレート制限は 429（`too_many_requests`）にします。
  * Infrastructure は、外部 API・DB のライブラリの例外をそのまま上に出さず、これに変換します（#33）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

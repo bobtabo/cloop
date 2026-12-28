@@ -23,8 +23,9 @@ const PROFILE_URL = 'https://api.amazon.com/user/profile';
 export type AmazonOptions = { clientId: string; clientSecret: string };
 
 /**
- * Amazon（OAuth 2.0。OIDC ではない）の認証結果を検証するクラスです。
- * 交換で得たアクセストークンでプロフィール API を呼び、user_id を得ます（#25）。アバターは取得できません。
+ * Amazon（OAuth 2.0、OIDC ではない）の認証結果を検証するクラスです。
+ * 交換で得たアクセストークンでプロフィール API を呼び、user_id を得ます（#25）。
+ * アバターは取得できません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

@@ -23,7 +23,8 @@ type WearRecordRow = typeof wearRecords.$inferSelect;
  * DECIMAL の列の値（文字列）を数値にします。
  *
  * @param value - 列の値
- * @returns 数値。null なら null
+ * @returns 数値。
+ * null なら null
  */
 const decimalOrNull = (value: string | null): number | null => (value === null ? null : Number(value));
 
@@ -50,7 +51,8 @@ const toEntity = (row: WearRecordRow): WearRecord =>
  * 数値を DECIMAL の列の値（文字列）にします。
  *
  * @param value - 数値
- * @returns 列の値。null なら null
+ * @returns 列の値。
+ * null なら null
  */
 const decimalValue = (value: number | null): string | null => (value === null ? null : String(value));
 

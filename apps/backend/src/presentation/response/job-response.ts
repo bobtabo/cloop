@@ -34,7 +34,10 @@ export const JobResponse = {
     return { job_id: job.jobId, status: job.status };
   },
 
-  /** ジョブの状態（OpenAPI の Job）。結果は完了したときだけ、理由は失敗したときだけ含める。 */
+  /**
+   * ジョブの状態（OpenAPI の Job）。
+   * 結果は完了したときだけ、理由は失敗したときだけ含める。
+   */
   detail(vo: JobDetailVo) {
     const converted =
       (vo.type === 'item_analysis' && isItemAnalysisDetail(vo.result)) ||

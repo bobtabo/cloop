@@ -1,7 +1,7 @@
 // DBML（@dbml/core）から Drizzle ORM の MySQL スキーマ（mysql-core）を生成するスクリプト
 // 使い方: node scripts/dbml-to-drizzle.mjs <input.dbml> <output-dir>
 // 例: node scripts/dbml-to-drizzle.mjs ../../docs/database/schema.dbml src/infrastructure/model
-// 1 テーブルを 1 ファイル（テーブル名のケバブケース。例: item_images → item-images.ts）に出力し、
+// 1 テーブルを 1 ファイル（テーブル名のケバブケース、例: item_images → item-images.ts）に出力し、
 // index.ts で全テーブルを再エクスポートする（Drizzle Kit・drizzle() にはまとめて渡す）
 // 依存: @dbml/core（apps/backend の devDependencies に追加する）
 import fs from 'node:fs';
@@ -116,7 +116,7 @@ function columnBuilder(field, tableName) {
       return use('double');
     case 'date':
       return use('date', { mode: 'string' });
-    // 日時は日本時間で保存する（#20）。Drizzle の datetime は UTC とみなすため、日本時間で変換する型（model/types.ts）を使う
+    // 日時は日本時間で保存する（#20）、Drizzle の datetime は UTC とみなすため、日本時間で変換する型（model/types.ts）を使う
     case 'datetime':
       localImports.add('jstDatetime');
       return `jstDatetime(${name}${opt({ fsp: args[0] })})`;
@@ -166,7 +166,7 @@ function isUnique(endpoint) {
   });
 }
 
-// 名前: 英小文字・数字・_ のみ。camelCase にしたときの重複も検出する
+// 名前: 英小文字・数字・_ のみ、camelCase にしたときの重複も検出する
 const NAME = /^[a-z][a-z0-9_]*$/;
 const tableVars = new Map();
 for (const table of tables) {
@@ -192,7 +192,7 @@ for (const ref of Object.values(model.refs)) {
     errors.push(`Ref${ref.name ? ` ${ref.name}` : ''}: 多対多（<>）は未対応です。中間テーブルで表してください`);
     continue;
   }
-  // 子（外部キーを持つ側）= relation が '*' の側。1 対 1（-）は @dbml/core の SQL 出力に合わせて右辺を子とする
+  // 子（外部キーを持つ側）= relation が '*' の側、1 対 1（-）は @dbml/core の SQL 出力に合わせて右辺を子とする
   const [child, parent] = a.relation === '*' ? [a, b] : [b, a];
   if (a.relation === '1' && b.relation === '1' && !isUnique(child)) {
     errors.push(
@@ -258,7 +258,7 @@ for (const table of tables) {
   const tail = extras.length ? `, (t) => [\n${extras.map((e) => `  ${e},`).join('\n')}\n]` : '';
   const header = [
     FILE_HEADER,
-    `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
+    `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください`,
     usesSql ? `import { sql } from 'drizzle-orm';` : null,
     `import { ${[...imports].sort().join(', ')} } from 'drizzle-orm/mysql-core';`,
     localImports.size || parents.size ? '' : null,
@@ -285,7 +285,7 @@ for (const file of files) {
 }
 const index = [
   FILE_HEADER,
-  `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください。`,
+  `// このファイルは ${path.basename(input)} から生成しています。直接編集しないでください`,
   ...files.map((file) => `export * from './${file.name}';`),
 ].join('\n');
 fs.writeFileSync(path.join(output, 'index.ts'), `${index}\n`);

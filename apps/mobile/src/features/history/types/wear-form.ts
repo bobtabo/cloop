@@ -11,14 +11,18 @@ import type { PickedItem } from '@/features/closet';
 
 import type { RegionCode, WearRecord, WearScene } from './wear-record';
 
-/** 着用情報の入力（登録・編集）。着用日は「2026/12/01」の形の文字です。 */
+/**
+ * 着用情報の入力（登録・編集）。
+ * 着用日は「2026/12/01」の形の文字です。
+ */
 export type WearForm = { wornOn: string; region: RegionCode | null; scene: WearScene | null; items: PickedItem[] };
 
 /** 着用日の入力の誤りの文言。 */
 export const WORN_ON_ERROR = '着用日は「2026/12/01」の形で、今日までの日付を入力してください。';
 
 /**
- * 着用履歴から、着用情報の入力を作ります（編集のはじめの値）。削除済みのアイテムも、そのまま残します。
+ * 着用履歴から、着用情報の入力を作ります（編集のはじめの値）。
+ * 削除済みのアイテムも、そのまま残します。
  *
  * @param record - 着用履歴
  * @returns 着用情報の入力

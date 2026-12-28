@@ -7,7 +7,8 @@
 import { useEffect, type RefObject } from 'react';
 
 /**
- * dialog 要素を、open に合わせてモーダルで開閉します。モーダルのあいだは、ほかの部分を操作できません。
+ * dialog 要素を、open に合わせてモーダルで開閉します。
+ * モーダルのあいだは、ほかの部分を操作できません。
  * jsdom など showModal の無い環境では、open 属性だけを付けます。
  *
  * @param ref - dialog 要素

@@ -14,7 +14,8 @@ import { analysisSteps } from '../types';
 import { NOTHING_DETECTED, useRegistration } from './useRegistration';
 
 /**
- * 解析中の画面のロジックです。開いたら解析を始め、終わったら登録対象の選択に進みます。
+ * 解析中の画面のロジックです。
+ * 開いたら解析を始め、終わったら登録対象の選択に進みます。
  * 進み具合の % は出さず、いまの段階だけを出します（#13）。
  *
  * @returns 状態と操作

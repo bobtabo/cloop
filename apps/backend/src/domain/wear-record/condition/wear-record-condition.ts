@@ -21,14 +21,18 @@ export type WearRecordSearch = {
   itemIds: readonly number[] | null;
   /** 着用日の並び順の向き（同じ日は ID の同じ向き）。 */
   sortType: WearRecordSortType;
-  /** 取得する件数の上限。null なら上限なし。 */
+  /**
+   * 取得する件数の上限。
+   * null なら上限なし。
+   */
   limit: number | null;
   /** 前のページの最後の行（この行より後ろだけを読む）。 */
   after: WearRecordCursor | null;
 };
 
 /**
- * 着用履歴の検索の条件のクラスです。指定した項目（null 以外）すべてで絞り込み、着用日の順（既定は新しい順）に並べます。
+ * 着用履歴の検索の条件のクラスです。
+ * 指定した項目（null 以外）すべてで絞り込み、着用日の順（既定は新しい順）に並べます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

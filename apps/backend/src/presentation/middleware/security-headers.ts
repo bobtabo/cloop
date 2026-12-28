@@ -10,8 +10,9 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from '../http/env';
 
 /**
- * API のレスポンスのセキュリティヘッダー（#29）を付けるミドルウェアを作ります。API は JSON だけを返すため、読み込み・埋め込みをすべて禁じます。
- * Web アプリの画面のヘッダー（CSP など）は CloudFront で付けます（#29。ここの対象外）。
+ * API のレスポンスのセキュリティヘッダー（#29）を付けるミドルウェアを作ります。
+ * API は JSON だけを返すため、読み込み・埋め込みをすべて禁じます。
+ * Web アプリの画面のヘッダー（CSP など）は CloudFront で付けます（#29、ここの対象外）。
  *
  * @returns ミドルウェア
  */

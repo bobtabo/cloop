@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
-// 画面の部品・Hooks の単体テスト（#52）。E2E（e2e/）は Playwright で動かす
+// 画面の部品・Hooks の単体テスト（#52）、E2E（e2e/）は Playwright で動かす
 export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
   resolve: {

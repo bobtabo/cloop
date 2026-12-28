@@ -11,7 +11,8 @@ import type { SuggestionAddDto } from './dto/suggestion-add-dto';
 import type { SuggestionService } from './suggestion-service';
 
 /**
- * コーディネート提案のジョブを登録する UseCase クラスです（#2・#35）。結果は GET /jobs/{job_id} で受け取ってもらいます。
+ * コーディネート提案のジョブを登録する UseCase クラスです（#2・#35）。
+ * 結果は GET /jobs/{job_id} で受け取ってもらいます。
  * 条件（対象日・活動地域・着たいアイテム・避けたいアイテム）を確かめてから登録します。
  * ジョブが完了すると、ユーザーの提案結果（初回と直前の 1 組）を置き換えます。
  *

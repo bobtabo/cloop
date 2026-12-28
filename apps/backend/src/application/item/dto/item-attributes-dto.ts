@@ -9,7 +9,7 @@ import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 import type { ItemAttributes } from '../../../domain/item/entity/item';
 
 /**
- * 入力したアイテムの属性（リクエストから詰め替える。省略した項目は null）の DTO クラスです。
+ * 入力したアイテムの属性（リクエストから詰め替える、省略した項目は null）の DTO クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

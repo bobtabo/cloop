@@ -11,7 +11,7 @@ import { SUGGESTION_CANDIDATE_COUNT, type SuggestionInput } from '../../../domai
 import type { Logger } from '../../../support/logging/logger';
 
 /**
- * コーディネート提案の偽物（ローカル・テスト用。Gemini API のキーが無いときに使う。#35）のクラスです。
+ * コーディネート提案の偽物（ローカル・テスト用、Gemini API のキーが無いときに使う、#35）のクラスです。
  * 外部に送らず、使えるアイテムからカテゴリーごとに 1 つずつ選んだ案を 1 つと、カテゴリーごとの候補を返します。
  * 避けたいアイテム・再提案で変えるアイテムは使わず、残すアイテムは必ず含めます。
  *

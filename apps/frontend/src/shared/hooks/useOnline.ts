@@ -22,7 +22,8 @@ const subscribe = (onChange: () => void) => {
 };
 
 /**
- * 通信できる状態か（ブラウザの navigator.onLine）を返します。切れたら false、つながったら true に戻ります（#41）。
+ * 通信できる状態か（ブラウザの navigator.onLine）を返します。
+ * 切れたら false、つながったら true に戻ります（#41）。
  * 静的に書き出すときは、オンラインとみなします。
  *
  * @returns 通信できれば true

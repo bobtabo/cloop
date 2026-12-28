@@ -1,4 +1,4 @@
-// マイグレーションの生成し忘れを確かめる（#22）。使い方: pnpm --filter @cloop/backend db:check
+// マイグレーションの生成し忘れを確かめる（#22）、使い方: pnpm --filter @cloop/backend db:check
 // drizzle-kit generate を動かし、出力が「No schema changes」であることを確かめる
 // drizzle-kit は名前の変更の確認を非対話の環境で求めると、エラーでも終了コード 0 を返すため、出力のメッセージで判定する
 import { spawnSync } from 'node:child_process';

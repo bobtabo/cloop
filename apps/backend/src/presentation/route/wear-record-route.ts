@@ -14,7 +14,7 @@ import { DEFAULT_IDEMPOTENCY, idempotency } from '../middleware/idempotency';
 import { validate } from '../middleware/validate';
 
 /**
- * 着用履歴のルート（URL・ミドルウェアと WearRecordController の対応付け。#32）を作ります。
+ * 着用履歴のルート（URL・ミドルウェアと WearRecordController の対応付け、#32）を作ります。
  *
  * @param deps - Controller の部品・認証のミドルウェア・冪等キーの保持先
  * @returns ルート

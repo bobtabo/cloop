@@ -48,7 +48,8 @@ export function captureLogger(): { logger: Logger; lines: Record<string, unknown
 }
 
 /**
- * テスト用のアプリを作ります。部品は偽物にし、渡したものだけ差し替えます。
+ * テスト用のアプリを作ります。
+ * 部品は偽物にし、渡したものだけ差し替えます。
  *
  * @param overrides - 差し替える部品
  * @returns アプリと、偽物の部品

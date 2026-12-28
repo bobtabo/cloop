@@ -27,11 +27,15 @@ import { type Closet, useCloset } from '../hooks/useCloset';
 import { isFiltered, type ItemSummary } from '../types';
 
 const COLUMNS = 3;
-/** タイルの間隔。各タイルの左右に半分ずつ余白を取り、列幅を均等にする */
+/**
+ * タイルの間隔。
+ * 各タイルの左右に半分ずつ余白を取り、列幅を均等にする
+ */
 const GAP = 7;
 
 /**
- * クローゼット画面（アイテム一覧）のコンポーネントです。キーワード・カテゴリー・お気に入りで絞り込み、続きを読み込めます。
+ * クローゼット画面（アイテム一覧）のコンポーネントです。
+ * キーワード・カテゴリー・お気に入りで絞り込み、続きを読み込めます。
  *
  * @param props - 最初に絞り込むカテゴリー
  * @returns 描画する要素

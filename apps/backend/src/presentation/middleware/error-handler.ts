@@ -30,7 +30,7 @@ const STATUS: Record<ErrorKind, ContentfulStatusCode> = {
 };
 
 /**
- * ステータスごとのログのレベルを決めます（5xx は error、外部・回数制限・認証の失敗は warn、そのほかの 4xx は info。#33・#49）。
+ * ステータスごとのログのレベルを決めます（5xx は error、外部・回数制限・認証の失敗は warn、そのほかの 4xx は info、#33・#49）。
  *
  * @param kind - エラーの種類（アプリのエラーでなければ null）
  * @param status - HTTP のステータス
@@ -68,8 +68,10 @@ const HTTP_EXCEPTION_CODES: Partial<Record<number, ErrorCode>> = {
 };
 
 /**
- * 共通のエラーハンドラーです（#33）。HTTP のステータスへの変換は、ここだけで行います。
- * 想定外のエラーは 500（internal_server_error）にし、内部の情報（スタックトレース・SQL）はレスポンスに含めません。ログには出します。
+ * 共通のエラーハンドラーです（#33）。
+ * HTTP のステータスへの変換は、ここだけで行います。
+ * 想定外のエラーは 500（internal_server_error）にし、内部の情報（スタックトレース・SQL）はレスポンスに含めません。
+ * ログには出します。
  *
  * @param error - 発生したエラー
  * @param c - リクエストのコンテキスト

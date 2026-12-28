@@ -28,7 +28,7 @@ import { assign } from '../../support/mappers/assign';
 import { ItemResponse } from '../response/item-response';
 
 /**
- * 本文の属性（スネークケース。省略は null）を、アイテムの属性にします。
+ * 本文の属性（スネークケース、省略は null）を、アイテムの属性にします。
  *
  * @param body - リクエストの本文
  * @returns アイテムの属性の DTO
@@ -38,7 +38,8 @@ const toAttributes = (body: object): ItemAttributesDto => assign(new ItemAttribu
 export type ItemControllerDeps = Omit<ItemServiceDeps, 'logger'> & { transactions: TransactionRunner };
 
 /**
- * アイテム管理（クローゼット）の API の Controller クラスです（#32）。入力を DTO にしてユースケースを呼び、値オブジェクトを応答にします。
+ * アイテム管理（クローゼット）の API の Controller クラスです（#32）。
+ * 入力を DTO にしてユースケースを呼び、値オブジェクトを応答にします。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -157,7 +158,8 @@ export class ItemController {
 
   /**
    * 一括登録の冪等キーの再送の応答を作ります（署名付き URL は 1 時間で切れるため、登録したアイテムを読み直して返します）。
-   * その後に削除されたアイテムは含めません。編集されていれば編集後の値です。
+   * その後に削除されたアイテムは含めません。
+   * 編集されていれば編集後の値です。
    *
    * @param body - 保持した応答の本文
    * @param c - リクエストのコンテキスト

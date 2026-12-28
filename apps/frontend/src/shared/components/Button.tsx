@@ -19,14 +19,21 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   /** 右端に「>」を表示する */
   chevron?: boolean;
   size?: 'md' | 'lg';
-  /** 送信中。押せないようにし、読み上げにも伝える（#33） */
+  /**
+   * 送信中。
+   * 押せないようにし、読み上げにも伝える（#33）
+   */
   busy?: boolean;
-  /** サーバーに送るボタン。オフラインのあいだは押せないようにする（#41） */
+  /**
+   * サーバーに送るボタン。
+   * オフラインのあいだは押せないようにする（#41）
+   */
   submit?: boolean;
 };
 
 /**
- * 角丸の大きいボタンのコンポーネントです（スマホの PillButton）。primary は紺のグラデーションです。
+ * 角丸の大きいボタンのコンポーネントです（スマホの PillButton）。
+ * primary は紺のグラデーションです。
  *
  * @param props - 文言・種類・アイコン・大きさ・処理中か・無効か など
  * @returns 描画する要素

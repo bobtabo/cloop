@@ -83,7 +83,8 @@ export const fakeUrlSigner: ImageUrlSigner = {
 };
 
 /**
- * メモリーのジョブの保持先クラスです（テスト用）。権利の期限は扱いません。
+ * メモリーのジョブの保持先クラスです（テスト用）。
+ * 権利の期限は扱いません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -167,7 +168,8 @@ export class MemoryJobStore implements JobStore {
 }
 
 /**
- * 送ったメッセージを集めるキュークラスです（テスト用）。failWith を入れると、送るときにその例外を投げます。
+ * 送ったメッセージを集めるキュークラスです（テスト用）。
+ * failWith を入れると、送るときにその例外を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -205,7 +207,8 @@ export class MemoryJobQueue implements JobQueue {
 }
 
 /**
- * 決まった値を返す気象の取得のクラスです（テスト用）。failure を入れると、その例外を投げます。
+ * 決まった値を返す気象の取得のクラスです（テスト用）。
+ * failure を入れると、その例外を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

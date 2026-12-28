@@ -20,7 +20,8 @@ export type WeatherState =
   | { type: 'loaded'; forecast: WeatherForecast };
 
 /**
- * 天気予報を読み込みます。地域を省略すると、利用設定の活動地域の予報にします。
+ * 天気予報を読み込みます。
+ * 地域を省略すると、利用設定の活動地域の予報にします。
  *
  * @param date - 日付（今日・明日）
  * @param region - 活動地域（null なら利用設定の活動地域）

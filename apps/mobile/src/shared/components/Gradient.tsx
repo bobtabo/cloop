@@ -16,14 +16,18 @@ type GradientStop = {
 
 type GradientProps = {
   stops: GradientStop[];
-  /** グラデーションの向き（0〜1 の座標）。既定は左上から右下 */
+  /**
+   * グラデーションの向き（0〜1 の座標）。
+   * 既定は左上から右下
+   */
   from?: { x: number; y: number };
   to?: { x: number; y: number };
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * 背景のグラデーションのコンポーネントです。親要素いっぱいに敷きます（親に overflow: 'hidden' と角丸を指定します）。
+ * 背景のグラデーションのコンポーネントです。
+ * 親要素いっぱいに敷きます（親に overflow: 'hidden' と角丸を指定します）。
  * CSS の linear-gradient を react-native-svg で再現します。
  *
  * @param props - 色の位置・始点・終点

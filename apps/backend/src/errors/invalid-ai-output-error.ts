@@ -7,7 +7,7 @@
 import { ExternalServiceError } from './external-service-error';
 
 /**
- * AI の応答が決めた形になっていない（スキーマ・区分値・矩形の範囲の違反。#35「AI 入出力制御」）エラーのクラスです。
+ * AI の応答が決めた形になっていない（スキーマ・区分値・矩形の範囲の違反、#35「AI 入出力制御」）エラーのクラスです。
  * 生成し直せば通ることがあるため、外部サービスの一時的な失敗として扱い、ジョブを再試行します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

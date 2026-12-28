@@ -31,7 +31,7 @@ import type { PickedItem, SceneCode, SuggestedItem, SuggestionRegeneration, Sugg
 /** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
 export const MAX_PICKED_ITEMS = 10;
 
-/** 提案の流れの段階（#41。条件 → 提案中 → 提案結果 → 着用履歴の登録 → 登録完了）。 */
+/** 提案の流れの段階（#41、条件 → 提案中 → 提案結果 → 着用履歴の登録 → 登録完了）。 */
 export type SuggestionStep = 'condition' | 'suggesting' | 'result' | 'record' | 'recorded';
 
 /** 着用予定日（今日・明日）。 */
@@ -307,7 +307,7 @@ export function useSuggestion() {
           setRecordError(describeApiError(error));
           return;
         }
-        // 登録できたら、次は新しい登録として送る。失敗したときは、送り直しても二重に登録しないよう同じキーを使う
+        // 登録できたら、次は新しい登録として送る、失敗したときは、送り直しても二重に登録しないよう同じキーを使う
         idempotencyKey.current = null;
         recordFor.current = null;
         setStep('recorded');

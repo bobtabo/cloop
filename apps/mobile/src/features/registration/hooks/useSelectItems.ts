@@ -11,7 +11,8 @@ import { MAX_REGISTER_ITEMS } from '../types';
 import { useRegistration } from './useRegistration';
 
 /**
- * 登録対象の選択の画面のロジックです。一度に登録できる件数までしか選べません。
+ * 登録対象の選択の画面のロジックです。
+ * 一度に登録できる件数までしか選べません。
  *
  * @returns 状態と操作
  */

@@ -10,7 +10,7 @@ import type { UserService } from './user-service';
 
 /**
  * ログイン中のユーザー（マイページ上部）を返す UseCase クラスです。
- * アバターは、ログイン中のプロバイダーの連携のものです（解除済み・未設定・Amazon は null。ほかのプロバイダーのもので代用しません）。
+ * アバターは、ログイン中のプロバイダーの連携のものです（解除済み・未設定・Amazon は null、ほかのプロバイダーのもので代用しません）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

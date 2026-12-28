@@ -87,7 +87,7 @@ type Registration = {
   /** 解析を待つのをやめる（解析中の画面を離れたとき） */
   cancelAnalysis: () => void;
   detected: DetectedItem[];
-  /** 検出アイテムの画像（送った画像の端末の URI。無ければ、解析が返した URL） */
+  /** 検出アイテムの画像（送った画像の端末の URI、無ければ、解析が返した URL） */
   imageOf: (item: DetectedItem) => string | undefined;
   /** 登録対象として選んだ検出アイテムの位置（検出順） */
   selected: number[];
@@ -114,7 +114,8 @@ const RegistrationContext = createContext<Registration | null>(null);
  * 登録の画面のあいだで持つコンポーネントです（#41）。
  * - 画像は長辺を縮めた JPEG にしてから、署名付き URL（POST）で一時領域に送ります（#24）
  * - 解析はジョブとして登録し、完了するまで状態を問い合わせます（#13）
- * - 登録は冪等キーを付けて送ります。通信が切れて結果が分からないときは、同じキーで送り直します
+ * - 登録は冪等キーを付けて送ります。
+ *   通信が切れて結果が分からないときは、同じキーで送り直します
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
@@ -282,7 +283,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
         setRegisterError(describeApiError(error));
         return { ok: false, errorIndex: firstErrorIndex(serverErrors) };
       }
-      // 登録できたら、次は新しい登録として送る。失敗したとき（同じ操作を処理中の 409 を含む）は、
+      // 登録できたら、次は新しい登録として送る、失敗したとき（同じ操作を処理中の 409 を含む）は、
       // 同じ内容のまま送り直しても二重に登録しないよう、同じキーを使い続ける
       idempotencyKey.current = null;
       setRegistered(response.data.data);
@@ -373,7 +374,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       setFieldErrors((current) =>
         current.map((list, position) => (position === index ? list.filter((error) => error.field !== key) : list)),
       );
-      // 内容を変えたら、新しい登録として送る。前の登録のエラーも消す
+      // 内容を変えたら、新しい登録として送る、前の登録のエラーも消す
       idempotencyKey.current = null;
       setRegisterError(null);
     },

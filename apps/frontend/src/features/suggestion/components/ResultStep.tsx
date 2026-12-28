@@ -17,7 +17,8 @@ import { ItemThumb } from '@/features/closet';
 import type { SuggestionFlow } from '../hooks/useSuggestion';
 
 /**
- * 提案結果のコンポーネントです。全身コーディネートの案・提案理由・カテゴリー別候補を出し、
+ * 提案結果のコンポーネントです。
+ * 全身コーディネートの案・提案理由・カテゴリー別候補を出し、
  * 再提案（全体／アイテムを指定して変える・残す／カテゴリー）・手動の差し替え・元の提案に戻す・着用履歴の登録へ進めます（#2・#41）。
  *
  * @param props - 提案の流れ

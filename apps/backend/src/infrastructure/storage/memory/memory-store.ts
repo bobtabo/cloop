@@ -28,7 +28,7 @@ export class MemoryStore implements RateLimitStore, IdempotencyStore {
    * コンストラクタです。
    *
    * @param now - 現在の時刻（ミリ秒）を返す関数
-   * @param sweepIntervalMs - 期限の切れた項目をまとめて消す間隔（ミリ秒。同じキーが二度と使われなくても、メモリを返す）
+   * @param sweepIntervalMs - 期限の切れた項目をまとめて消す間隔（ミリ秒、同じキーが二度と使われなくても、メモリを返す）
    */
   constructor(
     private readonly now: () => number = Date.now,
@@ -65,7 +65,8 @@ export class MemoryStore implements RateLimitStore, IdempotencyStore {
    *
    * @param map - 項目の入れ物
    * @param key - キー
-   * @returns 項目。無ければ undefined
+   * @returns 項目。
+   * 無ければ undefined
    */
   private alive<T>(map: Map<string, Entry<T>>, key: string): Entry<T> | undefined {
     this.sweep();

@@ -12,7 +12,7 @@ import type { SuggestionPlan } from './suggestion-plan';
 
 /** AI の応答を確かめる決まり（#35「存在しない・論理削除済み・除外のアイテム」）。 */
 export type SuggestionRules = {
-  /** 提案に使えるアイテム（本人の保有中のアイテム。ID → カテゴリー）。 */
+  /** 提案に使えるアイテム（本人の保有中のアイテム、ID → カテゴリー）。 */
   items: ReadonlyMap<number, Category>;
   /** 含めてはいけないアイテム（避けたいアイテム・再提案で変えるアイテム）。 */
   excluded: ReadonlySet<number>;

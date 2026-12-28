@@ -12,9 +12,16 @@ import { colors, screenPadding, spacing } from '@/shared/theme';
 
 type ScreenProps = {
   children: ReactNode;
-  /** 画面全体をスクロールさせる。一覧（FlatList）を置く画面では false にする */
+  /**
+   * 画面全体をスクロールさせる。
+   * 一覧（FlatList）を置く画面では false にする
+   */
   scroll?: boolean;
-  /** Safe Area を考慮する辺。タブ内の画面は下端をタブバーが扱うため top のみ。タブの無い画面は bottom も指定する */
+  /**
+   * Safe Area を考慮する辺。
+   * タブ内の画面は下端をタブバーが扱うため top のみ。
+   * タブの無い画面は bottom も指定する
+   */
   edges?: Edge[];
   /** 画面の背面に敷く装飾（グラデーション等） */
   background?: ReactNode;
@@ -22,7 +29,8 @@ type ScreenProps = {
 };
 
 /**
- * 画面の土台のコンポーネントです。背景色・Safe Area・左右の余白をそろえます。
+ * 画面の土台のコンポーネントです。
+ * 背景色・Safe Area・左右の余白をそろえます。
  *
  * @param props - 中身・スクロールするか・Safe Area の辺・背景
  * @returns 描画する要素

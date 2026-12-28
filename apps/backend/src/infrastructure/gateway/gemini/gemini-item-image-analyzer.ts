@@ -9,7 +9,7 @@ import type { GeminiClient } from './gemini-client';
 import { ITEM_ANALYSIS_INSTRUCTION, ITEM_ANALYSIS_PROMPT_VERSION, ITEM_ANALYSIS_SCHEMA } from './prompts/item-analysis';
 
 /**
- * 画像解析を Gemini API で行うクラスです（すべての画像をまとめて 1 回で送ります。#35）。
+ * 画像解析を Gemini API で行うクラスです（すべての画像をまとめて 1 回で送ります、#35）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

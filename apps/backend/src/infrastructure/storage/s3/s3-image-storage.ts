@@ -26,7 +26,7 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 export const s3Error = (error: unknown) => new ExternalServiceError('s3', { cause: error });
 
 /**
- * S3 の画像の保存先クラスです（#24。非公開のバケット）。
+ * S3 の画像の保存先クラスです（#24、非公開のバケット）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -56,7 +56,7 @@ export class S3ImageStorage implements ImageStorage {
       const { url, fields } = await createPresignedPost(this.clients.s3Public, {
         Bucket: this.bucket,
         Key: key,
-        // 形式とサイズの上限を条件に含める（#24）。キーは固定し、ほかのキーには送れない
+        // 形式とサイズの上限を条件に含める（#24）、キーは固定し、ほかのキーには送れない
         Conditions: [
           ['content-length-range', 1, options.maxBytes],
           ['eq', '$Content-Type', options.contentType],
@@ -132,7 +132,7 @@ export class S3ImageStorage implements ImageStorage {
       const objects: ObjectIdentifier[] = [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].flatMap((v) =>
         v.Key ? [{ Key: v.Key, VersionId: v.VersionId }] : [],
       );
-      // 1 ページは 1,000 件まで（DeleteObjects の上限と同じ）。バージョンと削除マーカーを合わせると超えることがある
+      // 1 ページは 1,000 件まで（DeleteObjects の上限と同じ）、バージョンと削除マーカーを合わせると超えることがある
       for (let start = 0; start < objects.length; start += 1000) {
         await this.deleteObjects(objects.slice(start, start + 1000));
       }

@@ -5,7 +5,8 @@
  */
 
 /**
- * 入力の検証のルール。OpenAPI のスキーマのうち、検証に使うキーワードだけを持つ（scripts/rules.ts が作る）。
+ * 入力の検証のルール。
+ * OpenAPI のスキーマのうち、検証に使うキーワードだけを持つ（scripts/rules.ts が作る）。
  * `$ref` は components.schemas の名前（`#/components/schemas/` を除いたもの）。
  */
 export type SchemaRule = {
@@ -49,5 +50,8 @@ export type OperationRules = {
 export type FieldErrorCode =
   'required' | 'too_long' | 'too_short' | 'out_of_range' | 'invalid_format' | 'invalid_value' | 'duplicated';
 
-/** 項目ごとの違反。field は本文の項目の位置（配列は添字。例：`items[0].name`）、またはパラメーターの名前。 */
+/**
+ * 項目ごとの違反。
+ * field は本文の項目の位置（配列は添字、例：`items[0].name`）、またはパラメーターの名前。
+ */
 export type FieldError = { field: string; code: FieldErrorCode };

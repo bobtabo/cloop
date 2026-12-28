@@ -27,7 +27,7 @@ const STEPS: Record<SuggestionStep, { title: string; back: SuggestionStep | null
 };
 
 /**
- * コーディネート提案の画面のコンポーネントです（#41。条件 → 提案中 → 提案結果 → 着用履歴の登録 → 登録完了）。
+ * コーディネート提案の画面のコンポーネントです（#41、条件 → 提案中 → 提案結果 → 着用履歴の登録 → 登録完了）。
  *
  * @returns 描画する要素
  */

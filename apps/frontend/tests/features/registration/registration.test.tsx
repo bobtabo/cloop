@@ -161,7 +161,7 @@ describe('解析から登録まで', () => {
 
     await poll(2);
     expect(await screen.findByRole('heading', { name: '登録するアイテムの選択' })).toBeInTheDocument();
-    // はじめはすべて選んだ状態。デニムを外す
+    // はじめはすべて選んだ状態、デニムを外す
     await u.click(screen.getByRole('checkbox', { name: /デニム/ }));
     await u.click(screen.getByRole('button', { name: '1 件の情報を確認する' }));
 

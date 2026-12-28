@@ -13,7 +13,7 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 import { isFinished, type Job, type JobFailureCode } from '../../../domain/job';
 import { userKey } from '../../../support/cache/keys';
 
-/** ジョブの状態の保持期間（#13・#23。画像解析の結果は登録の確定前の一時データで、失われても再実行で戻せる）。 */
+/** ジョブの状態の保持期間（#13・#23、画像解析の結果は登録の確定前の一時データで、失われても再実行で戻せる）。 */
 export const JOB_TTL_SECONDS = 24 * 60 * 60;
 
 /** 権利を持っているときだけ、ジョブを書き換えて権利を返す（KEYS: ジョブ・権利、ARGV: 権利の値・ジョブの JSON）。 */
@@ -171,7 +171,8 @@ export class ValkeyJobStore implements JobStore {
    * @param jobId - ジョブ ID
    * @param leaseSeconds - 権利の期限（秒）
    * @param condition - ジョブの条件
-   * @returns 取った権利。取れなかったら null
+   * @returns 取った権利。
+   * 取れなかったら null
    */
   private async claimIf(
     userId: number,

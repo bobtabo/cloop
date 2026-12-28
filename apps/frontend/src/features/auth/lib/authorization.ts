@@ -10,7 +10,10 @@ import { Provider } from '@cloop/shared';
 import { codeChallengeOf, randomToken } from './pkce';
 import { PROVIDER_CONFIGS } from './providers';
 
-/** 認可画面を開く目的（ログイン・プロバイダーの追加・退会の再認証）。戻ったときの検証にも使います。 */
+/**
+ * 認可画面を開く目的（ログイン・プロバイダーの追加・退会の再認証）。
+ * 戻ったときの検証にも使います。
+ */
 const PURPOSES = ['login', 'link', 'withdraw'] as const;
 
 /** 認可画面を開く目的。 */
@@ -43,7 +46,7 @@ const STORAGE_KEY = 'cloop.pending-authorization';
 export const CALLBACK_PATH = '/auth/callback';
 
 /**
- * 認可画面の URL を作り、戻ったときに確かめる値を覚えておきます（#25。state・PKCE・OIDC では nonce）。
+ * 認可画面の URL を作り、戻ったときに確かめる値を覚えておきます（#25、state・PKCE・OIDC では nonce）。
  *
  * @param provider - プロバイダー
  * @param purpose - 目的

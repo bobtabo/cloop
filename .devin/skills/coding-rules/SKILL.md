@@ -48,18 +48,8 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
 
-# TSDoc の説明の途中に空行が無いか（空行は説明とタグの間だけ。ファイルコメントは除く）
-git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' \
-  | xargs perl -0ne 'while (/^[ \t]*\*[ \t]+([^@\s][^\n]*)\n[ \t]*\*[ \t]*\n[ \t]*\*[ \t]+([^@\s\/][^\n]*)$/mg) { print "$ARGV: $1\n" unless $2 =~ /^Copyright/ }' || true
-
-# TSDoc に @see・{@link} などの参照のタグが無いか
-git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '@see\b|\{@link' || true
-
-# 行コメント（//）の文末に句点（。）が無いか
-git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '^\s*//.*。\s*$' || true
-
-# 100 ステップを超える関数・1000 ステップを超えるファイルが無いか（ESLint の max-lines-per-function・max-lines）
-pnpm -s exec eslint . | grep -E 'max-lines' || true
+# コメントの書き方（句点・1 行 1 文・空行・参照のタグ）と大きさの上限（ESLint の cloop/*・max-lines-per-function・max-lines）
+pnpm -s exec eslint . | grep -E 'cloop/|max-lines' || true
 ```
 
 ## 4. レビューするとき

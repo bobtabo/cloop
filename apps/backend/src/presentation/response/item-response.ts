@@ -12,7 +12,7 @@ import type { ItemSummaryVo } from '../../domain/item/valueobject/item-summary-v
 import { toSnakeCase } from '../../support/mappers/case';
 
 /**
- * アイテムの応答（値オブジェクト → API の形。スネークケース・日本時間の日時）の Response クラスです。
+ * アイテムの応答（値オブジェクト → API の形、スネークケース・日本時間の日時）の Response クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

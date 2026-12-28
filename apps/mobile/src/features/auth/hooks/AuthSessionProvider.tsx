@@ -25,13 +25,19 @@ export const SESSION_EXPIRED_MESSAGE = 'もう一度ログインしてくださ�
 
 export type AuthContextValue = {
   status: AuthStatus;
-  /** 使っている途中でログインが切れたときの案内。出したら clearNotice で消す */
+  /**
+   * 使っている途中でログインが切れたときの案内。
+   * 出したら clearNotice で消す
+   */
   notice: string | null;
   clearNotice: () => void;
   api: ApiClient;
   /** ログインの API（POST /auth/login）が返したユーザー ID と JWT を保存し、ログイン中にする */
   signIn: (credentials: Credentials) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、端末のユーザー ID と JWT は消す（#28） */
+  /**
+   * ログアウトする。
+   * API の失敗にかかわらず、端末のユーザー ID と JWT は消す（#28）
+   */
   signOut: () => Promise<void>;
   /** ログインの状態を確かめ直す（unavailable からの再試行） */
   restore: () => Promise<void>;
@@ -67,7 +73,7 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
     }),
   );
 
-  // ログインが切れたら、ログインしていない状態にする。使っている途中で切れたときだけ案内を出す
+  // ログインが切れたら、ログインしていない状態にする、使っている途中で切れたときだけ案内を出す
   useEffect(
     () =>
       session.subscribe((event) => {
@@ -111,7 +117,8 @@ export function AuthSessionProvider({ children, baseUrl = apiBaseUrl, fetch, tok
 }
 
 /**
- * 保存したログイン状態を確かめます。思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にします。
+ * 保存したログイン状態を確かめます。
+ * 思わぬ失敗でも起動画面に留まらないよう、確かめられなかった状態（再試行できる）にします。
  *
  * @param session - ログインのセッション
  * @returns ログインの状態
@@ -120,7 +127,8 @@ const restoreOrUnavailable = (session: Session): Promise<AuthStatus> =>
   session.restore().catch(() => 'unavailable' as const);
 
 /**
- * ログインの状態と API クライアントを返します。AuthSessionProvider の中で使います。
+ * ログインの状態と API クライアントを返します。
+ * AuthSessionProvider の中で使います。
  *
  * @returns ログインの状態と API クライアント
  * @throws Error AuthSessionProvider の外で使ったとき

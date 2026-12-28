@@ -15,7 +15,8 @@ import { colors, spacing } from '@/shared/theme';
 import { useWearRecordForm } from '../hooks/useWearRecordForm';
 
 /**
- * 提案結果からの着用履歴の登録画面のコンポーネントです（#2 §4・#3 §3・§4）。評価は任意です。
+ * 提案結果からの着用履歴の登録画面のコンポーネントです（#2 §4・#3 §3・§4）。
+ * 評価は任意です。
  *
  * @returns 描画する要素
  */

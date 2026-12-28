@@ -95,7 +95,8 @@ export function CameraScreen({ adding = false }: { adding?: boolean }) {
 }
 
 /**
- * カメラの許可を求める表示のコンポーネントです。もう尋ねられないときは、設定を開けるようにします。
+ * カメラの許可を求める表示のコンポーネントです。
+ * もう尋ねられないときは、設定を開けるようにします。
  *
  * @param props - カメラの画面の状態と操作
  * @returns 描画する要素

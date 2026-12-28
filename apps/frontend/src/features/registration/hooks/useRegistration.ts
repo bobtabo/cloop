@@ -38,7 +38,7 @@ export const MAX_IMAGES = 10;
 /** 一度に登録できる件数（登録の API の上限）。 */
 export const MAX_REGISTER_ITEMS = 10;
 
-/** 登録の流れの段階（#41。登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。 */
+/** 登録の流れの段階（#41、登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。 */
 export type RegistrationStep = 'method' | 'confirm' | 'analyzing' | 'select' | 'edit' | 'complete';
 
 /** 解析中の段階。 */
@@ -86,7 +86,8 @@ const IMAGE_UNREADABLE = '画像を読み込めませんでした。別の画像
  * アイテム登録の流れ（画像の選択 → 縮小・アップロード → AI 画像解析 → 登録対象の選択 → 確認・編集 → 一括登録）の状態を持ちます（#41）。
  * - 画像は長辺を縮めた JPEG にしてから、署名付き URL（POST）で一時領域に送ります（#24）
  * - 解析はジョブとして登録し、完了するまで状態を問い合わせます（#13）
- * - 登録は冪等キーを付けて送ります。通信が切れて結果が分からないときは、同じキーで送り直します
+ * - 登録は冪等キーを付けて送ります。
+ *   通信が切れて結果が分からないときは、同じキーで送り直します
  *
  * @returns 状態と操作
  */
@@ -288,7 +289,7 @@ export function useRegistration(): Registration {
           setRegisterError(describeApiError(error));
           return;
         }
-        // 登録できたら、次は新しい登録として送る。失敗したとき（同じ操作を処理中の 409 を含む）は、
+        // 登録できたら、次は新しい登録として送る、失敗したとき（同じ操作を処理中の 409 を含む）は、
         // 同じ内容のまま送り直しても二重に登録しないよう、同じキーを使い続ける
         idempotencyKey.current = null;
         setRegisteredCount(response.data.data.length);

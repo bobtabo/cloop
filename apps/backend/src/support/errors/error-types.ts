@@ -8,7 +8,10 @@
 // Domain・Application は HTTP を知らないエラーを、エラーの値（code）を持たせて投げる
 // HTTP のステータスへの変換は、Presentation の共通のエラーハンドラーだけで行う
 
-/** エラーの種類。HTTP のステータスはここから決める（presentation/middleware/error-handler）。 */
+/**
+ * エラーの種類。
+ * HTTP のステータスはここから決める（presentation/middleware/error-handler）。
+ */
 export type ErrorKind =
   | 'validation'
   | 'bad_request'

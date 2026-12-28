@@ -60,7 +60,7 @@ describe('利用設定', () => {
     const conflict = await call('/api/settings/update', 'PUT', body);
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toEqual({ message: 'version_conflict' });
-    // 活動地域は必須。ライフスタイルは未設定に戻せる
+    // 活動地域は必須、ライフスタイルは未設定に戻せる
     expect((await call('/api/settings/update', 'PUT', { ...body, region: null, version: 1 })).status).toBe(400);
     expect((await call('/api/settings/update', 'PUT', { ...body, lifestyle: null, version: 1 })).status).toBe(200);
   });

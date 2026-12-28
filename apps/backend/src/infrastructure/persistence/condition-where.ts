@@ -7,7 +7,7 @@
 import { and, type Column, eq, getTableColumns, inArray, type SQL, type Table } from 'drizzle-orm';
 
 export type ConditionWhereOptions = {
-  /** Condition の項目名の読み替え（例：ids → id。配列は「いずれか」）。 */
+  /** Condition の項目名の読み替え（例：ids → id、配列は「いずれか」）。 */
   convert?: Readonly<Record<string, string>>;
   /** Condition の項目のほかに AND でつなぐ条件（キーワード・論理削除など）。 */
   extra?: readonly SQL[];
@@ -30,7 +30,8 @@ function columnEntries(table: Table, condition: object, convert: Readonly<Record
 }
 
 /**
- * Condition の、テーブルの列と同じ名前の項目のうち、指定したもの（null 以外）すべてで絞る条件を作ります。配列は IN、それ以外は等しいで絞ります。
+ * Condition の、テーブルの列と同じ名前の項目のうち、指定したもの（null 以外）すべてで絞る条件を作ります。
+ * 配列は IN、それ以外は等しいで絞ります。
  * 列にない項目（並び替え・ページなど）は使いません。
  *
  * @param table - テーブル
@@ -48,7 +49,8 @@ export function conditionWhere(table: Table, condition: object, options: Conditi
 }
 
 /**
- * 配列の項目が空（いずれにも当たらない）かを判定します。空の IN は書けないため、問い合わせずに空の結果にします。
+ * 配列の項目が空（いずれにも当たらない）かを判定します。
+ * 空の IN は書けないため、問い合わせずに空の結果にします。
  *
  * @param condition - 検索条件
  * @returns 空の配列の項目があれば true

@@ -18,7 +18,7 @@ import { JobResponse } from '../response/job-response';
 export type JobControllerDeps = Omit<JobServiceDeps, 'logger'>;
 
 /**
- * 非同期ジョブの API（画像解析の登録・ジョブの状態の問い合わせ。#13・#35）の Controller クラスです。
+ * 非同期ジョブの API（画像解析の登録・ジョブの状態の問い合わせ、#13・#35）の Controller クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -41,7 +41,8 @@ export class JobController {
   }
 
   /**
-   * 画像解析のジョブを登録して 202 を返します。結果は GET /jobs/{job_id} で受け取ってもらいます。
+   * 画像解析のジョブを登録して 202 を返します。
+   * 結果は GET /jobs/{job_id} で受け取ってもらいます。
    *
    * @param c - リクエストのコンテキスト
    * @returns 受け付けたジョブの応答

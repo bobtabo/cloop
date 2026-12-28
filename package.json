@@ -12,6 +12,7 @@
     "local": "bash infra/docker/bin/docker-local.sh",
     "local:auth": "bash infra/docker/bin/setup-auth-server-url.sh",
     "lint": "eslint .",
+    "test:eslint": "node --test \"tests/eslint/**/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",

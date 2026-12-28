@@ -30,7 +30,8 @@ import { EvaluationFields } from './EvaluationFields';
 import { WearRecordFields } from './WearRecordFields';
 
 /**
- * 着用履歴の詳細の画面のコンポーネントです（`/history/record?id=`）。着用情報・気象・アイテム・評価を出し、
+ * 着用履歴の詳細の画面のコンポーネントです（`/history/record?id=`）。
+ * 着用情報・気象・アイテム・評価を出し、
  * 評価の登録・編集、着用情報の編集、削除を行います（#3・#41）。
  *
  * @returns 描画する要素
@@ -260,7 +261,10 @@ type SaveDialogProps<T> = {
   onClose: () => void;
 };
 
-/** 保存に失敗したときの表示。ほかの操作で内容が変わっていたら（409）、最新の内容を読み込めるようにする。 */
+/**
+ * 保存に失敗したときの表示。
+ * ほかの操作で内容が変わっていたら（409）、最新の内容を読み込めるようにする。
+ */
 function SaveError({ error, onReload }: { error: ApiError; onReload: () => void }) {
   return (
     // 削除の確認では文章（p）の中に出すため、span で包む

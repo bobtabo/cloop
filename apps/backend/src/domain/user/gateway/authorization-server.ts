@@ -5,7 +5,8 @@
  */
 
 /**
- * 認可サーバー（Gate）のインターフェースです。ログインのときに、JWT の発行と検証を依頼します。
+ * 認可サーバー（Gate）のインターフェースです。
+ * ログインのときに、JWT の発行と検証を依頼します。
  * 接続できない・タイムアウト・5xx・設定の誤り・検証の失敗は ExternalServiceError（ログインを 503 にする）にします。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

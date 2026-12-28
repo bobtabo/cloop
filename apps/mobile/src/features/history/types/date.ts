@@ -4,7 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-/** 着用日（YYYY-MM-DD）を扱う関数。端末のタイムゾーンに左右されないよう、日付の文字列のまま計算する。 */
+/**
+ * 着用日（YYYY-MM-DD）を扱う関数。
+ * 端末のタイムゾーンに左右されないよう、日付の文字列のまま計算する。
+ */
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土'] as const;
 
@@ -85,7 +88,7 @@ export const formatDate = (date: string) => {
 export const formatMonth = ({ year, month }: YearMonth) => `${year}年${month}月`;
 
 /**
- * 今日（YYYY-MM-DD。端末の日付）を返します。
+ * 今日（YYYY-MM-DD、端末の日付）を返します。
  *
  * @returns 今日の日付
  */

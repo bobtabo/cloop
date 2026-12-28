@@ -8,7 +8,7 @@ import { Redis, type RedisOptions } from 'ioredis';
 import type { Config } from '../../config';
 
 /**
- * Valkey のクライアントを作ります（#23。Redis 互換のため ioredis を使います）。
+ * Valkey のクライアントを作ります（#23、Redis 互換のため ioredis を使います）。
  * 使えないときに処理を長く止めないよう、接続・コマンドのタイムアウトを短くし、未接続のコマンドは待たずに失敗させます。
  * 接続は最初のコマンドのときに張ります（Lambda のコールドスタートで待ちません）。
  *

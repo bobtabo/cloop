@@ -17,11 +17,12 @@ export interface ItemProductRepository {
    * 商品情報を 1 件取得します。
    *
    * @param condition - 検索条件
-   * @returns 商品情報のエンティティ。無ければ null
+   * @returns 商品情報のエンティティ。
+   * 無ければ null
    */
   findById(condition: ItemProductCondition): Promise<ItemProduct | null>;
   /**
-   * 商品情報を登録します（そのアイテムの商品情報があれば上書きします。1 アイテムに 1 つ）。
+   * 商品情報を登録します（そのアイテムの商品情報があれば上書きします、1 アイテムに 1 つ）。
    *
    * @param product - 登録する商品情報
    */

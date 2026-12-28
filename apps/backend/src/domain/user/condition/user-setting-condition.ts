@@ -10,7 +10,8 @@ import type { UserSettingFields } from '../entity/user-setting';
 import { assign } from '../../../support/mappers/assign';
 
 /**
- * 利用設定（user_settings）の検索条件クラスです。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
+ * 利用設定（user_settings）の検索条件クラスです。
+ * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

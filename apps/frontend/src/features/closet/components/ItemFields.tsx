@@ -26,7 +26,7 @@ type ItemFieldsProps = {
 const selectClass = 'min-h-[46px] w-full rounded-md border bg-input-background px-3 text-lg disabled:bg-surface-muted';
 
 /**
- * アイテムの属性の入力欄のコンポーネントです（編集・登録の情報の確認で使います。#41）。
+ * アイテムの属性の入力欄のコンポーネントです（編集・登録の情報の確認で使います、#41）。
  * 柄・素材・生地の厚さ・サイズ・購入ショップ・メモは「その他の項目」としてたたんで出し、そこにエラーがあれば開きます。
  *
  * @param props - 入力欄の値・エラー・押せないか・変えたときの処理

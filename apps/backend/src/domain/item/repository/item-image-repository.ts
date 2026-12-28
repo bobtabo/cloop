@@ -22,7 +22,8 @@ export interface ItemImageRepository {
    */
   findByCondition(condition: ItemImageCondition): Promise<ItemImage[]>;
   /**
-   * 条件に合うアイテムごとの代表画像（表示順が最初の画像）を検索します。画像の無いアイテムは含めません。
+   * 条件に合うアイテムごとの代表画像（表示順が最初の画像）を検索します。
+   * 画像の無いアイテムは含めません。
    *
    * @param condition - 検索条件
    * @returns 代表画像のエンティティの一覧

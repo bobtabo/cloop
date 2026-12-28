@@ -19,20 +19,21 @@ import {
 
 const SERVICE = 'rakuten';
 
-/** 楽天市場商品検索 API（version 2026-07-01。接続先は openapi.rakuten.co.jp）。 */
+/** 楽天市場商品検索 API（version 2026-07-01、接続先は openapi.rakuten.co.jp）。 */
 export const RAKUTEN_ITEM_SEARCH_URL = 'https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260701';
 
 export type RakutenOptions = {
   applicationId: string;
-  /** アクセスキー（秘密情報。ヘッダーで送る）。 */
+  /** アクセスキー（秘密情報、ヘッダーで送る）。 */
   accessKey: string;
-  /** アプリの登録で許可した Web サイト（Origin ヘッダーで送る。違うと 403）。 */
+  /** アプリの登録で許可した Web サイト（Origin ヘッダーで送る、違うと 403）。 */
   origin: string;
   timeoutMs: number;
 };
 
 /**
- * 楽天市場の商品検索のクラスです（#35）。楽天市場はブランドの項目を持たないため、ブランドは null にします。
+ * 楽天市場の商品検索のクラスです（#35）。
+ * 楽天市場はブランドの項目を持たないため、ブランドは null にします。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

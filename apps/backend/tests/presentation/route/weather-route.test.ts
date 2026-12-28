@@ -13,7 +13,10 @@ import { fakeAuthDeps, MemoryCache } from '../../helpers/auth-fakes';
 import { FakeWeatherProvider } from '../../helpers/fakes';
 import { testApp } from '../../helpers/test-helpers';
 
-/** 日本時間 2026-12-26 の昼。今日は 12-26、明日は 12-27。 */
+/**
+ * 日本時間 2026-12-26 の昼。
+ * 今日は 12-26、明日は 12-27。
+ */
 const NOW = new Date('2026-12-26T12:00:00+09:00');
 
 function setup(region: 'tokyo' | null = 'tokyo') {

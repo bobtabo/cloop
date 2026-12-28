@@ -32,7 +32,8 @@ import { ProductPanel } from './ProductPanel';
 const PRODUCT_SERVICES = ExternalService.items.map((service) => service.label).join('・');
 
 /**
- * アイテム詳細の画面のコンポーネントです。URL の `?id=` のアイテムを出します（静的エクスポートのため、パスではなくクエリで受け取ります）。
+ * アイテム詳細の画面のコンポーネントです。
+ * URL の `?id=` のアイテムを出します（静的エクスポートのため、パスではなくクエリで受け取ります）。
  *
  * @returns 描画する要素
  */
@@ -45,7 +46,8 @@ export function ItemDetailScreen() {
 type Dialog = 'none' | 'edit' | 'remove' | 'product' | 'unlink';
 
 /**
- * アイテム詳細の中身のコンポーネントです（#41）。画像・お気に入り・属性・着用の集計・商品情報と、編集・削除の操作を出します。
+ * アイテム詳細の中身のコンポーネントです（#41）。
+ * 画像・お気に入り・属性・着用の集計・商品情報と、編集・削除の操作を出します。
  *
  * @param props - アイテム ID
  * @returns 描画する要素
@@ -239,7 +241,8 @@ function ItemImages({ item }: { item: Item }) {
 }
 
 /**
- * 属性の 1 行です。未設定なら「未設定」と出します。
+ * 属性の 1 行です。
+ * 未設定なら「未設定」と出します。
  *
  * @param props - 見出し・値
  * @returns 描画する要素

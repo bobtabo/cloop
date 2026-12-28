@@ -16,7 +16,10 @@ type Json = Record<string, unknown>;
  */
 const isObject = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
-/** 検証に使うキーワード。説明・例などは捨てる。 */
+/**
+ * 検証に使うキーワード。
+ * 説明・例などは捨てる。
+ */
 const NUMBER_KEYS = ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems'] as const;
 
 const SCHEMA_PREFIX = '#/components/schemas/';
@@ -73,7 +76,8 @@ function toRule(node: unknown): SchemaRule {
  *
  * @param node - パラメーター
  * @param parameters - components.parameters
- * @returns パラメーターのルール。対象外なら null
+ * @returns パラメーターのルール。
+ * 対象外なら null
  */
 function toParameter(node: unknown, parameters: Json): ParameterRule | null {
   let parameter = node;

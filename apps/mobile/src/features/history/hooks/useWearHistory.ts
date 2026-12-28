@@ -26,9 +26,9 @@ export type WearPeriod = (typeof wearPeriods)[number];
 /** 着用履歴の絞り込みの条件。 */
 export type WearFilter = {
   period: WearPeriod;
-  /** 着用シーン（選んだもののいずれか。空なら指定しない） */
+  /** 着用シーン（選んだもののいずれか、空なら指定しない） */
   scenes: readonly WearScene[];
-  /** 着用したアイテム（選んだもののいずれかを着用した履歴。空なら指定しない） */
+  /** 着用したアイテム（選んだもののいずれかを着用した履歴、空なら指定しない） */
   items: readonly PickedItem[];
 };
 
@@ -61,7 +61,8 @@ export function periodRange(period: WearPeriod, today: string): { from?: string;
 }
 
 /**
- * 着用履歴一覧のロジックです。期間・着用シーン・アイテムで絞り込んで新しい順に読み込み、続きはカーソルで読み込みます。
+ * 着用履歴一覧のロジックです。
+ * 期間・着用シーン・アイテムで絞り込んで新しい順に読み込み、続きはカーソルで読み込みます。
  *
  * @returns 画面の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -114,7 +115,8 @@ export function useWearHistory() {
   );
 
   /**
-   * はじめから読み込み直します。quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
+   * はじめから読み込み直します。
+   * quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
    * quiet で読み込めなければ、表示中の一覧とそのカーソル（previousCursor）に戻し、エラーを出します。
    */
   const loadFirst = useCallback(

@@ -67,7 +67,8 @@ const dateLabel = (value: string | null | undefined): string =>
   value && isDateString(value) ? formatJapaneseDate(value) : '';
 
 /**
- * アイテムの属性の一覧を作ります。基本の項目はいつも出し、その他の項目は値があるものだけ出します。
+ * アイテムの属性の一覧を作ります。
+ * 基本の項目はいつも出し、その他の項目は値があるものだけ出します。
  *
  * @param item - アイテム
  * @returns 項目名と値の組
@@ -352,7 +353,8 @@ function ProductSection({ product, detail }: { product: ItemProduct; detail: Ite
 }
 
 /**
- * 操作のエラーのコンポーネントです。競合（ほかの端末での変更）なら、最新の内容を読み込めるようにします。
+ * 操作のエラーのコンポーネントです。
+ * 競合（ほかの端末での変更）なら、最新の内容を読み込めるようにします。
  *
  * @param props - エラーの説明・読み込み直す処理
  * @returns 描画する要素

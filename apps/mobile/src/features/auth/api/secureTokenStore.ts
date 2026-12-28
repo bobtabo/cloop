@@ -9,12 +9,13 @@ import * as SecureStore from 'expo-secure-store';
 
 /** 保存のキー（端末の安全な保存領域の中で、このアプリだけが読める）。 */
 export const TOKEN_KEYS = {
-  /** ユーザー ID と JWT の組（JSON。組で保存し、片方だけが残らないようにする）。 */
+  /** ユーザー ID と JWT の組（JSON、組で保存し、片方だけが残らないようにする）。 */
   credentials: 'cloop.credentials',
 } as const;
 
 /**
- * 保存の設定。端末のロックを最初に解除したあとは読めるようにし（バックグラウンドからの通信のため）、
+ * 保存の設定。
+ * 端末のロックを最初に解除したあとは読めるようにし（バックグラウンドからの通信のため）、
  * 別の端末へのバックアップ・移行には含めない。
  */
 const OPTIONS: SecureStore.SecureStoreOptions = {
@@ -25,7 +26,8 @@ const OPTIONS: SecureStore.SecureStoreOptions = {
  * 保存した値を、ユーザー ID と JWT の組に戻します。
  *
  * @param raw - 保存した値
- * @returns 組。形が違えば null
+ * @returns 組。
+ * 形が違えば null
  */
 function parse(raw: string | null): Credentials | null {
   if (raw === null) return null;

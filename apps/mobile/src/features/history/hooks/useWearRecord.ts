@@ -39,7 +39,8 @@ export type WearRecordState =
 export type WearRecordDialog = 'evaluation' | 'delete' | null;
 
 /**
- * 着用履歴詳細のロジックです。評価の登録・編集、削除を行い、着用情報の編集の画面を開きます。
+ * 着用履歴詳細のロジックです。
+ * 評価の登録・編集、削除を行い、着用情報の編集の画面を開きます。
  * 更新・削除はバージョンを付けて送り、ほかの端末で変わっていたら（409）最新を読み込み直します。
  *
  * @param id - 着用履歴の ID
@@ -102,7 +103,10 @@ export function useWearRecord(id: number) {
 
   const record = state.type === 'loaded' ? state.record : null;
 
-  /** 送った操作の失敗を出します。ほかで変わっていた・なくなっていたら、最新を読み込み直します。 */
+  /**
+   * 送った操作の失敗を出します。
+   * ほかで変わっていた・なくなっていたら、最新を読み込み直します。
+   */
   const fail = (error: ApiError) => {
     setFieldErrors(error.errors);
     setActionError(describeApiError(error));

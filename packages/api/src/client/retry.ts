@@ -15,7 +15,10 @@ export type ReadOutcome<T> = { ok: true; data: T } | { ok: false; error: ApiErro
 export type RetryOptions = {
   /** 最初の 1 回のあとに再試行する回数 */
   retries?: number;
-  /** 再試行の前に待つ時間（ミリ秒）。回数ごとに倍にする */
+  /**
+   * 再試行の前に待つ時間（ミリ秒）。
+   * 回数ごとに倍にする
+   */
   delayMs?: number;
   /** 待ち方の差し替え（テスト用） */
   sleep?: (ms: number) => Promise<void>;

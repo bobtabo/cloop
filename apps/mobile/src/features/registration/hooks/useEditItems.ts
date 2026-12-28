@@ -12,7 +12,8 @@ import { type ItemForm, itemFieldErrorOf, OTHER_FIELDS } from '@/features/closet
 import { useRegistration } from './useRegistration';
 
 /**
- * 情報の確認・編集の画面のロジックです。選んだアイテムを 1 件ずつ確かめ、まとめて登録します。
+ * 情報の確認・編集の画面のロジックです。
+ * 選んだアイテムを 1 件ずつ確かめ、まとめて登録します。
  *
  * @returns 状態と操作
  */

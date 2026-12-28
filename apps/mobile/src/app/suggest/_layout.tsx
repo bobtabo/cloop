@@ -10,7 +10,8 @@ import { SuggestionFlowProvider } from '@/features/outfit';
 import { colors } from '@/shared/theme';
 
 /**
- * コーディネート提案フローのレイアウトのコンポーネントです。フロー内の画面で、提案条件・提案結果を共有します。
+ * コーディネート提案フローのレイアウトのコンポーネントです。
+ * フロー内の画面で、提案条件・提案結果を共有します。
  *
  * @returns 描画する要素
  */

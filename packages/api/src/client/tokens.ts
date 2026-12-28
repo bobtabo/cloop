@@ -11,7 +11,8 @@ export type Credentials = {
 };
 
 /**
- * スマホアプリのユーザー ID と JWT の保存先のインターフェースです。保存先はアプリごとに違うため、API クライアントからは差し替えられるようにします。
+ * スマホアプリのユーザー ID と JWT の保存先のインターフェースです。
+ * 保存先はアプリごとに違うため、API クライアントからは差し替えられるようにします。
  * - スマホアプリ：端末の安全な保存領域（iOS の Keychain・Android の Keystore）に保存します
  * - Web アプリ：HttpOnly のクッキーで持つため、使いません
  *
@@ -21,7 +22,8 @@ export interface TokenStore {
   /**
    * 保存した組を返します。
    *
-   * @returns ユーザー ID と JWT の組。片方でも無ければ null
+   * @returns ユーザー ID と JWT の組。
+   * 片方でも無ければ null
    */
   get(): Credentials | null | Promise<Credentials | null>;
   /**

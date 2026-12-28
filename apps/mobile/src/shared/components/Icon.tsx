@@ -171,7 +171,10 @@ type IconProps = {
   name: IconName;
   size?: number;
   color?: ColorValue;
-  /** 図形の塗り。未指定なら塗りなし */
+  /**
+   * 図形の塗り。
+   * 未指定なら塗りなし
+   */
   fill?: ColorValue;
   strokeWidth?: number;
   /** 180 度回転（評価の「好みではない」等） */

@@ -13,6 +13,6 @@ export type DetectedItem = components['schemas']['ItemAnalysisResult']['detected
 export type SelectedImage = {
   id: string;
   file: File;
-  /** プレビューの URL（URL.createObjectURL。使い終わったら解放する）。 */
+  /** プレビューの URL（URL.createObjectURL、使い終わったら解放する）。 */
   previewUrl: string;
 };

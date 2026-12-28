@@ -24,7 +24,8 @@ const weekdayColor = (weekday: number) =>
   weekday === 0 ? colors.sunday : weekday === 6 ? colors.saturday : colors.text;
 
 /**
- * 着用履歴カレンダーのコンポーネントです。月単位で、日付ごとの着用アイテムを表示します（#3 §5.2）。
+ * 着用履歴カレンダーのコンポーネントです。
+ * 月単位で、日付ごとの着用アイテムを表示します（#3 §5.2）。
  *
  * @returns 描画する要素
  */

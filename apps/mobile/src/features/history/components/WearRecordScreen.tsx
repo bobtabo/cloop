@@ -30,7 +30,8 @@ import { EvaluationFields } from './EvaluationFields';
 import { FeelingIcon, WeatherIcon } from './WearIcons';
 
 /**
- * 着用履歴詳細の画面のコンポーネントです（#3）。評価の登録・編集、着用情報の編集、削除ができます。
+ * 着用履歴詳細の画面のコンポーネントです（#3）。
+ * 評価の登録・編集、着用情報の編集、削除ができます。
  *
  * @param props - 着用履歴の ID
  * @returns 描画する要素
@@ -215,7 +216,8 @@ function RecordContent({ record, detail }: { record: WearRecord; detail: ReturnT
 }
 
 /**
- * 着用したアイテムの 1 行のコンポーネントです。クローゼットから削除したアイテムは開けません。
+ * 着用したアイテムの 1 行のコンポーネントです。
+ * クローゼットから削除したアイテムは開けません。
  *
  * @param props - 着用したアイテム・開くときの処理
  * @returns 描画する要素

@@ -142,6 +142,9 @@ cloop/
 │           ├── develop/
 │           ├── staging/
 │           └── production/
+├── eslint/                    # ESLint の独自ルール（コメントの書き方。AGENTS.md の決まりを確かめる）
+├── tests/
+│   └── eslint/                # ESLint の独自ルールのテスト（pnpm test:eslint）
 ├── docs/
 │   ├── api-spec/              # API 仕様（OpenAPI）
 │   ├── database/              # データベース設計（DBML）

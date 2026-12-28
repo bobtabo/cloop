@@ -17,7 +17,8 @@ import { useAuth } from './AuthSessionProvider';
 export const SETUP_ROUTE = { pathname: '/mypage', params: { setup: '1' } } as const;
 
 /**
- * ソーシャルログインの画面のロジックです。認可画面を開き、戻ってきた認可コードでログインします（#25）。
+ * ソーシャルログインの画面のロジックです。
+ * 認可画面を開き、戻ってきた認可コードでログインします（#25）。
  *
  * @returns プロバイダー・ログインの操作・進んでいるプロバイダー・エラー
  */

@@ -20,7 +20,7 @@ const ctx = await context({
   target: 'node24',
   format: 'esm',
   sourcemap: true,
-  // コールドスタートの読み込みを軽くする。ログのエラーの名前（クラス名）は残す
+  // コールドスタートの読み込みを軽くする、ログのエラーの名前（クラス名）は残す
   minify: true,
   keepNames: true,
   // Secrets Manager は AWS だけで使い、遅れて読み込むため、Lambda の実行環境に入っている SDK を使う

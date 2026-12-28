@@ -12,7 +12,8 @@ import type { SuggestionRegenerationAddDto } from './dto/suggestion-regeneration
 import type { SuggestionService } from './suggestion-service';
 
 /**
- * コーディネート再提案のジョブを登録する UseCase クラスです（#2・#35）。結果は GET /jobs/{job_id} で受け取ってもらいます。
+ * コーディネート再提案のジョブを登録する UseCase クラスです（#2・#35）。
+ * 結果は GET /jobs/{job_id} で受け取ってもらいます。
  * ジョブが完了すると、直前の提案結果を更新します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -34,7 +35,8 @@ export class SuggestionRegenerationAdd {
    *
    * @param dto - 入力の DTO
    * @returns 登録したジョブ
-   * @throws NotFoundError 提案結果がない（保持期間が過ぎた等）とき。提案からやり直してもらいます
+   * @throws NotFoundError 提案結果がない（保持期間が過ぎた等）とき。
+   * 提案からやり直してもらいます
    * @throws BusinessRuleError 対象の案・アイテムが、いまのアイテムで確かめた直前の提案結果にないとき（invalid_regeneration_target）
    * @throws ExternalServiceError SQS に送れなかったとき
    */

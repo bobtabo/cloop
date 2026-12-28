@@ -14,7 +14,10 @@ type CommonProps = {
   label: string;
   /** 入力欄の下に出す補足 */
   hint?: string;
-  /** 形式の検証のエラー。入力欄の下に出す（#41） */
+  /**
+   * 形式の検証のエラー。
+   * 入力欄の下に出す（#41）
+   */
   error?: string;
   /** 必須の項目の印を付ける */
   required?: boolean;
@@ -27,7 +30,8 @@ const fieldClass =
   'w-full rounded-md border bg-input-background px-3 text-lg text-text placeholder:text-text-muted disabled:bg-surface-muted';
 
 /**
- * ラベル・補足・エラー付きの入力欄のコンポーネントです。multiline で複数行（メモ）にします。
+ * ラベル・補足・エラー付きの入力欄のコンポーネントです。
+ * multiline で複数行（メモ）にします。
  *
  * @param props - ラベル・補足・エラー・複数行か と、input・textarea の属性
  * @returns 描画する要素

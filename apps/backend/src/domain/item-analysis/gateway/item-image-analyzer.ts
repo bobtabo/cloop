@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// AI の呼び出し（#35「Gemini API 連携」）。用途ごとのインタフェースにし、Gemini 固有の型を Application 層に出さない
+// AI の呼び出し（#35「Gemini API 連携」）、用途ごとのインタフェースにし、Gemini 固有の型を Application 層に出さない
 // 実装は Infrastructure 層（Gemini API・テストとローカル用の偽物）
 
 /**
@@ -21,7 +21,8 @@ export interface ItemImageAnalyzer {
    * `{ items: [{ name, category, color, pattern, material, thickness, size, brand, appearances: [{ image, box_2d: [上, 左, 下, 右] }], best }] }`
    * （矩形は 0〜1000、判定できない項目は null）
    *
-   * @param images - 送る順の JPEG（向きを画素に反映済み）。番号（0 から）は応答の画像の番号と対応する
+   * @param images - 送る順の JPEG（向きを画素に反映済み）。
+   * 番号（0 から）は応答の画像の番号と対応する
    * @returns AI の応答の JSON
    * @throws ExternalServiceError 呼び出しに失敗したとき・レート制限・タイムアウト
    */

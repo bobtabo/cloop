@@ -11,7 +11,8 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 import type { AccountCleanupMessage, JobMessage } from '../../../domain/job';
 
 /**
- * SQS のジョブのキュークラスです（#13）。退会の後片付け（#30）も同じキューに送ります。
+ * SQS のジョブのキュークラスです（#13）。
+ * 退会の後片付け（#30）も同じキューに送ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

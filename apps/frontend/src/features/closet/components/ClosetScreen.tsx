@@ -18,7 +18,8 @@ import { ClosetFilterBar } from './ClosetFilterBar';
 import { ItemCard } from './ItemCard';
 
 /**
- * クローゼットのコンポーネントです（#41）。絞り込み・アイテムの一覧・続きの読み込み・空の表示を出します。
+ * クローゼットのコンポーネントです（#41）。
+ * 絞り込み・アイテムの一覧・続きの読み込み・空の表示を出します。
  *
  * @returns 描画する要素
  */

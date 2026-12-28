@@ -43,7 +43,10 @@ export const ITEM_ANALYSIS_INSTRUCTION = `あなたは服の登録を手伝う�
 - brand：ブランド。ロゴ・タグがはっきり読み取れた場合だけ返す。推測しない。それ以外は null。
 - 推測に自信がない値は null にする。値をでっち上げない。`;
 
-/** 応答の JSON Schema（構造化出力）。区分値は列挙で渡し、選択肢以外を返させない。 */
+/**
+ * 応答の JSON Schema（構造化出力）。
+ * 区分値は列挙で渡し、選択肢以外を返させない。
+ */
 export const ITEM_ANALYSIS_SCHEMA = {
   type: 'object',
   properties: {

@@ -1,4 +1,4 @@
-// スマホアプリの単体テスト（#52）。Expo で動く jest-expo と Testing Library で、部品と Hooks を確かめる
+// スマホアプリの単体テスト（#52）、Expo で動く jest-expo と Testing Library で、部品と Hooks を確かめる
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',

@@ -39,14 +39,17 @@ export type { PickedItem } from '@/features/closet';
 /** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
 export const MAX_PICKED_ITEMS = 10;
 
-/** 着用予定日（#2 §1。今日または明日） */
+/** 着用予定日（#2 §1、今日または明日） */
 export const suggestionDays = ['today', 'tomorrow'] as const;
 export type SuggestionDay = (typeof suggestionDays)[number];
 
-/** 提案中の段階。条件を送ったあとは、AI が考え終わるまで状態を問い合わせる */
+/**
+ * 提案中の段階。
+ * 条件を送ったあとは、AI が考え終わるまで状態を問い合わせる
+ */
 export type SuggestionPhase = 'send' | 'suggest';
 
-/** 提案中の画面に出す段階（% は出さない。#13） */
+/** 提案中の画面に出す段階（% は出さない、#13） */
 export const suggestionSteps: readonly { phase: SuggestionPhase; label: string }[] = [
   { phase: 'send', label: '条件の送信' },
   { phase: 'suggest', label: 'コーディネートの考案' },

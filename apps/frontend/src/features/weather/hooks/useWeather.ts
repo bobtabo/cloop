@@ -13,7 +13,10 @@ import { useApi } from '@/features/auth';
 
 import type { RegionCode, WeatherForecast } from '../types';
 
-/** 天気予報の状態。regionNotSet は、活動地域が指定も利用設定もないこと。 */
+/**
+ * 天気予報の状態。
+ * regionNotSet は、活動地域が指定も利用設定もないこと。
+ */
 export type WeatherState =
   | { type: 'loading' }
   | { type: 'regionNotSet' }
@@ -21,7 +24,8 @@ export type WeatherState =
   | { type: 'loaded'; forecast: WeatherForecast };
 
 /**
- * 活動地域・日付の天気予報を読み込みます（出典は Open-Meteo）。地域や日付が変わったら読み込み直し、古い結果は捨てます。
+ * 活動地域・日付の天気予報を読み込みます（出典は Open-Meteo）。
+ * 地域や日付が変わったら読み込み直し、古い結果は捨てます。
  *
  * @param date - 日付（今日・明日）
  * @param region - 活動地域（null なら利用設定の活動地域）

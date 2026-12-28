@@ -15,7 +15,8 @@ export type UserFields = {
 };
 
 /**
- * ユーザー（users の 1 行）のエンティティクラスです。メールアドレスなどは連携（UserProvider）に持ちます。
+ * ユーザー（users の 1 行）のエンティティクラスです。
+ * メールアドレスなどは連携（UserProvider）に持ちます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

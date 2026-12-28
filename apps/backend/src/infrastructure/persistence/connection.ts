@@ -19,7 +19,7 @@ export type DbConnectionConfig = {
 
 /**
  * mysql2 の接続の設定を作ります（アプリ・マイグレーション・シードで共通）。
- * - 日時は日本時間で扱います（接続のタイムゾーンを +09:00 にします。#20）
+ * - 日時は日本時間で扱います（接続のタイムゾーンを +09:00 にします、#20）
  * - AWS（RDS）は TLS で接続し、RDS の証明書で確かめます（#29「AWS 内の通信も暗号化する」）
  * - ローカル（TLS なし）は、MySQL 8.4 の既定の認証（caching_sha2_password）のために、サーバーの公開鍵の取得を許します
  *
@@ -54,7 +54,7 @@ export async function applySessionSettings(connection: { query: (sql: string) =>
 }
 
 /**
- * 環境変数から接続先を読みます（スクリプト用。アプリは Config から作ります）。
+ * 環境変数から接続先を読みます（スクリプト用、アプリは Config から作ります）。
  *
  * @param env - 環境変数
  * @returns 接続先

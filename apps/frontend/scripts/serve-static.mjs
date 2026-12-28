@@ -23,7 +23,10 @@ const types = {
 
 const isFile = async (path) => (await stat(path).catch(() => null))?.isFile() ?? false;
 
-/** URL のパスに当たるファイル。out/ の外は返さない。 */
+/**
+ * URL のパスに当たるファイル。
+ * out/ の外は返さない。
+ */
 async function resolveFile(pathname) {
   const decoded = decodeURIComponent(pathname);
   const base = normalize(join(root, decoded));

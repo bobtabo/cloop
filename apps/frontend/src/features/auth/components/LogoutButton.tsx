@@ -14,7 +14,8 @@ import { Button, ConfirmDialog, useToast } from '@/shared/components';
 import { useAuth } from '../hooks/AuthProvider';
 
 /**
- * ログアウトのボタンのコンポーネントです。確認のダイアログを出してからログアウトし、ログイン画面へ移ります（#41）。
+ * ログアウトのボタンのコンポーネントです。
+ * 確認のダイアログを出してからログアウトし、ログイン画面へ移ります（#41）。
  *
  * @returns 描画する要素
  */
