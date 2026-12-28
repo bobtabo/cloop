@@ -21,10 +21,8 @@ type ResultHeader = { affectedRows: number };
 
 /**
  * 楽観排他ロックで更新します（#31・#33）。
- *
  * - `version` が一致したときだけ更新し、`version` を 1 増やし、`updated_at` を現在日時にします
  * - 更新できなかったら、行があれば 409（version_conflict）、無ければ 404（not_found）にします
- *
  * where には、必ずユーザー ID の条件を含めます（ほかのユーザーの行は「無い」と同じ扱いにします。#29）。
  *
  * @param executor - クエリの投げ先
@@ -59,7 +57,6 @@ export async function updateWithVersion<T extends VersionedTable>(
 
 /**
  * 楽観排他ロックで物理削除します（#31・#33）。
- *
  * `version` が一致したときだけ削除し、削除できなかったら、行があれば 409（version_conflict）、無ければ 404（not_found）にします。
  * where には、必ずユーザー ID の条件を含めます（#29）。
  *

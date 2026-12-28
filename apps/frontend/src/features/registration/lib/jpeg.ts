@@ -12,7 +12,6 @@ export const JPEG_QUALITY = 0.85;
 
 /**
  * 選んだ画像を、長辺を縮めた JPEG にします（#24）。描き直すため、EXIF（位置情報など）は含めません。
- *
  * 向きは、撮影したときの向き（EXIF の Orientation）を画素に反映します。
  *
  * @param file - 選んだ画像

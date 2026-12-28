@@ -34,7 +34,6 @@ export const readSecretsManager: SecretReader = async (secretId, region) => {
 
 /**
  * 設定を読み込みます。
- *
  * - `SECRETS_ID` があれば（AWS）、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねます（#14・#29）
  * - ローカルは `.env` の値だけを使います（`SECRETS_ID` は置きません）
  *

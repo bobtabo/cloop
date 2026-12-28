@@ -6,7 +6,6 @@
 
 /**
  * 回数制限の数え先のインターフェースです（#29。実装は Valkey）。
- *
  * 使えないとき（接続の失敗など）は例外を投げます。呼び出し側は制限を確かめずに処理を続けます（#29・#23）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

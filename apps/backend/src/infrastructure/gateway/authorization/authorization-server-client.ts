@@ -37,10 +37,8 @@ const nonEmpty = (value: unknown): value is string => typeof value === 'string' 
 
 /**
  * 認可サーバー（Gate）の API を呼ぶクライアントクラスです。どちらも、クライアントのアクセストークンを Bearer で送ります。
- *
  * - 発行（GET /api/gate/issue?member=...）：会員 ID には cloop のユーザー ID を渡します（メールアドレスなどの個人情報は渡しません）
  * - 検証（GET /api/gate/client/{identifier}/verify?token=...）：会員 ID を受け取ります
- *
  * ログインのときだけ呼びます。失敗はすべて ExternalServiceError（ログインを 503 にする）にします。
  * アクセストークン・クライアント識別名の誤りは、ログに error を出します。
  *

@@ -9,7 +9,6 @@
 
 /**
  * AI 画像解析のインターフェースです。
- *
  * 画像から服を検出し、属性を判定します。
  * 呼び出しの失敗・レート制限・タイムアウトは ExternalServiceError にします（ジョブを再試行します）。
  *
@@ -18,7 +17,6 @@
 export interface ItemImageAnalyzer {
   /**
    * 画像を AI に送り、検出した服と属性を返します。
-   *
    * 応答は AI が返した JSON のまま返します（形は parseItemAnalysis が確かめます）。
    * `{ items: [{ name, category, color, pattern, material, thickness, size, brand, appearances: [{ image, box_2d: [上, 左, 下, 右] }], best }] }`
    * （矩形は 0〜1000、判定できない項目は null）

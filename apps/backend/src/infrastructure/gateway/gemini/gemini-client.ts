@@ -53,7 +53,6 @@ const toRequestPart = (part: GeminiPart) =>
 
 /**
  * Gemini API（generateContent）を、構造化出力（JSON Schema を指定した JSON）で呼ぶクライアントクラスです（#35）。
- *
  * - 呼び出しの失敗・5xx・タイムアウトは ExternalServiceError、429 は ExternalServiceError（レート制限）にします。再試行は SQS に任せます（ここでは再試行しません）
  * - JSON として読めない・途中で切れた応答は InvalidAiOutputError（一時的な失敗。生成し直す）にします
  * - 400・401・403・404 と、安全性による拒否は GeminiRequestError（再試行しない）にします

@@ -52,7 +52,6 @@ const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
 
 /**
  * 設定を読み込み、API とワーカーが共通で使う部品を組み立てます。
- *
  * DB・Valkey は、最初に使うときに接続します（ヘルスチェックや、使わない API では接続しません）。
  *
  * @returns 設定・ロガー・DB・Valkey・AWS などの部品
@@ -120,7 +119,6 @@ const unconfiguredAuthorizationServer: AuthorizationServer = {
 
 /**
  * 商品検索のサービスを、検索する順（楽天市場 → Yahoo!ショッピング。#35）に作ります。
- *
  * キーが無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）にします。
  *
  * @param infra - 共通の部品

@@ -10,7 +10,6 @@ import { CameraScreen } from '@/features/registration';
 
 /**
  * カメラで撮影する画面のルートです。
- *
  * mode=add は、確認画面の「＋」から開いた画像の追加です。
  *
  * @returns 描画する要素

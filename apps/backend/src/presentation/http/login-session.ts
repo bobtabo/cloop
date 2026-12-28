@@ -8,7 +8,6 @@ import type { Provider } from '@cloop/shared';
 
 /**
  * ログイン状態（認証のミドルウェアが確かめて、リクエストに持たせる）のクラスです。
- *
  * ログインのときに認可サーバーが発行した JWT と、そのユーザー ID の組で 1 つです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

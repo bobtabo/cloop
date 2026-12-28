@@ -24,7 +24,6 @@ type GradientProps = {
 
 /**
  * 背景のグラデーションのコンポーネントです。親要素いっぱいに敷きます（親に overflow: 'hidden' と角丸を指定します）。
- *
  * CSS の linear-gradient を react-native-svg で再現します。
  *
  * @param props - 色の位置・始点・終点

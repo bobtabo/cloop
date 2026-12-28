@@ -362,7 +362,6 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
 
 /**
  * 値をルールで確かめます。
- *
  * 値が無い（省略・null・空の文字列）ときは、optional なら null を返し、そうでなければ違反にします。
  * ただし null を許すスキーマ（nullable）は、null を渡せば受け付けます。
  *

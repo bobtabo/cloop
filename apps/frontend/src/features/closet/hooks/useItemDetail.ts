@@ -42,7 +42,6 @@ type Response = { data?: unknown; error?: unknown; response: globalThis.Response
 
 /**
  * アイテムの詳細を読み込み、お気に入り・編集・削除・商品情報の取得と解除の操作を作ります（#41）。
- *
  * 編集・削除・商品情報の操作は、楽観排他ロックのバージョンを付けて送ります。お気に入りはバージョンを使いません。
  *
  * @param id - アイテム ID

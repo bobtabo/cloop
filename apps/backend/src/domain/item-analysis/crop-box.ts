@@ -9,7 +9,6 @@ import type { RatioBox } from './item-analysis-result';
 
 /**
  * 切り出す範囲を求めます。
- *
  * 矩形の幅・高さに対して余白を足し、画像の範囲に収めます。
  *
  * @param box - 検出した服の矩形

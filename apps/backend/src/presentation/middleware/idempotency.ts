@@ -34,7 +34,6 @@ export const DEFAULT_IDEMPOTENCY: IdempotencyOptions = { ttlSeconds: 24 * 60 * 6
 
 /**
  * 冪等キー（#33「二重送信の防止」）のミドルウェアを作ります。二重に作られると困る作成の API（アイテム・着用履歴の登録）に付けます。
- *
  * validate（Idempotency-Key ヘッダーの形式）と認証のミドルウェアの後に置きます。
  * - ユーザー ID・API・冪等キーの組で、成功（2xx）した結果を保持し、同じキーのリクエストには保持した結果を返します
  * - 処理中の同じキーは 409（duplicated_request）にします

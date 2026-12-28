@@ -17,7 +17,6 @@ export type IdempotencyBeginResult =
 
 /**
  * 冪等キーの保持先のインターフェースです（#33「二重送信の防止」。実装は Valkey）。
- *
  * 使えないときは例外を投げます。呼び出し側は冪等キーを確かめずに処理します（#33）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

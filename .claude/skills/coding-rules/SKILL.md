@@ -3,7 +3,7 @@ name: coding-rules
 description: >-
   cloop の実装の決まり（ファイルの分け方・テストの置き場所・TSDoc・バックエンドの層の分け方など）を守って実装・レビューする際に使う。
   コードを書く・直す前、コミット・PR の前の自己点検、PR のレビューで使う。決まりの本文はルートの AGENTS.md にある。
-allowed-tools: Bash(git:*), Bash(cat:*), Bash(grep:*), Bash(xargs:*), Bash(awk:*), Bash(pnpm:*)
+allowed-tools: Bash(git:*), Bash(cat:*), Bash(grep:*), Bash(xargs:*), Bash(awk:*), Bash(perl:*), Bash(pnpm:*)
 ---
 
 # coding-rules
@@ -46,6 +46,10 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
+
+# TSDoc の説明の途中に空行が無いか（空行は説明とタグの間だけ。ファイルコメントは除く）
+git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' \
+  | xargs perl -0ne 'while (/^[ \t]*\*[ \t]+([^@\s][^\n]*)\n[ \t]*\*[ \t]*\n[ \t]*\*[ \t]+([^@\s\/][^\n]*)$/mg) { print "$ARGV: $1\n" unless $2 =~ /^Copyright/ }' || true
 
 # TSDoc に @see・{@link} などの参照のタグが無いか
 git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' ':!:**/generated/**' | xargs grep -nE '@see\b|\{@link' || true

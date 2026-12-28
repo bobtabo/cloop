@@ -31,7 +31,6 @@ function columnEntries(table: Table, condition: object, convert: Readonly<Record
 
 /**
  * Condition の、テーブルの列と同じ名前の項目のうち、指定したもの（null 以外）すべてで絞る条件を作ります。配列は IN、それ以外は等しいで絞ります。
- *
  * 列にない項目（並び替え・ページなど）は使いません。
  *
  * @param table - テーブル

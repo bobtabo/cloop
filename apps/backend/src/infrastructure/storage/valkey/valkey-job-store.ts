@@ -40,7 +40,6 @@ const valkeyError = (error: unknown) => new ExternalServiceError('valkey', { cau
 
 /**
  * ジョブの状態の保持先クラスです（Valkey）。
- *
  * キーは job:{ユーザー ID}:{ジョブ ID}、実行する権利は job:{ユーザー ID}:{ジョブ ID}:lock です（どちらも退会時に消えます）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

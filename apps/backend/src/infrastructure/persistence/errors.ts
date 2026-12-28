@@ -24,7 +24,6 @@ const findMysqlError = (error: unknown): MysqlError | null => {
 
 /**
  * 一意の制約の違反（ER_DUP_ENTRY）かを判定します。同時の登録の競合を 409 にするときに使います（#33）。
- *
  * DB の制約は最後の守りで、利用者に見せるエラーの判定は、先に業務ルールで行います。
  *
  * @param error - エラー

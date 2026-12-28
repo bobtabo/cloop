@@ -35,7 +35,6 @@ export function planOf(suggestion: Suggestion): SuggestionPlan {
 
 /**
  * アイテム ID だけの提案に、アイテムの名前・カテゴリー・代表画像を付けます。
- *
  * 一覧にないアイテムを含む案は除き、候補からは一覧にない・カテゴリーの違うアイテムを除きます（空になったカテゴリーも除きます）。
  *
  * @param plan - アイテム ID だけの提案

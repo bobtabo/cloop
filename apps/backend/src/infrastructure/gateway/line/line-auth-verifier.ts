@@ -24,7 +24,6 @@ export type LineOptions = { channelId: string; channelSecret: string };
 
 /**
  * LINE（OIDC。LINE ログイン v2.1）の認証結果を検証するクラスです。
- *
  * ID トークンは、LINE の検証 API で確かめます（署名・発行者・aud（チャネル ID）・有効期限・nonce を LINE が確かめます。#25）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

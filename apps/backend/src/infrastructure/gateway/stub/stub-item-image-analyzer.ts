@@ -9,7 +9,6 @@ import type { Logger } from '../../../support/logging/logger';
 
 /**
  * 画像解析の偽物（ローカル・テスト用。Gemini API のキーが無いときに使う。#35）のクラスです。
- *
  * 外部に画像を送らず、画像ごとに中央のアイテムを 1 つ検出したことにします（決まった結果を返します）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

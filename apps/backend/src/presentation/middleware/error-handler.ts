@@ -69,7 +69,6 @@ const HTTP_EXCEPTION_CODES: Partial<Record<number, ErrorCode>> = {
 
 /**
  * 共通のエラーハンドラーです（#33）。HTTP のステータスへの変換は、ここだけで行います。
- *
  * 想定外のエラーは 500（internal_server_error）にし、内部の情報（スタックトレース・SQL）はレスポンスに含めません。ログには出します。
  *
  * @param error - 発生したエラー

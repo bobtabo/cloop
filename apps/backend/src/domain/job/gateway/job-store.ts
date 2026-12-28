@@ -18,7 +18,6 @@ export type JobFinish = { status: 'completed'; result: unknown } | { status: 'fa
 
 /**
  * ジョブの状態の保持先のインターフェースです（#13。実装は Valkey。保持期間付き）。
- *
  * 本人のジョブだけを取得できるよう、ユーザー ID とジョブ ID で引きます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -40,7 +39,6 @@ export interface JobStore {
   get(userId: number, jobId: string): Promise<Job | null>;
   /**
    * 実行する権利を取り、処理中にします。権利には期限（leaseSeconds）を付けます（実行中に落ちても、期限の後に取り直せます）。
-   *
    * 期限は、ワーカーのタイムアウトより長く、キューの可視性タイムアウトより短くします。
    *
    * @param userId - ユーザー ID
@@ -65,7 +63,6 @@ export interface JobStore {
   release(claim: JobClaim): Promise<void>;
   /**
    * 受付のままのジョブを失敗にします（SQS に送れなかったとき）。
-   *
    * 送れたのに応答だけが失われ、ワーカーが実行中・実行済みのことがあるため、受付のまま・実行中でないときだけ書き換えます。
    *
    * @param job - ジョブ

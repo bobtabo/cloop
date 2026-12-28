@@ -11,7 +11,6 @@ import type { WeatherObservationVo } from '../valueobject/weather-observation-vo
 
 /**
  * 気象の取得のインターフェースです（#35「気象情報連携」。実装は Open-Meteo）。
- *
  * 呼び出しの失敗・タイムアウト・応答の形の違いは ExternalServiceError（503）にします。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

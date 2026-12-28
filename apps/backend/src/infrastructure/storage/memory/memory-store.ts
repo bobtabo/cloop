@@ -15,7 +15,6 @@ type Entry<T> = { value: T; expiresAt: number };
 
 /**
  * メモリに持つ回数制限・冪等キーの保持先クラスです（テスト用・Valkey のない環境用）。
- *
  * Lambda では実行環境ごとに別のメモリになるため、本番では Valkey の実装を使います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

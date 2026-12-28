@@ -13,7 +13,6 @@ import type { ItemAnalysisAddDto } from './dto/item-analysis-add-dto';
 
 /**
  * 画像解析のジョブを登録する UseCase クラスです（#35）。結果は GET /jobs/{job_id} で受け取ってもらいます。
- *
  * 画像は本人の一時領域のキーだけを受け付けます。同じキーが重なっていたら 1 つにまとめます。
  * 画像の中身はジョブで確かめます（読めなければジョブを失敗にします）。
  *

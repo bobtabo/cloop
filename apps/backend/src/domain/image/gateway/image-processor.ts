@@ -14,7 +14,6 @@ import type { RatioBox } from '../../item-analysis';
 export interface ImageProcessor {
   /**
    * 解析に使う画像を用意します。デコードは 1 回で済ませます。
-   *
    * AI と切り出しで同じ向き・同じ比率の画像を使うため、矩形は比率でやり取りします。
    *
    * @param jpeg - アップロードされた JPEG

@@ -29,7 +29,6 @@ import { MemoryJobQueue } from './fakes';
 
 /**
  * メモリーのユーザー・連携・利用設定のクラスです（テスト用）。
- *
  * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -253,7 +252,6 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
 
 /**
  * メモリーのキャッシュクラスです（テスト用）。保持期間は、渡した時計で切れます。
- *
  * 使えないときの確かめに、failure を入れると例外を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

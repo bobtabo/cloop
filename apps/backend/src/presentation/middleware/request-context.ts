@@ -15,7 +15,6 @@ export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /**
  * リクエスト ID・ロガーを用意し、レスポンスのヘッダーでリクエスト ID を返すミドルウェアを作ります（#49）。
- *
  * リクエスト ID は API Gateway のリクエスト ID を使います。Lambda を介さないとき（ローカルの Node.js・テスト）は作ります。
  * クライアントが送ったリクエスト ID は使いません（ログを偽れないようにするためです）。
  *
@@ -36,7 +35,6 @@ export const requestContext = (logger: Logger, createId: () => string = () => cr
 
 /**
  * ログイン中のユーザー ID を設定します（認証のミドルウェアが呼びます。#130）。
- *
  * ハンドラーの c.get('userId') と、以降のログの user_id の両方に入ります。
  *
  * @param c - リクエストのコンテキスト

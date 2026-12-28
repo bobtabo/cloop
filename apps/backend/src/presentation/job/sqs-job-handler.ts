@@ -64,7 +64,6 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
 
 /**
  * SQS のイベントを処理する関数を作ります（#13）。失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させます。
- *
  * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決めます。
  *
  * @param deps - ジョブの実行・退会の後片付け・キュー・ロガー

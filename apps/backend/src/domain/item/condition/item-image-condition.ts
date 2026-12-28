@@ -19,7 +19,6 @@ export type ItemImageSearch = {
 
 /**
  * アイテムの画像（item_images）の検索条件クラスです。
- *
  * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

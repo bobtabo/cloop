@@ -71,7 +71,6 @@ const encode = (raster: Raster, quality = QUALITY): Uint8Array => Uint8Array.fro
 
 /**
  * EXIF の向き（1〜8）を画素に反映します。
- *
  * 元の画像の (x, y) が、表示する画像のどこに来るかを向きごとに決めます（5〜8 は幅と高さが入れ替わります）。
  *
  * @param source - 元の値
@@ -133,7 +132,6 @@ export function pixelBox(box: RatioBox, width: number, height: number) {
 
 /**
  * 長辺が maxSide 以下になるよう縮めます（面積の平均。縮める必要が無ければそのまま）。
- *
  * 縮めた先の 1 画素に入る元の画素の平均をとるため、細かい柄でもちらつきにくくなります。
  *
  * @param source - 元の値

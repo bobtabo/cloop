@@ -11,7 +11,6 @@ export type Upload = components['schemas']['Upload'];
 
 /**
  * 画像を、署名付き URL（POST）でストレージの一時領域に送ります（#24）。
- *
  * 署名・ポリシーなどの項目を先に並べ、ファイルは最後に付けます（S3 の決まり）。ログイン状態は送りません。
  *
  * @param upload - 署名付き URL

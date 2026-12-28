@@ -36,7 +36,6 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set(['/auth/login']);
 
 /**
  * API クライアントを作ります。
- *
  * - Web はすべてのリクエストでクッキーを送り、スマホはユーザー ID と JWT の組を付けます（ログインを除く）
  * - `401` を受けたら、保存した組を消して onUnauthenticated を呼びます（取り直しはしません。ログインし直します）
  *

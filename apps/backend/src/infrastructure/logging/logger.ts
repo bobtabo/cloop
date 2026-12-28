@@ -31,7 +31,6 @@ const toJson = (value: unknown): unknown => (value instanceof Error ? serializeE
 
 /**
  * JSON 1 行の構造化ログのロガーを作ります（#49）。CloudWatch Logs・コンテナの標準出力で見ます。
- *
  * 共通の項目は、日時（time）・ログレベル（level）・メッセージ（message）・環境（env）・リクエスト ID・ユーザー ID・ジョブ ID です。
  *
  * @param options - 出力するレベル・環境・出力先・現在の日時

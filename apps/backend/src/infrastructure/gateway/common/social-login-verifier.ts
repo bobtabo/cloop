@@ -26,7 +26,6 @@ export type SocialLoginOptions = {
 
 /**
  * ソーシャルログインの認証結果を検証するクラスです（#25）。プロバイダーごとの検証のクラスに振り分け、DB の列に入らない値を null にします。
- *
  * 登録の無いプロバイダーは invalid_authorization にします（クライアントは登録したプロバイダーだけを出します）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

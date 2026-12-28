@@ -12,7 +12,6 @@ export type Credentials = {
 
 /**
  * スマホアプリのユーザー ID と JWT の保存先のインターフェースです。保存先はアプリごとに違うため、API クライアントからは差し替えられるようにします。
- *
  * - スマホアプリ：端末の安全な保存領域（iOS の Keychain・Android の Keystore）に保存します
  * - Web アプリ：HttpOnly のクッキーで持つため、使いません
  *

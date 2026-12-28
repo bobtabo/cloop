@@ -52,7 +52,6 @@ function parseUserId(value: string | undefined): number | null {
 
 /**
  * Web アプリのクッキーを使うリクエストの CSRF 対策をします。
- *
  * 状態を変えるリクエストでは、独自のヘッダー（X-Requested-With。プリフライトのないリクエストを受け付けない）と、Web アプリのオリジンを確かめます。
  *
  * @param c - リクエストのコンテキスト
@@ -89,7 +88,6 @@ function credentialsOf(c: Context<AppEnv>): { userId: number; token: string; coo
 
 /**
  * ログイン状態の認証のミドルウェアを作ります。アプリは、ログインで受け取ったユーザー ID と JWT の組を送ります（スマホアプリは `Authorization: Bearer` と X-User-Id、Web アプリはクッキー）。
- *
  * 組のログイン状態をキャッシュで確かめます（認可サーバーは呼ばず、JWT の中身も読みません）。
  * - 組が無い・ログイン状態が無い（ログアウト・退会・期限切れ）は 401 にします。キャッシュが使えなければ 503 にします
  * - Web アプリは、ログイン状態の保持期間を延ばしたら、クッキーの期限も延ばします

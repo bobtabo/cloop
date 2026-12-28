@@ -11,7 +11,6 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 /**
  * ログの出力先のインターフェースです（#49）。リクエスト ID・ユーザー ID は、リクエストの文脈から自動で付きます。
- *
  * 秘密情報（API キー・クライアントシークレット）とメールアドレスは渡しません（#29・#49）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

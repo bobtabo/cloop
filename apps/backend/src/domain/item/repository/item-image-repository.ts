@@ -9,7 +9,6 @@ import type { ItemImage } from '../entity/item-image';
 
 /**
  * アイテムの画像（item_images）の Repository インターフェースです。
- *
  * アイテムの持ち主の確認は、呼ぶ側がアイテムで行います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

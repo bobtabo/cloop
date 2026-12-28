@@ -11,7 +11,6 @@ import { awsClientOptions } from '../../config/aws-client-options';
 
 /**
  * S3 のクライアントを作ります。
- *
  * s3Public は、クライアント（ブラウザ・スマホ）に渡す署名付き URL を作るためのものです。
  * ローカルの Lambda はコンテナの中から LocalStack に接続するため、ホストから見た URL（AWS_PUBLIC_ENDPOINT_URL）で署名します。
  *

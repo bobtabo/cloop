@@ -33,7 +33,6 @@ const isPayload = (value: unknown): value is SuggestionRegenerationPayload =>
 
 /**
  * コーディネート再提案のジョブを処理する UseCase クラスです（#2・#35「再提案・差し替え・元に戻す」）。
- *
  * 元の提案の条件・直前の提案結果・指定（全体／変えるアイテム・残すアイテム／カテゴリー）を AI に渡し、直前の提案結果を更新します。
  * 天気予報は、元の提案に使ったものを使います。
  *

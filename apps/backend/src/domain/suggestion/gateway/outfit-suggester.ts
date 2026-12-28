@@ -17,7 +17,6 @@ import type { SuggestionInput } from '../suggestion-input';
 export interface OutfitSuggester {
   /**
    * 提案の情報を AI に送り、全身のコーディネートの案とカテゴリーごとの候補を返します。
-   *
    * 応答は AI が返した JSON のまま返します（形は parseSuggestion が確かめます）。
    * `{ outfits: [{ item_ids: [アイテム ID], reason }], candidates: [{ category, item_ids: [アイテム ID] }] }`
    *

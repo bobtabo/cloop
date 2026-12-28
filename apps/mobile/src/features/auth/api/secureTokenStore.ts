@@ -41,7 +41,6 @@ function parse(raw: string | null): Credentials | null {
 
 /**
  * ログインで受け取ったユーザー ID と JWT を、端末の安全な保存領域（iOS の Keychain・Android の Keystore）に持つ保存先を作ります（#28）。
- *
  * 読むたびに保存領域を開かないよう、読んだ値はメモリにも持ちます。
  *
  * @returns トークンの保存先

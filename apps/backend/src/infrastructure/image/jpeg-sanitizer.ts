@@ -9,13 +9,11 @@ import { InvalidImageError } from '../../domain/image/gateway/invalid-image-erro
 
 /**
  * JPEG のメタデータを除くクラスです（#24「サーバーでも EXIF を除去して形式を揃える」）。
- *
  * 画素のデータは作り直さず（劣化させず）、マーカーのセグメントを選んで残します。
  * - 残す：画像の復元に要るセグメント（量子化・ハフマン・フレーム・スキャンなど）、APP0（JFIF のヘッダーだけ）、APP2 の ICC プロファイル（色）、APP14（Adobe。色の変換）
  * - 除く：APP1（EXIF・XMP。位置情報・撮影機器など）、JFIF・JFXX のサムネイル、APP2 のほかのデータ（MPF の追加の画像など）、APP3〜13・15、コメント、画像の終わりの後ろのデータ
  * - フレーム・スキャンのヘッダーの中身（大きさ・成分の数・長さ）を確かめます。画素を復元するところまでは確かめません
  * - EXIF の向き（Orientation）は、表示が回転しないよう、向きだけを持つ最小の EXIF にして残します
- *
  * JPEG でない・壊れている画像は InvalidImageError を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -82,7 +80,6 @@ const JFIF_HEADER_LENGTH = 14;
 
 /**
  * 残すセグメントを返します。
- *
  * JFIF はヘッダーだけを残し、サムネイルを除きます（サムネイルの大きさを 0 にします）。JFXX（サムネイルの拡張）は除きます。
  *
  * @param marker - マーカー

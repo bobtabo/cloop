@@ -22,7 +22,6 @@ export interface UserRepository {
   findById(condition: UserCondition): Promise<User | null>;
   /**
    * ユーザーを 1 件、行をロックして取得します（トランザクションの中で呼びます）。
-   *
    * 同じユーザーの連携の解除を順に並べ、2 つを同時に解除して 0 件にしないためです。
    *
    * @param condition - 検索条件

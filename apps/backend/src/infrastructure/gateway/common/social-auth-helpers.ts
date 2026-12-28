@@ -45,7 +45,6 @@ const CLIENT_ERRORS: ReadonlySet<string> = new Set(['invalid_client', 'unauthori
 
 /**
  * 認可コードをトークンに交換します（application/x-www-form-urlencoded の POST。#25）。
- *
  * 再試行しません（認可コードは 1 回しか使えません）。
  *
  * @param deps - 外部 API の呼び出し・ロガー

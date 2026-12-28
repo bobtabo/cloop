@@ -13,7 +13,6 @@ export type UserKeyPurpose = (typeof USER_KEY_PURPOSES)[number];
 
 /**
  * ユーザーに紐づくキーを作ります。ユーザー ID は、ログイン中のユーザー ID だけを渡します（リクエストの値を使いません。#23・#29）。
- *
  * ただし、ログイン状態（session）は、アプリが送ったユーザー ID と JWT の組で探します（組が一致しなければ見つかりません）。
  *
  * @param purpose - キーの用途

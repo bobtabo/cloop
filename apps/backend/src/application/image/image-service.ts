@@ -81,7 +81,6 @@ export class ImageService {
 
   /**
    * 登録を確定したときに、一時領域の画像を保存領域（items/）に保存します。
-   *
    * 保存する画像は、EXIF を除いたものです（クライアントの処理だけに頼りません）。
    *
    * @param userId - ユーザー ID

@@ -55,7 +55,6 @@ export function toItemForm(item: ItemAttributes): ItemForm {
 
 /**
  * 入力欄の値を、送るアイテムの属性にします。空の項目は未設定（null）にします。
- *
  * 形が正しくない値（数でない購入価格など）はそのまま渡し、形式の検証でエラーにします。
  *
  * @param form - 入力欄の値

@@ -24,7 +24,6 @@ type StoredSession = { provider: Provider; extendedAt: string };
 
 /**
  * ログイン状態の置き場所（キャッシュ。消えてもログインし直せば戻るため）のクラスです。
- *
  * キーは「session:ユーザー ID:JWT のハッシュ」です。JWT はハッシュにしてキーにだけ使い、値には持ちません。
  * 退会したら、そのユーザーのログイン状態をすべて消します（endAll。失敗しても、後片付けの deleteUserKeys で消えます）。
  *
@@ -65,7 +64,6 @@ export class LoginSessionStore {
 
   /**
    * ユーザー ID と JWT の組のログイン状態を探します。
-   *
    * 前に延ばしてから 1 日たっていたら保持期間を延ばし、extended を true にします。
    *
    * @param userId - ユーザー ID

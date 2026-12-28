@@ -10,7 +10,6 @@ import type { Database, Executor, Transaction } from './database';
 
 /**
  * トランザクションを AsyncLocalStorage で持ち回るクラスです（#15）。
- *
  * UseCase は TransactionRunner.run だけを使い、Drizzle を知りません。
  * リポジトリは executor() でクエリの投げ先を取り、トランザクションの中なら同じトランザクションを使います。
  *

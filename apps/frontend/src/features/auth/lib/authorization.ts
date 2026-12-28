@@ -120,7 +120,6 @@ function isPendingAuthorization(value: unknown): value is PendingAuthorization {
 
 /**
  * 認可画面から戻った URL のクエリを、覚えておいた値と照らし合わせます。
- *
  * state が一致しないとき・覚えておいた値がないときは、不正な応答として失敗にします（#25）。
  * ユーザーがキャンセルしたとき（access_denied）は、エラーにせずに元の画面へ戻せるようにします。
  *

@@ -14,7 +14,6 @@ export type UploadPost = {
 
 /**
  * 画像の保存先のインターフェースです（#24。実装は S3）。
- *
  * 使えないとき（接続の失敗など）は ExternalServiceError を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

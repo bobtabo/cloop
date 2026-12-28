@@ -28,7 +28,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * 任意の文字列の項目を整えます。
- *
  * 空白を整え、空なら null にします。上限を超える値は、判定できなかったものとして null にします。
  *
  * @param value - AI が返した値
@@ -65,7 +64,6 @@ function optionalCode<Code extends string>(
 
 /**
  * AI の矩形（[上, 左, 下, 右]。0〜1000）を、比率の矩形にします。
- *
  * 範囲の外・幅や高さの無い矩形は受け付けません。
  *
  * @param value - AI が返した矩形
@@ -147,7 +145,6 @@ function toDetectedItem(value: unknown, imageCount: number): DetectedItem {
 
 /**
  * AI の応答を確かめて、検出した服の一覧にします（#35「AI 入出力制御」）。
- *
  * 形・区分値・必須・画像の番号・矩形の範囲を確かめます。
  * 検出 0 件は失敗ではなく、空の配列を返します。
  *

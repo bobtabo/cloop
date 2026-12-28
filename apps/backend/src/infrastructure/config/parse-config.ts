@@ -25,7 +25,6 @@ const isOrigin = (value: string): boolean => {
 
 /**
  * 環境変数から設定を作ります（#14・#29）。
- *
  * ローカルは `.env`（tsx の --env-file・Terraform の Lambda の環境変数）、AWS は Secrets Manager の値を重ねて渡します（loadConfig）。
  *
  * @param env - 環境変数

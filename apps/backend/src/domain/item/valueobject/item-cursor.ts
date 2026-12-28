@@ -15,7 +15,6 @@ export type SortType = 'asc' | 'desc';
 
 /**
  * 一覧のカーソル（前のページの最後の行の並び替えの値と ID。キーセット方式）の値オブジェクトクラスです。
- *
  * 並び替えの条件と一緒に持ち、条件の違うカーソルは受け付けません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -39,7 +38,6 @@ export class ItemCursor {
 
   /**
    * アイテムの並び替えの値から、カーソルを作ります（DB の並び替えと同じ値にします）。
-   *
    * 登録日時は日本時間の `YYYY-MM-DD HH:MM:SS`、未着用の最終着用日は空文字（昇順で先、降順で後）にします。
    *
    * @param sort - 並び順の項目

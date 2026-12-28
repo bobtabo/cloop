@@ -9,7 +9,6 @@ import type { Item } from '../entity/item';
 
 /**
  * アイテム（items）の Repository インターフェースです。
- *
  * 呼ぶ側はユーザー ID で絞り、ほかのユーザーの・論理削除済みのアイテムは「無い」と同じに扱います（#29）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -24,7 +23,6 @@ export interface ItemRepository {
   findById(condition: ItemCondition): Promise<Item | null>;
   /**
    * 条件に合うアイテムを、条件の並び順で検索します。
-   *
    * limit があれば limit + 1 件まで返します（次のページがあるかの判定に使います）。
    * 最終着用日の並び替えは、着用履歴を副問い合わせで参照します。
    *

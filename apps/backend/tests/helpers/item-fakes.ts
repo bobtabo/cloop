@@ -170,7 +170,6 @@ const key = (row: WearRecordItem) => `${row.wearRecordId}:${row.itemId}`;
 
 /**
  * メモリーのアイテムの Repository クラスです（テスト用）。並び替え・キーワードは DB の実装と同じ考え方で JS で行います。
- *
  * 並び替えの値の比較は DB の照合順序と違うことがあるため、DB の動きは結合テストで確かめます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

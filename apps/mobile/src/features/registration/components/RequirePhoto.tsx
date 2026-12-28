@@ -11,7 +11,6 @@ import { useRegistration } from '../hooks/useRegistration';
 
 /**
  * 画像の撮影・選択が済んでいなければ、登録方法の選択に戻すコンポーネントです。
- *
  * 途中の画面を URL で直接開いた場合や、状態が失われた場合に備えます。
  *
  * @param props - 中に表示する画面

@@ -26,7 +26,6 @@ export type EnumDefinition<Code extends string, Item extends EnumItem<Code>> = {
 
 /**
  * 区分値を定義します。
- *
  * コードは英小文字の snake_case とし、一度使ったコードは変えません（DB に保存されるためです）。
  *
  * @param items - 区分値の一覧（コード・表示名など）

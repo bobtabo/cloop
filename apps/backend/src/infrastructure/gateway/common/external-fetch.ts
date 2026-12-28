@@ -61,7 +61,6 @@ export function urlForLog(input: string | URL, secretQueryParams: readonly strin
 
 /**
  * 外部 API を呼ぶ関数を作ります（#33・#49）。
- *
  * - すべての呼び出しにタイムアウトを設けます
  * - 呼び出し先・メソッド・URL・ステータス・処理時間・再試行の回数をログに出します（成功は info、失敗は warn）
  * - 通信の失敗・タイムアウト・5xx は、再試行の回数を超えたら ExternalServiceError（503）にします

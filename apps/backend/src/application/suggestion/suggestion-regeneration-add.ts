@@ -13,7 +13,6 @@ import type { SuggestionService } from './suggestion-service';
 
 /**
  * コーディネート再提案のジョブを登録する UseCase クラスです（#2・#35）。結果は GET /jobs/{job_id} で受け取ってもらいます。
- *
  * ジョブが完了すると、直前の提案結果を更新します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
