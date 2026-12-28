@@ -13,11 +13,11 @@ cloop の実装の決まりです。AI の実装（Claude Code・Devin・Codex�
 1. **1 ファイル 1 クラス**にし、ファイル名は定義するクラス・インタフェースの名前にします
    - バックエンド・共通パッケージはケバブケース（例：`not-found-error.ts` の `NotFoundError`、`open-meteo-weather-provider.ts` の `OpenMeteoWeatherProvider`）
    - Web・スマホの React のコンポーネントはコンポーネント名（例：`HistoryScreen.tsx`）、フックはフック名（例：`useWearHistory.ts`）
-   - 小さく関連するクラス（エラーなど）も分けます。例外は、テストの偽物の詰め合わせ（`tests/helpers/*-fakes.ts`）だけです
+   - 小さく関連するクラス（エラーなど）も分けます。例外は、テストの偽物の詰め合わせ（`tests/helpers/fakes.ts`・`tests/helpers/*-fakes.ts`）だけです
 2. **関連する型定義は、1 つのファイルにまとめてよい**です。ファイル名は責務が分かる名前にします（例：着用履歴の型をまとめた `wear-record.ts`）
 3. **`index.ts` はエクスポート専用**にします。実装・型定義は書かず、ほかのファイルを再エクスポートするだけにします
 4. **関連するコードは、層をまたいで同じ名前で分かるようにします**（例：SQS の送受信は、すべての層で `job` の名前の下に置く：`domain/job`・`application/job`・`infrastructure/job`・`presentation/job`）
-5. 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）と、Expo Router の画面のファイル（`apps/mobile/src/app/**`。ファイル名が画面のパスになる）は、1〜3 の対象外です
+5. 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）と、ルーティングの画面のファイル（Expo Router の `apps/mobile/src/app/**`、Next.js の `apps/frontend/src/app/**` の `page.tsx`・`layout.tsx` など。ファイル名が画面のパス・役割を表す）は、1〜3 の対象外です
 
 ### テストの置き場所
 
@@ -66,10 +66,11 @@ TypeScript のファイルは、すべて TSDoc で書きます（`packages/api/
    - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`
    - 値オブジェクト → Response：`toSnakeCase(vo)`
 5. **エラーのクラス**は、どの層からも使うため `src/errors/` に 1 クラス 1 ファイルで置きます。`support/errors/` には基底クラス（`AppError`）とエラーの種類・値の型だけを置きます。エラーは HTTP を知らず、HTTP のステータスへの変換は共通のエラーハンドラーだけで行います
+   - ただし、Infrastructure の中だけで使うエラー（設定の読み込みの `ConfigError` など）は、使う Infrastructure のディレクトリ（`infrastructure/config/` など）に置きます
 6. **Support と Infrastructure の分け方**
    - `support/` には、特定の実装技術に依存しない共通処理（詰め替え・名前の変換など）と、横断的なインタフェース（ロガー・トランザクション・キャッシュなど）を置きます
    - `infrastructure/` には、特定の実装技術（Drizzle・Valkey・AWS・外部 API など）に依存する処理を置きます
-   - 依存の向きは Presentation → Application → Domain です。Infrastructure は Domain・Support のインタフェースを実装し、Infrastructure を参照するのは組み立て（`bootstrap.ts`・`worker.ts`）だけです
+   - 依存の向きは Presentation → Application → Domain です。Infrastructure は Domain・Support のインタフェースを実装し、Infrastructure を参照するのは組み立て（`bootstrap.ts`・`worker.ts`、設定の型 `Config` だけを受け取る `app.ts`）だけです
 7. **`infrastructure/` は、まず技術の役割で分け、その下を接続先・技術で分けます**
    - 役割：`config`・`gateway`・`image`・`logging`・`model`・`persistence`・`queue`・`storage` など
    - 外部の API は `gateway/{サービス}/`（共通の部品は `gateway/common/`、キーが無いときの代わりは `gateway/stub/`）、SQS は `queue/sqs/`、S3・CloudFront・Valkey・メモリは `storage/`

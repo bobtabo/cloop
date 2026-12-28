@@ -89,7 +89,7 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - **`index.ts` はエクスポート専用**にします。実装・型定義は書かず、ほかのファイルを再エクスポートするだけにします（例：`packages/shared/src/date/index.ts` は `jst-date.ts` を再エクスポートするだけ）
 - **実装・型定義は、責務が分かる名前のファイル**に置きます（例：`error-messages.ts`・`validate-request.ts`・`wear-record.ts`）
 - **関連する型定義は、無理に 1 つずつのファイルに分けなくてよい**です（例：着用履歴の型をまとめた `wear-record.ts`）
-- 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。Expo Router の画面のファイル（`apps/mobile/src/app/**/index.tsx`）は、ファイルの名前がそのまま画面のパスになる決まりのため対象外です
+- 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。ルーティングの画面のファイル（Expo Router の `apps/mobile/src/app/**`、Next.js の `apps/frontend/src/app/**`）は、ファイルの名前が画面のパス・役割を表す決まりのため対象外です
 
 #### テストの置き場所
 

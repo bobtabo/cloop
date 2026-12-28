@@ -87,8 +87,8 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
    - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
    - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
    - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
-7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`tests/helpers/*-fakes.ts`）だけは除きます
-8. **Support と Infrastructure の分け方**：Support には特定の実装技術（Drizzle・Valkey・AWS など）に依存しない共通処理と横断的なインタフェースを、Infrastructure には特定の実装技術に依存する処理を置きます。依存の向きは Presentation → Application → Domain で、Infrastructure は Domain・Support のインタフェースを実装します。Support・Domain・Application・Presentation から Infrastructure は参照しません（組み立ては `bootstrap.ts`・`worker.ts`）
+7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`tests/helpers/fakes.ts`・`tests/helpers/*-fakes.ts`）だけは除きます
+8. **Support と Infrastructure の分け方**：Support には特定の実装技術（Drizzle・Valkey・AWS など）に依存しない共通処理と横断的なインタフェースを、Infrastructure には特定の実装技術に依存する処理を置きます。依存の向きは Presentation → Application → Domain で、Infrastructure は Domain・Support のインタフェースを実装します。Support・Domain・Application・Presentation から Infrastructure は参照しません（組み立ては `bootstrap.ts`・`worker.ts`。`app.ts` は設定の型 `Config` だけを受け取ります）
 9. **`index.ts` はエクスポート専用**にし、実装は責務ごとのファイルに分けます（例：`domain/job/index.ts` は `job.ts`・`job-message.ts` を再エクスポートするだけ。プロジェクト共通の決まりは、ルートの README の「コーディング規約」）
 10. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コーディング規約」）
 

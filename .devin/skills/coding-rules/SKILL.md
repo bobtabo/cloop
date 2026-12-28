@@ -23,12 +23,12 @@ cat AGENTS.md
 
 ## 2. 実装するとき
 
-- 新しいクラス・インタフェースは、それだけを持つファイルに置き、ファイル名をその名前にする
-- `index.ts` には再エクスポートだけを書く。型・定数・関数を足すときは、責務が分かる名前のファイルに置いて再エクスポートする
-- テストは `tests/` の、`src/` と同じ構成の場所に置く
-- ファイルコメントと TSDoc（`@param`・`@returns`・`@author`、実装の `{@inheritDoc}`）を付ける
-- バックエンドでは、リポジトリにコンディションを 1 つ渡す・詰め替えを一発で行う・エラーのクラスの置き場所・Infrastructure の分け方を守る
-- 振る舞い・構成が変わったら、影響する `README.md` を同じ PR で直す
+`AGENTS.md` の決まりに従って書く（決まりの中身はここに書き写さない）。迷ったら次の節を読み直す。
+
+- 新しいファイル・クラスを作るとき：「全体」の「ファイルの分け方」「テストの置き場所」「コメントの書き方」
+- バックエンドの層・リポジトリ・詰め替え・エラー・外部への接続：「バックエンド」
+- Web・スマホの画面・フック・型：「Web・スマホ」
+- 振る舞い・構成が変わったとき：「全体」の「ドキュメント」
 
 ## 3. コミット・PR の前に確かめる
 
@@ -41,8 +41,8 @@ git ls-files '*index.ts' ':!:**/generated/**' \
   | xargs grep -nE '^(export )?(default )?(async )?(const|let|var|function|class|abstract class|interface|enum|type [A-Za-z0-9_]+(<[^>]*>)? =)' || true
 
 # 1 ファイルに複数のクラス・インタフェースが無いか（テストの偽物の詰め合わせは除く）
-git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/*fakes.ts' \
-  | xargs grep -cE '^(export )?(abstract )?(class|interface) ' | awk -F: '$2>1' || true
+git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' ':!:**/tests/helpers/*-fakes.ts' \
+  | xargs grep -cE '^(export )?(default )?(abstract )?(class|interface) ' | awk -F: '$2>1' || true
 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
