@@ -219,6 +219,28 @@ function ItemDetailContent({ id }: { id: number }) {
       <LoadingOverlay visible={detail.busy === 'product'} message="商品情報を検索中…" description={PRODUCT_SERVICES} />
       <LoadingOverlay visible={detail.busy === 'unlink'} message="商品情報の連携を解除中…" />
 
+      <ItemConfirmDialogs detail={detail} />
+      <ItemFormDialog
+        visible={detail.dialog === 'edit'}
+        item={item}
+        busy={detail.busy === 'save'}
+        onClose={detail.closeDialog}
+        onSave={detail.save}
+        onReload={detail.reload}
+      />
+    </Screen>
+  );
+}
+
+/**
+ * アイテムのメニューと、削除・商品情報の取得・連携の解除の確認のコンポーネントです。
+ *
+ * @param props - アイテム詳細の状態と操作
+ * @returns 描画する要素
+ */
+function ItemConfirmDialogs({ detail }: { detail: ItemDetailModel }) {
+  return (
+    <>
       <Dialog visible={detail.dialog === 'menu'} title="アイテムのメニュー" onClose={detail.closeDialog}>
         <PillButton label="アイテムを削除" icon="trash" variant="danger" onPress={detail.confirmRemove} />
       </Dialog>
@@ -254,15 +276,7 @@ function ItemDetailContent({ id }: { id: number }) {
       >
         <DialogMessage>商品情報の連携を解除します。上書きしたアイテム情報は元に戻りません。</DialogMessage>
       </Dialog>
-      <ItemFormDialog
-        visible={detail.dialog === 'edit'}
-        item={item}
-        busy={detail.busy === 'save'}
-        onClose={detail.closeDialog}
-        onSave={detail.save}
-        onReload={detail.reload}
-      />
-    </Screen>
+    </>
   );
 }
 
