@@ -29,7 +29,6 @@ import { MemoryJobQueue } from './fakes';
 
 /**
  * メモリーのユーザー・連携・利用設定のクラスです（テスト用）。
- *
  * DB の ON DELETE CASCADE に合わせ、ユーザーを消したら関連する行も消します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -252,8 +251,8 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
 }
 
 /**
- * メモリーのキャッシュクラスです（テスト用）。保持期間は、渡した時計で切れます。
- *
+ * メモリーのキャッシュクラスです（テスト用）。
+ * 保持期間は、渡した時計で切れます。
  * 使えないときの確かめに、failure を入れると例外を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -298,6 +297,16 @@ export class MemoryCache implements Cache, UserCacheCleaner {
   }
 
   /**
+   * {@inheritDoc Cache.compareAndReplace}
+   */
+  async compareAndReplace(key: string, expected: unknown, value: unknown, ttlSeconds: number): Promise<boolean> {
+    const current = await this.get(key);
+    if (current === null || JSON.stringify(current) !== JSON.stringify(expected)) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
+  /**
    * {@inheritDoc Cache.delete}
    */
   delete(...keys: string[]): Promise<void> {
@@ -331,7 +340,8 @@ export class MemoryCache implements Cache, UserCacheCleaner {
 export const immediateTransactions: TransactionRunner = { run: (fn) => fn() };
 
 /**
- * 認可サーバーの偽物（テスト用）。`jwt-{ユーザー ID}` を発行し、同じ形の JWT を検証する。
+ * 認可サーバーの偽物（テスト用）。
+ * `jwt-{ユーザー ID}` を発行し、同じ形の JWT を検証する。
  * 認可サーバーと同じく、同じユーザーには同じ JWT を返す。
  */
 export const fakeAuthorizationServer: AuthorizationServer = {
@@ -344,7 +354,8 @@ export const fakeAuthorizationServer: AuthorizationServer = {
 };
 
 /**
- * ソーシャルログインの偽物（テスト用）。認可コード `code-{ユーザー識別子}` を、そのプロバイダーのアカウントとして受け付ける。
+ * ソーシャルログインの偽物（テスト用）。
+ * 認可コード `code-{ユーザー識別子}` を、そのプロバイダーのアカウントとして受け付ける。
  * `bad-code` は検証の失敗（invalid_authorization）。
  */
 export const fakeSocialAuthVerifier: SocialAuthVerifier = {
@@ -361,7 +372,8 @@ export const fakeSocialAuthVerifier: SocialAuthVerifier = {
 };
 
 /**
- * testApp の auth の偽物一式を作ります（store・sessionCache で中身を見ます）。時計はログイン状態の保持期間に使います。
+ * testApp の auth の偽物一式を作ります（store・sessionCache で中身を見ます）。
+ * 時計はログイン状態の保持期間に使います。
  *
  * @param now - 現在の日時
  * @returns 認証の部品の偽物一式

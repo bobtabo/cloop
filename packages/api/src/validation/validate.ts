@@ -8,7 +8,10 @@ import { isDateString } from '@cloop/shared';
 
 import type { FieldError, FieldErrorCode, SchemaRule } from './types';
 
-/** 検証の結果。成功したときは、整えた値（前後の空白を除く・空の任意項目を null にする・未定義の項目を除く）を返す。 */
+/**
+ * 検証の結果。
+ * 成功したときは、整えた値（前後の空白を除く・空の任意項目を null にする・未定義の項目を除く）を返す。
+ */
 export type ValidationResult<T = unknown> = { ok: true; value: T } | { ok: false; errors: FieldError[] };
 
 type Context = {
@@ -28,7 +31,7 @@ const joinPath = (path: string, key: string | number): string =>
 
 /** 改行を許す項目（#33：改行はメモだけに許す）。 */
 const MULTILINE_FIELDS = new Set(['memo']);
-// 改行（\n・\r）以外の制御文字。改行は LINE_BREAKS で別に扱う
+// 改行（\n・\r）以外の制御文字、改行は LINE_BREAKS で別に扱う
 // eslint-disable-next-line no-control-regex -- 制御文字を見つけるための正規表現
 const CONTROL_CHARS = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]/;
 const LINE_BREAKS = /[\r\n]/;
@@ -44,7 +47,7 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * Unicode の文字（コードポイント）単位の長さを返します（MySQL の utf8mb4 の数え方と揃えます。#33）。
+ * Unicode の文字（コードポイント）単位の長さを返します（MySQL の utf8mb4 の数え方と揃えます、#33）。
  *
  * @param value - 文字列
  * @returns 文字数
@@ -116,7 +119,8 @@ function fail(ctx: Context, field: string, code: FieldErrorCode): undefined {
 }
 
 /**
- * 値をルールで確かめ、整えた値を返します。違反は ctx.errors に足します。
+ * 値をルールで確かめ、整えた値を返します。
+ * 違反は ctx.errors に足します。
  *
  * @param rule - ルール
  * @param value - 値
@@ -167,7 +171,7 @@ function checkString(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   if (typeof value !== 'string') {
     return fail(ctx, path, 'invalid_format');
   }
-  // 前後の空白（全角の空白・改行を含む）を除く。呼び出し側が空かどうかを判断する
+  // 前後の空白（全角の空白・改行を含む）を除く、呼び出し側が空かどうかを判断する
   const text = value.trim();
   if (text === '') {
     return null;
@@ -288,7 +292,7 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
       continue;
     }
     if (checked === null || checked === undefined) {
-      // 必須の項目は、省略・null・空の文字列を違反にする。ただし null を許す（nullable）項目は、項目があれば null でよい
+      // 必須の項目は、省略・null・空の文字列を違反にする、ただし null を許す（nullable）項目は、項目があれば null でよい
       const nullable = flatten(propertyRule, ctx).nullable === true;
       if (required.has(key) && !(nullable && present && value[key] === null)) {
         fail(ctx, field, 'required');
@@ -301,7 +305,7 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
     result[key] = checked;
   }
 
-  // 未定義の項目は無視して除く。additionalProperties: false のときだけ違反にする（oneOf で形を分ける項目。#33）
+  // 未定義の項目は無視して除く、additionalProperties: false のときだけ違反にする（oneOf で形を分ける項目、#33）
   for (const [key, extra] of Object.entries(value)) {
     if (Object.hasOwn(properties, key)) continue;
     if (schema.additionalProperties === false) {
@@ -349,7 +353,7 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
     }
     return check(branch, value, path, ctx, key);
   }
-  // 判別の項目がなければ、違反のない形を選ぶ。どれにも合わなければ、項目そのものを違反にする
+  // 判別の項目がなければ、違反のない形を選ぶ、どれにも合わなければ、項目そのものを違反にする
   for (const branch of branches) {
     const trial: Context = { schemas: ctx.schemas, errors: [] };
     const checked = check(branch, value, path, trial, key);
@@ -362,7 +366,6 @@ function checkOneOf(schema: SchemaRule, value: unknown, path: string, ctx: Conte
 
 /**
  * 値をルールで確かめます。
- *
  * 値が無い（省略・null・空の文字列）ときは、optional なら null を返し、そうでなければ違反にします。
  * ただし null を許すスキーマ（nullable）は、null を渡せば受け付けます。
  *

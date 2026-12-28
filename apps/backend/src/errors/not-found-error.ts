@@ -9,7 +9,6 @@ import { AppError } from '../support/errors/app-error';
 
 /**
  * 見つからないエラー（404）のクラスです。
- *
  * 存在しない・ほかのユーザーの・論理削除済みを区別しません（#29）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

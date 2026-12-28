@@ -5,14 +5,15 @@
  */
 
 import { Category } from '@cloop/shared';
+
 import { Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
-import type { CategoryFilter, ItemCategory } from '@/features/closet';
+import type { CategoryFilter } from '@/features/closet';
 import { AppText, Icon, Panel, Photo } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 type WardrobeEntry = {
-  category: ItemCategory;
+  category: Category;
   image: ImageSourcePropType;
   count: number;
 };
@@ -23,7 +24,8 @@ type WardrobePanelProps = {
 };
 
 /**
- * カテゴリーごとのアイテム数のコンポーネントです。タップすると、クローゼットをそのカテゴリーで開きます。
+ * カテゴリーごとのアイテム数のコンポーネントです。
+ * タップすると、クローゼットをそのカテゴリーで開きます。
  *
  * @param props - カテゴリーごとのアイテム数・選んだときの処理
  * @returns 描画する要素

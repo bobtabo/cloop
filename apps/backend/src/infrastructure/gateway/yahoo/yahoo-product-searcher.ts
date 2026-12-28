@@ -23,13 +23,17 @@ const SERVICE = 'yahoo';
 export const YAHOO_ITEM_SEARCH_URL = 'https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch';
 
 export type YahooOptions = {
-  /** Client ID（アプリケーション ID）。URL に出さず、User-Agent ヘッダーで送る。 */
+  /**
+   * Client ID（アプリケーション ID）。
+   * URL に出さず、User-Agent ヘッダーで送る。
+   */
   clientId: string;
   timeoutMs: number;
 };
 
 /**
- * Yahoo!ショッピングの商品検索のクラスです（#35）。ブランドは構造化された項目（brand.name）から取ります。
+ * Yahoo!ショッピングの商品検索のクラスです（#35）。
+ * ブランドは構造化された項目（brand.name）から取ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -81,7 +85,8 @@ export class YahooProductSearcher implements ProductSearcher {
  * オブジェクトの name の項目を取り出します。
  *
  * @param value - 値
- * @returns 名前。無ければ null
+ * @returns 名前。
+ * 無ければ null
  */
 const nameOf = (value: unknown): string | null =>
   typeof value === 'object' && value !== null ? textOrNull((value as { name?: unknown }).name) : null;

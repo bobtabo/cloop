@@ -4,14 +4,27 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { describeApiError } from '@cloop/api';
 import { Provider } from '@cloop/shared';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Dialog, DialogMessage, Icon, OptionList, Panel, Screen } from '@/shared/components';
-import { colors } from '@/shared/theme';
+import { PolicyLinks } from '@/features/auth';
+import {
+  AppText,
+  Dialog,
+  DialogMessage,
+  ErrorState,
+  Icon,
+  OptionList,
+  Panel,
+  PillButton,
+  Screen,
+} from '@/shared/components';
+import { colors, spacing } from '@/shared/theme';
 
 import { useMyPage, type MyPageState } from '../hooks/useMyPage';
+import type { MyPageData } from '../types';
 import { MyPageHeader } from './MyPageHeader';
 import { MyPageRow } from './MyPageRow';
 import { ProviderPanel } from './ProviderPanel';
@@ -19,76 +32,117 @@ import { SettingsPanel } from './SettingsPanel';
 import { WardrobePanel } from './WardrobePanel';
 
 /**
- * マイページのコンポーネントです。
+ * マイページの画面です。
+ * 利用設定・ログイン方法・ログアウト・退会と、利用規約などへのリンクを出します。
  *
  * @returns 描画する要素
  */
 export function MyPageScreen() {
   const myPage = useMyPage();
-  const loggedIn = myPage.loggedInWith !== null;
+  const { load } = myPage;
 
   return (
     <Screen background={<SkyBackground />}>
-      <MyPageHeader avatar={myPage.avatar} loggedInWith={myPage.loggedInWith} />
-      <ProviderPanel isLinked={myPage.isLinked} onSelect={myPage.openProvider} />
-      <SettingsPanel
-        settings={myPage.settings}
-        onSelectRegion={() => myPage.openSetting('region')}
-        onSelectLifestyle={() => myPage.openSetting('lifestyle')}
-        onChangeTemperature={myPage.setTemperatureTendency}
-      />
-      <WardrobePanel wardrobe={myPage.wardrobe} onSelect={myPage.openWardrobe} />
-      <Panel>
-        {loggedIn ? (
-          <>
-            <MyPageRow first leading={<Icon name="logout" />} label="ログアウト" onPress={myPage.confirmLogout} />
-            <MyPageRow
-              leading={<Icon name="trash" color={colors.danger} />}
-              label="退会（アカウントの削除）"
-              danger
-              onPress={myPage.confirmDeleteAccount}
-            />
-          </>
-        ) : (
-          <MyPageRow first leading={<Icon name="profile" />} label="ログイン" onPress={myPage.goToLogin} />
-        )}
-      </Panel>
-      <MyPageDialogs myPage={myPage} />
+      {load.type === 'loading' && (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="読み込み中" />
+        </View>
+      )}
+      {load.type === 'error' && <ErrorState message={describeApiError(load.error).message} onRetry={myPage.reload} />}
+      {load.type === 'loaded' && <Loaded myPage={myPage} data={load.data} />}
     </Screen>
   );
 }
 
 /**
- * マイページのダイアログ（プロバイダー連携・設定の選択・ログアウト・退会）のコンポーネントです。
+ * 読み込めたときのマイページの中身のコンポーネントです。
  *
- * @param props - マイページの状態と操作
+ * @param props - マイページの状態・読み込んだ内容
  * @returns 描画する要素
  */
-function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
-  const { dialog, closeDialog } = myPage;
+function Loaded({ myPage, data }: { myPage: MyPageState; data: MyPageData }) {
+  const busy = myPage.busy !== null;
+  return (
+    <>
+      <MyPageHeader avatarUrl={data.me.avatar_url ?? null} loggedInWith={data.me.login_provider} />
+      {myPage.setup && (
+        <Panel>
+          <View style={styles.setup} accessibilityLabel="はじめての設定">
+            <AppText size="md" weight="bold">
+              ようこそ。服装の提案に使う活動地域を設定してください。
+            </AppText>
+            <PillButton label="あとで設定する" onPress={myPage.skipSetup} />
+          </View>
+        </Panel>
+      )}
+      <SettingsPanel
+        settings={data.settings}
+        disabled={busy}
+        onSelectRegion={() => myPage.openSetting('region')}
+        onSelectLifestyle={() => myPage.openSetting('lifestyle')}
+        onChangeTemperature={(value) => myPage.saveSettings({ temperature_tendency: value })}
+      />
+      <ProviderPanel links={data.providers} disabled={busy} onSelect={myPage.selectProvider} />
+      <WardrobePanel wardrobe={myPage.wardrobe} onSelect={myPage.openWardrobe} />
+      <Panel>
+        <MyPageRow
+          first
+          leading={<Icon name="logout" />}
+          label="ログアウト"
+          disabled={busy}
+          onPress={myPage.confirmLogout}
+        />
+        <MyPageRow
+          leading={<Icon name="trash" color={colors.danger} />}
+          label="退会（アカウントの削除）"
+          danger
+          disabled={busy}
+          onPress={myPage.confirmWithdraw}
+        />
+      </Panel>
+      <PolicyLinks />
+      <MyPageDialogs myPage={myPage} data={data} />
+    </>
+  );
+}
 
-  if (dialog.type === 'provider') {
+/**
+ * マイページのダイアログのコンポーネントです。
+ *
+ * @param props - マイページの状態・読み込んだ内容
+ * @returns 描画する要素
+ */
+function MyPageDialogs({ myPage, data }: { myPage: MyPageState; data: MyPageData }) {
+  const { dialog, dialogError, closeDialog, busy } = myPage;
+  // 進んでいるあいだは閉じない（結果を出す先がなくなるため）
+  /** ダイアログを閉じます（処理中は閉じません）。 */
+  const close = () => {
+    if (!busy) closeDialog();
+  };
+  const errorText = dialogError && (
+    <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert">
+      {dialogError}
+    </AppText>
+  );
+
+  if (dialog.type === 'unlink') {
     const { provider } = dialog;
-    if (provider === myPage.loggedInWith) {
-      return (
-        <Dialog visible title={Provider.label(provider)} onClose={closeDialog}>
-          <DialogMessage>デモでログイン中のプロバイダーです。</DialogMessage>
-        </Dialog>
-      );
-    }
-    const linked = myPage.isLinked(provider);
     return (
       <Dialog
         visible
-        title={Provider.label(provider)}
-        onClose={closeDialog}
+        title="連携の解除"
+        onClose={close}
         submit={{
-          label: linked ? '連携を解除' : '連携する',
-          onPress: () => myPage.toggleProviderLink(provider),
+          label: '解除する',
+          /** プロバイダーとの連携を解除します。 */
+          onPress: () => myPage.unlink(provider),
+          variant: 'danger',
+          busy: busy === 'unlink',
           network: true,
         }}
       >
-        <DialogMessage>{`デモの連携を${linked ? '解除' : '有効化'}します。`}</DialogMessage>
+        <DialogMessage>{`${Provider.label(provider)}の連携を解除しますか？`}</DialogMessage>
+        {errorText}
       </Dialog>
     );
   }
@@ -97,12 +151,12 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
     const { setting } = dialog;
     const { title, options, labelOf } = myPage.settingOptions[setting];
     return (
-      <Dialog visible title={title} onClose={closeDialog}>
+      <Dialog visible title={title} onClose={close}>
         <OptionList
           options={options}
           labelOf={labelOf}
-          selected={myPage.settings[setting]}
-          onSelect={(value) => myPage.selectSetting(setting, value)}
+          selected={data.settings[setting] ?? ''}
+          onSelect={(value) => myPage.saveSettings({ [setting]: value })}
         />
       </Dialog>
     );
@@ -110,23 +164,50 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
 
   if (dialog.type === 'logout') {
     return (
-      <Dialog visible title="ログアウト" onClose={closeDialog} submit={{ label: 'ログアウト', onPress: myPage.logout }}>
-        <DialogMessage>デモからログアウトしますか？</DialogMessage>
+      <Dialog
+        visible
+        title="ログアウト"
+        onClose={close}
+        submit={{ label: 'ログアウト', onPress: myPage.logout, busy: busy === 'logout' }}
+      >
+        <DialogMessage>ログアウトしますか？</DialogMessage>
       </Dialog>
     );
   }
 
-  if (dialog.type === 'deleteAccount') {
+  if (dialog.type === 'withdraw') {
     return (
       <Dialog
         visible
         title="退会"
-        onClose={closeDialog}
-        submit={{ label: 'デモをリセット', onPress: myPage.deleteAccount, variant: 'danger', network: true }}
+        onClose={close}
+        submit={{ label: '次へ', onPress: myPage.reauthenticate, variant: 'danger', network: true }}
       >
         <DialogMessage>
-          このデモのアカウント連携・着用履歴・お気に入り・コーデの評価をリセットします。実際のアカウントは削除されません。
+          アイテム・着用履歴・利用設定など、すべてのデータを削除します。元には戻せません。退会しますか？
         </DialogMessage>
+      </Dialog>
+    );
+  }
+
+  if (dialog.type === 'reauthenticate') {
+    const linked = data.providers.filter((link) => link.linked).map((link) => link.provider);
+    return (
+      <Dialog visible title="本人確認" onClose={close}>
+        <DialogMessage>退会の前に、もう一度ログインして本人であることを確かめます。</DialogMessage>
+        <View style={styles.reauth}>
+          {linked.map((provider) => (
+            <PillButton
+              key={provider}
+              label={`${Provider.label(provider)}で確かめて退会する`}
+              variant="danger"
+              busy={busy === 'withdraw'}
+              submit
+              onPress={() => myPage.withdraw(provider)}
+            />
+          ))}
+        </View>
+        {errorText}
       </Dialog>
     );
   }
@@ -135,7 +216,7 @@ function MyPageDialogs({ myPage }: { myPage: MyPageState }) {
 }
 
 /**
- * 画面上部の空色のぼかしのコンポーネントです（Figma の radial-gradient を再現します）。
+ * マイページの上部の背景のコンポーネントです。
  *
  * @returns 描画する要素
  */
@@ -156,6 +237,17 @@ function SkyBackground() {
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    paddingVertical: spacing.xl,
+    alignItems: 'center',
+  },
+  setup: {
+    gap: spacing.sm,
+  },
+  reauth: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
   sky: {
     position: 'absolute',
     top: 0,

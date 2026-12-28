@@ -9,9 +9,10 @@ import type { ItemUpdateDto } from './dto/item-update-dto';
 import type { ItemService } from './item-service';
 
 /**
- * アイテムを編集する UseCase クラスです（#32）。属性と画像（追加・削除・並び替え）を、楽観排他ロックで更新します。
- *
- * - 送られなかった既存の画像は削除します。ファイルは、着用履歴から参照されていなければ消します（#24）
+ * アイテムを編集する UseCase クラスです（#32）。
+ * 属性と画像（追加・削除・並び替え）を、楽観排他ロックで更新します。
+ * - 送られなかった既存の画像は削除します。
+ *   ファイルは、着用履歴から参照されていなければ消します（#24）
  * - そのアイテムの画像でない ID は 400（image_not_found）にします
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

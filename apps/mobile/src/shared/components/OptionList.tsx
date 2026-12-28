@@ -12,14 +12,19 @@ import { AppText } from './AppText';
 
 type OptionListProps<T extends string> = {
   options: readonly T[];
-  selected: T;
+  /** 選んでいる値（まだ選んでいなければ null） */
+  selected: T | null;
   onSelect: (value: T) => void;
-  /** 選択肢の表示名（区分値のコードを表示名にする。例：Region.label）。省略すると値をそのまま出す */
+  /**
+   * 選択肢の表示名（区分値のコードを表示名にする、例：Region.label）。
+   * 省略すると値をそのまま出す
+   */
   labelOf?: (value: T) => string;
 };
 
 /**
- * ダイアログ内の単一選択リストのコンポーネントです（Web の select の置き換え）。選択肢が多いとき（47 都道府県など）はスクロールします。
+ * ダイアログ内の単一選択リストのコンポーネントです（Web の select の置き換え）。
+ * 選択肢が多いとき（47 都道府県など）はスクロールします。
  *
  * @param props - 選択肢・選択中の値・選んだときの処理・表示名の作り方
  * @returns 描画する要素

@@ -4,46 +4,47 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Item, ItemCategory } from '@/features/closet/types';
-import type { WearScene, WearWeather } from '@/features/history/types';
-import type { Region } from '@/features/mypage/types';
+import { type components, schemaPropertyLimit } from '@cloop/api';
 
-/** 着用予定日（#2 §1。今日または明日） */
+/** ユーザーの提案結果（初回と直前の 1 組）と、提案の条件・提案に使った天気予報。 */
+export type SuggestionSet = components['schemas']['SuggestionSet'];
+
+/** 提案の条件。 */
+export type SuggestionCondition = components['schemas']['SuggestionCondition'];
+
+/** 1 回の提案結果。 */
+export type Suggestion = components['schemas']['Suggestion'];
+
+/** 全身コーディネートの案。 */
+export type Outfit = Suggestion['outfits'][number];
+
+/** カテゴリー別の候補。 */
+export type CandidateGroup = Suggestion['candidates'][number];
+
+/** 提案に含まれるアイテム。 */
+export type SuggestedItem = components['schemas']['SuggestedItem'];
+
+/** 再提案の指定。 */
+export type SuggestionRegeneration = components['schemas']['SuggestionRegeneration'];
+
+/** 着用したい・避けたいアイテムとして選んだもの。 */
+export type { PickedItem } from '@/features/closet';
+
+/** 着用したい・避けたいアイテムを選べる数（提案の API の上限）。 */
+export const MAX_PICKED_ITEMS = schemaPropertyLimit('SuggestionCondition', 'wanted_item_ids');
+
+/** 着用予定日（#2 §1、今日または明日） */
 export const suggestionDays = ['today', 'tomorrow'] as const;
 export type SuggestionDay = (typeof suggestionDays)[number];
 
 /**
- * 提案条件（#2 §2.2）。提案方式は選ばず、全身コーディネートとカテゴリごとの候補を 1 画面で提案する
+ * 提案中の段階。
+ * 条件を送ったあとは、AI が考え終わるまで状態を問い合わせる
  */
-export type SuggestionConditions = {
-  day: SuggestionDay;
-  area: Region;
-  scene: WearScene;
-  /** 着用したいアイテム（任意） */
-  wantItemIds: string[];
-  /** 避けたいアイテム（任意） */
-  avoidItemIds: string[];
-};
+export type SuggestionPhase = 'send' | 'suggest';
 
-/** 対象日の天気予報 */
-export type Forecast = WearWeather;
-
-/** カテゴリごとの入れ替え候補 */
-export type CandidateGroup = {
-  category: ItemCategory;
-  items: Item[];
-};
-
-/** 全身コーディネートの提案 */
-export type Proposal = {
-  id: string;
-  items: Item[];
-  /** 提案のポイント */
-  points: string[];
-};
-
-/** 再提案のパターン（#2 §3.1） */
-export type ReproposalPattern = 'all' | 'change' | 'keep';
-
-/** コーディネート提案中の段階（#2 §5 の流れ：情報の収集・整理 → AI の分析・判断 → 提案結果・理由の生成） */
-export const suggestionSteps = ['天気・条件の確認', 'クローゼット・着用履歴の分析', 'コーディネートの考案'] as const;
+/** 提案中の画面に出す段階（% は出さない、#13） */
+export const suggestionSteps: readonly { phase: SuggestionPhase; label: string }[] = [
+  { phase: 'send', label: '条件の送信' },
+  { phase: 'suggest', label: 'コーディネートの考案' },
+];

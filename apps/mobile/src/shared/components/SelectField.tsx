@@ -13,7 +13,10 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 
 type SelectFieldProps = {
-  /** 入力欄の上の見出し。画面側で見出しを置く場合は省略し、accessibilityLabel で項目名を渡す */
+  /**
+   * 入力欄の上の見出し。
+   * 画面側で見出しを置く場合は省略し、accessibilityLabel で項目名を渡す
+   */
   label?: string;
   accessibilityLabel?: string;
   value: string;
@@ -23,7 +26,8 @@ type SelectFieldProps = {
 };
 
 /**
- * 選択式の入力欄のコンポーネントです（Web の select の置き換え）。タップで選択肢のダイアログを開きます。
+ * 選択式の入力欄のコンポーネントです（Web の select の置き換え）。
+ * タップで選択肢のダイアログを開きます。
  *
  * @param props - 項目名・読み上げの文言・値・押したときの処理・前に置く要素
  * @returns 描画する要素

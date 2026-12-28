@@ -4,7 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-/** アップロードを受け付ける画像の形式。クライアントで JPEG に変換してから送る（#24）。 */
+/**
+ * アップロードを受け付ける画像の形式。
+ * クライアントで JPEG に変換してから送る（#24）。
+ */
 export const UPLOAD_CONTENT_TYPES = ['image/jpeg'] as const;
 export type UploadContentType = (typeof UPLOAD_CONTENT_TYPES)[number];
 

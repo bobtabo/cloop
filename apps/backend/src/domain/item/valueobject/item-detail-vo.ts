@@ -9,7 +9,7 @@ import { assign } from '../../../support/mappers/assign';
 import type { ItemProductVo } from './item-product-vo';
 
 /**
- * アイテムの詳細（詳細・登録の応答。画像は表示用の URL、商品情報・着用の集計を含む）の値オブジェクトクラスです。
+ * アイテムの詳細（詳細・登録の応答、画像は表示用の URL、商品情報・着用の集計を含む）の値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// このファイルは schema.dbml から生成しています。直接編集しないでください。
+// このファイルは schema.dbml から生成しています。直接編集しないでください
 import { bigint, foreignKey, int, mysqlTable, varchar } from 'drizzle-orm/mysql-core';
 
 import { items } from './items';

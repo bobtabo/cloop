@@ -4,28 +4,34 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import {
-  Lifestyle as LifestyleEnum,
-  Region as RegionEnum,
-  TemperatureTendency as TemperatureTendencyEnum,
-  type CodeOf,
-} from '@cloop/shared';
+import type { components } from '@cloop/api';
 
-/** 活動地域（47 都道府県。区分値のコード。表示名は Region.label で取る） */
-export const regions = RegionEnum.codes;
-export type Region = CodeOf<typeof RegionEnum>;
+import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
 
-/** 体感の傾向（表示名は TemperatureTendency.label で取る） */
-export const temperatureTendencies = TemperatureTendencyEnum.codes;
-export type TemperatureTendency = CodeOf<typeof TemperatureTendencyEnum>;
+/** 活動地域のコード。 */
+export const regions = Region.codes;
 
-/** ライフスタイル（表示名は Lifestyle.label で取る） */
-export const lifestyles = LifestyleEnum.codes;
-export type Lifestyle = CodeOf<typeof LifestyleEnum>;
+/** 体感の傾向のコード。 */
+export const temperatureTendencies = TemperatureTendency.codes;
 
-/** コーディネート提案に使う利用設定。 */
-export type UserSettings = {
-  region: Region;
-  temperatureTendency: TemperatureTendency;
-  lifestyle: Lifestyle;
+/** ライフスタイルのコード。 */
+export const lifestyles = Lifestyle.codes;
+
+/** ログイン中のユーザー（GET /auth/me）。 */
+export type AuthMe = components['schemas']['AuthMe'];
+
+/** 利用設定（GET /settings）。 */
+export type Settings = components['schemas']['Settings'];
+
+/** 利用設定のうち、画面で変えられる項目。 */
+export type SettingsInput = Pick<Settings, 'region' | 'temperature_tendency' | 'lifestyle'>;
+
+/** プロバイダーの連携状態（GET /providers の 1 件）。 */
+export type ProviderLink = components['schemas']['ProviderLink'];
+
+/** マイページに出す内容。 */
+export type MyPageData = {
+  me: AuthMe;
+  settings: Settings;
+  providers: ProviderLink[];
 };

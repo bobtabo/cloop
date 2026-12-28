@@ -33,7 +33,10 @@ import { ImageService } from '../image/image-service';
 import type { ItemListDto } from './dto/item-list-dto';
 import type { ItemImageInput } from './dto/item-update-dto';
 
-/** 画像の表示用の署名付き URL の有効期限（秒。#24）。問い合わせのたびに作る。 */
+/**
+ * 画像の表示用の署名付き URL の有効期限（秒、#24）。
+ * 問い合わせのたびに作る。
+ */
 export const ITEM_IMAGE_URL_EXPIRES_SECONDS = 60 * 60;
 
 export type ItemServiceDeps = {
@@ -76,7 +79,7 @@ export class ItemService {
   }
 
   /**
-   * 購入日が今日以前（日本時間。#33）かを確かめます。
+   * 購入日が今日以前（日本時間、#33）かを確かめます。
    *
    * @param attributes - アイテムの属性
    * @param field - 違反の位置（例：`items[0].purchase_date`）
@@ -145,8 +148,7 @@ export class ItemService {
   }
 
   /**
-   * 一時領域の画像を、保存領域に移します（EXIF を除いて保存します。#24）。
-   *
+   * 一時領域の画像を、保存領域に移します（EXIF を除いて保存します、#24）。
    * 移した画像のキーは、1 枚ごとに promoted に足します（途中の画像で失敗しても、それまでに移した画像を消せるようにするためです）。
    *
    * @param userId - ユーザー ID
@@ -166,7 +168,8 @@ export class ItemService {
   }
 
   /**
-   * 使われなくなった（登録・更新に失敗した）、保存領域に移した画像を消します。失敗はログだけにします。
+   * 使われなくなった（登録・更新に失敗した）、保存領域に移した画像を消します。
+   * 失敗はログだけにします。
    *
    * @param promoted - 移した画像のキー
    */
@@ -177,7 +180,9 @@ export class ItemService {
   }
 
   /**
-   * 保存領域の画像を消します。着用履歴から参照されている画像は残します（#24）。失敗はログだけにします（保存は確定済み）。
+   * 保存領域の画像を消します。
+   * 着用履歴から参照されている画像は残します（#24）。
+   * 失敗はログだけにします（保存は確定済み）。
    *
    * @param userId - ユーザー ID
    * @param keys - 消す画像のキー
@@ -209,7 +214,6 @@ export class ItemService {
 
   /**
    * アイテムの画像を、編集後の並びにします（トランザクションの中で呼びます）。
-   *
    * 送られなかった既存の画像は消し、新しい画像は登録します。
    *
    * @param item - アイテム

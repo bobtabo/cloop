@@ -11,7 +11,7 @@ import type { AppEnv } from './env';
 import type { LoginSession } from './login-session';
 import { LOGIN_SESSION_TTL_SECONDS } from './login-session-store';
 
-/** Web アプリのログイン状態のクッキー（JWT とユーザー ID。JavaScript からは読めない）。 */
+/** Web アプリのログイン状態のクッキー（JWT とユーザー ID、JavaScript からは読めない）。 */
 export const SESSION_COOKIE_NAME = 'cloop_session';
 export const USER_COOKIE_NAME = 'cloop_user';
 
@@ -21,7 +21,8 @@ const cookieOptions = { path: '/api', httpOnly: true, secure: true, sameSite: 'S
  * クッキーのユーザー ID と JWT を取り出します（ユーザー ID の形は確かめません）。
  *
  * @param c - リクエストのコンテキスト
- * @returns ユーザー ID と JWT。どちらかが無ければ null
+ * @returns ユーザー ID と JWT。
+ * どちらかが無ければ null
  */
 export function getSessionCookie(c: Context<AppEnv>): { userId: string; token: string } | null {
   const token = getCookie(c, SESSION_COOKIE_NAME);

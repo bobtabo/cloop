@@ -9,7 +9,7 @@ import type { JobDetailDto } from './dto/job-detail-dto';
 import type { JobService } from './job-service';
 
 /**
- * 本人のジョブの状態・結果を返す UseCase クラスです（#13。ほかのユーザーのジョブ・保持期間の過ぎたジョブは 404）。
+ * 本人のジョブの状態・結果を返す UseCase クラスです（#13、ほかのユーザーのジョブ・保持期間の過ぎたジョブは 404）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

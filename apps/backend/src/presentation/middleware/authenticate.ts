@@ -16,7 +16,8 @@ import { clearSessionCookie, getSessionCookie, hasSessionCookie, setSessionCooki
 import { setUserId } from './request-context';
 
 /**
- * 認証のミドルウェア。ログイン状態を確かめ、ログイン中のユーザー ID を設定する（setUserId）。
+ * 認証のミドルウェア。
+ * ログイン状態を確かめ、ログイン中のユーザー ID を設定する（setUserId）。
  * 認証が要るルートは、これを付けてから requireUserId でユーザー ID を取る。
  */
 export type Authenticator = MiddlewareHandler<AppEnv>;
@@ -31,7 +32,8 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
  * `Authorization: Bearer <JWT>` の JWT を取り出します。
  *
  * @param header - Authorization ヘッダー
- * @returns JWT。無い・形が違えば null
+ * @returns JWT。
+ * 無い・形が違えば null
  */
 export function bearerToken(header: string | undefined): string | null {
   const match = /^Bearer[ ]+([^\s]+)\s*$/i.exec(header ?? '');
@@ -42,7 +44,8 @@ export function bearerToken(header: string | undefined): string | null {
  * ユーザー ID（正の整数の文字列だけ）を読みます。
  *
  * @param value - ユーザー ID の文字列
- * @returns ユーザー ID。形が違えば null
+ * @returns ユーザー ID。
+ * 形が違えば null
  */
 function parseUserId(value: string | undefined): number | null {
   if (value === undefined || !/^[1-9][0-9]{0,15}$/.test(value)) return null;
@@ -52,8 +55,7 @@ function parseUserId(value: string | undefined): number | null {
 
 /**
  * Web アプリのクッキーを使うリクエストの CSRF 対策をします。
- *
- * 状態を変えるリクエストでは、独自のヘッダー（X-Requested-With。プリフライトのないリクエストを受け付けない）と、Web アプリのオリジンを確かめます。
+ * 状態を変えるリクエストでは、独自のヘッダー（X-Requested-With、プリフライトのないリクエストを受け付けない）と、Web アプリのオリジンを確かめます。
  *
  * @param c - リクエストのコンテキスト
  * @param webOrigins - Web アプリのオリジン
@@ -88,10 +90,11 @@ function credentialsOf(c: Context<AppEnv>): { userId: number; token: string; coo
 }
 
 /**
- * ログイン状態の認証のミドルウェアを作ります。アプリは、ログインで受け取ったユーザー ID と JWT の組を送ります（スマホアプリは `Authorization: Bearer` と X-User-Id、Web アプリはクッキー）。
- *
+ * ログイン状態の認証のミドルウェアを作ります。
+ * アプリは、ログインで受け取ったユーザー ID と JWT の組を送ります（スマホアプリは `Authorization: Bearer` と X-User-Id、Web アプリはクッキー）。
  * 組のログイン状態をキャッシュで確かめます（認可サーバーは呼ばず、JWT の中身も読みません）。
- * - 組が無い・ログイン状態が無い（ログアウト・退会・期限切れ）は 401 にします。キャッシュが使えなければ 503 にします
+ * - 組が無い・ログイン状態が無い（ログアウト・退会・期限切れ）は 401 にします。
+ *   キャッシュが使えなければ 503 にします
  * - Web アプリは、ログイン状態の保持期間を延ばしたら、クッキーの期限も延ばします
  *
  * @param deps - ログイン状態の置き場所・Web アプリのオリジン

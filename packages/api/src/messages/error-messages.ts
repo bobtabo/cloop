@@ -10,11 +10,12 @@ import type { FieldErrorCode } from '../validation/types';
 /** API が返すエラーの値（#33）。 */
 export type ErrorCode = components['schemas']['Error']['message'];
 
-/** 非同期ジョブの失敗の値（`GET /jobs/{job_id}` の message。#33）。 */
+/** 非同期ジョブの失敗の値（`GET /jobs/{job_id}` の message、#33）。 */
 export type JobErrorCode = 'analysis_failed' | 'suggestion_failed';
 
 /**
- * エラーの値ごとの表示の文言（#33）。API は文言を返さず、Web・スマホはここの文言を使う。
+ * エラーの値ごとの表示の文言（#33）。
+ * API は文言を返さず、Web・スマホはここの文言を使う。
  * 表示の仕方（入力欄の近く・画面の上部・ダイアログ）と次の操作の案内は、画面ごとに決める（#41）。
  */
 export const errorMessages = {
@@ -47,7 +48,10 @@ export const jobErrorMessages = {
   suggestion_failed: 'コーディネートを提案できませんでした。もう一度お試しください。',
 } as const satisfies Record<JobErrorCode, string>;
 
-/** 項目ごとの違反の文言（入力欄の近くに表示する。#33）。上限などの値は OpenAPI のルールから画面で補う。 */
+/**
+ * 項目ごとの違反の文言（入力欄の近くに表示する、#33）。
+ * 上限などの値は OpenAPI のルールから画面で補う。
+ */
 export const fieldErrorMessages = {
   required: '入力してください。',
   too_long: '長すぎます。',
@@ -83,7 +87,8 @@ const isKey = <T extends object>(table: T, key: unknown): key is keyof T =>
   typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
 
 /**
- * エラーの値の文言を返します。知らない値なら、HTTP のステータスごとの汎用の文言を返します。
+ * エラーの値の文言を返します。
+ * 知らない値なら、HTTP のステータスごとの汎用の文言を返します。
  *
  * @param code - エラーの値
  * @param status - HTTP のステータス

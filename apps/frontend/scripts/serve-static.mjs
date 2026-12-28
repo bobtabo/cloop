@@ -1,5 +1,5 @@
-// 静的エクスポート（out/）を配信する小さなサーバー（E2E テスト用）。
-// /home は out/home.html を返すなど、本番の配信（S3・CloudFront）と同じように .html を補う。
+// 静的エクスポート（out/）を配信する小さなサーバー（E2E テスト用）
+// /home は out/home.html を返すなど、本番の配信（S3・CloudFront）と同じように .html を補う
 // 使い方：node scripts/serve-static.mjs [ポート]
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -23,7 +23,10 @@ const types = {
 
 const isFile = async (path) => (await stat(path).catch(() => null))?.isFile() ?? false;
 
-/** URL のパスに当たるファイル。out/ の外は返さない。 */
+/**
+ * URL のパスに当たるファイル。
+ * out/ の外は返さない。
+ */
 async function resolveFile(pathname) {
   const decoded = decodeURIComponent(pathname);
   const base = normalize(join(root, decoded));

@@ -16,8 +16,8 @@ export type SchemaName = keyof typeof schemas & string;
 
 /**
  * components.schemas のスキーマで値を確かめます（#33）。
- *
- * 例：`validateSchema('ItemCreate', input)`。違反は項目の位置（`images[0].image_key` など）と違反の種類で返します。
+ * 例：`validateSchema('ItemCreate', input)`。
+ * 違反は項目の位置（`images[0].image_key` など）と違反の種類で返します。
  *
  * @param name - スキーマの名前
  * @param value - 確かめる値
@@ -37,7 +37,7 @@ export function operationRules(operationId: OperationId): OperationRules {
   return operations[operationId];
 }
 
-/** リクエストの値（パラメーターは文字列で受け取ってよい。数値・真偽値・配列に直して確かめる）。 */
+/** リクエストの値（パラメーターは文字列で受け取ってよい、数値・真偽値・配列に直して確かめる）。 */
 export type RequestInput = {
   path?: Readonly<Record<string, unknown>>;
   query?: Readonly<Record<string, unknown>>;
@@ -96,8 +96,7 @@ function pick(source: Readonly<Record<string, unknown>> | undefined, parameter: 
 }
 
 /**
- * 操作（operationId）のパラメーターと本文を、OpenAPI のルールで確かめます（バックエンドの形式の検証。#33）。
- *
+ * 操作（operationId）のパラメーターと本文を、OpenAPI のルールで確かめます（バックエンドの形式の検証、#33）。
  * パラメーターの違反の field はパラメーターの名前、本文の違反の field は本文の項目の位置とします。
  *
  * @param operationId - OpenAPI の operationId

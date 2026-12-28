@@ -5,7 +5,6 @@
  */
 
 export { RegistrationProvider } from './hooks/useRegistration';
-export { AlbumScreen } from './components/AlbumScreen';
 export { AnalyzingScreen } from './components/AnalyzingScreen';
 export { CameraScreen } from './components/CameraScreen';
 export { CompleteScreen } from './components/CompleteScreen';

@@ -4,96 +4,123 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ExternalService } from '@cloop/shared';
+import type { ApiError, ErrorDescription } from '@cloop/api';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Linking } from 'react-native';
 
-import { useMockStore } from '@/mocks/MockStore';
-import { today } from '@/features/history/types/date';
-import { productServices, searchProduct } from '@/mocks/productSearch';
-import { useToast } from '@/shared/components';
+import type { ItemDetail } from '../types';
+import { useItemAction } from './useItemAction';
+import { useItemLoader } from './useItemLoader';
+import { useItemOperations } from './useItemOperations';
 
-import type { ItemEditInput } from '../types';
+/** 詳細の読み込みの状態。 */
+export type ItemDetailState =
+  { type: 'loading' } | { type: 'error'; error: ApiError } | { type: 'loaded'; item: ItemDetail };
 
-type DialogState = 'none' | 'menu' | 'confirmRemove' | 'edit';
+/** 処理中の操作（画面に重ねる読み込みの表示・ボタンを押せなくするのに使う）。 */
+export type ItemBusy = 'favorite' | 'save' | 'remove' | 'product' | 'unlink' | null;
+
+/** 開いているダイアログ。 */
+export type ItemDialog = 'none' | 'menu' | 'edit' | 'confirmRemove' | 'confirmProduct' | 'confirmUnlink';
+
+/** 操作の結果。 */
+export type ActionResult = { ok: true } | { ok: false; error: ErrorDescription };
 
 /**
- * アイテム詳細画面のロジック（写真の切り替え・お気に入り・編集・削除・外部サービスの商品情報の取得）です。
+ * 外部から受け取った商品ページの URL を、http・https のときだけ返します。
+ *
+ * @param url - 商品ページの URL
+ * @returns 開いてよい URL（開けなければ null）
+ * @author satoshi.nagashiba@gmail.com
+ */
+export const safeProductUrl = (url: string): string | null => (/^https?:\/\//i.test(url) ? url : null);
+
+/**
+ * 商品ページを、OS のブラウザーで開きます（http・https のときだけ）。
+ *
+ * @param url - 商品ページの URL
+ */
+const openProductPage = (url: string) => {
+  const safe = safeProductUrl(url);
+  if (safe) void Linking.openURL(safe);
+};
+
+/**
+ * アイテム詳細の画面のロジックです。
+ * お気に入り・編集・削除・商品情報の取得と解除を行います（#41）。
+ * 編集・削除・商品情報の操作は、楽観排他ロックのバージョンを付けて送ります。
+ * お気に入りはバージョンを使いません。
  *
  * @param id - アイテム ID
- * @returns 画面の状態と操作
+ * @returns 状態と操作
+ * @author satoshi.nagashiba@gmail.com
  */
-export function useItemDetail(id: string) {
-  const { items, favoriteItemIds, toggleFavorite, updateItem, removeItem } = useMockStore();
-  const { showToast } = useToast();
+export function useItemDetail(id: number) {
+  const { state, setState, refresh, discardLoading } = useItemLoader(id);
+  const { busy, run: send } = useItemAction();
+  const [error, setError] = useState<ErrorDescription | null>(null);
+  const [dialog, setDialog] = useState<ItemDialog>('none');
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [dialog, setDialog] = useState<DialogState>('none');
 
-  const [searching, setSearching] = useState(false);
-  // 検索中に画面を離れたら、結果を反映しない
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  // 読み込み直したら、前の操作のエラー（競合など）は消す
+  /** 前の操作のエラーを消し、アイテムを読み込み直します。 */
+  const reload = useCallback(async () => {
+    setError(null);
+    await refresh();
+  }, [refresh]);
 
-  // 別のアイテムに移ったら、写真を 1 枚目に戻す（描画の中で戻し、effect での描画のやり直しを避ける）
-  const [photoItemId, setPhotoItemId] = useState(id);
-  if (photoItemId !== id) {
-    setPhotoItemId(id);
-    setPhotoIndex(0);
-  }
+  const item = state.type === 'loaded' ? state.item : null;
+  // 画像が減ったら（編集・読み込み直し）、ある画像を出す
+  const photos = item?.images ?? [];
+  const shownIndex = photoIndex < photos.length ? photoIndex : 0;
 
-  const item = items.find((entry) => entry.id === id);
-  const photos = item?.detailImages ?? (item?.image ? [{ source: item.image }] : []);
+  const operations = useItemOperations(id, item, {
+    run: send,
+    setState,
+    discardLoading,
+    setError,
+    /** 開いているダイアログを閉じます。 */
+    closeDialog: () => setDialog('none'),
+    reload,
+  });
 
   return {
-    item,
-    photos,
-    photoIndex,
+    state,
+    busy,
+    error,
+    reload: () => void reload(),
+    photoIndex: shownIndex,
     setPhotoIndex,
-    isFavorite: favoriteItemIds.includes(id),
-    toggleFavorite: () => toggleFavorite(id),
     dialog,
+    /** アイテムのメニューを開きます。 */
     openMenu: () => setDialog('menu'),
+    /** アイテムの編集を開きます。 */
     openEdit: () => setDialog('edit'),
+    /** 削除の確認を開きます。 */
     confirmRemove: () => setDialog('confirmRemove'),
-    closeDialog: () => setDialog('none'),
-    submitEdit: (input: ItemEditInput) => {
-      updateItem(id, input);
-      setDialog('none');
-      showToast('アイテムを更新しました');
+    /** 商品情報の取得の確認を開きます。 */
+    confirmProduct: () => setDialog('confirmProduct'),
+    /** 商品情報の連携の解除の確認を開きます。 */
+    confirmUnlink: () => setDialog('confirmUnlink'),
+    /** 開いているダイアログを閉じます（処理中は閉じません）。 */
+    closeDialog: () => {
+      if (!busy) setDialog('none');
     },
-    remove: () => {
-      setDialog('none');
-      removeItem(id);
-      router.navigate('/closet');
-      showToast('削除しました');
+    /** お気に入りを切り替えます（処理中は何もしません）。 */
+    toggleFavorite: () => {
+      if (!busy) operations.toggleFavorite();
     },
-    /** 商品ページを開く（モックの URL のため開かない。実装時は Linking.openURL で外部ブラウザに渡す） */
-    openProductPage: () => showToast('モックでは商品ページを開けません'),
-    searching,
-    /** 検索先のサービス（検索中の表示に使う） */
-    productServices: productServices.map(ExternalService.label).join('・'),
-    /**
-     * 外部サービスで商品を検索し、見つかった商品情報でアイテム情報をすべて上書きする（ユーザー判断。写真は変えない）。
-     * 見つからない場合はアイテム情報を変えない
-     */
-    fetchProductInfo: async () => {
-      if (!item || searching) return;
-      setSearching(true);
-      const result = await searchProduct(item);
-      if (!mounted.current) return;
-      setSearching(false);
-      if (!result) {
-        showToast('該当する商品が見つかりませんでした');
-        return;
-      }
-      updateItem(id, { ...result.input, product: { ...result.product, fetchedAt: today() } });
-      showToast(`${ExternalService.label(result.product.service)}の商品情報で更新しました`);
-    },
+    save: operations.save,
+    remove: () => void operations.remove(),
+    fetchProduct: () => void operations.fetchProduct(),
+    unlinkProduct: () => void operations.unlinkProduct(),
+    /** 商品ページを、OS のブラウザーで開く（http・https のときだけ） */
+    openProductPage,
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
   };
 }
+
+/** アイテム詳細の画面のロジックの戻り値。 */
+export type ItemDetailModel = ReturnType<typeof useItemDetail>;

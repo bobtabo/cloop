@@ -8,7 +8,7 @@ import type { ItemFavoriteDto } from './dto/item-favorite-dto';
 import type { ItemService } from './item-service';
 
 /**
- * お気に入りを登録・解除する UseCase クラスです（同じ値を何度送っても結果は変わりません。version は確かめません。#32）。
+ * お気に入りを登録・解除する UseCase クラスです（同じ値を何度送っても結果は変わりません、version は確かめません、#32）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

@@ -107,7 +107,7 @@ describe('parseConfig', () => {
       line: { channelId: '1234567890', channelSecret: 'line-secret' },
       amazon: { clientId: 'amzn1.application-oa2-client.test', clientSecret: 'amazon-secret' },
     });
-    // ローカルは URL だけ（pnpm local:auth が書き込む）なら設定なし。AWS の環境は揃っていなければ誤り
+    // ローカルは URL だけ（pnpm local:auth が書き込む）なら設定なし、AWS の環境は揃っていなければ誤り
     expect(parseConfig({ ...base, AUTH_SERVER_URL: 'https://auth.example.test' }).authServer).toBeNull();
     const { AUTH_CLIENT_TOKEN: _token, ...withoutToken } = aws;
     expect(() => parseConfig({ ...base, ...withoutToken, APP_ENV: 'production' })).toThrow(

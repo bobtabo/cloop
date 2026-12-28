@@ -21,11 +21,15 @@ import {
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
-/** 公開鍵の一覧を保持する時間。鍵が入れ替わって見つからないときは、時間内でも取り直す。 */
+/**
+ * 公開鍵の一覧を保持する時間。
+ * 鍵が入れ替わって見つからないときは、時間内でも取り直す。
+ */
 const JWKS_TTL_MS = 60 * 60 * 1000;
 
 /**
- * Google の登録（#25・#152）。Web はクライアントシークレットで、iOS・Android はシークレットなし（PKCE だけ）で交換する。
+ * Google の登録（#25・#152）。
+ * Web はクライアントシークレットで、iOS・Android はシークレットなし（PKCE だけ）で交換する。
  * ID トークンの aud は、その環境のどのクライアント ID でもよい。
  */
 export type GoogleOptions = {
@@ -106,7 +110,8 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
    * プラットフォームのクライアント（iOS・Android はシークレットなし）を返します。
    *
    * @param platform - クライアントのプラットフォーム
-   * @returns クライアント。登録が無ければ null
+   * @returns クライアント。
+   * 登録が無ければ null
    */
   private clientFor(platform: SocialAuthorization['platform']) {
     if (platform === 'web') return this.options.web;

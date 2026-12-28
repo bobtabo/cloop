@@ -28,7 +28,8 @@ const queryOf = (queries: Record<string, string[] | undefined>): Record<string, 
  * 本文を JSON として読みます。
  *
  * @param request - リクエスト
- * @returns 本文の値。空なら undefined
+ * @returns 本文の値。
+ * 空なら undefined
  * @throws BadRequestError JSON でないとき（bad_request）
  */
 async function readJsonBody(request: Request): Promise<unknown> {
@@ -48,10 +49,10 @@ async function readJsonBody(request: Request): Promise<unknown> {
 }
 
 /**
- * 形式の検証のミドルウェアを作ります（Presentation。#33）。
- *
+ * 形式の検証のミドルウェアを作ります（Presentation、#33）。
  * OpenAPI の operationId のルール（@cloop/api）で、パス・クエリ・ヘッダー・本文を確かめ、整えた値を c.get('input') に置きます。
- * 違反はまとめて 400（validation_error・errors）にします。業務ルールの検証は、この後の UseCase で行います。
+ * 違反はまとめて 400（validation_error・errors）にします。
+ * 業務ルールの検証は、この後の UseCase で行います。
  *
  * @param operationId - OpenAPI の operationId
  * @returns ミドルウェア

@@ -44,7 +44,7 @@ export default function App() {
               image={flowImages.home}
               accent="indigo"
               large
-              note="今日の天気・気温の変化／コーディネートを提案／クローゼット・着用履歴へのショートカット"
+              note="今日の天気予報（活動地域が未設定なら設定の案内）／コーディネートを提案／クローゼット・着用履歴へのショートカット"
             />
             <Down label="コーディネートを提案" tone="text-amber-600" />
             <div className="text-xs text-gray-600">→ コーディネート提案</div>
@@ -94,7 +94,7 @@ export default function App() {
             path="/suggest"
             image={flowImages.suggestConditions}
             accent="amber"
-            note="着用予定日・活動地域・着用シーン・着用したい／避けたいアイテム"
+            note="着用予定日・活動地域・着用シーン・着用したい／避けたいアイテム／前回の提案結果の続き"
           />
           <Step>
             <Next label="提案する" tone="text-amber-600" />
@@ -107,7 +107,7 @@ export default function App() {
               path="/suggest/proposal"
               image={flowImages.suggestProposal}
               accent="amber"
-              note="全身コーディネートの切り替え／カテゴリ別の候補で入れ替え"
+              note="全身コーディネートの切り替え／カテゴリ別の候補で入れ替え・候補の出し直し"
             />
           </Step>
           <Step>
@@ -120,7 +120,7 @@ export default function App() {
                 accent="amber"
                 note="提案理由"
               />
-              <Loop label="全体／特定アイテムを変更／維持して再提案" />
+              <Loop label="全体／特定アイテムを変更／維持して再提案／元の提案に戻す" />
             </div>
           </Step>
           <Step>
@@ -143,20 +143,17 @@ export default function App() {
         <Section title="アイテム登録" entry="クローゼットの「＋」から" accent="emerald">
           <Screen title="登録方法の選択" path="/items/new" image={flowImages.itemMethod} accent="emerald" />
           <Step>
-            <Next label="撮影／画像を選択" tone="text-emerald-600" />
-            <div className="flex flex-col gap-4">
-              <Screen title="撮影" path="/items/new/camera" image={flowImages.itemCamera} accent="emerald" />
-              <Screen
-                title="画像の選択"
-                path="/items/new/album"
-                image={flowImages.itemAlbum}
-                accent="emerald"
-                note="複数枚選べる（10 枚まで）"
-              />
-            </div>
+            <Next label="カメラで撮影" tone="text-emerald-600" />
+            <Screen
+              title="撮影"
+              path="/items/new/camera"
+              image={flowImages.itemCamera}
+              accent="emerald"
+              note="「画像を選択」は OS の写真の選択画面で選ぶ（複数枚。10 枚まで）"
+            />
           </Step>
           <Step>
-            <Next label="撮影／選択" tone="text-emerald-600" />
+            <Next label="撮影／画像を選択" tone="text-emerald-600" />
             <Screen
               title="画像の確認"
               path="/items/new/confirm"

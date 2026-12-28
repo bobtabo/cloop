@@ -7,7 +7,8 @@
 import { type CodeOf, defineEnum } from './define';
 
 /**
- * 活動地域（都道府県）。並び順は全国地方公共団体コードの順。
+ * 活動地域（都道府県）。
+ * 並び順は全国地方公共団体コードの順。
  * latitude・longitude は気象の取得に使う代表地点（都道府県庁の所在地）の緯度・経度（#35）。
  */
 export const Region = defineEnum([

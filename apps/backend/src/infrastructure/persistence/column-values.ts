@@ -8,7 +8,6 @@ import { getTableColumns, type InferInsertModel, type Table } from 'drizzle-orm'
 
 /**
  * エンティティの、テーブルの列と同じ名前のプロパティを、登録・更新の値にします（エンティティ → モデルの詰め替え）。
- *
  * excludes の列（自動採番の ID・変えない列など）は含めません。
  *
  * @param table - テーブル

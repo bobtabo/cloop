@@ -5,16 +5,20 @@
  */
 
 import { Provider } from '@cloop/shared';
+
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
 import Svg, { Path } from 'react-native-svg';
 
 import { mockImages } from '@/mocks/images';
 import { AppText, Photo, Screen } from '@/shared/components';
+import { useOnline } from '@/shared/hooks/useOnline';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
 import { useLogin } from '../hooks/useLogin';
-import type { AuthProvider } from '../types';
+import { PolicyLinks } from './PolicyLinks';
 import { ProviderIcon } from './ProviderIcon';
 
 /**
@@ -23,7 +27,8 @@ import { ProviderIcon } from './ProviderIcon';
  * @returns 描画する要素
  */
 export function LoginScreen() {
-  const { providers, loginWith } = useLogin();
+  const { providers, isAvailable, pending, error, loginWith } = useLogin();
+  const online = useOnline();
 
   return (
     <Screen edges={['top']} background={<Wave />} contentStyle={styles.content}>
@@ -53,12 +58,29 @@ export function LoginScreen() {
       </AppText>
       <View style={styles.providers}>
         {providers.map((provider) => (
-          <ProviderButton key={provider} provider={provider} onPress={() => loginWith(provider)} />
+          <ProviderButton
+            key={provider}
+            provider={provider}
+            // 設定されていないプロバイダー・オフライン・ほかのプロバイダーで進んでいるあいだは押せない
+            disabled={!isAvailable(provider) || !online || pending !== null}
+            busy={pending === provider}
+            onPress={() => void loginWith(provider)}
+          />
         ))}
       </View>
-      <AppText size="sm" color={colors.textMuted} align="center">
-        デモ画面のため、外部認証は行いません。
-      </AppText>
+      {error && (
+        <AppText
+          size="sm"
+          weight="bold"
+          color={colors.danger}
+          align="center"
+          accessibilityRole="alert"
+          style={styles.error}
+        >
+          {error}
+        </AppText>
+      )}
+      <PolicyLinks />
     </Screen>
   );
 }
@@ -69,12 +91,29 @@ export function LoginScreen() {
  * @param props - プロバイダー・押したときの処理
  * @returns 描画する要素
  */
-function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress: () => void }) {
+type ProviderButtonProps = {
+  provider: Provider;
+  disabled: boolean;
+  busy: boolean;
+  onPress: () => void;
+};
+
+/**
+ * プロバイダーでログインするボタンのコンポーネントです。
+ *
+ * @param props - プロバイダー・押せないか・処理中か・押したときの処理
+ * @returns 描画する要素
+ */
+function ProviderButton({ provider, disabled, busy, onPress }: ProviderButtonProps) {
+  const unavailable = disabled || busy;
   return (
     <Pressable
       onPress={onPress}
+      disabled={unavailable}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.providerButton, pressed && styles.pressed]}
+      accessibilityLabel={`${Provider.label(provider)}でログイン`}
+      accessibilityState={{ disabled: unavailable, busy }}
+      style={({ pressed }) => [styles.providerButton, (pressed || unavailable) && styles.pressed]}
     >
       <View style={styles.providerIcon}>
         <ProviderIcon provider={provider} />
@@ -82,7 +121,7 @@ function ProviderButton({ provider, onPress }: { provider: AuthProvider; onPress
       <AppText size="md" weight="extrabold" align="center" style={styles.providerLabel}>
         {`${Provider.label(provider)}でログイン`}
       </AppText>
-      <View style={styles.providerIcon} />
+      <View style={styles.providerIcon}>{busy && <ActivityIndicator color={colors.text} />}</View>
     </Pressable>
   );
 }
@@ -151,7 +190,10 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.6,
+  },
+  error: {
+    marginBottom: spacing.sm,
   },
   providerIcon: {
     width: 44,

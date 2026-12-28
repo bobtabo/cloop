@@ -25,13 +25,19 @@ export const SESSION_EXPIRED_MESSAGE = 'もう一度ログインしてくださ�
 
 export type AuthContextValue = {
   status: AuthStatus;
-  /** ログインが切れてログイン画面に戻したときの案内。ログイン画面で出したら消す */
+  /**
+   * ログインが切れてログイン画面に戻したときの案内。
+   * ログイン画面で出したら消す
+   */
   notice: string | null;
   clearNotice: () => void;
   api: ApiClient;
   /** ログインの API（POST /auth/login）が成功したら呼び、ログイン中にする（ログイン状態はクッキーで受け取っている） */
   signIn: () => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、ログインしていない状態にする（#28） */
+  /**
+   * ログアウトする。
+   * API の失敗にかかわらず、ログインしていない状態にする（#28）
+   */
   signOut: () => Promise<void>;
   /** ログインの状態を確かめ直す（unavailable からの再試行） */
   restore: () => Promise<void>;
@@ -49,7 +55,6 @@ type AuthProviderProps = {
 
 /**
  * API クライアントとログインの状態を持つコンポーネントです（#16・#28）。
- *
  * - ログイン状態は HttpOnly のクッキーで持ちます（JavaScript からは読めません）
  * - ページを開いたら、クッキーのログイン状態を確かめて戻します
  * - API が 401 を返したら（ログアウト・退会・期限切れ）、ログインしていない状態にして案内を出します
@@ -62,7 +67,7 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
   const [notice, setNotice] = useState<string | null>(null);
   const [session] = useState(() => createSession({ baseUrl, platform: 'web', fetch, tokenStore }));
 
-  // ログインが切れたら、ログインしていない状態にする。使っている途中で切れたときだけ案内を出す
+  // ログインが切れたら、ログインしていない状態にする、使っている途中で切れたときだけ案内を出す
   useEffect(
     () =>
       session.subscribe((event) => {
@@ -77,22 +82,26 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
     void session.restore().then(setStatus);
   }, [session]);
 
+  /** 保存したセッションから、ログインの状態を戻します。 */
   const restore = useCallback(async () => {
     setStatus('restoring');
     setStatus(await session.restore());
   }, [session]);
 
+  /** ログインした状態にし、案内を消します。 */
   const signIn = useCallback(async () => {
     await session.signIn(null);
     setNotice(null);
     setStatus('authenticated');
   }, [session]);
 
+  /** ログアウトした状態にします。 */
   const signOut = useCallback(async () => {
     await session.signOut();
     setStatus('unauthenticated');
   }, [session]);
 
+  /** 案内を消します。 */
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthContextValue>(
@@ -103,7 +112,8 @@ export function AuthProvider({ children, baseUrl = apiBaseUrl, fetch, tokenStore
 }
 
 /**
- * ログインの状態と API クライアントを返します。AuthProvider の中で使います。
+ * ログインの状態と API クライアントを返します。
+ * AuthProvider の中で使います。
  *
  * @returns ログインの状態と API クライアント
  * @throws Error AuthProvider の外で使ったとき

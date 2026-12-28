@@ -5,15 +5,16 @@
  */
 
 /**
- * キャッシュのキー（#23）。「用途:識別子」の形にし、ユーザーに紐づくキーは「用途:ユーザー ID:...」にする。
- * ユーザーに紐づく用途は USER_KEY_PURPOSES に足す（退会時に、ここの用途のキーを削除する。#30）。
+ * キャッシュのキー（#23）。
+ * 「用途:識別子」の形にし、ユーザーに紐づくキーは「用途:ユーザー ID:...」にする。
+ * ユーザーに紐づく用途は USER_KEY_PURPOSES に足す（退会時に、ここの用途のキーを削除する、#30）。
  */
-export const USER_KEY_PURPOSES = ['idempotency', 'rate-limit', 'job', 'session'] as const;
+export const USER_KEY_PURPOSES = ['idempotency', 'rate-limit', 'job', 'session', 'suggestion'] as const;
 export type UserKeyPurpose = (typeof USER_KEY_PURPOSES)[number];
 
 /**
- * ユーザーに紐づくキーを作ります。ユーザー ID は、ログイン中のユーザー ID だけを渡します（リクエストの値を使いません。#23・#29）。
- *
+ * ユーザーに紐づくキーを作ります。
+ * ユーザー ID は、ログイン中のユーザー ID だけを渡します（リクエストの値を使いません、#23・#29）。
  * ただし、ログイン状態（session）は、アプリが送ったユーザー ID と JWT の組で探します（組が一致しなければ見つかりません）。
  *
  * @param purpose - キーの用途

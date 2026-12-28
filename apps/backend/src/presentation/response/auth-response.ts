@@ -15,7 +15,7 @@ import type { LoginSession } from '../http/login-session';
  */
 export class AuthResponse {
   /**
-   * ログインの応答を作ります（スマホアプリだけ、本文で JWT とユーザー ID を返します。Web アプリはクッキー）。
+   * ログインの応答を作ります（スマホアプリだけ、本文で JWT とユーザー ID を返します、Web アプリはクッキー）。
    *
    * @param session - スマホアプリのログイン状態（Web アプリは null）
    * @param isNewUser - 新規登録したユーザーか

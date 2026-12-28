@@ -9,22 +9,31 @@ import type { Logger } from '../../../support/logging/logger';
 import { ExternalServiceError } from '../../../errors/external-service-error';
 import type { ExternalFetch } from '../common/external-fetch';
 
-/** 認可サーバーの設定。accessToken はクライアントのアクセストークン（秘密情報。バックエンドだけが持つ）。 */
+/**
+ * 認可サーバーの設定。
+ * accessToken はクライアントのアクセストークン（秘密情報、バックエンドだけが持つ）。
+ */
 export type AuthServerOptions = {
   baseUrl: string;
-  /** クライアント識別名（JWT の aud。検証 API のパス）。 */
+  /** クライアント識別名（JWT の aud、検証 API のパス）。 */
   clientIdentifier: string;
   accessToken: string;
 };
 
 const SERVICE = 'auth_server';
-/** 1 回の呼び出しのタイムアウト。同期の API（API Gateway の 29 秒）に、再試行を含めて収める。 */
+/**
+ * 1 回の呼び出しのタイムアウト。
+ * 同期の API（API Gateway の 29 秒）に、再試行を含めて収める。
+ */
 const TIMEOUT_MS = 5_000;
 /** 一時的な失敗の再試行の回数（どちらも GET で、繰り返しても結果は変わらない）。 */
 const RETRIES = 1;
 
 type IssueResponse = { token?: unknown };
-/** 検証の応答。Payload をそのまま返す実装（sub）と、member に入れて返す実装がある。 */
+/**
+ * 検証の応答。
+ * Payload をそのまま返す実装（sub）と、member に入れて返す実装がある。
+ */
 type VerifyResponse = { sub?: unknown; member?: unknown };
 
 /**
@@ -36,13 +45,13 @@ type VerifyResponse = { sub?: unknown; member?: unknown };
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
 /**
- * 認可サーバー（Gate）の API を呼ぶクライアントクラスです。どちらも、クライアントのアクセストークンを Bearer で送ります。
- *
+ * 認可サーバー（Gate）の API を呼ぶクライアントクラスです。
+ * どちらも、クライアントのアクセストークンを Bearer で送ります。
+ * ログインのときだけ呼びます。
+ * 失敗はすべて ExternalServiceError（ログインを 503 にする）にします。
+ * アクセストークン・クライアント識別名の誤りは、ログに error を出します。
  * - 発行（GET /api/gate/issue?member=...）：会員 ID には cloop のユーザー ID を渡します（メールアドレスなどの個人情報は渡しません）
  * - 検証（GET /api/gate/client/{identifier}/verify?token=...）：会員 ID を受け取ります
- *
- * ログインのときだけ呼びます。失敗はすべて ExternalServiceError（ログインを 503 にする）にします。
- * アクセストークン・クライアント識別名の誤りは、ログに error を出します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

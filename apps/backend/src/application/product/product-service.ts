@@ -15,7 +15,7 @@ import type { ProductSearcher } from '../../domain/product/gateway/product-searc
 import type { ProductVo } from '../../domain/product/valueobject/product-vo';
 
 export type ProductServiceDeps = {
-  /** 検索する順の外部サービス（楽天市場 → Yahoo!ショッピング。#35）。 */
+  /** 検索する順の外部サービス（楽天市場 → Yahoo!ショッピング、#35）。 */
   productSearchers: readonly ProductSearcher[];
   itemProducts: ItemProductRepository;
 };
@@ -34,7 +34,7 @@ export class ProductService {
   constructor(private readonly deps: ProductServiceDeps) {}
 
   /**
-   * 検索キーワード（ブランド・アイテム名・カテゴリーの表示名をつなげる。#35）を作ります。
+   * 検索キーワード（ブランド・アイテム名・カテゴリーの表示名をつなげる、#35）を作ります。
    *
    * @param item - アイテム
    * @returns 検索キーワード
@@ -47,7 +47,8 @@ export class ProductService {
   }
 
   /**
-   * 外部サービスを順に検索し、最初に見つかった商品（1 件目）を返します。横断して比べません（#35）。
+   * 外部サービスを順に検索し、最初に見つかった商品（1 件目）を返します。
+   * 横断して比べません（#35）。
    *
    * @param keyword - 検索キーワード
    * @returns 見つかった商品
@@ -62,7 +63,7 @@ export class ProductService {
   }
 
   /**
-   * 商品情報をアイテムに紐付けます（取得し直したときは上書きします。トランザクションの中で呼びます）。
+   * 商品情報をアイテムに紐付けます（取得し直したときは上書きします、トランザクションの中で呼びます）。
    *
    * @param item - アイテム
    * @param product - 商品

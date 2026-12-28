@@ -5,18 +5,21 @@
  */
 
 import { Lifestyle, Region, TemperatureTendency } from '@cloop/shared';
+
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, Panel, ToggleChip } from '@/shared/components';
 
-import { temperatureTendencies, type UserSettings } from '../types';
+import { temperatureTendencies, type Settings } from '../types';
 import { MyPageRow } from './MyPageRow';
 
 type SettingsPanelProps = {
-  settings: UserSettings;
+  settings: Settings;
+  /** 保存しているあいだは押せない */
+  disabled: boolean;
   onSelectRegion: () => void;
   onSelectLifestyle: () => void;
-  onChangeTemperature: (value: UserSettings['temperatureTendency']) => void;
+  onChangeTemperature: (value: TemperatureTendency) => void;
 };
 
 /**
@@ -27,6 +30,7 @@ type SettingsPanelProps = {
  */
 export function SettingsPanel({
   settings,
+  disabled,
   onSelectRegion,
   onSelectLifestyle,
   onChangeTemperature,
@@ -37,7 +41,8 @@ export function SettingsPanel({
         first
         leading={<Icon name="pin" />}
         label="活動地域"
-        value={Region.label(settings.region)}
+        value={settings.region ? Region.label(settings.region) : '未設定'}
+        disabled={disabled}
         onPress={onSelectRegion}
       />
       <MyPageRow
@@ -49,8 +54,11 @@ export function SettingsPanel({
               <ToggleChip
                 key={value}
                 label={TemperatureTendency.label(value)}
-                selected={settings.temperatureTendency === value}
-                onPress={() => onChangeTemperature(value)}
+                selected={settings.temperature_tendency === value}
+                disabled={disabled}
+                onPress={() => {
+                  if (settings.temperature_tendency !== value) onChangeTemperature(value);
+                }}
                 role="radio"
                 style={styles.segment}
               />
@@ -61,7 +69,8 @@ export function SettingsPanel({
       <MyPageRow
         leading={<Icon name="bell" />}
         label="ライフスタイル"
-        value={Lifestyle.label(settings.lifestyle)}
+        value={settings.lifestyle ? Lifestyle.label(settings.lifestyle) : '未設定'}
+        disabled={disabled}
         onPress={onSelectLifestyle}
       />
     </Panel>

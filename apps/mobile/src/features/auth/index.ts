@@ -5,9 +5,12 @@
  */
 
 export { LoginScreen } from './components/LoginScreen';
+export { PolicyLinks } from './components/PolicyLinks';
+export { authorize, type AuthorizationResult, type SocialAuthorization } from './lib/authorization';
+export { isProviderAvailable } from './lib/providers';
 export { ProviderIcon } from './components/ProviderIcon';
 export { SplashScreen } from './components/SplashScreen';
-export { authProviders, type AuthProvider } from './types';
+export { authProviders } from './types';
 export {
   AuthSessionProvider,
   SESSION_EXPIRED_MESSAGE,
@@ -17,3 +20,4 @@ export {
   type AuthStatus,
 } from './hooks/AuthSessionProvider';
 export { useSessionExpiry } from './hooks/useSessionExpiry';
+export { SETUP_ROUTE } from './hooks/useLogin';

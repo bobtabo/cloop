@@ -29,6 +29,7 @@ import type { UserProviderRepository } from './domain/user/repository/user-provi
 import type { UserRepository } from './domain/user/repository/user-repository';
 import type { UserSettingRepository } from './domain/user/repository/user-setting-repository';
 import type { WearRecordItemRepository } from './domain/wear-record/repository/wear-record-item-repository';
+import type { WearRecordRepository } from './domain/wear-record/repository/wear-record-repository';
 import type { Config } from './infrastructure/config';
 import type { AppEnv } from './presentation/http/env';
 import { LoginSessionStore } from './presentation/http/login-session-store';
@@ -46,15 +47,20 @@ import { providerRoute } from './presentation/route/provider-route';
 import { settingRoute } from './presentation/route/setting-route';
 import { uploadRoute } from './presentation/route/upload-route';
 import { productRoute } from './presentation/route/product-route';
+import { suggestionRoute } from './presentation/route/suggestion-route';
 import { weatherRoute } from './presentation/route/weather-route';
+import { wearRecordRoute } from './presentation/route/wear-record-route';
 
-/** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
+/** アプリが使う部品（起動時に組み立てて渡す、テストでは偽物に差し替える）。 */
 export type AppDependencies = {
   config: Pick<Config, 'webOrigins'>;
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
-  /** 認証の差し替え（テスト用）。省略するとログイン状態の認証にする。 */
+  /**
+   * 認証の差し替え（テスト用）。
+   * 省略するとログイン状態の認証にする。
+   */
   authenticate?: Authenticator;
   /** 認証・利用設定・プロバイダーの連携・退会。 */
   auth: {
@@ -74,21 +80,23 @@ export type AppDependencies = {
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
-  /** アイテム（items・item_images・item_products。#134）。 */
+  /** アイテム（items・item_images・item_products、#134）。 */
   items: ItemRepository;
   itemImages: ItemImageRepository;
   itemProducts: ItemProductRepository;
   /** 着用履歴のアイテム（着用の集計・画像の参照）。 */
+  /** 着用履歴（コーディネート提案で AI に渡す）。 */
+  wearRecords: WearRecordRepository;
   wearRecordItems: WearRecordItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
   jobQueue: JobQueue;
-  /** 商品検索（検索する順。楽天市場 → Yahoo!ショッピング。#35）。 */
+  /** 商品検索（検索する順、楽天市場 → Yahoo!ショッピング、#35）。 */
   productSearchers: readonly ProductSearcher[];
   /** 気象の取得（#35）。 */
   weather: WeatherProvider;
-  /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
+  /** ユーザーをまたいで共有するキャッシュ（天気予報、使えなくても続けられるもの）。 */
   sharedCache: Cache;
   /** ID（画像のキー・ジョブ ID）の作り方。 */
   createId: () => string;
@@ -99,16 +107,114 @@ export type AppDependencies = {
 };
 
 /**
- * API のアプリを作ります（#15・#31）。パスはすべて /api から始めます。
+ * `/api` から始まる、空の Hono のアプリを作ります。
  *
+ * @returns Hono のアプリ
+ */
+const createBaseApp = () => new Hono<AppEnv>().basePath('/api');
+
+/** API のアプリ（ルートを付ける前） */
+type ApiApp = ReturnType<typeof createBaseApp>;
+
+/** ルートで共通に使う部品 */
+type RouteContext = { authenticate: Authenticator; now: () => Date };
+
+/**
+ * クローゼット（画像のアップロード・アイテム・商品情報）のルートを付けます。
+ *
+ * @param app - API のアプリ
+ * @param deps - アプリが使う部品
+ * @param context - ルートで共通に使う部品
+ */
+const mountClosetRoutes = (app: ApiApp, deps: AppDependencies, { authenticate, now }: RouteContext): void => {
+  const closet = {
+    authenticate,
+    imageUrlSigner: deps.imageUrlSigner,
+    items: deps.items,
+    itemImages: deps.itemImages,
+    itemProducts: deps.itemProducts,
+    wearRecordItems: deps.wearRecordItems,
+    transactions: deps.auth.transactions,
+    storage: deps.imageStorage,
+    sanitizer: deps.imageSanitizer,
+    createId: deps.createId,
+    now,
+  };
+  app.route(
+    '/',
+    uploadRoute({ authenticate, storage: deps.imageStorage, sanitizer: deps.imageSanitizer, createId: deps.createId }),
+  );
+  app.route('/', itemRoute({ ...closet, idempotencyStore: deps.idempotencyStore }));
+  app.route('/', productRoute({ ...closet, productSearchers: deps.productSearchers }));
+};
+
+/**
+ * ジョブ・着用履歴・天気・コーディネート提案のルートを付けます。
+ *
+ * @param app - API のアプリ
+ * @param deps - アプリが使う部品
+ * @param context - ルートで共通に使う部品
+ */
+const mountOutfitRoutes = (app: ApiApp, deps: AppDependencies, { authenticate, now }: RouteContext): void => {
+  const weather = { weather: deps.weather, cache: deps.sharedCache, userSettings: deps.auth.userSettings };
+  app.route(
+    '/',
+    jobRoute({
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      store: deps.jobStore,
+      queue: deps.jobQueue,
+      imageUrlSigner: deps.imageUrlSigner,
+      createId: deps.createId,
+      now,
+    }),
+  );
+  app.route(
+    '/',
+    wearRecordRoute({
+      ...weather,
+      authenticate,
+      idempotencyStore: deps.idempotencyStore,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      items: deps.items,
+      itemImages: deps.itemImages,
+      storage: deps.imageStorage,
+      imageUrlSigner: deps.imageUrlSigner,
+      transactions: deps.auth.transactions,
+      now,
+    }),
+  );
+  app.route('/', weatherRoute({ ...weather, authenticate, now }));
+  app.route(
+    '/',
+    suggestionRoute({
+      ...weather,
+      authenticate,
+      rateLimitStore: deps.rateLimitStore,
+      jobs: { store: deps.jobStore, queue: deps.jobQueue, createId: deps.createId },
+      items: deps.items,
+      itemImages: deps.itemImages,
+      wearRecords: deps.wearRecords,
+      wearRecordItems: deps.wearRecordItems,
+      imageUrlSigner: deps.imageUrlSigner,
+      now,
+    }),
+  );
+};
+
+/**
+ * API のアプリを作ります（#15・#31）。
+ * パスはすべて /api から始めます。
  * ミドルウェアの順は、リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルートです。
  * 認証・回数制限・冪等キー・形式の検証は、ルートごとに付けます。
  *
  * @param deps - アプリが使う部品
  * @returns Hono のアプリ
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export function createApp(deps: AppDependencies) {
-  const app = new Hono<AppEnv>().basePath('/api');
+  const app = createBaseApp();
 
   app.use('*', requestContext(deps.logger, deps.createRequestId));
   app.use('*', accessLog());
@@ -123,72 +229,8 @@ export function createApp(deps: AppDependencies) {
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
-  app.route(
-    '/',
-    uploadRoute({
-      authenticate,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-    }),
-  );
-  app.route(
-    '/',
-    itemRoute({
-      authenticate,
-      idempotencyStore: deps.idempotencyStore,
-      imageUrlSigner: deps.imageUrlSigner,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      itemProducts: deps.itemProducts,
-      wearRecordItems: deps.wearRecordItems,
-      transactions: deps.auth.transactions,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    productRoute({
-      authenticate,
-      imageUrlSigner: deps.imageUrlSigner,
-      items: deps.items,
-      itemImages: deps.itemImages,
-      itemProducts: deps.itemProducts,
-      wearRecordItems: deps.wearRecordItems,
-      transactions: deps.auth.transactions,
-      storage: deps.imageStorage,
-      sanitizer: deps.imageSanitizer,
-      createId: deps.createId,
-      productSearchers: deps.productSearchers,
-      now,
-    }),
-  );
-  app.route(
-    '/',
-    jobRoute({
-      authenticate,
-      rateLimitStore: deps.rateLimitStore,
-      store: deps.jobStore,
-      queue: deps.jobQueue,
-      imageUrlSigner: deps.imageUrlSigner,
-      createId: deps.createId,
-      now,
-    }),
-  );
-
-  app.route(
-    '/',
-    weatherRoute({
-      authenticate,
-      weather: deps.weather,
-      cache: deps.sharedCache,
-      userSettings: deps.auth.userSettings,
-      now,
-    }),
-  );
+  mountClosetRoutes(app, deps, { authenticate, now });
+  mountOutfitRoutes(app, deps, { authenticate, now });
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

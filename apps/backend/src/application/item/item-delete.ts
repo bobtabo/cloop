@@ -8,7 +8,7 @@ import type { ItemDeleteDto } from './dto/item-delete-dto';
 import type { ItemService } from './item-service';
 
 /**
- * アイテムを削除する UseCase クラスです（論理削除・楽観排他ロック。着用履歴からは削除後も参照します。画像のファイルも残します）。
+ * アイテムを削除する UseCase クラスです（論理削除・楽観排他ロック、着用履歴からは削除後も参照します、画像のファイルも残します）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

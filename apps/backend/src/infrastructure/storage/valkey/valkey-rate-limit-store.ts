@@ -10,7 +10,7 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 import { command, assertTtl } from './valkey-command';
 
 /**
- * 回数制限の数え先クラスです（INCR と、最初の 1 回だけの EXPIRE。#29）。
+ * 回数制限の数え先クラスです（INCR と、最初の 1 回だけの EXPIRE、#29）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

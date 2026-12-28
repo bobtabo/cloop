@@ -4,7 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// ログインの状態の管理（#28）。ソーシャルログインの画面と流れは #140 で作る。
+// ログインの状態の管理（#28）と、ソーシャルログインの画面・流れ（#25）
+export { AuthCallback, SETUP_PATH } from './components/AuthCallback';
+export { PolicyLinks } from './components/PolicyLinks';
+export { ProviderButtons } from './components/ProviderButtons';
 export { RequireAuth } from './components/RequireAuth';
 export { LoginScreen } from './components/LoginScreen';
 export { LogoutButton } from './components/LogoutButton';
@@ -16,3 +19,5 @@ export {
   type AuthContextValue,
   type AuthStatus,
 } from './hooks/AuthProvider';
+export { useAuthorization, type AuthorizationState } from './hooks/useAuthorization';
+export { isProviderAvailable } from './lib/providers';

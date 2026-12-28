@@ -1,4 +1,4 @@
-// スマホアプリの単体テスト（#52）。Expo で動く jest-expo と Testing Library で、部品と Hooks を確かめる
+// スマホアプリの単体テスト（#52）、Expo で動く jest-expo と Testing Library で、部品と Hooks を確かめる
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
@@ -12,4 +12,6 @@ module.exports = {
     'node_modules/(?!(?:\\.pnpm/)?(?:(?:jest-)?react-native|@react-native(?:-community)?|expo(?:nent)?|@expo(?:nent)?|@expo-google-fonts|expo-router|react-native-svg|@cloop))',
   ],
   clearMocks: true,
+  // CI では初回の変換・読み込み（API の型の検証など）に時間がかかり、各ファイルの最初のテストが既定の 5 秒を超えることがある
+  testTimeout: 15000,
 };

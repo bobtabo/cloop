@@ -7,66 +7,90 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { itemCategories } from '@/features/closet';
-import { useToast } from '@/shared/components';
+import { type ItemForm, itemFieldErrorOf, OTHER_FIELDS } from '@/features/closet';
 
-import { itemColors, type ItemDraft } from '../types';
 import { useRegistration } from './useRegistration';
 
-type SelectDialog = 'category' | 'color' | null;
-
 /**
- * アイテム情報の確認・編集画面のロジックです。選んだアイテムを 1 件ずつ表示します。
+ * 情報の確認・編集の画面のロジックです。
+ * 選んだアイテムを 1 件ずつ確かめ、まとめて登録します。
  *
- * @returns 画面の状態と操作
+ * @returns 状態と操作
  */
 export function useEditItems() {
   const registration = useRegistration();
-  const { showToast } = useToast();
-  const items = registration.selectedItems;
+  const { forms, fieldErrors } = registration;
   const [index, setIndex] = useState(0);
-  const [dialog, setDialog] = useState<SelectDialog>(null);
-  // 画面が切り替わる前に続けてタップされても、二重に登録しない
-  const submitted = useRef(false);
+  // その他の項目を開いているアイテム（値があれば、はじめから開く）
+  const [opened, setOpened] = useState<Record<number, boolean>>({});
+  // 続けて押されても、登録は一度だけ送る（状態の更新を待たずに止める）
+  const submitting = useRef(false);
 
-  const current = items[Math.min(index, items.length - 1)];
-  const draft = current ? registration.drafts[current.id] : undefined;
-  const isLast = index >= items.length - 1;
-  /** アイテム名は必須 */
-  const invalidIndex = items.findIndex((item) => !registration.drafts[item.id]?.name.trim());
-
-  const setField = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) => {
-    if (current) registration.updateDraft(current.id, { [key]: value });
-  };
+  const position = Math.min(index, Math.max(0, forms.length - 1));
+  const form = forms[position];
+  const errors = fieldErrors[position] ?? [];
+  const item = registration.detected[registration.selected[position] ?? -1];
+  // その他の項目のエラーは、たたんでいても見えるように開く
+  const othersOpen =
+    errors.some((error) => isOther(error.field)) ||
+    (opened[position] ?? (form ? OTHER_FIELDS.some((field) => form[field] !== '') : false));
 
   return {
-    current,
-    draft,
-    position: { current: index + 1, total: items.length },
-    categories: itemCategories,
-    colors: itemColors,
-    setField,
-    dialog,
-    openDialog: (next: Exclude<SelectDialog, null>) => setDialog(next),
-    closeDialog: () => setDialog(null),
-    /** 画像の変更はモックでは使えない */
-    changeImage: () => showToast('モックでは画像を変更できません'),
-    isFirst: index === 0,
-    isLast,
-    canProceed: Boolean(draft?.name.trim()),
-    prev: () => setIndex((value) => Math.max(0, value - 1)),
-    next: () => setIndex((value) => Math.min(items.length - 1, value + 1)),
+    form,
+    image: item ? registration.imageOf(item) : undefined,
+    position: { current: position + 1, total: forms.length },
+    /**
+     * 表示しているアイテムの項目を変えます。
+     *
+     * @param key - 項目
+     * @param value - 新しい値
+     */
+    setField: (key: keyof ItemForm, value: string) => registration.setField(position, key, value),
+    /**
+     * 表示しているアイテムの項目のエラーの文言を返します。
+     *
+     * @param key - 項目
+     * @returns エラーの文言（なければ null）
+     */
+    errorOf: (key: keyof ItemForm) => itemFieldErrorOf(errors, key),
+    othersOpen,
+    /** その他の項目を開く・閉じるを切り替えます。 */
+    toggleOthers: () => setOpened((current) => ({ ...current, [position]: !othersOpen })),
+    isFirst: position === 0,
+    isLast: position >= forms.length - 1,
+    /** アイテム名は必須 */
+    canProceed: Boolean(form?.name.trim()),
+    registering: registration.registering,
+    registerError: registration.registerError,
+    /** 前のアイテムを表示します。 */
+    prev: () => setIndex(Math.max(0, position - 1)),
+    /** 次のアイテムを表示します。 */
+    next: () => setIndex(Math.min(forms.length - 1, position + 1)),
+    /** 前の画面に戻ります。 */
     back: () => router.back(),
-    submit: () => {
-      if (submitted.current) return;
-      if (invalidIndex >= 0) {
-        setIndex(invalidIndex);
-        showToast('アイテム名を入力してください');
-        return;
+    /** アイテムを登録し、登録できたら完了の画面に進みます（送っているあいだは、何もしません）。 */
+    submit: async () => {
+      if (submitting.current) return;
+      submitting.current = true;
+      try {
+        const result = await registration.register();
+        if (result.ok) {
+          router.replace('/items/new/complete');
+          return;
+        }
+        // エラーのあるアイテムに移る
+        if (result.errorIndex !== null) setIndex(result.errorIndex);
+      } finally {
+        submitting.current = false;
       }
-      submitted.current = true;
-      registration.register();
-      router.replace('/items/new/complete');
     },
   };
 }
+
+/**
+ * その他の項目かを判定します（エラーがあれば、たたんでいても開く）。
+ *
+ * @param field - 項目
+ * @returns その他の項目なら true
+ */
+const isOther = (field: string) => (OTHER_FIELDS as readonly string[]).includes(field);

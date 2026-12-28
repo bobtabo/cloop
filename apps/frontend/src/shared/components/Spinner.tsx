@@ -8,7 +8,10 @@ import { cx } from '../lib/cx';
 
 type SpinnerProps = {
   size?: 'sm' | 'lg';
-  /** 読み上げる内容。省略すると読み上げから外す（近くに文字で状態を出しているとき） */
+  /**
+   * 読み上げる内容。
+   * 省略すると読み上げから外す（近くに文字で状態を出しているとき）
+   */
   label?: string;
   className?: string;
 };

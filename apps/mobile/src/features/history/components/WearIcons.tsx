@@ -4,10 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Feeling, WeatherCondition } from '@cloop/shared';
+
 import { Icon, type IconName } from '@/shared/components';
 import { colors } from '@/shared/theme';
-
-import type { WearFeeling, WeatherCondition } from '../types';
 
 const weatherIcons: Record<WeatherCondition, { icon: IconName; color: string; fill?: string }> = {
   sunny: { icon: 'sun', color: colors.sunStroke },
@@ -28,12 +28,13 @@ export function WeatherIcon({ condition, size = 22 }: { condition: WeatherCondit
 }
 
 /**
- * 体感評価の表情のコンポーネントです。ちょうど良かったは笑顔、少し暑い／寒いは普通、暑い／寒いは困り顔です。
+ * 体感評価の表情のコンポーネントです。
+ * ちょうど良かったは笑顔、少し暑い／寒いは普通、暑い／寒いは困り顔です。
  *
  * @param props - 体感評価・大きさ
  * @returns 描画する要素
  */
-export function FeelingIcon({ feeling, size = 22 }: { feeling: WearFeeling; size?: number }) {
+export function FeelingIcon({ feeling, size = 22 }: { feeling: Feeling; size?: number }) {
   if (feeling === 'comfortable') return <Icon name="smile" size={size} color={colors.feelingGood} />;
   if (feeling === 'slightly_hot' || feeling === 'slightly_cold')
     return <Icon name="neutral" size={size} color={colors.textMuted} />;

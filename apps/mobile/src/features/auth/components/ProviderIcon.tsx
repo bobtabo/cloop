@@ -4,22 +4,22 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { Provider } from '@cloop/shared';
+
 import { StyleSheet, View } from 'react-native';
+
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText } from '@/shared/components';
 import { radius } from '@/shared/theme';
 
-import type { AuthProvider } from '../types';
-
 type ProviderIconProps = {
-  provider: AuthProvider;
+  provider: Provider;
   size?: number;
 };
 
 /**
  * ソーシャルログインのプロバイダーのアイコンのコンポーネントです（Figma Make の簡易表現を再現します）。
- *
  * 正式なロゴは、各プロバイダーのブランドガイドラインに従って実装時に差し替えます。
  *
  * @param props - プロバイダー・大きさ

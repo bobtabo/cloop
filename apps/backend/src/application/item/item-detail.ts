@@ -9,7 +9,8 @@ import type { ItemDetailDto } from './dto/item-detail-dto';
 import type { ItemService } from './item-service';
 
 /**
- * アイテムの詳細を返す UseCase クラスです。無い・ほかのユーザーの・論理削除済みは 404 にします（#29）。
+ * アイテムの詳細を返す UseCase クラスです。
+ * 無い・ほかのユーザーの・論理削除済みは 404 にします（#29）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

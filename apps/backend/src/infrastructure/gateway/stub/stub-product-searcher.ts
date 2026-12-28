@@ -14,9 +14,9 @@ import type { Logger } from '../../../support/logging/logger';
 export const STUB_NOT_FOUND_KEYWORD = '該当なし';
 
 /**
- * 商品検索の偽物（ローカル・テスト用。楽天市場・Yahoo!ショッピングのキーが無いときに使う。#35）のクラスです。
- *
- * 外部に送らず、キーワードから決まった商品を作ります。キーワードに「該当なし」を含むときは null を返します。
+ * 商品検索の偽物（ローカル・テスト用、楽天市場・Yahoo!ショッピングのキーが無いときに使う、#35）のクラスです。
+ * 外部に送らず、キーワードから決まった商品を作ります。
+ * キーワードに「該当なし」を含むときは null を返します。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

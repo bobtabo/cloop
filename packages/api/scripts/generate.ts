@@ -4,8 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// OpenAPI（docs/api-spec/openapi.yml）から、API の型と入力の検証のルールを作る（#19・#127）。
-// 生成物（src/generated）はコミットし、CI の「生成物・区分値の整合」で最新かを確かめる（#56）。
+// OpenAPI（docs/api-spec/openapi.yml）から、API の型と入力の検証のルールを作る（#19・#127）
+// 生成物（src/generated）はコミットし、CI の「生成物・区分値の整合」で最新かを確かめる（#56）
 // 使い方: pnpm --filter @cloop/api generate
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

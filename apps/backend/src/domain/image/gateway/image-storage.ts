@@ -13,15 +13,15 @@ export type UploadPost = {
 };
 
 /**
- * 画像の保存先のインターフェースです（#24。実装は S3）。
- *
+ * 画像の保存先のインターフェースです（#24、実装は S3）。
  * 使えないとき（接続の失敗など）は ExternalServiceError を投げます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export interface ImageStorage {
   /**
-   * クライアントが直接アップロードするための署名付き URL（POST）を発行します。形式とサイズの上限を条件に含めます。
+   * クライアントが直接アップロードするための署名付き URL（POST）を発行します。
+   * 形式とサイズの上限を条件に含めます。
    *
    * @param key - 画像のキー
    * @param options - 形式・サイズの上限・有効期限（秒）
@@ -35,7 +35,8 @@ export interface ImageStorage {
    * 画像を読みます。
    *
    * @param key - 画像のキー
-   * @returns 画像。無ければ null
+   * @returns 画像。
+   * 無ければ null
    */
   read(key: string): Promise<Uint8Array | null>;
   /**
@@ -53,7 +54,7 @@ export interface ImageStorage {
    */
   delete(keys: readonly string[]): Promise<void>;
   /**
-   * 接頭辞で始まる画像を、過去のバージョンも含めてすべて削除します（退会。#30）。
+   * 接頭辞で始まる画像を、過去のバージョンも含めてすべて削除します（退会、#30）。
    *
    * @param prefix - キーの接頭辞
    * @returns 削除した数

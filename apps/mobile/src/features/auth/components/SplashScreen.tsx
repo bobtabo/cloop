@@ -13,7 +13,8 @@ import { colors } from '@/shared/theme';
 import { UNAVAILABLE_MESSAGE, useSplash } from '../hooks/useSplash';
 
 /**
- * 起動画面のコンポーネントです。一定時間たつと、ログインの状態に応じてホームかログイン画面に進みます（ロゴをタップすれば待たずに進みます）。
+ * 起動画面のコンポーネントです。
+ * 一定時間たつと、ログインの状態に応じてホームかログイン画面に進みます（ロゴをタップすれば待たずに進みます）。
  *
  * @returns 描画する要素
  */

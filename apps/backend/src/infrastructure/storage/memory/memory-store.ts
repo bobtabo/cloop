@@ -15,7 +15,6 @@ type Entry<T> = { value: T; expiresAt: number };
 
 /**
  * メモリに持つ回数制限・冪等キーの保持先クラスです（テスト用・Valkey のない環境用）。
- *
  * Lambda では実行環境ごとに別のメモリになるため、本番では Valkey の実装を使います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -29,7 +28,7 @@ export class MemoryStore implements RateLimitStore, IdempotencyStore {
    * コンストラクタです。
    *
    * @param now - 現在の時刻（ミリ秒）を返す関数
-   * @param sweepIntervalMs - 期限の切れた項目をまとめて消す間隔（ミリ秒。同じキーが二度と使われなくても、メモリを返す）
+   * @param sweepIntervalMs - 期限の切れた項目をまとめて消す間隔（ミリ秒、同じキーが二度と使われなくても、メモリを返す）
    */
   constructor(
     private readonly now: () => number = Date.now,
@@ -66,7 +65,8 @@ export class MemoryStore implements RateLimitStore, IdempotencyStore {
    *
    * @param map - 項目の入れ物
    * @param key - キー
-   * @returns 項目。無ければ undefined
+   * @returns 項目。
+   * 無ければ undefined
    */
   private alive<T>(map: Map<string, Entry<T>>, key: string): Entry<T> | undefined {
     this.sweep();

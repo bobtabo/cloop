@@ -18,10 +18,16 @@ import {
   WeatherCondition,
 } from '../src';
 
-/** OpenAPI の中で見つけた enum。name は項目名（プロパティ・パラメーター）またはスキーマ名。 */
+/**
+ * OpenAPI の中で見つけた enum。
+ * name は項目名（プロパティ・パラメーター）またはスキーマ名。
+ */
 export type FoundEnum = { path: string; name: string; values: readonly unknown[] };
 
-/** 項目名と区分値の対応。ここにない項目名の enum（並び順・ジョブの状態など）は、API の仕様で決めた値として照合しない。 */
+/**
+ * 項目名と区分値の対応。
+ * ここにない項目名の enum（並び順・ジョブの状態など）は、API の仕様で決めた値として照合しない。
+ */
 export const enumByName: Record<string, { readonly codes: readonly string[] }> = {
   category: Category,
   categories: Category,
@@ -119,7 +125,8 @@ export function collectEnums(spec: unknown): Collected {
 }
 
 /**
- * 集めた enum を区分値と照合し、食い違いを返します。null（値がない）は照合から除きます。
+ * 集めた enum を区分値と照合し、食い違いを返します。
+ * null（値がない）は照合から除きます。
  *
  * @param options - 集めた enum と、enum の無い項目
  * @returns 食い違いの一覧

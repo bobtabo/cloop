@@ -14,16 +14,21 @@ import { readExifOrientation } from './jpeg-sanitizer';
 /** 作り直す JPEG の画質（切り出した画像はアイテムの画像として保存するため、高めにする）。 */
 const QUALITY = 90;
 
-/** デコードに使ってよいメモリーの上限（MB）。大きすぎる画像で Lambda のメモリーを使い切らない。 */
+/**
+ * デコードに使ってよいメモリーの上限（MB）。
+ * 大きすぎる画像で Lambda のメモリーを使い切らない。
+ */
 const MAX_MEMORY_MB = 512;
 
 type Raster = { width: number; height: number; data: Uint8Array };
 
 /**
- * JPEG の APP1（EXIF）から向きを読みます。スキャンの始まりまでを見ます。
+ * JPEG の APP1（EXIF）から向きを読みます。
+ * スキャンの始まりまでを見ます。
  *
  * @param data - JPEG のバイト列
- * @returns 向き（1〜8）。無ければ 1（そのまま）
+ * @returns 向き（1〜8）。
+ * 無ければ 1（そのまま）
  */
 export function readJpegOrientation(data: Uint8Array): number {
   let pos = 2;
@@ -71,7 +76,6 @@ const encode = (raster: Raster, quality = QUALITY): Uint8Array => Uint8Array.fro
 
 /**
  * EXIF の向き（1〜8）を画素に反映します。
- *
  * 元の画像の (x, y) が、表示する画像のどこに来るかを向きごとに決めます（5〜8 は幅と高さが入れ替わります）。
  *
  * @param source - 元の値
@@ -116,7 +120,7 @@ export function applyOrientation(source: Raster, orientation: number): Raster {
 }
 
 /**
- * 比率の矩形を、画素の範囲にします（少なくとも 1 画素。画像の範囲に収めます）。
+ * 比率の矩形を、画素の範囲にします（少なくとも 1 画素、画像の範囲に収めます）。
  *
  * @param box - 比率の矩形
  * @param width - 画像の幅
@@ -132,8 +136,7 @@ export function pixelBox(box: RatioBox, width: number, height: number) {
 }
 
 /**
- * 長辺が maxSide 以下になるよう縮めます（面積の平均。縮める必要が無ければそのまま）。
- *
+ * 長辺が maxSide 以下になるよう縮めます（面積の平均、縮める必要が無ければそのまま）。
  * 縮めた先の 1 画素に入る元の画素の平均をとるため、細かい柄でもちらつきにくくなります。
  *
  * @param source - 元の値
@@ -176,7 +179,7 @@ export function downscale(source: Raster, maxSide: number): Raster {
 }
 
 /**
- * JPEG の画素を扱うクラスです（jpeg-js。ネイティブのライブラリに頼らず、Lambda でそのまま動きます）。
+ * JPEG の画素を扱うクラスです（jpeg-js、ネイティブのライブラリに頼らず、Lambda でそのまま動きます）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

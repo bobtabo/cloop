@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { useMemo } from 'react';
 import { StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius } from '@/shared/theme';
@@ -11,14 +12,16 @@ import { colors, radius } from '@/shared/theme';
 import { Photo } from './Photo';
 
 type ItemCollageProps = {
-  items: { id: string; image?: ImageSourcePropType }[];
+  /** アイテム（画像は image か、API の署名付き URL の image_url） */
+  items: readonly { id: string | number; image?: ImageSourcePropType; image_url?: string | null }[];
   /** 表示するアイテムの数（多い場合は先頭から） */
   max?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * コーデのアイテムを並べた写真（2 列）のコンポーネントです。読み上げは親で行います。
+ * コーデのアイテムを並べた写真（2 列）のコンポーネントです。
+ * 読み上げは親で行います。
  *
  * @param props - アイテム・最大の枚数
  * @returns 描画する要素
@@ -33,10 +36,26 @@ export function ItemCollage({ items, max = 4, style }: ItemCollageProps) {
       {shown.length === 0 ? (
         <Photo style={styles.full} />
       ) : (
-        shown.map((item) => <Photo key={item.id} source={item.image} fit="contain" style={cellStyle} />)
+        shown.map((item) => <CollagePhoto key={item.id} item={item} style={cellStyle} />)
       )}
     </View>
   );
+}
+
+/**
+ * コラージュの 1 枚のコンポーネントです。
+ * URL が同じなら同じ画像の指定を渡し、読み込めなかったときの表示を保ちます。
+ *
+ * @param props - アイテム・枠の見た目
+ * @returns 描画する要素
+ */
+function CollagePhoto({ item, style }: { item: ItemCollageProps['items'][number]; style: StyleProp<ViewStyle> }) {
+  const { image, image_url: url } = item;
+  const source = useMemo<ImageSourcePropType | undefined>(
+    () => image ?? (url ? { uri: url } : undefined),
+    [image, url],
+  );
+  return <Photo source={source} fit="contain" style={style} />;
 }
 
 const styles = StyleSheet.create({

@@ -7,7 +7,7 @@
 import type { Category, Color, DateString, Thickness } from '@cloop/shared';
 import { assign, attributes } from '../../../support/mappers/assign';
 
-/** アイテムの属性（ユーザーが入力・確認する値。#1・#20）。 */
+/** アイテムの属性（ユーザーが入力・確認する値、#1・#20）。 */
 export type ItemAttributes = {
   name: string;
   category: Category;
@@ -88,7 +88,7 @@ export class Item {
   }
 
   /**
-   * 新しいアイテム（未登録。お気に入りでない・version 0）を作ります。
+   * 新しいアイテム（未登録、お気に入りでない・version 0）を作ります。
    *
    * @param userId - ユーザー ID
    * @param attributes - アイテムの属性
@@ -131,8 +131,7 @@ export class Item {
   }
 
   /**
-   * 商品情報で、アイテム名・ブランドを上書きします（#35。ブランドは取れたときだけ）。
-   *
+   * 商品情報で、アイテム名・ブランドを上書きします（#35、ブランドは取れたときだけ）。
    * 外部の値は長さの上限を超えることがあるため、列の長さに切り詰めます。
    *
    * @param product - 商品名とブランド

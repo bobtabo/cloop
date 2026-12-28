@@ -29,7 +29,7 @@ export const snakeCase = (name: string): string => name.replace(/[A-Z]/g, (c) =>
 const isPlainObject = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
-/** スネークケースにしたオブジェクトの型（項目名だけを変える。日時は文字列）。 */
+/** スネークケースにしたオブジェクトの型（項目名だけを変える、日時は文字列）。 */
 export type SnakeCase<T> = T extends Date
   ? string
   : T extends readonly (infer U)[]
@@ -50,8 +50,8 @@ export type ToSnakeCaseOptions = {
 
 /**
  * API の応答の形にします（値オブジェクト → Response の詰め替え）。
- *
- * 項目名をスネークケースにし、日時は文字列にします（入れ子・配列の中も）。undefined の項目は含めません。
+ * 項目名をスネークケースにし、日時は文字列にします（入れ子・配列の中も）。
+ * undefined の項目は含めません。
  *
  * @param value - 値オブジェクト
  * @param options - 日時の書き方・そのまま残す項目

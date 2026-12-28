@@ -26,12 +26,17 @@ type DialogProps = {
     icon?: IconName;
     disabled?: boolean;
     busy?: boolean;
+    /**
+     * サーバーへ送る操作か（既定は true、オフラインのあいだは押せない）。
+     * 画面の中だけの操作なら false にする
+     */
+    network?: boolean;
   };
 };
 
 /**
- * 画面中央のダイアログのコンポーネントです（スマホの Dialog）。HTML の dialog 要素をモーダルで開き、フォーカスをダイアログの中に閉じ込めます。
- *
+ * 画面中央のダイアログのコンポーネントです（スマホの Dialog）。
+ * HTML の dialog 要素をモーダルで開き、フォーカスをダイアログの中に閉じ込めます。
  * 背景のクリック・Esc キー・「閉じる」で閉じます。
  *
  * @param props - 開いているか・見出し・閉じるときの処理・中身・送信の操作
@@ -49,10 +54,12 @@ export function Dialog({ open, title, onClose, children, submit }: DialogProps) 
       aria-labelledby={titleId}
       // Esc キーでは閉じる状態を親に任せる（open と表示を食い違わせない）
       onCancel={(event) => {
+        // 重ねて開いた別のダイアログ（ポータルで出したものも React の上では子になる）の Esc では閉じない
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
-      // 背景のクリックで閉じる。中身は内側の要素で包むため、dialog 要素そのものへのクリックは背景だけになる
+      // 背景のクリックで閉じる、中身は内側の要素で包むため、dialog 要素そのものへのクリックは背景だけになる
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -75,7 +82,7 @@ export function Dialog({ open, title, onClose, children, submit }: DialogProps) 
               icon={submit.icon}
               disabled={submit.disabled}
               busy={submit.busy}
-              submit
+              submit={submit.network !== false}
               className="mt-3"
             />
           )}

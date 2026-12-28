@@ -11,8 +11,8 @@ import { serializeError } from '../logging/serialize-error';
 
 /**
  * キャッシュなしで続けられる用途のキャッシュを作ります（#23「キャッシュが使えなくても機能を止めない」）。
- *
- * 使えないときは、読み込みは null（キャッシュなし）、書き込み・削除は何もしません。どちらも warn のログを出します。
+ * 使えないときは、読み込みは null（キャッシュなし）、書き込み・削除は何もしません。
+ * どちらも warn のログを出します。
  *
  * @param cache - 元のキャッシュ
  * @param logger - ロガー
@@ -45,6 +45,15 @@ export function optionalCache(cache: Cache, logger: Logger): Cache {
       } catch (error) {
         if (!(error instanceof ExternalServiceError)) throw error;
         warn('replace', error);
+        return false;
+      }
+    },
+    compareAndReplace: async (key, expected, value, ttlSeconds) => {
+      try {
+        return await cache.compareAndReplace(key, expected, value, ttlSeconds);
+      } catch (error) {
+        if (!(error instanceof ExternalServiceError)) throw error;
+        warn('compareAndReplace', error);
         return false;
       }
     },

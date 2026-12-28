@@ -14,19 +14,19 @@ import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import { userKey } from '../../support/cache/keys';
 import { LoginSession } from './login-session';
 
-/** ログイン状態の保持期間（秒。使うたびに延ばす）。 */
+/** ログイン状態の保持期間（秒、使うたびに延ばす）。 */
 export const LOGIN_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
-/** 保持期間を延ばす間隔（ミリ秒。キャッシュを毎回書き換えないよう、前に延ばしてから 1 日たったら）。 */
+/** 保持期間を延ばす間隔（ミリ秒、キャッシュを毎回書き換えないよう、前に延ばしてから 1 日たったら）。 */
 const EXTEND_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 type StoredSession = { provider: Provider; extendedAt: string };
 
 /**
- * ログイン状態の置き場所（キャッシュ。消えてもログインし直せば戻るため）のクラスです。
- *
- * キーは「session:ユーザー ID:JWT のハッシュ」です。JWT はハッシュにしてキーにだけ使い、値には持ちません。
- * 退会したら、そのユーザーのログイン状態をすべて消します（endAll。失敗しても、後片付けの deleteUserKeys で消えます）。
+ * ログイン状態の置き場所（キャッシュ、消えてもログインし直せば戻るため）のクラスです。
+ * キーは「session:ユーザー ID:JWT のハッシュ」です。
+ * JWT はハッシュにしてキーにだけ使い、値には持ちません。
+ * 退会したら、そのユーザーのログイン状態をすべて消します（endAll、失敗しても、後片付けの deleteUserKeys で消えます）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -65,7 +65,6 @@ export class LoginSessionStore {
 
   /**
    * ユーザー ID と JWT の組のログイン状態を探します。
-   *
    * 前に延ばしてから 1 日たっていたら保持期間を延ばし、extended を true にします。
    *
    * @param userId - ユーザー ID

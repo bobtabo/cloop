@@ -11,8 +11,7 @@ import type { ItemProductAddDto } from './dto/item-product-add-dto';
 import type { ProductService } from './product-service';
 
 /**
- * 商品情報を検索・連携する UseCase クラスです（#5・#35。同期）。
- *
+ * 商品情報を検索・連携する UseCase クラスです（#5・#35、同期）。
  * アイテムの登録済みの情報で検索し、1 件目の商品を紐付けて、アイテム名・ブランドを上書きします（楽観排他ロック）。
  * 外部 API はトランザクションの外で呼び、失敗・該当なしのときはアイテムを変更しません（#32・#33）。
  *

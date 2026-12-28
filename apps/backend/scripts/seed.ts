@@ -4,9 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// 開発・検証用のデータを投入する（#22）。使い方: pnpm --filter @cloop/backend db:seed
-// seeds/ の SQL をファイル名の順に実行する。本番（APP_ENV=production）では動かさない。
-// 全環境に必要な初期データは、シードではなくマイグレーション（drizzle-kit generate --custom）に書く。
+// 開発・検証用のデータを投入する（#22）、使い方: pnpm --filter @cloop/backend db:seed
+// seeds/ の SQL をファイル名の順に実行する、本番（APP_ENV=production）では動かさない
+// 全環境に必要な初期データは、シードではなくマイグレーション（drizzle-kit generate --custom）に書く
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 

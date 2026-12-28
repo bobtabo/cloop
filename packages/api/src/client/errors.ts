@@ -9,11 +9,16 @@ import type { FieldError } from '../validation/types';
 
 /** API のエラーの応答から取り出した値（#33）。 */
 export type ApiError = {
-  /** HTTP のステータス。通信できなかったときは 0。 */
+  /**
+   * HTTP のステータス。
+   * 通信できなかったときは 0。
+   */
   status: number;
   /**
-   * エラーの値。知らない値もそのまま入れる（表示は errorMessageOf が汎用の文言にする）。
-   * 本文に message が無いときは、ステータスに応じた値にする。通信できなかったときは network_error、
+   * エラーの値。
+   * 知らない値もそのまま入れる（表示は errorMessageOf が汎用の文言にする）。
+   * 本文に message が無いときは、ステータスに応じた値にする。
+   * 通信できなかったときは network_error、
    * 対応する値の無いステータスでは unknown_error。
    */
   message: ErrorCode | (string & {});
@@ -42,7 +47,8 @@ const STATUS_CODES: Readonly<Record<number, ErrorCode>> = {
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 
 /**
- * 応答の本文（JSON を読んだもの）から、エラーの値を取り出します。形が違うときは、ステータスに応じた値にします。
+ * 応答の本文（JSON を読んだもの）から、エラーの値を取り出します。
+ * 形が違うときは、ステータスに応じた値にします。
  *
  * @param status - HTTP のステータス
  * @param body - 応答の本文

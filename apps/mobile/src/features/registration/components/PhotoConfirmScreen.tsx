@@ -6,7 +6,9 @@
 
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Icon, Photo, PillButton, Screen } from '@/shared/components';
+import { type ComponentProps, useMemo } from 'react';
+
+import { AppText, Icon, Photo, PillButton, Screen } from '@/shared/components';
 import { colors, radius, spacing } from '@/shared/theme';
 
 import { usePhotoConfirm } from '../hooks/usePhotoConfirm';
@@ -15,7 +17,8 @@ import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
 /**
- * 撮影・選択した画像の確認画面のコンポーネントです。複数の画像は、サムネイルで切り替えます。
+ * 撮影・選択した画像の確認画面のコンポーネントです。
+ * 複数の画像は、サムネイルで切り替えます。
  *
  * @returns 描画する要素
  */
@@ -40,7 +43,7 @@ function PhotoConfirmContent() {
     <Screen edges={['top', 'bottom']}>
       <RegistrationHeader onBack={confirm.back} />
       <StepHeading title={confirm.title} />
-      <Photo source={confirm.active?.image} alt={confirm.active?.alt} fit="contain" style={styles.photo} />
+      <PhotoView uri={confirm.active?.uri} alt="確認中の画像" fit="contain" style={styles.photo} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnails}>
         {confirm.photos.map((photo, index) => {
           const active = photo.id === confirm.active?.id;
@@ -49,17 +52,17 @@ function PhotoConfirmContent() {
               <Pressable
                 onPress={() => confirm.select(photo.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${photo.alt}（${index + 1}/${total}）`}
+                accessibilityLabel={`画像（${index + 1}/${total}）`}
                 accessibilityState={{ selected: active }}
                 style={[styles.thumbnailFrame, active && styles.thumbnailActive]}
               >
-                <Photo source={photo.image} style={styles.thumbnail} />
+                <PhotoView uri={photo.uri} style={styles.thumbnail} />
               </Pressable>
               {confirm.canRemove && (
                 <Pressable
                   onPress={() => confirm.remove(photo.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${photo.alt}（${index + 1}/${total}）を削除`}
+                  accessibilityLabel={`画像（${index + 1}/${total}）を削除`}
                   // 見た目は 20pt の丸、押せる範囲は 44pt 四方にする
                   hitSlop={12}
                   style={styles.remove}
@@ -81,6 +84,11 @@ function PhotoConfirmContent() {
           </Pressable>
         )}
       </ScrollView>
+      {confirm.notice && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.notice}>
+          {confirm.notice}
+        </AppText>
+      )}
       <View style={styles.actions}>
         <PillButton label={confirm.analyzeLabel} variant="primary" size="lg" onPress={confirm.analyze} />
         <PillButton
@@ -94,11 +102,25 @@ function PhotoConfirmContent() {
   );
 }
 
+/**
+ * 端末の画像のコンポーネントです（URI が同じなら、同じ source を渡して読み直さない）。
+ *
+ * @param props - 画像の URI と Photo の props
+ * @returns 描画する要素
+ */
+function PhotoView({ uri, ...props }: { uri: string | undefined } & Omit<ComponentProps<typeof Photo>, 'source'>) {
+  const source = useMemo(() => (uri ? { uri } : undefined), [uri]);
+  return <Photo source={source} {...props} />;
+}
+
 const THUMBNAIL = 52;
 /** 削除ボタンをサムネイルの角に重ねるためのはみ出し */
 const REMOVE_OFFSET = 6;
 
 const styles = StyleSheet.create({
+  notice: {
+    marginTop: spacing.md,
+  },
   photo: {
     aspectRatio: 1.25,
     borderRadius: radius.lg,

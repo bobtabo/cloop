@@ -10,7 +10,7 @@ import type { ImageUrlSigner } from '../../../domain/image/gateway/image-url-sig
 import { s3Error } from './s3-image-storage';
 
 /**
- * ローカル用に、S3 の署名付き URL（GET）で画像を見せるクラスです（ローカルには CloudFront が無いためです。#24）。
+ * ローカル用に、S3 の署名付き URL（GET）で画像を見せるクラスです（ローカルには CloudFront が無いためです、#24）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

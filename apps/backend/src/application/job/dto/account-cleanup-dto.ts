@@ -20,7 +20,7 @@ export class AccountCleanupDto {
    */
   constructor(
     readonly message: AccountCleanupMessage,
-    /** 受信回数（1 から。SQS の ApproximateReceiveCount）。 */
+    /** 受信回数（1 から、SQS の ApproximateReceiveCount）。 */
     readonly receiveCount: number,
   ) {}
 }

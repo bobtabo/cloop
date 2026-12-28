@@ -4,68 +4,78 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Feeling, Scene } from '@cloop/shared';
+import { Scene } from '@cloop/shared';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Dialog, ToggleChip } from '@/shared/components';
+import { AppText, Dialog, PillButton, ToggleChip } from '@/shared/components';
 import { colors, spacing } from '@/shared/theme';
 
-import type { WearFilter } from '../hooks/useWearHistory';
+import type { WearHistory } from '../hooks/useWearHistory';
 
 /**
- * 絞り込みの選択肢の表示名を返します（着用シーン・体感評価は、区分値のコードを表示名にします）。
+ * 着用履歴の絞り込みのダイアログのコンポーネントです。
+ * 期間・着用シーン（複数）・着用したアイテムで絞り込み、選ぶとすぐ一覧に反映します。
  *
- * @param value - 選択肢の値
- * @returns 表示名
- */
-const filterLabel = (value: string) =>
-  Scene.is(value) ? Scene.label(value) : Feeling.is(value) ? Feeling.label(value) : value;
-
-type WearFilterDialogProps = {
-  visible: boolean;
-  filter: WearFilter;
-  options: { periods: readonly string[]; scenes: readonly string[]; feelings: readonly string[] };
-  onChange: <K extends keyof WearFilter>(key: K, value: WearFilter[K]) => void;
-  onReset: () => void;
-  onClose: () => void;
-};
-
-/**
- * 着用履歴の絞り込み（期間・着用シーン・体感評価）のダイアログのコンポーネントです。選ぶとすぐ一覧に反映します。
- *
- * @param props - 開いているか・絞り込み・選択肢・変更・解除・閉じるときの処理
+ * @param props - 着用履歴一覧の状態と操作
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
-export function WearFilterDialog({ visible, filter, options, onChange, onReset, onClose }: WearFilterDialogProps) {
-  const groups = [
-    { key: 'period', label: '期間', values: options.periods },
-    { key: 'scene', label: '着用シーン', values: options.scenes },
-    { key: 'feeling', label: '体感評価', values: options.feelings },
-  ] as const;
+export function WearFilterDialog({ history }: { history: WearHistory }) {
+  const { filter } = history;
+  const itemNames = filter.items.map((item) => item.name).join('、');
 
   return (
-    <Dialog visible={visible} title="絞り込み" onClose={onClose} submit={{ label: '条件をクリア', onPress: onReset }}>
+    <Dialog
+      visible={history.dialog === 'filter'}
+      title="絞り込み"
+      onClose={history.closeDialog}
+      submit={{ label: '条件をクリア', onPress: history.resetFilter, disabled: !history.isFiltered }}
+    >
       <View style={styles.groups}>
-        {groups.map((group) => (
-          <View key={group.key} style={styles.group}>
-            <AppText size="sm" weight="bold" color={colors.textMuted}>
-              {group.label}
-            </AppText>
-            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={group.label}>
-              {group.values.map((value) => (
-                <ToggleChip
-                  key={value}
-                  label={filterLabel(value)}
-                  role="radio"
-                  selected={filter[group.key] === value}
-                  // 選択肢は WearFilter の各項目の値の一覧から作っている
-                  onPress={() => onChange(group.key, value as WearFilter[typeof group.key])}
-                  style={styles.chip}
-                />
-              ))}
-            </View>
+        <View style={styles.group}>
+          <AppText size="sm" weight="bold" color={colors.textMuted}>
+            期間
+          </AppText>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="期間">
+            {history.periods.map((period) => (
+              <ToggleChip
+                key={period}
+                label={period}
+                role="radio"
+                selected={filter.period === period}
+                onPress={() => history.setPeriod(period)}
+                style={styles.chip}
+              />
+            ))}
           </View>
-        ))}
+        </View>
+        <View style={styles.group}>
+          <AppText size="sm" weight="bold" color={colors.textMuted}>
+            着用シーン（複数選べます）
+          </AppText>
+          <View style={styles.chips} accessibilityLabel="着用シーン">
+            {history.scenes.map((scene) => (
+              <ToggleChip
+                key={scene}
+                label={Scene.label(scene)}
+                selected={filter.scenes.includes(scene)}
+                onPress={() => history.toggleScene(scene)}
+                style={styles.chip}
+              />
+            ))}
+          </View>
+        </View>
+        <View style={styles.group}>
+          <AppText size="sm" weight="bold" color={colors.textMuted}>
+            着用したアイテム
+          </AppText>
+          <AppText size="sm">{itemNames || '指定しない'}</AppText>
+          <PillButton
+            label={filter.items.length > 0 ? `アイテムを選ぶ（${filter.items.length}件）` : 'アイテムを選ぶ'}
+            icon="closet"
+            onPress={history.openItemPicker}
+          />
+        </View>
       </View>
     </Dialog>
   );

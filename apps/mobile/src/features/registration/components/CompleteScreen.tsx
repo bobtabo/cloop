@@ -5,6 +5,7 @@
  */
 
 import { Category, Color } from '@cloop/shared';
+import { useMemo } from 'react';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -12,12 +13,15 @@ import Svg, { Path } from 'react-native-svg';
 import { AppText, Icon, Photo, PillButton, Screen } from '@/shared/components';
 import { colors, radius, shadow, spacing } from '@/shared/theme';
 
+import type { ItemDetail } from '@/features/closet';
+
 import { useComplete } from '../hooks/useComplete';
 import { RegistrationHeader } from './RegistrationHeader';
 import { StepHeading } from './StepHeading';
 
 /**
- * 登録完了画面のコンポーネントです。登録したアイテムを一覧で表示します。
+ * 登録完了画面のコンポーネントです。
+ * 登録したアイテムを一覧で表示します。
  *
  * @returns 描画する要素
  */
@@ -37,22 +41,7 @@ export function CompleteScreen() {
       </AppText>
       <View style={styles.list}>
         {complete.registered.map((item) => (
-          <View
-            key={item.id}
-            style={styles.row}
-            accessible
-            accessibilityLabel={`${item.name}、${Category.label(item.category)}、${Color.label(item.color)}`}
-          >
-            <Photo source={item.image} style={styles.photo} />
-            <View style={styles.text}>
-              <AppText size="lg" weight="extrabold">
-                {item.name}
-              </AppText>
-              <AppText size="sm" color={colors.textMuted}>
-                {Category.label(item.category)} / {Color.label(item.color)}
-              </AppText>
-            </View>
-          </View>
+          <RegisteredRow key={item.id} item={item} />
         ))}
       </View>
       <View style={styles.actions}>
@@ -84,6 +73,33 @@ function CompleteMark() {
       </Svg>
       <View style={styles.markCircle}>
         <Icon name="check" size={36} color={colors.textOnPrimary} strokeWidth={3} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * 登録したアイテムの 1 件のコンポーネントです。
+ *
+ * @param props - 登録したアイテム
+ * @returns 描画する要素
+ */
+function RegisteredRow({ item }: { item: ItemDetail }) {
+  const url = item.images[0]?.url;
+  const source = useMemo(() => (url ? { uri: url } : undefined), [url]);
+  const category = Category.is(item.category) ? Category.label(item.category) : item.category;
+  const color = item.color && Color.is(item.color) ? Color.label(item.color) : (item.color ?? '');
+  const detail = [category, color].filter(Boolean).join(' / ');
+  return (
+    <View style={styles.row} accessible accessibilityLabel={[item.name, category, color].filter(Boolean).join('、')}>
+      <Photo source={source} style={styles.photo} />
+      <View style={styles.text}>
+        <AppText size="lg" weight="extrabold">
+          {item.name}
+        </AppText>
+        <AppText size="sm" color={colors.textMuted}>
+          {detail}
+        </AppText>
       </View>
     </View>
   );

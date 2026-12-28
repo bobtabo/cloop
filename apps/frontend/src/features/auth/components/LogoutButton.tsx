@@ -14,7 +14,8 @@ import { Button, ConfirmDialog, useToast } from '@/shared/components';
 import { useAuth } from '../hooks/AuthProvider';
 
 /**
- * ログアウトのボタンのコンポーネントです。確認のダイアログを出してからログアウトし、ログイン画面へ移ります（#41）。
+ * ログアウトのボタンのコンポーネントです。
+ * 確認のダイアログを出してからログアウトし、ログイン画面へ移ります（#41）。
  *
  * @returns 描画する要素
  */
@@ -25,6 +26,7 @@ export function LogoutButton() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  /** ログアウトし、ログイン画面へ戻ります。 */
   const confirm = async () => {
     setBusy(true);
     try {

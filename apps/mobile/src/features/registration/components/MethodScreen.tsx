@@ -38,9 +38,21 @@ export function MethodScreen() {
           title="画像を選択"
           description={'アルバムから\n画像を選びます'}
           tone="green"
-          onPress={method.openAlbum}
+          onPress={() => void method.openAlbum()}
         />
       </View>
+      {/* 顔・背景を外部 AI に送る量を減らすため、服だけを写すよう案内する（#50） */}
+      <View style={styles.tip}>
+        <Icon name="sparkle" size={18} color={colors.primary} />
+        <AppText size="sm" color={colors.textMuted} style={styles.tipText}>
+          服だけが写った写真がおすすめです。顔や背景は、できるだけ写さないでください。
+        </AppText>
+      </View>
+      {method.notice && (
+        <AppText size="sm" weight="bold" color={colors.danger} accessibilityRole="alert" style={styles.notice}>
+          {method.notice}
+        </AppText>
+      )}
     </Screen>
   );
 }
@@ -87,6 +99,20 @@ function MethodOption({ icon, title, description, tone, onPress }: MethodOptionP
 const styles = StyleSheet.create({
   options: {
     gap: spacing.md,
+  },
+  tip: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    marginHorizontal: spacing.xs,
+  },
+  tipText: {
+    flex: 1,
+  },
+  notice: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.xs,
   },
   option: {
     flexDirection: 'row',

@@ -8,7 +8,8 @@ import type { FieldViolation } from '../support/errors';
 import { AppError } from '../support/errors/app-error';
 
 /**
- * 形式の検証のエラー（400 `validation_error`）のクラスです。違反をまとめて持ちます。
+ * 形式の検証のエラー（400 `validation_error`）のクラスです。
+ * 違反をまとめて持ちます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

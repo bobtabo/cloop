@@ -20,7 +20,8 @@ import { serializeError } from '../../support/logging/serialize-error';
  * ジョブのメッセージの本文を読みます。
  *
  * @param body - メッセージの本文
- * @returns ジョブのメッセージ。読めなければ null（再試行しても変わらないため、捨てる）
+ * @returns ジョブのメッセージ。
+ * 読めなければ null（再試行しても変わらないため、捨てる）
  */
 export function parseJobMessage(body: string): JobMessage | null {
   try {
@@ -43,7 +44,8 @@ export function parseJobMessage(body: string): JobMessage | null {
  * 退会の後片付けのメッセージを読みます。
  *
  * @param body - メッセージの本文
- * @returns 後片付けのメッセージ。後片付けのメッセージでなければ null
+ * @returns 後片付けのメッセージ。
+ * 後片付けのメッセージでなければ null
  */
 export function parseAccountCleanupMessage(body: string): AccountCleanupMessage | null {
   try {
@@ -63,8 +65,8 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
 }
 
 /**
- * SQS のイベントを処理する関数を作ります（#13）。失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させます。
- *
+ * SQS のイベントを処理する関数を作ります（#13）。
+ * 失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させます。
  * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決めます。
  *
  * @param deps - ジョブの実行・退会の後片付け・キュー・ロガー
@@ -111,7 +113,7 @@ export function createSqsJobHandler(deps: {
           await delay(record, outcome.delaySeconds);
           return false;
         } catch (error) {
-          // ジョブの状態を読めないなど（Valkey が使えない）。再配信で再試行する
+          // ジョブの状態を読めないなど（Valkey が使えない）、再配信で再試行する
           deps.logger.error('job_processing_error', { receive_count: receiveCount, error: serializeError(error) });
           return false;
         }

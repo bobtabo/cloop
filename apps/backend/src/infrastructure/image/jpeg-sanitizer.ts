@@ -9,14 +9,13 @@ import { InvalidImageError } from '../../domain/image/gateway/invalid-image-erro
 
 /**
  * JPEG のメタデータを除くクラスです（#24「サーバーでも EXIF を除去して形式を揃える」）。
- *
  * 画素のデータは作り直さず（劣化させず）、マーカーのセグメントを選んで残します。
- * - 残す：画像の復元に要るセグメント（量子化・ハフマン・フレーム・スキャンなど）、APP0（JFIF のヘッダーだけ）、APP2 の ICC プロファイル（色）、APP14（Adobe。色の変換）
- * - 除く：APP1（EXIF・XMP。位置情報・撮影機器など）、JFIF・JFXX のサムネイル、APP2 のほかのデータ（MPF の追加の画像など）、APP3〜13・15、コメント、画像の終わりの後ろのデータ
- * - フレーム・スキャンのヘッダーの中身（大きさ・成分の数・長さ）を確かめます。画素を復元するところまでは確かめません
- * - EXIF の向き（Orientation）は、表示が回転しないよう、向きだけを持つ最小の EXIF にして残します
- *
  * JPEG でない・壊れている画像は InvalidImageError を投げます。
+ * - 残す：画像の復元に要るセグメント（量子化・ハフマン・フレーム・スキャンなど）、APP0（JFIF のヘッダーだけ）、APP2 の ICC プロファイル（色）、APP14（Adobe、色の変換）
+ * - 除く：APP1（EXIF・XMP、位置情報・撮影機器など）、JFIF・JFXX のサムネイル、APP2 のほかのデータ（MPF の追加の画像など）、APP3〜13・15、コメント、画像の終わりの後ろのデータ
+ * - フレーム・スキャンのヘッダーの中身（大きさ・成分の数・長さ）を確かめます。
+ *   画素を復元するところまでは確かめません
+ * - EXIF の向き（Orientation）は、表示が回転しないよう、向きだけを持つ最小の EXIF にして残します
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -54,7 +53,7 @@ const isApp = (marker: number) => marker >= 0xe0 && marker <= 0xef;
 const isStandalone = (marker: number) =>
   marker === SOI || marker === EOI || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01;
 /**
- * フレームの始まり（SOF0〜15。DHT・JPG・DAC を除く）かを判定します。
+ * フレームの始まり（SOF0〜15、DHT・JPG・DAC を除く）かを判定します。
  *
  * @param marker - マーカー
  * @returns フレームの始まりなら true
@@ -82,14 +81,15 @@ const JFIF_HEADER_LENGTH = 14;
 
 /**
  * 残すセグメントを返します。
- *
- * JFIF はヘッダーだけを残し、サムネイルを除きます（サムネイルの大きさを 0 にします）。JFXX（サムネイルの拡張）は除きます。
+ * JFIF はヘッダーだけを残し、サムネイルを除きます（サムネイルの大きさを 0 にします）。
+ * JFXX（サムネイルの拡張）は除きます。
  *
  * @param marker - マーカー
  * @param data - JPEG のバイト列
  * @param segmentStart - セグメントの始まり
  * @param end - セグメントの終わり
- * @returns 残すセグメント。除くなら null
+ * @returns 残すセグメント。
+ * 除くなら null
  */
 function keptSegment(marker: number, data: Uint8Array, segmentStart: number, end: number): Uint8Array | null {
   const payloadStart = segmentStart + 4;
@@ -134,7 +134,8 @@ function readFrame(data: Uint8Array, payloadStart: number, end: number): Set<num
 }
 
 /**
- * スキャンのヘッダー（SOS）を確かめます。成分はフレームのものに限ります。
+ * スキャンのヘッダー（SOS）を確かめます。
+ * 成分はフレームのものに限ります。
  *
  * @param data - JPEG のバイト列
  * @param payloadStart - ヘッダーの始まり
@@ -161,7 +162,8 @@ function checkScan(data: Uint8Array, payloadStart: number, end: number, frame: S
  * @param data - JPEG のバイト列
  * @param start - EXIF の始まり
  * @param end - EXIF の終わり
- * @returns 向き。読めなければ null
+ * @returns 向き。
+ * 読めなければ null
  */
 export function readExifOrientation(data: Uint8Array, start: number, end: number): number | null {
   if (!startsWith(data, start, 'Exif\0\0')) return null;

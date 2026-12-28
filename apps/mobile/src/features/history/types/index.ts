@@ -5,3 +5,4 @@
  */
 
 export * from './wear-record';
+export * from './wear-form';

@@ -7,7 +7,7 @@
 import type { LogFields } from './logger';
 
 /**
- * 例外を、ログに出せる項目にします（error のときはスタックトレースを含めます。#49）。
+ * 例外を、ログに出せる項目にします（error のときはスタックトレースを含めます、#49）。
  *
  * @param error - エラー
  * @returns ログに出せる項目

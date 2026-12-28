@@ -10,6 +10,13 @@ import type { UserCacheCleaner } from '../../../support/cache/user-cache-cleaner
 import { USER_KEY_PURPOSES } from '../../../support/cache/keys';
 import { command, assertTtl } from './valkey-command';
 
+/** いまの値が読んだときの値と同じときだけ置き換える。 */
+const COMPARE_AND_REPLACE_SCRIPT = `
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+return 1
+`;
+
 /**
  * Valkey のキャッシュクラスです（#23）。
  *
@@ -45,6 +52,17 @@ export class ValkeyCache implements Cache, UserCacheCleaner {
   async replace(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
     assertTtl(ttlSeconds);
     return (await command(() => this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds, 'XX'))) === 'OK';
+  }
+
+  /**
+   * {@inheritDoc Cache.compareAndReplace}
+   */
+  async compareAndReplace(key: string, expected: unknown, value: unknown, ttlSeconds: number): Promise<boolean> {
+    assertTtl(ttlSeconds);
+    const replaced = await command(() =>
+      this.client.eval(COMPARE_AND_REPLACE_SCRIPT, 1, key, JSON.stringify(expected), JSON.stringify(value), ttlSeconds),
+    );
+    return replaced === 1;
   }
 
   /**

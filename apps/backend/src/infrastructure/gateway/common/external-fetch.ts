@@ -9,15 +9,25 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 
 /** 外部 API の呼び出しの設定。 */
 export type ExternalFetchOptions = {
-  /** 呼び出し先の名前（ログに出す。例：auth_server・gemini・rakuten・open_meteo）。 */
+  /** 呼び出し先の名前（ログに出す、例：auth_server・gemini・rakuten・open_meteo）。 */
   service: string;
-  /** 1 回の呼び出しのタイムアウト（ミリ秒）。同期の API では API Gateway の 29 秒に収める（#33）。 */
+  /**
+   * 1 回の呼び出しのタイムアウト（ミリ秒）。
+   * 同期の API では API Gateway の 29 秒に収める（#33）。
+   */
   timeoutMs: number;
-  /** 一時的な失敗（通信の失敗・タイムアウト・5xx）のときに再試行する回数。既定は 0。 */
+  /**
+   * 一時的な失敗（通信の失敗・タイムアウト・5xx）のときに再試行する回数。
+   * 既定は 0。
+   */
   retries?: number;
-  /** 再試行の間隔（ミリ秒）。回ごとに倍にする。既定は 200。 */
+  /**
+   * 再試行の間隔（ミリ秒）。
+   * 回ごとに倍にする。
+   * 既定は 200。
+   */
   retryDelayMs?: number;
-  /** ログで値を伏せるクエリパラメーター（API キーなどの秘密情報。#49）。 */
+  /** ログで値を伏せるクエリパラメーター（API キーなどの秘密情報、#49）。 */
   secretQueryParams?: readonly string[];
   /**
    * 再試行を含む、毎回の呼び出しの前に待つ処理（呼び出しの間隔の管理など）。
@@ -26,7 +36,10 @@ export type ExternalFetchOptions = {
   beforeAttempt?: () => Promise<void>;
 };
 
-/** 外部 API の呼び出しの結果。4xx は呼び出し側が判断する（429 を除く）。 */
+/**
+ * 外部 API の呼び出しの結果。
+ * 4xx は呼び出し側が判断する（429 を除く）。
+ */
 export type ExternalFetch = (
   input: string | URL,
   init: RequestInit,
@@ -45,7 +58,8 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * ログに出す URL を作ります。秘密情報のクエリパラメーターは伏せます（#49）。
+ * ログに出す URL を作ります。
+ * 秘密情報のクエリパラメーターは伏せます（#49）。
  *
  * @param input - 呼び出す URL
  * @param secretQueryParams - 伏せるクエリパラメーター
@@ -61,7 +75,6 @@ export function urlForLog(input: string | URL, secretQueryParams: readonly strin
 
 /**
  * 外部 API を呼ぶ関数を作ります（#33・#49）。
- *
  * - すべての呼び出しにタイムアウトを設けます
  * - 呼び出し先・メソッド・URL・ステータス・処理時間・再試行の回数をログに出します（成功は info、失敗は warn）
  * - 通信の失敗・タイムアウト・5xx は、再試行の回数を超えたら ExternalServiceError（503）にします

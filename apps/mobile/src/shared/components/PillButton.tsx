@@ -23,15 +23,22 @@ type PillButtonProps = {
   size?: 'md' | 'lg';
   accessibilityLabel?: string;
   disabled?: boolean;
-  /** 送信中。押せないようにし、読み上げにも伝える（#33） */
+  /**
+   * 送信中。
+   * 押せないようにし、読み上げにも伝える（#33）
+   */
   busy?: boolean;
-  /** サーバーに送るボタン。オフラインのあいだは押せないようにする（#41） */
+  /**
+   * サーバーに送るボタン。
+   * オフラインのあいだは押せないようにする（#41）
+   */
   submit?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * 角丸の大きいボタンのコンポーネントです。primary は紺のグラデーションです。
+ * 角丸の大きいボタンのコンポーネントです。
+ * primary は紺のグラデーションです。
  *
  * @param props - 文言・押したときの処理・種類・アイコン・大きさ・無効か・処理中か など
  * @returns 描画する要素

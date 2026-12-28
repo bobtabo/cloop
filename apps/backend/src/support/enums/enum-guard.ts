@@ -10,7 +10,8 @@
  * @param guard - 区分値の定義
  * @param value - DB の値
  * @param column - 列の名前（エラーの説明）
- * @returns 区分値。null なら null
+ * @returns 区分値。
+ * null なら null
  * @throws Error 区分値の外の値のとき
  */
 export function enumOrNull<T extends string>(

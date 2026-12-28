@@ -14,19 +14,25 @@ import type { ExternalFetch } from '../common/external-fetch';
 
 const SERVICE = 'open_meteo';
 
-/** Open-Meteo の呼び出し先（#35。非商用の無料枠は API キーなし）。 */
+/** Open-Meteo の呼び出し先（#35、非商用の無料枠は API キーなし）。 */
 export const OPEN_METEO_ENDPOINTS = {
   /** 予報（Forecast API）。 */
   forecast: 'https://api.open-meteo.com/v1/forecast',
-  /** 予報モデルの解析値（Historical Forecast API。遅れなし）。 */
+  /** 予報モデルの解析値（Historical Forecast API、遅れなし）。 */
   historicalForecast: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
-  /** 再解析値（Historical Weather API）。解析値の期間より前の日付に使う。 */
+  /**
+   * 再解析値（Historical Weather API）。
+   * 解析値の期間より前の日付に使う。
+   */
   archive: 'https://archive-api.open-meteo.com/v1/archive',
 } as const;
 
 export type OpenMeteoEndpoints = { [K in keyof typeof OPEN_METEO_ENDPOINTS]: string };
 
-/** 1 回の呼び出しのタイムアウト（ミリ秒）。同期の API の中で呼ぶため短くする（#33）。 */
+/**
+ * 1 回の呼び出しのタイムアウト（ミリ秒）。
+ * 同期の API の中で呼ぶため短くする（#33）。
+ */
 const TIMEOUT_MS = 5_000;
 /** 一時的な失敗の再試行の回数。 */
 const RETRIES = 1;
@@ -51,11 +57,11 @@ const OBSERVATION_DAILY = [
 
 /**
  * WMO の天気コードを、天候に対応付けます（#35）。
- *
  * 0・1（快晴・晴れ）→ 晴れ、2・3・45・48（くもり・霧）→ くもり、霧雨・雨・にわか雨・雷雨 → 雨、雪・にわか雪 → 雪 です。
  *
  * @param code - WMO の天気コード
- * @returns 天候。未知のコード・null は null
+ * @returns 天候。
+ * 未知のコード・null は null
  */
 export function weatherConditionFromCode(code: number | null): WeatherCondition | null {
   if (code === null) return null;
@@ -78,7 +84,7 @@ const invalidResponse = (reason: string) =>
   new ExternalServiceError(SERVICE, { message: `invalid_open_meteo_response: ${reason}` });
 
 /**
- * 応答の daily から、指定の日付の値を取り出します（列ごとの配列。日付の位置で引きます）。
+ * 応答の daily から、指定の日付の値を取り出します（列ごとの配列、日付の位置で引きます）。
  *
  * @param body - 応答の本文
  * @param date - 日付
@@ -103,7 +109,8 @@ function pickDay(body: unknown, date: DateString, fields: readonly string[]): Da
  * 値を数値にします。
  *
  * @param value - 値
- * @returns 数値。数値でなければ null
+ * @returns 数値。
+ * 数値でなければ null
  */
 const numberOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -112,7 +119,8 @@ const numberOrNull = (value: unknown): number | null =>
  * 値を整数に丸めます（%）。
  *
  * @param value - 値
- * @returns 整数。数値でなければ null
+ * @returns 整数。
+ * 数値でなければ null
  */
 const integerOrNull = (value: unknown): number | null => {
   const number = numberOrNull(value);
@@ -120,7 +128,8 @@ const integerOrNull = (value: unknown): number | null => {
 };
 
 /**
- * Open-Meteo の気象の取得のクラスです（#35）。日付は日本時間で問い合わせ、風速は m/s で受け取ります。
+ * Open-Meteo の気象の取得のクラスです（#35）。
+ * 日付は日本時間で問い合わせ、風速は m/s で受け取ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

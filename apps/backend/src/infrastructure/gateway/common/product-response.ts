@@ -10,7 +10,8 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
  * 外部の応答の値を、文字列（空は null）にします。
  *
  * @param value - 値
- * @returns 文字列。空・文字列でなければ null
+ * @returns 文字列。
+ * 空・文字列でなければ null
  */
 export const textOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -19,7 +20,8 @@ export const textOrNull = (value: unknown): string | null =>
  * 外部の応答の値を、0 以上の整数（円）にします。
  *
  * @param value - 値
- * @returns 価格。整数でなければ null
+ * @returns 価格。
+ * 整数でなければ null
  */
 export const priceOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647 ? value : null;

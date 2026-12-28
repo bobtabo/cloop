@@ -67,4 +67,21 @@ describe('DrizzleWearRecordItemRepository', () => {
       ).size,
     ).toBe(0);
   });
+
+  it('着用履歴 ID で、着用したアイテムを返す', async () => {
+    await wear(1, '2026-12-10', 'items/1/a.jpg');
+    await wear(2, '2026-12-11');
+    const [first] = await db.select().from(wearRecords).orderBy(wearRecords.id).limit(1);
+    const found = await repository.findByCondition(new WearRecordItemCondition({ wearRecordIds: [first!.id] }));
+    expect(found).toEqual([
+      expect.objectContaining({
+        wearRecordId: first!.id,
+        itemId: 1,
+        itemName: 'n',
+        itemCategory: 'tops',
+        itemImageKey: 'items/1/a.jpg',
+      }),
+    ]);
+    expect(await repository.findByCondition(new WearRecordItemCondition({ wearRecordIds: [] }))).toEqual([]);
+  });
 });

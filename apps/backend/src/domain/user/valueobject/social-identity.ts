@@ -17,7 +17,10 @@ export type SocialIdentity = {
   avatarUrl: string | null;
 };
 
-/** 保存するメールアドレス・アバター URL の長さの上限（DB の列）。超えたものは保存しない。 */
+/**
+ * 保存するメールアドレス・アバター URL の長さの上限（DB の列）。
+ * 超えたものは保存しない。
+ */
 export const EMAIL_MAX_LENGTH = 255;
 export const AVATAR_URL_MAX_LENGTH = 2048;
 
@@ -26,7 +29,8 @@ export const AVATAR_URL_MAX_LENGTH = 2048;
  *
  * @param value - プロバイダーから受け取った値
  * @param maxLength - 列の長さ
- * @returns 列に入る値。入らなければ null
+ * @returns 列に入る値。
+ * 入らなければ null
  */
 export function fitOrNull(value: string | null | undefined, maxLength: number): string | null {
   const trimmed = value?.trim();

@@ -17,7 +17,8 @@ export interface UserProviderRepository {
    * 連携を 1 件取得します。
    *
    * @param condition - 検索条件
-   * @returns 連携のエンティティ。無ければ null
+   * @returns 連携のエンティティ。
+   * 無ければ null
    */
   findById(condition: UserProviderCondition): Promise<UserProvider | null>;
   /**

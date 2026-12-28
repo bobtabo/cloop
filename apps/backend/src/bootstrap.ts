@@ -40,6 +40,7 @@ import { DrizzleItemImageRepository } from './infrastructure/persistence/reposit
 import { DrizzleItemProductRepository } from './infrastructure/persistence/repository/drizzle-item-product-repository';
 import { DrizzleItemRepository } from './infrastructure/persistence/repository/drizzle-item-repository';
 import { DrizzleWearRecordItemRepository } from './infrastructure/persistence/repository/drizzle-wear-record-item-repository';
+import { DrizzleWearRecordRepository } from './infrastructure/persistence/repository/drizzle-wear-record-repository';
 import { DrizzleUserProviderRepository } from './infrastructure/persistence/repository/drizzle-user-provider-repository';
 import { DrizzleUserRepository } from './infrastructure/persistence/repository/drizzle-user-repository';
 import { DrizzleUserSettingRepository } from './infrastructure/persistence/repository/drizzle-user-setting-repository';
@@ -51,7 +52,6 @@ const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
 
 /**
  * 設定を読み込み、API とワーカーが共通で使う部品を組み立てます。
- *
  * DB・Valkey は、最初に使うときに接続します（ヘルスチェックや、使わない API では接続しません）。
  *
  * @returns 設定・ロガー・DB・Valkey・AWS などの部品
@@ -72,7 +72,7 @@ export async function bootstrapInfrastructure() {
   const valkey = createValkeyClient(config.valkey);
   let lastValkeyErrorAt = 0;
   valkey.on('error', (error: unknown) => {
-    // 使えない間は、キャッシュなしで動く（#23）。ログは間隔を空けて出す
+    // 使えない間は、キャッシュなしで動く（#23）、ログは間隔を空けて出す
     const now = Date.now();
     if (now - lastValkeyErrorAt < VALKEY_ERROR_LOG_INTERVAL_MS) return;
     lastValkeyErrorAt = now;
@@ -111,15 +111,17 @@ export type Infrastructure = Awaited<ReturnType<typeof bootstrapInfrastructure>>
 const authServerNotConfigured = () =>
   Promise.reject(new ExternalServiceError('auth_server', { message: 'auth_server_not_configured' }));
 
-/** 認可サーバーの設定が無いとき（ローカル）。ログインは 503 にする。 */
+/**
+ * 認可サーバーの設定が無いとき（ローカル）。
+ * ログインは 503 にする。
+ */
 const unconfiguredAuthorizationServer: AuthorizationServer = {
   issue: authServerNotConfigured,
   verify: authServerNotConfigured,
 };
 
 /**
- * 商品検索のサービスを、検索する順（楽天市場 → Yahoo!ショッピング。#35）に作ります。
- *
+ * 商品検索のサービスを、検索する順（楽天市場 → Yahoo!ショッピング、#35）に作ります。
  * キーが無いサービス（ローカル・テスト）は、外部に送らない偽物（スタブ）にします。
  *
  * @param infra - 共通の部品
@@ -176,6 +178,7 @@ export async function bootstrap() {
     items: new DrizzleItemRepository(transactions),
     itemImages: new DrizzleItemImageRepository(transactions),
     itemProducts: new DrizzleItemProductRepository(transactions),
+    wearRecords: new DrizzleWearRecordRepository(transactions),
     wearRecordItems: new DrizzleWearRecordItemRepository(transactions),
     imageUrlSigner: infra.imageUrlSigner,
     jobStore: infra.jobStore,

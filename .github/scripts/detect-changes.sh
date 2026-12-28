@@ -25,7 +25,7 @@ matches() {
 }
 
 # 共通パッケージ・ルートの設定・ワークフローの変更は、すべてのジョブを動かす
-if matches '^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$|eslint\.config\.mjs$|\.prettierrc\.json$|\.prettierignore$|\.nvmrc$|\.github/workflows/ci\.yml$|\.github/actions/|\.github/scripts/)'; then
+if matches '^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$|eslint\.config\.mjs$|eslint/|tests/eslint/|\.prettierrc\.json$|\.prettierignore$|\.nvmrc$|\.github/workflows/ci\.yml$|\.github/actions/|\.github/scripts/)'; then
     all=true
 fi
 

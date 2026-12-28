@@ -22,7 +22,7 @@ export type WearRecordItemFields = {
 };
 
 /**
- * 着用したアイテム（wear_record_items の 1 行）のエンティティクラスです。着用履歴の登録・編集は #138 で足します。
+ * 着用したアイテム（wear_record_items の 1 行）のエンティティクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

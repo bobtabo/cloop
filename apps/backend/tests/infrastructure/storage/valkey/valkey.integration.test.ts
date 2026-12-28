@@ -48,6 +48,20 @@ describe('ValkeyCache', () => {
     expect(await client.ttl('session:1:x')).toBeGreaterThan(10);
   });
 
+  it('compareAndReplace は、いまの値が読んだときの値と同じときだけ置き換える', async () => {
+    expect(await cache.compareAndReplace('suggestion:1:set', { a: 1 }, { a: 2 }, 60)).toBe(false);
+    expect(await client.exists('suggestion:1:set')).toBe(0);
+    await cache.set('suggestion:1:set', { a: 1, b: [1.5, null] }, 10);
+    const read = await cache.get('suggestion:1:set');
+    await cache.set('suggestion:1:set', { a: 9, b: [] }, 10);
+    expect(await cache.compareAndReplace('suggestion:1:set', read, { a: 2 }, 60)).toBe(false);
+    expect(await cache.get('suggestion:1:set')).toEqual({ a: 9, b: [] });
+    const latest = await cache.get('suggestion:1:set');
+    expect(await cache.compareAndReplace('suggestion:1:set', latest, { a: 2 }, 60)).toBe(true);
+    expect(await cache.get('suggestion:1:set')).toEqual({ a: 2 });
+    expect(await client.ttl('suggestion:1:set')).toBeGreaterThan(10);
+  });
+
   it('保持期間のないキーは作らない', async () => {
     await expect(cache.set('k', 1, 0)).rejects.toThrow('保持期間');
     expect(await client.exists('k')).toBe(0);
@@ -110,12 +124,12 @@ describe('ValkeyIdempotencyStore', () => {
     const store = new ValkeyIdempotencyStore(client);
     const { app } = testApp({ rateLimitStore: new ValkeyRateLimitStore(client), idempotencyStore: store });
     let calls = 0;
-    app.post('/wear-records/store', fakeAuth, validate('createWearRecord'), idempotency(store), (c) => {
+    app.post('/test/idempotent', fakeAuth, validate('createWearRecord'), idempotency(store), (c) => {
       calls += 1;
       return c.json({ id: calls });
     });
     const send = () =>
-      app.request('/api/wear-records/store', {
+      app.request('/api/test/idempotent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'key-1' },
         body: JSON.stringify({ worn_on: '2026-12-24', region: 'tokyo', item_ids: [1] }),

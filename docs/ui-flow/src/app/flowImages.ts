@@ -5,7 +5,7 @@
  */
 
 /**
- * `public/flow/*.png` の URL を返します（ルートから配信します。`BASE_URL` で、サブパスへのデプロイにも対応します）。
+ * `public/flow/*.png` の URL を返します（ルートから配信します、`BASE_URL` で、サブパスへのデプロイにも対応します）。
  *
  * @param file - ファイル名
  * @returns 画像の URL
@@ -26,7 +26,6 @@ export const flowImages = {
   itemSearching: flowAsset("item-searching.png"),
   itemMethod: flowAsset("item-method.png"),
   itemCamera: flowAsset("item-camera.png"),
-  itemAlbum: flowAsset("item-album.png"),
   itemConfirm: flowAsset("item-confirm.png"),
   itemAnalyzing: flowAsset("item-analyzing.png"),
   itemSelect: flowAsset("item-select.png"),

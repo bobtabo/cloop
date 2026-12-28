@@ -13,7 +13,7 @@ import { Icon, type IconName } from './Icon';
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   icon: IconName;
-  /** 読み上げ用のラベル（アイコンだけのボタンのため必須。#41） */
+  /** 読み上げ用のラベル（アイコンだけのボタンのため必須、#41） */
   label: string;
   /** 選択中（お気に入り・評価等）の表示 */
   selected?: boolean;
@@ -25,7 +25,8 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
 };
 
 /**
- * アイコンだけのボタンのコンポーネントです。押せる範囲は 44×44 を確保します。
+ * アイコンだけのボタンのコンポーネントです。
+ * 押せる範囲は 44×44 を確保します。
  *
  * @param props - アイコン・読み上げの文言・選択中か・バッジ・大きさ など
  * @returns 描画する要素

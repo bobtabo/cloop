@@ -13,12 +13,21 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 
 type PhotoProps = {
-  /** 画像。未指定（未登録のアイテム等）なら「画像なし」を表示する */
+  /**
+   * 画像。
+   * 未指定（未登録のアイテム等）なら「画像なし」を表示する
+   */
   source?: ImageSourcePropType;
-  /** 読み上げ用の説明。装飾目的の画像なら省略する */
+  /**
+   * 読み上げ用の説明。
+   * 装飾目的の画像なら省略する
+   */
   alt?: string;
   fit?: 'cover' | 'contain';
-  /** 拡大表示（アイテム詳細の部分写真）。scale と、拡大の中心（0〜1） */
+  /**
+   * 拡大表示（アイテム詳細の部分写真）。
+   * scale と、拡大の中心（0〜1）
+   */
   zoom?: { scale: number; originX: number; originY: number };
   style?: StyleProp<ViewStyle>;
   /** 背景を透明にする（ロゴ等） */
@@ -26,7 +35,8 @@ type PhotoProps = {
 };
 
 /**
- * 写真の枠のコンポーネントです。読み込めない場合は「画像なし」を表示します。
+ * 写真の枠のコンポーネントです。
+ * 読み込めない場合は「画像なし」を表示します。
  *
  * @param props - 画像・代替テキスト・収め方・拡大率・背景を透明にするか
  * @returns 描画する要素
