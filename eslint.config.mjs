@@ -34,6 +34,15 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  // 大きさの上限（AGENTS.md の「大きさの上限」）：1 関数 100 ステップ・1 ファイル 1000 ステップ（空行・コメントを除く）。
+  // テストは対象外。いま超えている関数を分け終える（#216）までは警告にする
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 100, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
+    },
+  },
   // Node.js で動くもの（バックエンド・スクリプト・設定ファイル）
   {
     files: ['apps/backend/**', '**/*.config.{js,mjs,ts}', '**/scripts/**'],

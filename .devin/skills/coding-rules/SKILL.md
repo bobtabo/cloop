@@ -28,6 +28,7 @@ cat AGENTS.md
 - 新しいファイル・クラスを作るとき：「全体」の「ファイルの分け方」「テストの置き場所」「コメントの書き方」
 - バックエンドの層・リポジトリ・詰め替え・エラー・外部への接続：「バックエンド」
 - Web・スマホの画面・フック・型：「Web・スマホ」
+- 関数・クラスが大きくなったとき：「全体」の「大きさの上限」
 - 振る舞い・構成が変わったとき：「全体」の「ドキュメント」
 
 ## 3. コミット・PR の前に確かめる
@@ -46,6 +47,9 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
+
+# 100 ステップを超える関数・1000 ステップを超えるファイルが無いか（ESLint の max-lines-per-function・max-lines）
+pnpm -s exec eslint . | grep -E 'max-lines' || true
 ```
 
 ## 4. レビューするとき
