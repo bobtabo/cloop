@@ -32,6 +32,11 @@ export function useImageSelection() {
     };
   }, []);
 
+  /**
+   * 画像のプレビューの URL を解放し、使い終わったものの一覧から外します。
+   *
+   * @param image - 外す画像
+   */
   const release = (image: SelectedImage) => {
     URL.revokeObjectURL(image.previewUrl);
     previews.current.delete(image.previewUrl);

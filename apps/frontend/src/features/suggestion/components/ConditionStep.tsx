@@ -6,22 +6,17 @@
 
 'use client';
 
-import { formatJapaneseDate, Region, Scene } from '@cloop/shared';
+import { Region, Scene } from '@cloop/shared';
 import { useState } from 'react';
 
 import { type RegionCode, useWeather, WeatherCard } from '@/features/weather';
 import { Button, IconButton } from '@/shared/components';
-import { cx } from '@/shared/lib/cx';
 
 import { ItemPickerDialog } from '@/features/closet';
 
-import { MAX_PICKED_ITEMS, type SuggestionFlow, type TargetDay } from '../hooks/useSuggestion';
+import { MAX_PICKED_ITEMS, type SuggestionFlow } from '../hooks/useSuggestion';
 import type { PickedItem, SceneCode } from '../types';
-
-const DAYS: { value: TargetDay; label: string }[] = [
-  { value: 'today', label: '今日' },
-  { value: 'tomorrow', label: '明日' },
-];
+import { TargetDayField } from './TargetDayField';
 
 const selectClass =
   'min-h-[46px] w-full rounded-md border border-border-control bg-input-background px-3 text-lg disabled:bg-surface-muted';
@@ -121,43 +116,6 @@ export function ConditionStep({ flow }: { flow: SuggestionFlow }) {
         onClose={() => setPicker(null)}
       />
     </>
-  );
-}
-
-/**
- * 着用予定日（今日・明日）を選ぶ欄のコンポーネントです。
- *
- * @param props - 提案の流れ
- * @returns 描画する要素
- */
-function TargetDayField({ flow }: { flow: SuggestionFlow }) {
-  return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-bold">着用予定日</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {DAYS.map((option) => (
-          <label
-            key={option.value}
-            className={cx(
-              'flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border font-bold has-focus-visible:outline-2 has-focus-visible:outline-primary',
-              flow.day === option.value
-                ? 'border-primary bg-primary text-text-on-primary'
-                : 'border-border-control bg-surface-bright',
-            )}
-          >
-            <input
-              type="radio"
-              name="target-day"
-              className="sr-only"
-              checked={flow.day === option.value}
-              onChange={() => flow.setDay(option.value)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-      <p className="text-sm text-text-muted">{formatJapaneseDate(flow.targetDate, { weekday: true })}</p>
-    </fieldset>
   );
 }
 

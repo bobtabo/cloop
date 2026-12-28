@@ -7,25 +7,18 @@
 'use client';
 
 import { describeApiError, errorMessages } from '@cloop/api';
-import { Category, Color, ExternalService, Thickness } from '@cloop/shared';
+import { ExternalService } from '@cloop/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
-import {
-  Button,
-  ConfirmDialog,
-  ErrorState,
-  Icon,
-  IconButton,
-  LoadingOverlay,
-  Panel,
-  Spinner,
-} from '@/shared/components';
+import { Button, ErrorState, Icon, IconButton, LoadingOverlay, Spinner } from '@/shared/components';
 
-import { type ItemDetail, useItemDetail } from '../hooks/useItemDetail';
+import { useItemDetail } from '../hooks/useItemDetail';
 import type { Item } from '../types';
+import { type ItemDetailDialog, ItemConfirmDialogs } from './ItemConfirmDialogs';
 import { ItemEditDialog } from './ItemEditDialog';
+import { ItemInfoPanel } from './ItemInfoPanel';
 import { ProductPanel } from './ProductPanel';
 
 /** 商品情報を探すサービス（読み込みの表示に出す）。 */
@@ -44,8 +37,6 @@ export function ItemDetailScreen() {
   return <ItemDetailContent key={id} id={id} />;
 }
 
-type Dialog = 'none' | 'edit' | 'remove' | 'product' | 'unlink';
-
 /**
  * アイテム詳細の中身のコンポーネントです（#41）。
  * 画像・お気に入り・属性・着用の集計・商品情報と、編集・削除の操作を出します。
@@ -55,7 +46,7 @@ type Dialog = 'none' | 'edit' | 'remove' | 'product' | 'unlink';
  */
 function ItemDetailContent({ id }: { id: number }) {
   const detail = useItemDetail(id);
-  const [dialog, setDialog] = useState<Dialog>('none');
+  const [dialog, setDialog] = useState<ItemDetailDialog>('none');
   const [reloading, setReloading] = useState(false);
   const { state } = detail;
   const close = () => setDialog('none');
@@ -150,91 +141,6 @@ function ItemDetailContent({ id }: { id: number }) {
 }
 
 /**
- * アイテムの属性・着用の集計・メモのパネルのコンポーネントです。
- *
- * @param props - アイテム
- * @returns 描画する要素
- */
-function ItemInfoPanel({ item }: { item: Item }) {
-  return (
-    <Panel title="アイテム情報" icon="shirt">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 pb-2 text-md">
-        <Attribute label="カテゴリー" value={Category.label(item.category)} />
-        <Attribute label="カラー" value={item.color ? Color.label(item.color) : null} />
-        <Attribute label="ブランド" value={item.brand} />
-        <Attribute
-          label="購入価格"
-          value={
-            item.purchase_price === null || item.purchase_price === undefined
-              ? null
-              : `${item.purchase_price.toLocaleString('ja-JP')} 円`
-          }
-        />
-        <Attribute label="購入日" value={item.purchase_date} />
-        <Attribute label="柄" value={item.pattern} />
-        <Attribute label="素材" value={item.material} />
-        <Attribute label="生地の厚さ" value={item.thickness ? Thickness.label(item.thickness) : null} />
-        <Attribute label="サイズ" value={item.size} />
-        <Attribute label="購入ショップ" value={item.purchase_shop} />
-        <Attribute label="着用回数" value={`${item.wear_count} 回`} />
-        <Attribute label="最終着用日" value={item.last_worn_on} />
-      </dl>
-      {item.memo && <p className="pb-2 text-md whitespace-pre-wrap">{item.memo}</p>}
-    </Panel>
-  );
-}
-
-type ItemConfirmDialogsProps = {
-  /** 開いているダイアログ */
-  dialog: Dialog;
-  detail: ItemDetail;
-  onClose: () => void;
-};
-
-/**
- * 商品情報の取得・連携の解除・アイテムの削除の確認のコンポーネントです。
- *
- * @param props - 開いているダイアログ・アイテム詳細の状態と操作・閉じる処理
- * @returns 描画する要素
- */
-function ItemConfirmDialogs({ dialog, detail, onClose }: ItemConfirmDialogsProps) {
-  return (
-    <>
-      <ConfirmDialog
-        open={dialog === 'product'}
-        title="商品情報を取得"
-        message="見つかった商品の情報で、アイテム名・カテゴリー・カラー・ブランドなどを上書きします。画像・購入価格・購入日は変わりません。"
-        confirmLabel="取得して上書きする"
-        variant="primary"
-        onConfirm={() => {
-          onClose();
-          void detail.fetchProduct();
-        }}
-        onClose={onClose}
-      />
-      <ConfirmDialog
-        open={dialog === 'unlink'}
-        title="商品情報の連携の解除"
-        message="商品情報の連携を解除します。上書きしたアイテム情報は元に戻りません。"
-        confirmLabel="解除する"
-        busy={detail.busy === 'unlink'}
-        onConfirm={() => void detail.unlinkProduct().then(onClose)}
-        onClose={detail.busy === 'unlink' ? () => undefined : onClose}
-      />
-      <ConfirmDialog
-        open={dialog === 'remove'}
-        title="アイテムを削除"
-        message="このアイテムを削除します。着用履歴からは、削除後も参照できます。"
-        confirmLabel="削除する"
-        busy={detail.busy === 'remove'}
-        onConfirm={() => void detail.remove().then(onClose)}
-        onClose={detail.busy === 'remove' ? () => undefined : onClose}
-      />
-    </>
-  );
-}
-
-/**
  * クローゼットへ戻るリンクです。
  *
  * @returns 描画する要素
@@ -271,21 +177,5 @@ function ItemImages({ item }: { item: Item }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * 属性の 1 行です。
- * 未設定なら「未設定」と出します。
- *
- * @param props - 見出し・値
- * @returns 描画する要素
- */
-function Attribute({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <>
-      <dt className="text-text-muted">{label}</dt>
-      <dd className={value ? undefined : 'text-text-muted'}>{value || '未設定'}</dd>
-    </>
   );
 }
