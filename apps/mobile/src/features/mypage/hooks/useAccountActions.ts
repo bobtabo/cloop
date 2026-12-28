@@ -86,10 +86,14 @@ export function useAccountActions(
   const logout = async () => {
     setBusy('logout');
     // API の失敗にかかわらず、端末のユーザー ID と JWT は消える（#28）
-    await signOut();
-    setBusy(null);
-    closeDialog();
-    router.replace('/login');
+    try {
+      await signOut();
+    } finally {
+      // 端末の情報を消せなかったときも、ダイアログを閉じてログイン画面へ戻る
+      setBusy(null);
+      closeDialog();
+      router.replace('/login');
+    }
   };
 
   /**

@@ -101,7 +101,7 @@ export function useWearRecordEditor(id?: number) {
   const { showToast } = useToast();
   const editing = id !== undefined;
   const isMounted = useMounted();
-  const { state, form, setForm: setFormState, version, load, reload } = useWearRecordSource(id);
+  const { state, form, setForm: setFormState, version, load, reload } = useWearRecordSource(id, today);
   const [evaluation, setEvaluationState] = useState<EvaluationForm>(EMPTY_EVALUATION);
   const [fieldErrors, setFieldErrors] = useState<FieldError[]>([]);
   const [error, setError] = useState<ErrorDescription | null>(null);

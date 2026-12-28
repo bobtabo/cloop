@@ -92,6 +92,8 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    // 候補が 1 行に収まらないときは、次の行へ折り返す
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   cell: {

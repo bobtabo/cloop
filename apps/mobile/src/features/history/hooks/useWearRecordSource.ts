@@ -10,7 +10,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useApi } from '@/features/auth';
 import { useMounted } from '@/shared/hooks/useMounted';
-import { useToday } from '@/shared/hooks/useToday';
 
 import { isRecordId, type RegionCode, toWearForm, type WearForm, type WearRecord } from '../types';
 
@@ -23,12 +22,12 @@ export type EditorState =
  * 編集では着用履歴を読み込んで入力とバージョンを最新にし、登録では活動地域を利用設定の活動地域から始めます。
  *
  * @param id - 編集する着用履歴の ID（登録なら undefined）
+ * @param today - 今日の日付（登録の着用日の初期値）
  * @returns 読み込みの状態・入力・バージョンと操作
  * @author satoshi.nagashiba@gmail.com
  */
-export function useWearRecordSource(id?: number) {
+export function useWearRecordSource(id: number | undefined, today: string) {
   const api = useApi();
-  const today = useToday();
   const isMounted = useMounted();
   const [state, setState] = useState<EditorState>(
     id === undefined ? { type: 'loaded' } : isRecordId(id) ? { type: 'loading' } : { type: 'notFound' },
@@ -38,7 +37,8 @@ export function useWearRecordSource(id?: number) {
 
   /** 編集する着用履歴を読み込み、入力を最新にします。 */
   const load = useCallback(async () => {
-    if (id === undefined) return;
+    // 形の正しくない ID は、読み込まずに見つからない状態のままにする
+    if (!isRecordId(id)) return;
     let next: EditorState;
     let record: WearRecord | null = null;
     try {

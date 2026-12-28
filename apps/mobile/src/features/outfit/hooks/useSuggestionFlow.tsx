@@ -43,12 +43,13 @@ function useSuggestionFlowState() {
     };
   }, []);
 
-  const conditions = useSuggestionFlowConditions(api, isMounted);
+  // 前回の提案結果を変える処理は、画面に渡さない
+  const { setPrevious, ...conditions } = useSuggestionFlowConditions(api, isMounted);
   const result = useSuggestionFlowResult(api, isMounted, {
     // 条件に戻ったときに開ける前回の提案結果も、いまの結果にする
-    onShown: conditions.setPrevious,
+    onShown: setPrevious,
     onGone: () => {
-      conditions.setPrevious(null);
+      setPrevious(null);
       setNotice(SUGGESTION_GONE);
       setSuggestion({ type: 'idle' });
     },
