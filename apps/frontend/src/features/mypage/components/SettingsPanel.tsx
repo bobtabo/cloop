@@ -29,8 +29,8 @@ const selectClass = 'min-h-[46px] w-full rounded-md border border-border-control
 
 /**
  * 利用設定（活動地域・体感の傾向・ライフスタイル）を変えて保存するコンポーネントです（#41）。
- *
- * 楽観排他ロックのバージョンを付けて保存します。活動地域は保存では必須です。
+ * 楽観排他ロックのバージョンを付けて保存します。
+ * 活動地域は保存では必須です。
  *
  * @param props - いまの利用設定・保存したあとの処理
  * @returns 描画する要素
@@ -151,7 +151,7 @@ export function SettingsPanel({ settings, onSaved, onReload }: SettingsPanelProp
           </p>
         )}
         {error?.action === 'reload' && (
-          // 最新の内容（バージョン）を読み込み直す。入力欄も最新の内容に戻る
+          // 最新の内容（バージョン）を読み込み直す、入力欄も最新の内容に戻る
           <Button
             label="最新の内容を読み込む"
             icon="refresh"

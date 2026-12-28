@@ -9,9 +9,9 @@ import type { WeatherForecastDetailDto } from './dto/weather-forecast-detail-dto
 import type { WeatherService } from './weather-service';
 
 /**
- * 天気予報の画面の予報（ホーム・提案条件。#35）を返す UseCase クラスです。
- *
- * 活動地域は、指定がなければ利用設定の活動地域を使います（どちらもなければ region_not_set）。日付は、指定がなければ今日です。
+ * 天気予報の画面の予報（ホーム・提案条件、#35）を返す UseCase クラスです。
+ * 活動地域は、指定がなければ利用設定の活動地域を使います（どちらもなければ region_not_set）。
+ * 日付は、指定がなければ今日です。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

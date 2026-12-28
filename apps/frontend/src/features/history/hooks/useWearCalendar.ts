@@ -18,7 +18,8 @@ export type WearCalendarState =
   { type: 'loading' } | { type: 'error'; error: ApiError } | { type: 'loaded'; days: WearCalendarDay[] };
 
 /**
- * 指定した月の着用履歴を、日ごとにまとめて読み込みます。月を変えたら読み込み直し、古い結果は捨てます。
+ * 指定した月の着用履歴を、日ごとにまとめて読み込みます。
+ * 月を変えたら読み込み直し、古い結果は捨てます。
  *
  * @param month - 対象の月（YYYY-MM）
  * @returns 状態と、読み込み直す操作

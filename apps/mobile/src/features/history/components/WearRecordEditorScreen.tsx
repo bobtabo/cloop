@@ -33,7 +33,8 @@ import { EvaluationFields } from './EvaluationFields';
 const REGIONS = Region.codes as readonly RegionCode[];
 
 /**
- * 着用履歴の登録・着用情報の編集の画面のコンポーネントです（#3）。登録では評価も一緒に入力できます。
+ * 着用履歴の登録・着用情報の編集の画面のコンポーネントです（#3）。
+ * 登録では評価も一緒に入力できます。
  *
  * @param props - 編集する着用履歴の ID（登録なら省略）
  * @returns 描画する要素

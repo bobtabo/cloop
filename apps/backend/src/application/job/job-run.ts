@@ -10,7 +10,10 @@ import type { JobFinish, JobStore } from '../../domain/job/gateway/job-store';
 import type { Logger } from '../../support/logging/logger';
 import type { JobRunDto } from './dto/job-run-dto';
 
-/** ジョブの種類ごとの処理。結果を返す（ジョブの状態に保持する）。 */
+/**
+ * ジョブの種類ごとの処理。
+ * 結果を返す（ジョブの状態に保持する）。
+ */
 export type JobHandler = (job: Job) => Promise<unknown>;
 export type JobHandlers = Partial<Record<JobType, JobHandler>>;
 
@@ -21,16 +24,20 @@ export type JobWorkerOptions = {
   /** デッドレターキューに移すまでの受信回数（SQS の maxReceiveCount と合わせる）。 */
   maxReceiveCount: number;
   /**
-   * 実行する権利の期限（秒）。ワーカーの Lambda のタイムアウトより長く、キューの可視性タイムアウトより短くする
+   * 実行する権利の期限（秒）。
+   * ワーカーの Lambda のタイムアウトより長く、キューの可視性タイムアウトより短くする
    * （実行中に落ちたら、期限の後の再配信で取り直せるように）。
    */
   leaseSeconds?: number;
-  /** 再試行の間隔（秒）。回数ごとに延ばす。 */
+  /**
+   * 再試行の間隔（秒）。
+   * 回数ごとに延ばす。
+   */
   retryDelaySeconds?: (receiveCount: number) => number;
 };
 
 /**
- * 一時的な失敗（外部 API のタイムアウト・レート制限など。SQS の再配信で再試行する。#13）かを判定します。
+ * 一時的な失敗（外部 API のタイムアウト・レート制限など、SQS の再配信で再試行する、#13）かを判定します。
  *
  * @param error - エラー
  * @returns 一時的な失敗なら true
@@ -50,9 +57,9 @@ const defaultRetryDelay = (receiveCount: number) => Math.min(10 * 2 ** (receiveC
 
 /**
  * ジョブを実行する UseCase クラスです（#13）。
- *
  * - SQS は同じメッセージを複数回届けることがあるため、終わったジョブ・ほかで実行中のジョブは実行しません（実行する権利を取ります）
- * - 一時的な失敗は、回数の上限まで再試行します。上限に達したら、ジョブを失敗にしてデッドレターキューに移します
+ * - 一時的な失敗は、回数の上限まで再試行します。
+ *   上限に達したら、ジョブを失敗にしてデッドレターキューに移します
  * - それ以外の失敗（受け付けられない画像など）は、再試行しても変わらないため、すぐにジョブを失敗にします
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -97,7 +104,7 @@ export class JobRun {
       return { action: 'done' };
     }
     if (claimed.state === 'busy') {
-      // ほかのワーカーが実行している（重複配信）か、実行中に落ちたワーカーの権利が残っている。
+      // ほかのワーカーが実行している（重複配信）か、実行中に落ちたワーカーの権利が残っている
       // メッセージは消さず、権利の期限の後にもう一度確かめる（終わっていれば消し、落ちていれば取り直して実行する）
       logger.info('job_already_running', { job_type: message.type, receive_count: receiveCount });
       return { action: 'retry', delaySeconds: leaseSeconds };
@@ -107,7 +114,7 @@ export class JobRun {
     const { job } = claim;
     const finish = async (change: JobFinish) => {
       if (!(await deps.store.finish(claim, change))) {
-        // 権利の期限が切れた（ほかのワーカーが取り直した）。そちらの結果を上書きしない
+        // 権利の期限が切れた（ほかのワーカーが取り直した）、そちらの結果を上書きしない
         logger.warn('job_lease_lost', { job_type: job.type, job_status: change.status });
       }
     };
@@ -134,7 +141,7 @@ export class JobRun {
       }
       await finish({ status: 'failed', failure: JOB_FAILURE_CODES[job.type] });
       if (isTransient(error)) {
-        // 再試行の上限に達した。メッセージはデッドレターキューに移す（監視で検知する。#50）
+        // 再試行の上限に達した、メッセージはデッドレターキューに移す（監視で検知する、#50）
         logger.error('job_failed', { ...fields, dead_letter: true });
         return { action: 'retry', delaySeconds: 0 };
       }

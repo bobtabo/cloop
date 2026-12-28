@@ -9,7 +9,8 @@ import type { WeatherCondition } from '@cloop/shared';
 import { assign } from '../../../support/mappers/assign';
 
 /**
- * 着用日の気象（1 日分。取得できなかった項目は null）の値オブジェクトクラスです。着用履歴に保存します（#20・#35）。
+ * 着用日の気象（1 日分、取得できなかった項目は null）の値オブジェクトクラスです。
+ * 着用履歴に保存します（#20・#35）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

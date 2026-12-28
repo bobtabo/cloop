@@ -12,7 +12,7 @@ import { connectionConfigFromEnv } from '../../src/infrastructure/persistence/co
 import { createDatabase } from '../../src/infrastructure/persistence/database';
 
 /**
- * テスト用の DB に接続します（env.ts で替えた環境変数を使います。DB・Valkey 以外の設定は要りません）。
+ * テスト用の DB に接続します（env.ts で替えた環境変数を使います、DB・Valkey 以外の設定は要りません）。
  *
  * @returns Drizzle の DB と、接続のプール
  */
@@ -34,7 +34,8 @@ export const connectTestValkey = (): Redis =>
   );
 
 /**
- * テーブルのデータをすべて消します（マイグレーションの履歴は残します）。テストごとの初期化に使います。
+ * テーブルのデータをすべて消します（マイグレーションの履歴は残します）。
+ * テストごとの初期化に使います。
  *
  * @param pool - 接続のプール
  */

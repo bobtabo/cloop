@@ -24,7 +24,7 @@ export const UPLOAD_LIMITS = {
 export type ImageServiceDeps = { storage: ImageStorage; sanitizer: ImageSanitizer; createId: () => string };
 
 /**
- * 画像のユースケースに共通の処理（アップロードの受け付け・一時領域の画像の読み込み・保存領域への保存。#24）をまとめる Service クラスです。
+ * 画像のユースケースに共通の処理（アップロードの受け付け・一時領域の画像の読み込み・保存領域への保存、#24）をまとめる Service クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -37,7 +37,8 @@ export class ImageService {
   constructor(private readonly deps: ImageServiceDeps) {}
 
   /**
-   * 一時領域へアップロードする署名付き URL（POST）を、1 枚分発行します。画像のキーは、ユーザー ID とランダムな ID で組み立てます。
+   * 一時領域へアップロードする署名付き URL（POST）を、1 枚分発行します。
+   * 画像のキーは、ユーザー ID とランダムな ID で組み立てます。
    *
    * @param userId - ユーザー ID
    * @param contentType - 画像の形式
@@ -54,7 +55,8 @@ export class ImageService {
   }
 
   /**
-   * 一時領域の画像を、EXIF を除いて形式を確かめてから読みます。画像解析のジョブが最初に使います。
+   * 一時領域の画像を、EXIF を除いて形式を確かめてから読みます。
+   * 画像解析のジョブが最初に使います。
    *
    * @param userId - ユーザー ID
    * @param imageKey - 画像のキー
@@ -81,7 +83,6 @@ export class ImageService {
 
   /**
    * 登録を確定したときに、一時領域の画像を保存領域（items/）に保存します。
-   *
    * 保存する画像は、EXIF を除いたものです（クライアントの処理だけに頼りません）。
    *
    * @param userId - ユーザー ID

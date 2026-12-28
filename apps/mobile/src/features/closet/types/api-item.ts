@@ -21,7 +21,7 @@ export type ItemProduct = NonNullable<ItemDetail['product']>;
 
 /** クローゼットの絞り込み。 */
 export type ClosetFilter = {
-  /** キーワード（空なら絞り込まない。アイテム名・ブランド・素材・メモの部分一致）。 */
+  /** キーワード（空なら絞り込まない、アイテム名・ブランド・素材・メモの部分一致）。 */
   keyword: string;
   /** カテゴリー（null ならすべて）。 */
   category: Category | null;

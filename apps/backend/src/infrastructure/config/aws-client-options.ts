@@ -7,7 +7,8 @@
 import type { Config } from './config';
 
 /**
- * AWS の SDK のクライアントの共通の設定を作ります。ローカルは LocalStack に向けます（AWS_ENDPOINT_URL）。
+ * AWS の SDK のクライアントの共通の設定を作ります。
+ * ローカルは LocalStack に向けます（AWS_ENDPOINT_URL）。
  *
  * @param config - AWS の設定
  * @param endpoint - 接続先の URL（AWS では null）

@@ -8,7 +8,8 @@ import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { useSyncExternalStore } from 'react';
 
 /**
- * 通信できない状態かを判定します。つながっていない、またはインターネットに届かないと分かったときだけ true にします（不明は通信できるとみなします）。
+ * 通信できない状態かを判定します。
+ * つながっていない、またはインターネットに届かないと分かったときだけ true にします（不明は通信できるとみなします）。
  *
  * @param state - 通信の状態
  * @returns 通信できなければ true
@@ -31,7 +32,8 @@ const subscribe = (onChange: () => void) =>
   });
 
 /**
- * 通信できる状態かを返します（#41）。切れたら false、つながったら true に戻ります。
+ * 通信できる状態かを返します（#41）。
+ * 切れたら false、つながったら true に戻ります。
  *
  * @returns 通信できれば true
  */

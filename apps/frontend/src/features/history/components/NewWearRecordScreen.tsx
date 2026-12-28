@@ -16,7 +16,8 @@ import { EvaluationFields } from './EvaluationFields';
 import { WearRecordFields } from './WearRecordFields';
 
 /**
- * 着用履歴タブからの着用履歴の登録の画面のコンポーネントです。登録したら、その着用履歴の詳細を開きます（#41）。
+ * 着用履歴タブからの着用履歴の登録の画面のコンポーネントです。
+ * 登録したら、その着用履歴の詳細を開きます（#41）。
  *
  * @returns 描画する要素
  */

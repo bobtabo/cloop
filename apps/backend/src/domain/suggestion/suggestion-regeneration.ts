@@ -10,7 +10,6 @@ import type { Suggestion, SuggestionCondition } from './suggestion';
 
 /**
  * 再提案の指定（#35「再提案・差し替え・元に戻す」）。
- *
  * - all：全体を、直前の結果と違う案で出し直す
  * - change_items：指定した案のアイテムを変える（指定したアイテムを含めない）
  * - keep_items：指定した案のアイテムを残す（指定したアイテムを必ず含める）

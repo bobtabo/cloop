@@ -10,7 +10,10 @@ import type { operations } from '@cloop/api';
 import type { Logger } from '../../support/logging/logger';
 import type { LoginSession } from './login-session';
 
-/** Lambda から渡される値（@hono/aws-lambda の c.env）。ローカルの Node.js では無い。 */
+/**
+ * Lambda から渡される値（@hono/aws-lambda の c.env）。
+ * ローカルの Node.js では無い。
+ */
 export type LambdaBindings = {
   requestContext?: { requestId?: string };
 };
@@ -19,7 +22,7 @@ export type LambdaBindings = {
 export type AppEnv = {
   Bindings: LambdaBindings;
   Variables: {
-    /** リクエスト ID（API Gateway のリクエスト ID。#49）。 */
+    /** リクエスト ID（API Gateway のリクエスト ID、#49）。 */
     requestId: string;
     logger: Logger;
     /** ログイン中のユーザー ID（認証のミドルウェアが、ログイン状態を確かめて設定する）。 */

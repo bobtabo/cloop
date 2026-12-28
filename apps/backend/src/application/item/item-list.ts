@@ -9,7 +9,9 @@ import type { ItemListDto } from './dto/item-list-dto';
 import type { ItemService } from './item-service';
 
 /**
- * アイテムを一覧・検索する UseCase クラスです（#32・#41）。論理削除済みは含めません。続きはカーソルで読みます。
+ * アイテムを一覧・検索する UseCase クラスです（#32・#41）。
+ * 論理削除済みは含めません。
+ * 続きはカーソルで読みます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

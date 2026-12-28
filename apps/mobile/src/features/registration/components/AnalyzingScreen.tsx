@@ -14,7 +14,8 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { RequirePhoto } from './RequirePhoto';
 
 /**
- * AI 画像解析中の画面のコンポーネントです。解析の段階ごとに、進み具合を表示します。
+ * AI 画像解析中の画面のコンポーネントです。
+ * 解析の段階ごとに、進み具合を表示します。
  *
  * @returns 描画する要素
  */

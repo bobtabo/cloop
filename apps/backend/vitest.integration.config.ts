@@ -6,9 +6,9 @@
 
 import { defineConfig } from 'vitest/config';
 
-// 結合テスト（MySQL・Valkey を使う。#52）。使い方: pnpm --filter @cloop/backend test:integration
-// 接続先は環境変数。ローカルは apps/backend/.env を読み、DB をテスト用（cloop_test）、Valkey の論理 DB を 15 に替える。
-// CI は ci.yml の integration のジョブが環境変数を渡す。
+// 結合テスト（MySQL・Valkey を使う、#52）、使い方: pnpm --filter @cloop/backend test:integration
+// 接続先は環境変数、ローカルは apps/backend/.env を読み、DB をテスト用（cloop_test）、Valkey の論理 DB を 15 に替える
+// CI は ci.yml の integration のジョブが環境変数を渡す
 export default defineConfig({
   test: {
     include: ['tests/**/*.integration.test.ts'],

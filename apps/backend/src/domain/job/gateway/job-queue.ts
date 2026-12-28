@@ -7,8 +7,7 @@
 import type { AccountCleanupMessage, JobMessage } from '../job-message';
 
 /**
- * ジョブのキューのインターフェースです（#13。実装は SQS）。
- *
+ * ジョブのキューのインターフェースです（#13、実装は SQS）。
  * 画像解析などのジョブと、退会の後片付け（#30）を同じキューに送ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

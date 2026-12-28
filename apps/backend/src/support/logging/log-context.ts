@@ -6,7 +6,10 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-/** リクエスト（またはジョブ）の文脈。ログに自動で付ける（#49）。 */
+/**
+ * リクエスト（またはジョブ）の文脈。
+ * ログに自動で付ける（#49）。
+ */
 export type LogContext = {
   requestId?: string;
   userId?: string | number;
@@ -16,7 +19,8 @@ export type LogContext = {
 const storage = new AsyncLocalStorage<LogContext>();
 
 /**
- * 文脈を設定して fn を動かします。fn の中（非同期の続きを含む）のログに、文脈の項目が付きます。
+ * 文脈を設定して fn を動かします。
+ * fn の中（非同期の続きを含む）のログに、文脈の項目が付きます。
  *
  * @param context - ログの文脈（リクエスト ID・ユーザー ID・ジョブ ID）
  * @param fn - 文脈の中で動かす処理
@@ -27,7 +31,8 @@ export function runWithLogContext<T>(context: LogContext, fn: () => T): T {
 }
 
 /**
- * いまの文脈に項目を足します（認証の後にユーザー ID を足すなど）。文脈の外では何もしません。
+ * いまの文脈に項目を足します（認証の後にユーザー ID を足すなど）。
+ * 文脈の外では何もしません。
  *
  * @param fields - 足す項目
  */
@@ -39,7 +44,8 @@ export function setLogContext(fields: Partial<LogContext>): void {
 /**
  * いまのログの文脈を返します。
  *
- * @returns ログの文脈。文脈の外では undefined
+ * @returns ログの文脈。
+ * 文脈の外では undefined
  */
 export function getLogContext(): LogContext | undefined {
   return storage.getStore();

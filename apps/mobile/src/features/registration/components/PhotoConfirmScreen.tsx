@@ -17,7 +17,8 @@ import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
 /**
- * 撮影・選択した画像の確認画面のコンポーネントです。複数の画像は、サムネイルで切り替えます。
+ * 撮影・選択した画像の確認画面のコンポーネントです。
+ * 複数の画像は、サムネイルで切り替えます。
  *
  * @returns 描画する要素
  */

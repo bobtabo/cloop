@@ -11,20 +11,24 @@ export type StoredResponse = {
   body: string;
 };
 
-/** 冪等キーの状態。started は「このリクエストが最初で、処理を始めてよい」。 */
+/**
+ * 冪等キーの状態。
+ * started は「このリクエストが最初で、処理を始めてよい」。
+ */
 export type IdempotencyBeginResult =
   { state: 'started' } | { state: 'processing' } | { state: 'completed'; response: StoredResponse };
 
 /**
- * 冪等キーの保持先のインターフェースです（#33「二重送信の防止」。実装は Valkey）。
- *
- * 使えないときは例外を投げます。呼び出し側は冪等キーを確かめずに処理します（#33）。
+ * 冪等キーの保持先のインターフェースです（#33「二重送信の防止」、実装は Valkey）。
+ * 使えないときは例外を投げます。
+ * 呼び出し側は冪等キーを確かめずに処理します（#33）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export interface IdempotencyStore {
   /**
-   * キーが無ければ「処理中」として保持期間付きで置きます（SET NX）。あれば、処理中か、保持した結果を返します。
+   * キーが無ければ「処理中」として保持期間付きで置きます（SET NX）。
+   * あれば、処理中か、保持した結果を返します。
    *
    * @param key - 冪等キー
    * @param lockSeconds - 処理中の保持期間（秒）

@@ -4,9 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// コーディネート提案・再提案のプロンプト（#35「プロンプトのバージョン管理」）。
-// 変更したら版を上げる（呼び出しのログに版を出し、出力の品質の変化と結び付けて追えるようにする）。
-// 送る情報は #50 のとおり（ユーザー ID・メールアドレス・プロバイダーの識別子は送らない）。
+// コーディネート提案・再提案のプロンプト（#35「プロンプトのバージョン管理」）
+// 変更したら版を上げる（呼び出しのログに版を出し、出力の品質の変化と結び付けて追えるようにする）
+// 送る情報は #50 のとおり（ユーザー ID・メールアドレス・プロバイダーの識別子は送らない）
 
 import { Category } from '@cloop/shared';
 
@@ -43,7 +43,10 @@ export const SUGGESTION_INSTRUCTION = `あなたはユーザーの服選びを�
 - pattern が keep_items：previous.outfits[outfit_index] の item_ids のアイテムを必ず含めて、ほかを組み直した案を出す。
 - pattern が category：category のカテゴリーの候補だけを、previous と違うアイテムで出し直す（outfits は空の配列でよい）。`;
 
-/** 応答の JSON Schema（構造化出力）。区分値は列挙で渡し、選択肢以外を返させない。 */
+/**
+ * 応答の JSON Schema（構造化出力）。
+ * 区分値は列挙で渡し、選択肢以外を返させない。
+ */
 export const SUGGESTION_SCHEMA = {
   type: 'object',
   properties: {

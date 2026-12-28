@@ -5,7 +5,7 @@
  */
 
 /**
- * `public/flow/*.png` の URL を返します（ルートから配信します。`BASE_URL` で、サブパスへのデプロイにも対応します）。
+ * `public/flow/*.png` の URL を返します（ルートから配信します、`BASE_URL` で、サブパスへのデプロイにも対応します）。
  *
  * @param file - ファイル名
  * @returns 画像の URL

@@ -10,7 +10,6 @@ import type { SuggestionService } from './suggestion-service';
 
 /**
  * 本人の提案結果（初回と直前の 1 組）を取得する UseCase クラスです。
- *
  * 提案した後に削除・変更されたアイテムがあるため、いまのアイテムで確かめてから返します（#23・#35）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

@@ -23,7 +23,8 @@ export const NO_SCENE = 'none' as const;
 const SCENE_OPTIONS: readonly (SceneCode | typeof NO_SCENE)[] = [NO_SCENE, ...Scene.codes];
 
 /**
- * 提案条件の入力画面のロジックです（#2 §2.2）。活動地域は利用設定の活動地域を初めの値にします。
+ * 提案条件の入力画面のロジックです（#2 §2.2）。
+ * 活動地域は利用設定の活動地域を初めの値にします。
  *
  * @returns 画面の状態と操作
  * @author satoshi.nagashiba@gmail.com

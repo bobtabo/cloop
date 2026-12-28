@@ -59,7 +59,7 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: true });
     expect(setCookie(response, SESSION_COOKIE_NAME)).toBeNull();
-    // キーは「session:ユーザー ID:JWT のハッシュ」。JWT そのものは保存しない
+    // キーは「session:ユーザー ID:JWT のハッシュ」、JWT そのものは保存しない
     const keys = auth.sessionCache.liveKeys();
     expect(keys).toEqual([expect.stringMatching(/^session:1:[0-9a-f]{64}$/)]);
     expect(JSON.stringify([...auth.sessionCache.entries])).not.toContain('jwt-1');

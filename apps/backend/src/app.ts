@@ -51,13 +51,16 @@ import { suggestionRoute } from './presentation/route/suggestion-route';
 import { weatherRoute } from './presentation/route/weather-route';
 import { wearRecordRoute } from './presentation/route/wear-record-route';
 
-/** アプリが使う部品（起動時に組み立てて渡す。テストでは偽物に差し替える）。 */
+/** アプリが使う部品（起動時に組み立てて渡す、テストでは偽物に差し替える）。 */
 export type AppDependencies = {
   config: Pick<Config, 'webOrigins'>;
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
-  /** 認証の差し替え（テスト用）。省略するとログイン状態の認証にする。 */
+  /**
+   * 認証の差し替え（テスト用）。
+   * 省略するとログイン状態の認証にする。
+   */
   authenticate?: Authenticator;
   /** 認証・利用設定・プロバイダーの連携・退会。 */
   auth: {
@@ -77,7 +80,7 @@ export type AppDependencies = {
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
-  /** アイテム（items・item_images・item_products。#134）。 */
+  /** アイテム（items・item_images・item_products、#134）。 */
   items: ItemRepository;
   itemImages: ItemImageRepository;
   itemProducts: ItemProductRepository;
@@ -89,11 +92,11 @@ export type AppDependencies = {
   imageUrlSigner: ImageUrlSigner;
   jobStore: JobStore;
   jobQueue: JobQueue;
-  /** 商品検索（検索する順。楽天市場 → Yahoo!ショッピング。#35）。 */
+  /** 商品検索（検索する順、楽天市場 → Yahoo!ショッピング、#35）。 */
   productSearchers: readonly ProductSearcher[];
   /** 気象の取得（#35）。 */
   weather: WeatherProvider;
-  /** ユーザーをまたいで共有するキャッシュ（天気予報。使えなくても続けられるもの）。 */
+  /** ユーザーをまたいで共有するキャッシュ（天気予報、使えなくても続けられるもの）。 */
   sharedCache: Cache;
   /** ID（画像のキー・ジョブ ID）の作り方。 */
   createId: () => string;
@@ -104,8 +107,8 @@ export type AppDependencies = {
 };
 
 /**
- * API のアプリを作ります（#15・#31）。パスはすべて /api から始めます。
- *
+ * API のアプリを作ります（#15・#31）。
+ * パスはすべて /api から始めます。
  * ミドルウェアの順は、リクエスト ID・ログの文脈 → アクセスログ → セキュリティヘッダー → CORS → 各ルートです。
  * 認証・回数制限・冪等キー・形式の検証は、ルートごとに付けます。
  *

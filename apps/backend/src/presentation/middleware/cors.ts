@@ -11,8 +11,8 @@ const ALLOW_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const EXPOSE_HEADERS = ['X-Request-Id'];
 
 /**
- * CORS のミドルウェアを作ります。受け付けるオリジンは、その環境の Web アプリのオリジンだけにします（`*` は使いません）。
- *
+ * CORS のミドルウェアを作ります。
+ * 受け付けるオリジンは、その環境の Web アプリのオリジンだけにします（`*` は使いません）。
  * Web アプリはログイン状態をクッキーで送るため、クッキーの送信（`Access-Control-Allow-Credentials: true`）を許可します（CSRF の対策は認証のミドルウェアで行います）。
  * スマホアプリはブラウザーではないため、CORS の対象外です。
  *

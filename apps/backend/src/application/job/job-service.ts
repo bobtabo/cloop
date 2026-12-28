@@ -16,7 +16,10 @@ import type { Logger } from '../../support/logging/logger';
 
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** 確認画面で表示する画像の署名付き URL の有効期限（秒）。結果を受け取ってすぐに表示する前提で短くする（#24）。 */
+/**
+ * 確認画面で表示する画像の署名付き URL の有効期限（秒）。
+ * 結果を受け取ってすぐに表示する前提で短くする（#24）。
+ */
 export const ANALYSIS_IMAGE_URL_EXPIRES_SECONDS = 60 * 60;
 
 export type JobServiceDeps = {
@@ -63,7 +66,8 @@ export class JobService {
   constructor(private readonly deps: JobServiceDeps) {}
 
   /**
-   * ジョブを登録して SQS に送ります。すぐにジョブを返し、結果は GET /jobs/{job_id} で問い合わせてもらいます。
+   * ジョブを登録して SQS に送ります。
+   * すぐにジョブを返し、結果は GET /jobs/{job_id} で問い合わせてもらいます。
    *
    * @param input - ユーザー ID・ジョブの種類・入力・リクエスト ID
    * @returns 登録したジョブ
@@ -119,8 +123,8 @@ export class JobService {
   }
 
   /**
-   * ジョブの状態・結果にします。結果は完了したときだけ、理由は失敗したときだけ持ちます。
-   *
+   * ジョブの状態・結果にします。
+   * 結果は完了したときだけ、理由は失敗したときだけ持ちます。
    * 画像解析・提案の結果の表示用の URL は有効期限があるため、結果には保持せず、問い合わせのたびに署名します。
    *
    * @param job - ジョブ

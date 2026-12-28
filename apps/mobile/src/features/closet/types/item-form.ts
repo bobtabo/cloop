@@ -9,7 +9,10 @@ import { Color, formatSlashDate, isDateString, parseSlashDate, Thickness, today 
 
 import type { ItemAttributes } from './api-item';
 
-/** 編集の入力欄の値（入力欄はすべて文字で持ち、送るときに変換します）。購入日は「2026/03/01」の形。 */
+/**
+ * 編集の入力欄の値（入力欄はすべて文字で持ち、送るときに変換します）。
+ * 購入日は「2026/03/01」の形。
+ */
 export type ItemForm = {
   name: string;
   category: string;
@@ -57,7 +60,8 @@ export function toItemForm(item: ItemAttributes): ItemForm {
 }
 
 /**
- * 入力欄の値を、送るアイテムの属性にします。空の項目は未設定（null）にします。
+ * 入力欄の値を、送るアイテムの属性にします。
+ * 空の項目は未設定（null）にします。
  * 形が正しくない値（数でない購入価格・日付でない購入日など）はそのまま渡し、形式の検証でエラーにします。
  *
  * @param form - 入力欄の値
@@ -103,7 +107,8 @@ export function validateItemAttributes(attributes: Record<string, unknown>): Fie
 }
 
 /**
- * 項目のエラーの文言を返します。購入日は、形と範囲のどちらの誤りでも、入力の形を案内します。
+ * 項目のエラーの文言を返します。
+ * 購入日は、形と範囲のどちらの誤りでも、入力の形を案内します。
  *
  * @param errors - 項目のエラー
  * @param field - 項目

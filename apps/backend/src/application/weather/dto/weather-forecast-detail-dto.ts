@@ -7,7 +7,7 @@
 import type { DateString, Region } from '@cloop/shared';
 
 /**
- * 天気予報の入力（リクエストから詰め替える。省略した項目は null）の DTO クラスです。
+ * 天気予報の入力（リクエストから詰め替える、省略した項目は null）の DTO クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

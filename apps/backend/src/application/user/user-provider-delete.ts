@@ -12,8 +12,7 @@ import type { UserService } from './user-service';
 
 /**
  * 認証プロバイダーを解除する UseCase クラスです。
- *
- * ログイン中のプロバイダーも解除できます（ログイン状態は続きます。再認証は求めません）。
+ * ログイン中のプロバイダーも解除できます（ログイン状態は続きます、再認証は求めません）。
  * ユーザーの行をロックしてから件数を確かめます（2 つを同時に解除して 0 件にしないためです）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

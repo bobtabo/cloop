@@ -39,7 +39,8 @@ export type WearCalendarState =
 const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padStart(2, '0')}`;
 
 /**
- * 着用履歴カレンダーのロジックです。今月から表示し、月ごとに着用履歴を読み込みます。
+ * 着用履歴カレンダーのロジックです。
+ * 今月から表示し、月ごとに着用履歴を読み込みます。
  *
  * @returns 画面の状態と操作
  * @author satoshi.nagashiba@gmail.com

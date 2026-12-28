@@ -15,7 +15,10 @@ export type ReadOutcome<T> = { ok: true; data: T } | { ok: false; error: ApiErro
 export type RetryOptions = {
   /** 最初の 1 回のあとに再試行する回数 */
   retries?: number;
-  /** 再試行の前に待つ時間（ミリ秒）。回数ごとに倍にする */
+  /**
+   * 再試行の前に待つ時間（ミリ秒）。
+   * 回数ごとに倍にする
+   */
   delayMs?: number;
   /** 待ち方の差し替え（テスト用） */
   sleep?: (ms: number) => Promise<void>;
@@ -31,7 +34,6 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 
 /**
  * 参照（GET）を、一時的な失敗（通信の失敗・5xx）のときに数回まで自動で再試行します（#33・#41）。
- *
  * 登録・更新は二重に送らないよう、ここでは再試行しません（冪等キーを付けて利用者の操作で送り直します）。
  *
  * @param read - 参照の処理

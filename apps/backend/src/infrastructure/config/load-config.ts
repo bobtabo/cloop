@@ -8,11 +8,14 @@ import type { Config, EnvSource } from './config';
 import { ConfigError } from './config-error';
 import { parseConfig } from './parse-config';
 
-/** Secrets Manager の秘密情報を読む関数（テストで差し替える）。値は「環境変数の名前 → 値」の JSON。 */
+/**
+ * Secrets Manager の秘密情報を読む関数（テストで差し替える）。
+ * 値は「環境変数の名前 → 値」の JSON。
+ */
 export type SecretReader = (secretId: string, region: string | undefined) => Promise<Record<string, string>>;
 
 /**
- * Secrets Manager から秘密情報を読みます（AWS だけ。SDK は必要なときだけ読み込みます）。
+ * Secrets Manager から秘密情報を読みます（AWS だけ、SDK は必要なときだけ読み込みます）。
  *
  * @param secretId - 秘密情報の ID
  * @param region - AWS のリージョン
@@ -34,7 +37,6 @@ export const readSecretsManager: SecretReader = async (secretId, region) => {
 
 /**
  * 設定を読み込みます。
- *
  * - `SECRETS_ID` があれば（AWS）、Secrets Manager の秘密情報（「環境変数の名前 → 値」の JSON）を環境変数に重ねます（#14・#29）
  * - ローカルは `.env` の値だけを使います（`SECRETS_ID` は置きません）
  *

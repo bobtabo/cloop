@@ -14,7 +14,7 @@ import { AuthorizationServerClient } from '../../../../src/infrastructure/gatewa
 const { AUTH_SERVER_URL, AUTH_CLIENT_IDENTIFIER, AUTH_CLIENT_TOKEN } = process.env;
 const configured = Boolean(AUTH_SERVER_URL && AUTH_CLIENT_IDENTIFIER && AUTH_CLIENT_TOKEN);
 
-// 実際の認可サーバーを使う。設定（apps/backend/.env）が無ければスキップする（CI は偽物の単体テストだけ）
+// 実際の認可サーバーを使う、設定（apps/backend/.env）が無ければスキップする（CI は偽物の単体テストだけ）
 describe.skipIf(!configured)('認可サーバー（実物）', () => {
   // スキップするときも describe の中は実行されるため、クライアントはテストの中で作る
   const createClient = () => {

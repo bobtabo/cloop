@@ -19,13 +19,12 @@ import {
 const TOKEN_URL = 'https://api.line.me/oauth2/v2.1/token';
 const VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
 
-/** LINE ログインのチャネル（Web とアプリで同じチャネルを使う。#27・#152）。 */
+/** LINE ログインのチャネル（Web とアプリで同じチャネルを使う、#27・#152）。 */
 export type LineOptions = { channelId: string; channelSecret: string };
 
 /**
- * LINE（OIDC。LINE ログイン v2.1）の認証結果を検証するクラスです。
- *
- * ID トークンは、LINE の検証 API で確かめます（署名・発行者・aud（チャネル ID）・有効期限・nonce を LINE が確かめます。#25）。
+ * LINE（OIDC、LINE ログイン v2.1）の認証結果を検証するクラスです。
+ * ID トークンは、LINE の検証 API で確かめます（署名・発行者・aud（チャネル ID）・有効期限・nonce を LINE が確かめます、#25）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

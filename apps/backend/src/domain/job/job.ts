@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// 非同期ジョブ（#13）。API がジョブを登録して SQS に送り、ワーカーの Lambda が実行する。
+// 非同期ジョブ（#13）、API がジョブを登録して SQS に送り、ワーカーの Lambda が実行する
 
 /** ジョブの種類（OpenAPI の Job.type）。 */
 export const JOB_TYPES = ['item_analysis', 'suggestion', 'suggestion_regeneration'] as const;
@@ -13,7 +13,7 @@ export type JobType = (typeof JOB_TYPES)[number];
 /** ジョブの状態（受付・処理中・完了・失敗）。 */
 export type JobStatus = 'queued' | 'processing' | 'completed' | 'failed';
 
-/** 失敗したときの理由（OpenAPI の Job.message。@cloop/api の JobErrorCode）。 */
+/** 失敗したときの理由（OpenAPI の Job.message、@cloop/api の JobErrorCode）。 */
 export type JobFailureCode = 'analysis_failed' | 'suggestion_failed';
 
 /** 種類ごとの失敗の理由。 */
@@ -23,14 +23,14 @@ export const JOB_FAILURE_CODES: Record<JobType, JobFailureCode> = {
   suggestion_regeneration: 'suggestion_failed',
 };
 
-/** ジョブの状態（Valkey に保持期間付きで保持する。#13・#23）。 */
+/** ジョブの状態（Valkey に保持期間付きで保持する、#13・#23）。 */
 export type Job = {
   jobId: string;
   /** 登録したユーザー（本人だけが状態・結果を取得できる）。 */
   userId: number;
   type: JobType;
   status: JobStatus;
-  /** 実行に使う値（画像のキーなど。種類ごとに決める）。 */
+  /** 実行に使う値（画像のキーなど、種類ごとに決める）。 */
   payload: unknown;
   /** 完了したときの結果。 */
   result?: unknown;

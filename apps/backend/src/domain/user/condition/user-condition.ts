@@ -8,7 +8,8 @@ import type { UserFields } from '../entity/user';
 import { assign } from '../../../support/mappers/assign';
 
 /**
- * ユーザー（users）の検索条件クラスです。エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
+ * ユーザー（users）の検索条件クラスです。
+ * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

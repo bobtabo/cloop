@@ -18,7 +18,10 @@ import { MemoryJobQueue, MemoryJobStore } from '../../helpers/fakes';
 import { memoryItemRepositories } from '../../helpers/item-fakes';
 import { testApp } from '../../helpers/test-helpers';
 
-/** 日本時間 2026-12-27 の朝。今日は 12-27、明日は 12-28。 */
+/**
+ * 日本時間 2026-12-27 の朝。
+ * 今日は 12-27、明日は 12-28。
+ */
 const NOW = new Date('2026-12-27T08:00:00+09:00');
 
 const item = (id: number, category: Category, imageKey: string | null = null): SuggestedItem => ({

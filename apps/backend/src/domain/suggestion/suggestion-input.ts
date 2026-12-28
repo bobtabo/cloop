@@ -21,7 +21,7 @@ import type { WeatherForecastVo } from '../weather/valueobject/weather-forecast-
 import type { SuggestionPlan } from './suggestion-plan';
 import type { SuggestionRegeneration } from './suggestion-regeneration';
 
-/** AI に渡すアイテム（属性だけ。画像・購入の情報・メモは渡さない。#35）。 */
+/** AI に渡すアイテム（属性だけ、画像・購入の情報・メモは渡さない、#35）。 */
 export type SuggestionInputItem = {
   id: number;
   name: string;

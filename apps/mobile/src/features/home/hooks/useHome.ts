@@ -15,7 +15,8 @@ import { useToday } from '@/shared/hooks/useToday';
 import { useWeather } from './useWeather';
 
 /**
- * ホーム画面のロジックです。今日の天気予報（利用設定の活動地域）を読み込みます。
+ * ホーム画面のロジックです。
+ * 今日の天気予報（利用設定の活動地域）を読み込みます。
  *
  * @returns 画面の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -51,7 +52,10 @@ export function useHome() {
     heroImage: mockImages.hero,
     hasUnreadNotification,
     notificationsOpen,
-    /** モックの通知。未読があるときだけ表示する */
+    /**
+     * モックの通知。
+     * 未読があるときだけ表示する
+     */
     notification: unreadOnOpen ? '今日の天気に合わせたコーディネートを提案できます。' : null,
     openNotifications: () => {
       setUnreadOnOpen(hasUnreadNotification);

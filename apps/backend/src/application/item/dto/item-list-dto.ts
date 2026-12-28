@@ -12,7 +12,7 @@ import type { ItemSort, SortType } from '../../../domain/item/valueobject/item-c
 export const DEFAULT_ITEM_LIMIT = 10;
 
 /**
- * アイテムの一覧の入力（リクエストから詰め替える。省略した項目は既定値）の DTO クラスです。
+ * アイテムの一覧の入力（リクエストから詰め替える、省略した項目は既定値）の DTO クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

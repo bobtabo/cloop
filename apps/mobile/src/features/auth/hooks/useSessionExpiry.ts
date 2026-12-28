@@ -13,7 +13,6 @@ import { useAuth } from './AuthSessionProvider';
 
 /**
  * 使っている途中でログインが切れたら、ログイン画面へ戻して案内を出します（#41）。
- *
  * アプリのルートで 1 回だけ使います。
  */
 export function useSessionExpiry() {

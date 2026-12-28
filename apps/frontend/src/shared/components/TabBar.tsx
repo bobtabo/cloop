@@ -32,7 +32,8 @@ export const tabs: readonly Tab[] = [
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * 画面の下に固定するナビゲーションのコンポーネントです。今いるタブを、色・塗り・太さと aria-current で示します。
+ * 画面の下に固定するナビゲーションのコンポーネントです。
+ * 今いるタブを、色・塗り・太さと aria-current で示します。
  *
  * @returns 描画する要素
  */

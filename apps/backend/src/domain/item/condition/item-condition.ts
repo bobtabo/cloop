@@ -20,7 +20,7 @@ export type ItemSearch = {
   categories: readonly Category[] | null;
   sort: ItemSort;
   sortType: SortType;
-  /** 1 ページの件数（リポジトリは次のページの有無を見るため 1 件多く読む。null は件数で区切らない）。 */
+  /** 1 ページの件数（リポジトリは次のページの有無を見るため 1 件多く読む、null は件数で区切らない）。 */
   limit: number | null;
   /** 前のページの最後の行の位置。 */
   after: ItemCursor | null;
@@ -33,9 +33,8 @@ export type ItemSearch = {
 
 /**
  * アイテム（items）の検索条件クラスです。
- *
  * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
- * 論理削除済みは、条件にかかわらず含めません（そのため deletedAt は持ちません。#29）。
+ * 論理削除済みは、条件にかかわらず含めません（そのため deletedAt は持ちません、#29）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -80,7 +79,8 @@ export class ItemCondition {
   /**
    * キーワードを、LIKE の部分一致のパターンにします（%・_・\ はそのままの文字として探します）。
    *
-   * @returns LIKE のパターン。キーワードが無ければ null
+   * @returns LIKE のパターン。
+   * キーワードが無ければ null
    */
   keywordPattern(): string | null {
     return this.keyword === null ? null : `%${this.keyword.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

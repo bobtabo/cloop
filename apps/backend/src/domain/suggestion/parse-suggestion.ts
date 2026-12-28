@@ -12,7 +12,7 @@ import type { SuggestionPlan } from './suggestion-plan';
 
 /** AI の応答を確かめる決まり（#35「存在しない・論理削除済み・除外のアイテム」）。 */
 export type SuggestionRules = {
-  /** 提案に使えるアイテム（本人の保有中のアイテム。ID → カテゴリー）。 */
+  /** 提案に使えるアイテム（本人の保有中のアイテム、ID → カテゴリー）。 */
   items: ReadonlyMap<number, Category>;
   /** 含めてはいけないアイテム（避けたいアイテム・再提案で変えるアイテム）。 */
   excluded: ReadonlySet<number>;
@@ -48,7 +48,6 @@ function toItemIds(value: unknown, field: string): number[] {
 
 /**
  * AI の応答を確かめて、アイテム ID だけの提案にします（#35「AI 入出力制御」）。
- *
  * - 形（配列・整数・区分値・提案理由）が違えば、生成し直します
  * - 使えない（存在しない・ほかのユーザーの・論理削除済みの）アイテム・含めてはいけないアイテムを含む案、残すアイテムを含まない案は除きます
  * - 候補からは、使えない・含めてはいけない・カテゴリーの違うアイテムを除きます

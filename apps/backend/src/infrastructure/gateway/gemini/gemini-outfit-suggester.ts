@@ -11,7 +11,7 @@ import type { GeminiClient } from './gemini-client';
 import { SUGGESTION_INSTRUCTION, SUGGESTION_PROMPT_VERSION, SUGGESTION_SCHEMA } from './prompts/suggestion';
 
 /**
- * コーディネート提案を Gemini API で行うクラスです（提案の情報を JSON にして 1 回で送ります。#35）。
+ * コーディネート提案を Gemini API で行うクラスです（提案の情報を JSON にして 1 回で送ります、#35）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

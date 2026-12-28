@@ -8,7 +8,10 @@ import { Platform, type ViewStyle } from 'react-native';
 
 import { colors } from './colors';
 
-/** 影のデザイントークン。iOS は shadow*、Android は elevation で表す。 */
+/**
+ * 影のデザイントークン。
+ * iOS は shadow*、Android は elevation で表す。
+ */
 export const shadow = {
   card: Platform.select<ViewStyle>({
     ios: {

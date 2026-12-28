@@ -10,8 +10,7 @@ import { isDateString, type DateString } from '@cloop/shared';
 export type WearRecordSortType = 'asc' | 'desc';
 
 /**
- * 着用履歴の一覧の続きを読むカーソル（前のページの最後の行の着用日と ID。キーセット方式）の値オブジェクトクラスです。
- *
+ * 着用履歴の一覧の続きを読むカーソル（前のページの最後の行の着用日と ID、キーセット方式）の値オブジェクトクラスです。
  * 並び順の向きも入れ、違う向きのカーソルは受け付けません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

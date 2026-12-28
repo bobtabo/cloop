@@ -10,7 +10,7 @@ import { serializeError } from '../../support/logging/serialize-error';
 
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-/** ログの書き出し先（既定は標準出力。テストで差し替える）。 */
+/** ログの書き出し先（既定は標準出力、テストで差し替える）。 */
 export type LogSink = (line: string) => void;
 
 /**
@@ -30,8 +30,8 @@ const stdout: LogSink = (line) => process.stdout.write(`${line}\n`);
 const toJson = (value: unknown): unknown => (value instanceof Error ? serializeError(value) : value);
 
 /**
- * JSON 1 行の構造化ログのロガーを作ります（#49）。CloudWatch Logs・コンテナの標準出力で見ます。
- *
+ * JSON 1 行の構造化ログのロガーを作ります（#49）。
+ * CloudWatch Logs・コンテナの標準出力で見ます。
  * 共通の項目は、日時（time）・ログレベル（level）・メッセージ（message）・環境（env）・リクエスト ID・ユーザー ID・ジョブ ID です。
  *
  * @param options - 出力するレベル・環境・出力先・現在の日時

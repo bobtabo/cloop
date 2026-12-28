@@ -13,7 +13,8 @@ import { colors, spacing } from '@/shared/theme';
 import type { WearHistory } from '../hooks/useWearHistory';
 
 /**
- * 着用履歴の絞り込みのダイアログのコンポーネントです。期間・着用シーン（複数）・着用したアイテムで絞り込み、選ぶとすぐ一覧に反映します。
+ * 着用履歴の絞り込みのダイアログのコンポーネントです。
+ * 期間・着用シーン（複数）・着用したアイテムで絞り込み、選ぶとすぐ一覧に反映します。
  *
  * @param props - 着用履歴一覧の状態と操作
  * @returns 描画する要素

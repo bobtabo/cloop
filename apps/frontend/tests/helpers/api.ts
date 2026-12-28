@@ -23,7 +23,8 @@ export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /**
- * パスごとに応答を決める fetch を作ります。送られたリクエストを記録します。
+ * パスごとに応答を決める fetch を作ります。
+ * 送られたリクエストを記録します。
  *
  * @param routes - 「メソッド パス」ごとの応答
  * @returns fetch と、送られたリクエスト

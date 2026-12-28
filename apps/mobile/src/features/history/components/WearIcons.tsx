@@ -28,7 +28,8 @@ export function WeatherIcon({ condition, size = 22 }: { condition: WeatherCondit
 }
 
 /**
- * 体感評価の表情のコンポーネントです。ちょうど良かったは笑顔、少し暑い／寒いは普通、暑い／寒いは困り顔です。
+ * 体感評価の表情のコンポーネントです。
+ * ちょうど良かったは笑顔、少し暑い／寒いは普通、暑い／寒いは困り顔です。
  *
  * @param props - 体感評価・大きさ
  * @returns 描画する要素

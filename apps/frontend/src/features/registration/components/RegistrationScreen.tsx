@@ -18,7 +18,7 @@ import { MethodStep } from './MethodStep';
 import { PhotoConfirmStep } from './PhotoConfirmStep';
 import { SelectStep } from './SelectStep';
 
-/** 段階ごとの見出しと、戻る先（なければ戻る操作を出さない。restart は選んだ画像を外して選び直す）。 */
+/** 段階ごとの見出しと、戻る先（なければ戻る操作を出さない、restart は選んだ画像を外して選び直す）。 */
 const STEPS: Record<RegistrationStep, { title: string; back: RegistrationStep | 'restart' | null }> = {
   method: { title: 'アイテム登録', back: null },
   confirm: { title: '画像の確認', back: 'restart' },
@@ -29,7 +29,7 @@ const STEPS: Record<RegistrationStep, { title: string; back: RegistrationStep | 
 };
 
 /**
- * アイテム登録の画面のコンポーネントです（#41。登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。
+ * アイテム登録の画面のコンポーネントです（#41、登録方法の選択 → 画像の確認 → 解析中 → 登録対象の選択 → 情報の確認・編集 → 登録完了）。
  *
  * @returns 描画する要素
  */

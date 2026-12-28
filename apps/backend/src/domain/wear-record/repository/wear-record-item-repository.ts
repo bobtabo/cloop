@@ -22,14 +22,14 @@ export interface WearRecordItemRepository {
    */
   findByCondition(condition: WearRecordItemCondition): Promise<WearRecordItem[]>;
   /**
-   * 条件に合う着用を、アイテムごとに集計します（着用日は着用履歴を参照します。未着用のアイテムは含めません）。
+   * 条件に合う着用を、アイテムごとに集計します（着用日は着用履歴を参照します、未着用のアイテムは含めません）。
    *
    * @param condition - 検索条件
    * @returns アイテムごとの着用の集計
    */
   findWearStats(condition: WearRecordItemCondition): Promise<WearStatsVo[]>;
   /**
-   * 条件に合う着用から参照されている画像のキーを検索します（#24。アイテムから外しても消さずに残すためです）。
+   * 条件に合う着用から参照されている画像のキーを検索します（#24、アイテムから外しても消さずに残すためです）。
    *
    * @param condition - 検索条件
    * @returns 参照されている画像のキー

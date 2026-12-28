@@ -16,7 +16,8 @@ import { WearFilterDialog } from './WearFilterDialog';
 import { WearRecordCard } from './WearRecordCard';
 
 /**
- * 着用履歴一覧の画面のコンポーネントです。期間・着用シーン・アイテムで絞り込め、カレンダー・登録の画面を開けます。
+ * 着用履歴一覧の画面のコンポーネントです。
+ * 期間・着用シーン・アイテムで絞り込め、カレンダー・登録の画面を開けます。
  *
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com

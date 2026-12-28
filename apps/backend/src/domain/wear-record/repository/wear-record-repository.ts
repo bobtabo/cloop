@@ -21,7 +21,7 @@ export interface WearRecordRepository {
    */
   findById(condition: WearRecordCondition): Promise<WearRecord | null>;
   /**
-   * 条件に合う着用履歴を、着用日の順（同じ日は ID の順。向きは condition.sortType）に取得します。
+   * 条件に合う着用履歴を、着用日の順（同じ日は ID の順、向きは condition.sortType）に取得します。
    *
    * @param condition - 検索条件
    * @returns 着用履歴の一覧
@@ -35,7 +35,7 @@ export interface WearRecordRepository {
    */
   create(record: WearRecord): Promise<WearRecord>;
   /**
-   * 着用履歴を保存します（楽観排他ロック。updatedAt・version は DB で進めます）。
+   * 着用履歴を保存します（楽観排他ロック、updatedAt・version は DB で進めます）。
    *
    * @param record - 保存する着用履歴
    * @param version - 更新前のバージョン
@@ -44,7 +44,7 @@ export interface WearRecordRepository {
    */
   update(record: WearRecord, version: number): Promise<void>;
   /**
-   * 着用履歴を物理削除します（楽観排他ロック。着用したアイテムも消えます）。
+   * 着用履歴を物理削除します（楽観排他ロック、着用したアイテムも消えます）。
    *
    * @param record - 削除する着用履歴
    * @param version - 削除前のバージョン

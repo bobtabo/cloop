@@ -10,7 +10,7 @@ import type { ItemProductDeleteDto } from './dto/item-product-delete-dto';
 import type { ProductService } from './product-service';
 
 /**
- * 商品情報の連携を解除する UseCase クラスです（楽観排他ロック。上書きしたアイテム名・ブランドは元に戻しません。#5）。
+ * 商品情報の連携を解除する UseCase クラスです（楽観排他ロック、上書きしたアイテム名・ブランドは元に戻しません、#5）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

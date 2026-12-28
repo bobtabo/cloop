@@ -40,7 +40,7 @@ export class AccountCleanupService {
   }
 
   /**
-   * ユーザーの画像（一時領域・保存領域。過去のバージョンも含む）を削除します。
+   * ユーザーの画像（一時領域・保存領域、過去のバージョンも含む）を削除します。
    *
    * @param userId - ユーザー ID
    * @returns 削除した数

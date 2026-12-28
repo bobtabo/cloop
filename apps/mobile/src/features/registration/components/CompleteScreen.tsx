@@ -20,7 +20,8 @@ import { RegistrationHeader } from './RegistrationHeader';
 import { StepHeading } from './StepHeading';
 
 /**
- * 登録完了画面のコンポーネントです。登録したアイテムを一覧で表示します。
+ * 登録完了画面のコンポーネントです。
+ * 登録したアイテムを一覧で表示します。
  *
  * @returns 描画する要素
  */

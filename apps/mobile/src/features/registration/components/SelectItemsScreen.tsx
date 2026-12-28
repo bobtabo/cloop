@@ -19,7 +19,8 @@ import { RequirePhoto } from './RequirePhoto';
 import { StepHeading } from './StepHeading';
 
 /**
- * 登録対象の選択画面のコンポーネントです。検出されたアイテムから、登録するものを選びます。
+ * 登録対象の選択画面のコンポーネントです。
+ * 検出されたアイテムから、登録するものを選びます。
  *
  * @returns 描画する要素
  */

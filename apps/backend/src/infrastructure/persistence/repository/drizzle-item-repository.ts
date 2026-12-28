@@ -43,7 +43,8 @@ const toEntity = (row: ItemRow): Item =>
 const attributeColumns = (item: Item) => columnValues(items, item.attributes(), []);
 
 /**
- * 外側の items の ID（相関副問い合わせ用）。Drizzle は 1 つのテーブルの SELECT で列のテーブル名を省くため、
+ * 外側の items の ID（相関副問い合わせ用）。
+ * Drizzle は 1 つのテーブルの SELECT で列のテーブル名を省くため、
  * 副問い合わせの中では、テーブル名を付けて書く（省くと副問い合わせの中のテーブルの id になる）。
  */
 const outerItemId = sql`${sql.identifier('items')}.${sql.identifier('id')}`;
@@ -57,7 +58,7 @@ const lastWornOnSql = sql<string | null>`(
 )`;
 
 /**
- * 並び替えの値の SQL を作ります（ItemCursor の値と同じ。未着用の最終着用日は空文字）。
+ * 並び替えの値の SQL を作ります（ItemCursor の値と同じ、未着用の最終着用日は空文字）。
  *
  * @param sort - 並び順の項目
  * @returns 並び替えの値の SQL
@@ -83,7 +84,7 @@ const ownedActive = (item: Item) =>
   and(eq(items.id, item.requiredId), eq(items.userId, item.userId), isNull(items.deletedAt))!;
 
 /**
- * Condition の項目で絞る条件を作ります（カテゴリーは「いずれか」。論理削除済みは、条件にかかわらず含めません）。
+ * Condition の項目で絞る条件を作ります（カテゴリーは「いずれか」、論理削除済みは、条件にかかわらず含めません）。
  *
  * @param condition - 検索条件
  * @param extra - 足す条件

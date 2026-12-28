@@ -16,7 +16,10 @@ import type { Cache } from '../../support/cache/cache';
 import type { Logger } from '../../support/logging/logger';
 import { userGone } from '../user/user-service';
 
-/** 天気予報のキャッシュの保持期間（秒）。地域・日付で全ユーザーが共有する（#23・#35）。 */
+/**
+ * 天気予報のキャッシュの保持期間（秒）。
+ * 地域・日付で全ユーザーが共有する（#23・#35）。
+ */
 export const FORECAST_CACHE_TTL_SECONDS = 60 * 60;
 
 /**
@@ -38,7 +41,8 @@ export type WeatherServiceDeps = {
 };
 
 /**
- * 気象のユースケースに共通の処理をまとめる Service クラスです（#35）。提案のジョブ・着用履歴からも使います。
+ * 気象のユースケースに共通の処理をまとめる Service クラスです（#35）。
+ * 提案のジョブ・着用履歴からも使います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -75,7 +79,8 @@ export class WeatherService {
   }
 
   /**
-   * 活動地域・日付の天気予報を返します（今日・明日だけ）。キャッシュがあれば外部 API を呼びません。
+   * 活動地域・日付の天気予報を返します（今日・明日だけ）。
+   * キャッシュがあれば外部 API を呼びません。
    *
    * @param region - 活動地域
    * @param date - 日付
@@ -98,12 +103,12 @@ export class WeatherService {
 
   /**
    * 着用日の気象を取得します（着用履歴の登録・着用日や活動地域の変更時）。
-   *
    * 取得できなかったときは null を返し、着用履歴の保存は続けてもらいます（#33・#35）。
    *
    * @param region - 活動地域
    * @param date - 日付
-   * @returns 着用日の気象。取得できなければ null
+   * @returns 着用日の気象。
+   * 取得できなければ null
    */
   async observe(region: Region, date: DateString): Promise<WeatherObservationVo | null> {
     try {

@@ -15,7 +15,8 @@ import { Icon } from '@/shared/components';
 import type { ItemSummary } from '../types';
 
 /**
- * クローゼットの一覧の 1 件のコンポーネントです。代表画像・名前・カテゴリー・お気に入りを出し、詳細へ移ります。
+ * クローゼットの一覧の 1 件のコンポーネントです。
+ * 代表画像・名前・カテゴリー・お気に入りを出し、詳細へ移ります。
  *
  * @param props - 一覧の 1 件
  * @returns 描画する要素

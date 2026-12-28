@@ -13,7 +13,7 @@ import type { Authenticator } from '../middleware/authenticate';
 import { rateLimit, type RateLimitRule } from '../middleware/rate-limit';
 import { validate } from '../middleware/validate';
 
-/** 提案・再提案の回数の上限（AI の利用枠とコストを抑える。提案と再提案で合わせて数える）。 */
+/** 提案・再提案の回数の上限（AI の利用枠とコストを抑える、提案と再提案で合わせて数える）。 */
 export const SUGGESTION_RATE_LIMIT: RateLimitRule = { name: 'suggestion', limit: 30, windowSeconds: 60 * 60 };
 
 /**

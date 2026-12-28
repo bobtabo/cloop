@@ -17,7 +17,8 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
- * 操作の結果を、画面の下に短いあいだ出すコンポーネントです（#41）。アプリのルートに置きます。
+ * 操作の結果を、画面の下に短いあいだ出すコンポーネントです（#41）。
+ * アプリのルートに置きます。
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
@@ -56,7 +57,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * 短い通知を出す関数を返します。ToastProvider の中で使います。
+ * 短い通知を出す関数を返します。
+ * ToastProvider の中で使います。
  *
  * @returns 通知を出す関数
  * @throws Error ToastProvider の外で使ったとき

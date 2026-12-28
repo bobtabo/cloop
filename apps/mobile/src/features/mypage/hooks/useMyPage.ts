@@ -52,7 +52,8 @@ const wardrobeCategories = ['tops', 'bottoms', 'outer'] as const;
 export const WITHDRAWN_MESSAGE = '退会しました。ご利用ありがとうございました。';
 
 /**
- * マイページの画面のロジックです。利用設定・ログイン方法（プロバイダーの追加・解除）・ログアウト・退会（再認証）を扱います。
+ * マイページの画面のロジックです。
+ * 利用設定・ログイン方法（プロバイダーの追加・解除）・ログアウト・退会（再認証）を扱います。
  *
  * @returns 画面の状態と操作
  */
@@ -107,7 +108,10 @@ export function useMyPage() {
 
   const data = load.type === 'loaded' ? load.data : null;
 
-  /** 利用設定を保存する。活動地域が未設定なら、先に選んでもらう（保存には活動地域が要るため） */
+  /**
+   * 利用設定を保存する。
+   * 活動地域が未設定なら、先に選んでもらう（保存には活動地域が要るため）
+   */
   const saveSettings = async (patch: Partial<SettingsInput>) => {
     if (!data || busy) return;
     const next = { ...data.settings, ...patch };
@@ -197,7 +201,10 @@ export function useMyPage() {
     router.replace('/login');
   };
 
-  /** 退会する。本人であることを、連携しているプロバイダーでもう一度ログインして確かめる */
+  /**
+   * 退会する。
+   * 本人であることを、連携しているプロバイダーでもう一度ログインして確かめる
+   */
   const withdraw = async (provider: AuthProvider) => {
     if (busy) return;
     setBusy('withdraw');

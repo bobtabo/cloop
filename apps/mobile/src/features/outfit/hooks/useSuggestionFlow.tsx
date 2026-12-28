@@ -50,12 +50,14 @@ export type RecordForm = EvaluationForm;
 
 const EMPTY_RECORD: RecordForm = EMPTY_EVALUATION;
 
-/** 再提案・元に戻すの結果。gone なら提案結果がなくなっていたため、条件の入力からやり直す。 */
+/**
+ * 再提案・元に戻すの結果。
+ * gone なら提案結果がなくなっていたため、条件の入力からやり直す。
+ */
 export type ChangeResult = 'ok' | 'gone' | 'failed';
 
 /**
  * コーディネート提案の流れの状態と操作を作ります（#2・#41）。
- *
  * - 提案・再提案はジョブとして登録し、完了するまで状態を問い合わせます（#13）
  * - カテゴリー別の候補からの差し替えは、アプリの中だけで行います（提案結果は変えない）
  * - 着用履歴の登録は冪等キーを付けて送り、登録できるまでは同じキーで送り直します
@@ -269,7 +271,10 @@ function useSuggestionFlowState() {
     setCustom(rest);
   };
 
-  /** 着用履歴の登録を始めます。登録する服装が前と同じなら、入力した評価と冪等キーを残します。 */
+  /**
+   * 着用履歴の登録を始めます。
+   * 登録する服装が前と同じなら、入力した評価と冪等キーを残します。
+   */
   const startRecord = () => {
     if (!set || !canRecord) return false;
     const outfitKey = JSON.stringify(wearOf(set, items));
@@ -325,7 +330,7 @@ function useSuggestionFlowState() {
         setRecordError(describeApiError(error));
         return false;
       }
-      // 登録できたら、次は新しい登録として送る。失敗したときは、送り直しても二重に登録しないよう同じキーを使う
+      // 登録できたら、次は新しい登録として送る、失敗したときは、送り直しても二重に登録しないよう同じキーを使う
       idempotencyKey.current = null;
       recordFor.current = null;
       return true;
@@ -431,7 +436,8 @@ export type SuggestionFlow = ReturnType<typeof useSuggestionFlowState>;
 const SuggestionFlowContext = createContext<SuggestionFlow | null>(null);
 
 /**
- * コーディネート提案フローの状態を持つコンポーネントです。フロー内の画面で共有し、フローを抜けると破棄されます。
+ * コーディネート提案フローの状態を持つコンポーネントです。
+ * フロー内の画面で共有し、フローを抜けると破棄されます。
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
@@ -443,7 +449,8 @@ export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * コーディネート提案フローの状態と操作を返します。SuggestionFlowProvider の中で使います。
+ * コーディネート提案フローの状態と操作を返します。
+ * SuggestionFlowProvider の中で使います。
  *
  * @returns フローの状態と操作
  * @throws Error SuggestionFlowProvider の外で使ったとき

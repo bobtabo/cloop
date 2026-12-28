@@ -56,7 +56,8 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * モックのデータと操作を返します。MockStoreProvider の中で使います。
+ * モックのデータと操作を返します。
+ * MockStoreProvider の中で使います。
  *
  * @returns モックのデータと操作
  * @throws Error MockStoreProvider の外で使ったとき

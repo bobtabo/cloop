@@ -9,7 +9,6 @@ import type { SocialIdentity } from '../valueobject/social-identity';
 
 /**
  * ソーシャルログインの認証結果を検証するインターフェースです。
- *
  * 認可コードをトークンに交換し、ID トークン（またはプロフィール）を確かめます。
  * プロバイダーのトークンは検証に使った後に捨て、返しません。
  *

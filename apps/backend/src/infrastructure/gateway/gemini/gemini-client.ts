@@ -11,13 +11,13 @@ import { GeminiRequestError } from './gemini-request-error';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-/** Gemini API の設定（モデル名はコードに書かず、環境変数で決める。#35）。 */
+/** Gemini API の設定（モデル名はコードに書かず、環境変数で決める、#35）。 */
 export type GeminiOptions = { apiKey: string; model: string; timeoutMs: number };
 
 /** 送る内容の部品（文字・画像）。 */
 export type GeminiPart = { text: string } | { image: Uint8Array };
 
-/** 呼び出しの用途とプロンプトの版（ログに出す。#35「プロンプトのバージョン管理」）。 */
+/** 呼び出しの用途とプロンプトの版（ログに出す、#35「プロンプトのバージョン管理」）。 */
 export type GeminiRequest = {
   purpose: string;
   promptVersion: string;
@@ -53,11 +53,12 @@ const toRequestPart = (part: GeminiPart) =>
 
 /**
  * Gemini API（generateContent）を、構造化出力（JSON Schema を指定した JSON）で呼ぶクライアントクラスです（#35）。
- *
- * - 呼び出しの失敗・5xx・タイムアウトは ExternalServiceError、429 は ExternalServiceError（レート制限）にします。再試行は SQS に任せます（ここでは再試行しません）
- * - JSON として読めない・途中で切れた応答は InvalidAiOutputError（一時的な失敗。生成し直す）にします
+ * - 呼び出しの失敗・5xx・タイムアウトは ExternalServiceError、429 は ExternalServiceError（レート制限）にします。
+ *   再試行は SQS に任せます（ここでは再試行しません）
+ * - JSON として読めない・途中で切れた応答は InvalidAiOutputError（一時的な失敗、生成し直す）にします
  * - 400・401・403・404 と、安全性による拒否は GeminiRequestError（再試行しない）にします
- * - 用途・プロンプトの版・モデル・トークン数をログに出します（コストを追えるようにします。#49）。画像・プロンプト・応答の中身は出しません
+ * - 用途・プロンプトの版・モデル・トークン数をログに出します（コストを追えるようにします、#49）。
+ *   画像・プロンプト・応答の中身は出しません
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

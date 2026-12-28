@@ -12,7 +12,8 @@ import { Button, Icon } from '@/shared/components';
 import type { SuggestionFlow } from '../hooks/useSuggestion';
 
 /**
- * 提案結果からの着用履歴の登録のコンポーネントです。着用日・活動地域・シーン・アイテムは提案のものを使い、評価（任意）を入力します（#41）。
+ * 提案結果からの着用履歴の登録のコンポーネントです。
+ * 着用日・活動地域・シーン・アイテムは提案のものを使い、評価（任意）を入力します（#41）。
  *
  * @param props - 提案の流れ
  * @returns 描画する要素

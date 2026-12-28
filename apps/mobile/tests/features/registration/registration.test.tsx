@@ -246,7 +246,7 @@ describe('アイテム登録', () => {
     });
     await fireEvent.press(screen.getByRole('button', { name: '選択したアイテムで進む' }));
 
-    // 情報の確認・編集（解析の結果が入っている。値のある素材は、その他の項目を開いて出す）
+    // 情報の確認・編集（解析の結果が入っている、値のある素材は、その他の項目を開いて出す）
     expect(screen.getByLabelText('アイテム名')).toHaveDisplayValue('ブルーのニット');
     expect(screen.getByLabelText('素材')).toHaveDisplayValue('ウール');
     await fireEvent.changeText(screen.getByLabelText('ブランド'), 'cloop');

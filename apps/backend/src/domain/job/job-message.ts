@@ -6,12 +6,15 @@
 
 import type { JobType } from './job';
 
-/** SQS に送るメッセージ。ジョブの中身は Valkey にあり、メッセージはジョブを指すだけにする。 */
+/**
+ * SQS に送るメッセージ。
+ * ジョブの中身は Valkey にあり、メッセージはジョブを指すだけにする。
+ */
 export type JobMessage = {
   jobId: string;
   userId: number;
   type: JobType;
-  /** 登録した API のリクエスト ID（ログを追えるようにする。#49）。 */
+  /** 登録した API のリクエスト ID（ログを追えるようにする、#49）。 */
   requestId?: string;
 };
 

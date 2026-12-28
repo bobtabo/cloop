@@ -7,11 +7,11 @@
 import type { components } from '@cloop/api';
 import { Feeling, Scene, WeatherCondition as WeatherConditionEnum, type CodeOf } from '@cloop/shared';
 
-/** 着用シーン（#3。区分値のコード。表示名は Scene.label で取る） */
+/** 着用シーン（#3、区分値のコード、表示名は Scene.label で取る） */
 export const wearScenes = Scene.codes;
 export type WearScene = CodeOf<typeof Scene>;
 
-/** 暑さ／寒さに対する評価（体感評価。#3 §4.1。表示名は Feeling.label で取る） */
+/** 暑さ／寒さに対する評価（体感評価、#3 §4.1、表示名は Feeling.label で取る） */
 export const wearFeelings = Feeling.codes;
 export type WearFeeling = CodeOf<typeof Feeling>;
 
@@ -19,7 +19,7 @@ export type WearFeeling = CodeOf<typeof Feeling>;
 export const weatherConditions = WeatherConditionEnum.codes;
 export type WeatherCondition = CodeOf<typeof WeatherConditionEnum>;
 
-/** 服装に対する満足度（星 5 段階。#3 §4.2） */
+/** 服装に対する満足度（星 5 段階、#3 §4.2） */
 export type Satisfaction = 1 | 2 | 3 | 4 | 5;
 
 /** 満足度の選択肢。 */
@@ -86,7 +86,8 @@ export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' 
   record.feeling != null || record.satisfaction != null || (record.memo != null && record.memo !== '');
 
 /**
- * 着用履歴の ID として正しいか（正の整数か）を返します。画面のパラメーターから変換した ID を確かめるのに使います。
+ * 着用履歴の ID として正しいか（正の整数か）を返します。
+ * 画面のパラメーターから変換した ID を確かめるのに使います。
  *
  * @param id - 調べる ID
  * @returns 正しければ true

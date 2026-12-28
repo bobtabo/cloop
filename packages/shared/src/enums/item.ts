@@ -18,7 +18,8 @@ export type Category = CodeOf<typeof Category>;
 
 /**
  * カラー（AI の判定と検索で扱える系統の色）。
- * swatch は画面に出す見本の色。マルチカラーは 1 色で表せないため null とし、表し方は画面で決める。
+ * swatch は画面に出す見本の色。
+ * マルチカラーは 1 色で表せないため null とし、表し方は画面で決める。
  */
 export const Color = defineEnum([
   { code: 'white', label: 'ホワイト', swatch: '#f7f7f5' },

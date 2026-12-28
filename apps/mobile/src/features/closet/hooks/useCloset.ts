@@ -26,7 +26,8 @@ export type ClosetState =
   | { type: 'loaded'; items: ItemSummary[]; nextCursor: string | null };
 
 /**
- * クローゼットの画面のロジックです。アイテムを絞り込み（キーワード・カテゴリー・お気に入り）で読み込み、続きはカーソルで読み込みます。
+ * クローゼットの画面のロジックです。
+ * アイテムを絞り込み（キーワード・カテゴリー・お気に入り）で読み込み、続きはカーソルで読み込みます。
  *
  * @param initialCategory - 遷移元から渡されたカテゴリー（マイページのワードローブなど）
  * @returns 状態と操作
@@ -65,7 +66,7 @@ export function useCloset(initialCategory?: string) {
   }
 
   useEffect(() => {
-    // 適用したら URL から外す。同じカテゴリで再び遷移したときも、改めて適用されるようにする
+    // 適用したら URL から外す、同じカテゴリで再び遷移したときも、改めて適用されるようにする
     if (category) router.setParams({ category: undefined });
   }, [category]);
 
@@ -94,7 +95,8 @@ export function useCloset(initialCategory?: string) {
   );
 
   /**
-   * はじめから読み込み直します。quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
+   * はじめから読み込み直します。
+   * quiet なら読み込み中の表示を出さず、届いた一覧で置き換えます（ほかの画面から戻ったとき）。
    * quiet で読み込めなければ、表示中の一覧とそのカーソル（previousCursor）に戻し、エラーを出します。
    */
   const loadFirst = useCallback(

@@ -33,7 +33,6 @@ const isPayload = (value: unknown): value is SuggestionRegenerationPayload =>
 
 /**
  * コーディネート再提案のジョブを処理する UseCase クラスです（#2・#35「再提案・差し替え・元に戻す」）。
- *
  * 元の提案の条件・直前の提案結果・指定（全体／変えるアイテム・残すアイテム／カテゴリー）を AI に渡し、直前の提案結果を更新します。
  * 天気予報は、元の提案に使ったものを使います。
  *
@@ -57,8 +56,8 @@ export class SuggestionRegenerationRun {
    * @param dto - 入力の DTO
    * @returns 更新した提案結果
    * @throws NotFoundError 提案結果がなくなったとき（再試行しない）
-   * @throws BusinessRuleError 対象の案・アイテムがなくなったとき（削除されたアイテムを含む案もなくなったものとします。invalid_regeneration_target。再試行しない）
-   * @throws ConflictError 登録した後に新しい提案結果に変わったとき・AI の呼び出しの間に、提案結果がなくなった・変わったとき（ほかの提案・復帰を上書きしない。再試行しない）
+   * @throws BusinessRuleError 対象の案・アイテムがなくなったとき（削除されたアイテムを含む案もなくなったものとします、invalid_regeneration_target、再試行しない）
+   * @throws ConflictError 登録した後に新しい提案結果に変わったとき・AI の呼び出しの間に、提案結果がなくなった・変わったとき（ほかの提案・復帰を上書きしない、再試行しない）
    * @throws ExternalServiceError AI の呼び出し・応答の検証に失敗したとき（再試行する）
    */
   async execute(dto: SuggestionRunDto): Promise<SuggestionSet> {

@@ -5,7 +5,8 @@
  */
 
 /**
- * 日付の処理（#31）。日付の基準は日本時間（Asia/Tokyo）とし、日付の切り替わりは日本時間の 0 時とする。
+ * 日付の処理（#31）。
+ * 日付の基準は日本時間（Asia/Tokyo）とし、日付の切り替わりは日本時間の 0 時とする。
  * 日本時間には夏時間がないため、UTC に 9 時間を足して求める（Intl のタイムゾーンに頼らず、どの実行環境でも同じ結果にする）。
  */
 
@@ -13,7 +14,8 @@
 export type DateString = string;
 
 /**
- * 現在時刻を返す時計のインターフェースです。テストで日付を固定できるよう、今日の判定はこれを受け取ります（#19）。
+ * 現在時刻を返す時計のインターフェースです。
+ * テストで日付を固定できるよう、今日の判定はこれを受け取ります（#19）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -80,7 +82,8 @@ export function toJstDate(date: Date): DateString {
 }
 
 /**
- * 日時を、日本時間の ISO 8601（例：`2026-12-24T12:00:00+09:00`）にします。ミリ秒は切り捨てます。
+ * 日時を、日本時間の ISO 8601（例：`2026-12-24T12:00:00+09:00`）にします。
+ * ミリ秒は切り捨てます。
  *
  * @param date - 日時
  * @returns ISO 8601 の文字列
@@ -146,7 +149,8 @@ function assertDateString(value: string): void {
 }
 
 /**
- * 日付に日数を足します（負の数で引きます）。日数は整数とし、結果が 0001〜9999 年を外れるときはエラーにします。
+ * 日付に日数を足します（負の数で引きます）。
+ * 日数は整数とし、結果が 0001〜9999 年を外れるときはエラーにします。
  *
  * @param date - 日付
  * @param days - 日数
@@ -180,7 +184,7 @@ export function compareDates(a: DateString, b: DateString): number {
 }
 
 /**
- * 日付が日本時間の今日以前かを判定します（着用日の確認など。#3）。
+ * 日付が日本時間の今日以前かを判定します（着用日の確認など、#3）。
  *
  * @param date - 日付
  * @param clock - 時計
@@ -263,10 +267,11 @@ export function formatSlashDate(date: DateString): string {
 }
 
 /**
- * 入力欄の日付（`YYYY/MM/DD`。月・日は 1 桁でもよい）を、`YYYY-MM-DD` にします。
+ * 入力欄の日付（`YYYY/MM/DD`、月・日は 1 桁でもよい）を、`YYYY-MM-DD` にします。
  *
  * @param value - 入力欄の文字列
- * @returns 日付。実在しない日付・形式の違うものは null
+ * @returns 日付。
+ * 実在しない日付・形式の違うものは null
  */
 export function parseSlashDate(value: string): DateString | null {
   const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(value.trim());

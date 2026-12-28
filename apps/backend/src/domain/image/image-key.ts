@@ -4,11 +4,11 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// 画像のキー（#24）。ユーザー ID とランダムな ID で組み立て、ユーザーのファイル名を使わない。
-// ユーザー ID を先頭に置き、退会時にユーザー単位で削除できるようにする。
+// 画像のキー（#24）、ユーザー ID とランダムな ID で組み立て、ユーザーのファイル名を使わない
+// ユーザー ID を先頭に置き、退会時にユーザー単位で削除できるようにする
 
 /**
- * 一時領域（アップロード直後。S3 のライフサイクルで一定期間後に消える）のキーを作ります。
+ * 一時領域（アップロード直後、S3 のライフサイクルで一定期間後に消える）のキーを作ります。
  *
  * @param userId - ユーザー ID
  * @param id - 画像の ID（UUID）
@@ -26,7 +26,7 @@ export const uploadImageKey = (userId: number, id: string): string => `uploads/$
 export const itemImageKey = (userId: number, id: string): string => `items/${userId}/${id}.jpg`;
 
 /**
- * ユーザーの画像のキーの接頭辞を返します（退会時の削除に使います。#30）。
+ * ユーザーの画像のキーの接頭辞を返します（退会時の削除に使います、#30）。
  *
  * @param userId - ユーザー ID
  * @returns キーの接頭辞の一覧

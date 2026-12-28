@@ -30,7 +30,8 @@ type Sent = { error?: unknown; response: Response };
  * 編集・評価・削除は、読み込んだときの version を付けて送ります（ほかの操作で変わっていたら 409）。
  *
  * @param id - 着用履歴の ID
- * @returns 状態と操作。操作は、失敗したときのエラー（成功なら null）を返す
+ * @returns 状態と操作。
+ * 操作は、失敗したときのエラー（成功なら null）を返す
  */
 export function useWearRecord(id: number) {
   const api = useApi();

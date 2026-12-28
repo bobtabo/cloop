@@ -7,7 +7,10 @@
 import { createApiClient, type ApiClient } from './client';
 import { type Credentials, createMemoryTokenStore, type TokenStore } from './tokens';
 
-/** 開いたときの確認の結果。unavailable は通信の失敗・5xx などで、ログインしているかを確かめられなかったとき。 */
+/**
+ * 開いたときの確認の結果。
+ * unavailable は通信の失敗・5xx などで、ログインしているかを確かめられなかったとき。
+ */
 export type RestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
 
 /**
@@ -21,31 +24,39 @@ export type SessionOptions = {
   baseUrl: string;
   /** 動かすアプリ（createApiClient の platform と同じ） */
   platform: 'web' | 'native';
-  /** スマホアプリのユーザー ID と JWT の保存先。省略するとメモリだけに持つ */
+  /**
+   * スマホアプリのユーザー ID と JWT の保存先。
+   * 省略するとメモリだけに持つ
+   */
   tokenStore?: TokenStore;
   fetch?: typeof globalThis.fetch;
 };
 
 export type Session = {
   api: ApiClient;
-  /** ログインが切れたときに呼ぶ関数を登録する。戻り値で登録を外す */
+  /**
+   * ログインが切れたときに呼ぶ関数を登録する。
+   * 戻り値で登録を外す
+   */
   subscribe: (listener: (event: UnauthenticatedEvent) => void) => () => void;
   /** 開いたときに、ログインしているかを確かめる（`GET /auth/me`） */
   restore: () => Promise<RestoreResult>;
-  /** ログインの API が返したユーザー ID と JWT を持つ（スマホだけ。Web はクッキーで持つため null） */
+  /** ログインの API が返したユーザー ID と JWT を持つ（スマホだけ、Web はクッキーで持つため null） */
   signIn: (credentials: Credentials | null) => Promise<void>;
-  /** ログアウトする。API の失敗にかかわらず、この端末のユーザー ID と JWT は捨てる */
+  /**
+   * ログアウトする。
+   * API の失敗にかかわらず、この端末のユーザー ID と JWT は捨てる
+   */
   signOut: () => Promise<void>;
 };
 
 /**
- * ログインのセッションを作ります。API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせます。
- *
+ * ログインのセッションを作ります。
+ * API クライアントとトークンの保存先を持ち、ログインの状態の変わり目を知らせます。
  * 画面の状態（React など）はアプリ側で持ち、subscribe・restore の結果に合わせて変えます。
+ * ログイン状態はログアウト・退会・期限切れまで続き、取り直し（リフレッシュ）はしません。
  * - Web：ログイン状態は HttpOnly のクッキーで持ちます（JavaScript からは読めません）
  * - スマホ：ユーザー ID と JWT の組を、端末の安全な保存領域（tokenStore）に持ちます
- *
- * ログイン状態はログアウト・退会・期限切れまで続き、取り直し（リフレッシュ）はしません。
  *
  * @param options - 接続先・プラットフォーム・fetch・トークンの保存先
  * @returns セッション

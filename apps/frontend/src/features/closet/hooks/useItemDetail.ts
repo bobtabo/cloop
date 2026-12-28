@@ -42,8 +42,8 @@ type Response = { data?: unknown; error?: unknown; response: globalThis.Response
 
 /**
  * アイテムの詳細を読み込み、お気に入り・編集・削除・商品情報の取得と解除の操作を作ります（#41）。
- *
- * 編集・削除・商品情報の操作は、楽観排他ロックのバージョンを付けて送ります。お気に入りはバージョンを使いません。
+ * 編集・削除・商品情報の操作は、楽観排他ロックのバージョンを付けて送ります。
+ * お気に入りはバージョンを使いません。
  *
  * @param id - アイテム ID
  * @returns 状態と操作
@@ -91,7 +91,8 @@ export function useItemDetail(id: number): ItemDetail {
   const item = state.type === 'loaded' ? state.item : null;
 
   /**
-   * 操作を送り、結果をエラーの説明にします。続きの処理（読み込み直しなど）が終わるまで、処理中のままにします。
+   * 操作を送り、結果をエラーの説明にします。
+   * 続きの処理（読み込み直しなど）が終わるまで、処理中のままにします。
    */
   const run = async (
     kind: ItemBusy,

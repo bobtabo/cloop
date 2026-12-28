@@ -83,6 +83,9 @@ jobs:
       - name: ESLint
         run: pnpm exec eslint ${{ steps.targets.outputs.paths }}
 
+      - name: ESLint の独自ルールのテスト
+        run: pnpm test:eslint
+
       - name: Prettier
         run: pnpm exec prettier --check ${{ steps.targets.outputs.paths }}
 

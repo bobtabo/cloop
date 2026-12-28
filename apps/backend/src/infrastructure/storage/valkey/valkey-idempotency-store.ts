@@ -15,7 +15,7 @@ import { command, assertTtl } from './valkey-command';
 type IdempotencyValue = { state: 'processing' } | { state: 'completed'; response: StoredResponse };
 
 /**
- * 冪等キーの保持先クラスです（SET NX・保持期間付き。#33）。
+ * 冪等キーの保持先クラスです（SET NX・保持期間付き、#33）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

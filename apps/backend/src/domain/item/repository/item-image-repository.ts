@@ -9,7 +9,6 @@ import type { ItemImage } from '../entity/item-image';
 
 /**
  * アイテムの画像（item_images）の Repository インターフェースです。
- *
  * アイテムの持ち主の確認は、呼ぶ側がアイテムで行います。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -23,7 +22,8 @@ export interface ItemImageRepository {
    */
   findByCondition(condition: ItemImageCondition): Promise<ItemImage[]>;
   /**
-   * 条件に合うアイテムごとの代表画像（表示順が最初の画像）を検索します。画像の無いアイテムは含めません。
+   * 条件に合うアイテムごとの代表画像（表示順が最初の画像）を検索します。
+   * 画像の無いアイテムは含めません。
    *
    * @param condition - 検索条件
    * @returns 代表画像のエンティティの一覧

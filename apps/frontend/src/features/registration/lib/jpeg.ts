@@ -4,15 +4,18 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-/** 縮小した画像の長辺の上限（画素）。解析では、サーバーがさらに縮めて AI に送ります。 */
+/**
+ * 縮小した画像の長辺の上限（画素）。
+ * 解析では、サーバーがさらに縮めて AI に送ります。
+ */
 export const MAX_LONG_EDGE = 2048;
 
 /** JPEG の画質（0〜1）。 */
 export const JPEG_QUALITY = 0.85;
 
 /**
- * 選んだ画像を、長辺を縮めた JPEG にします（#24）。描き直すため、EXIF（位置情報など）は含めません。
- *
+ * 選んだ画像を、長辺を縮めた JPEG にします（#24）。
+ * 描き直すため、EXIF（位置情報など）は含めません。
  * 向きは、撮影したときの向き（EXIF の Orientation）を画素に反映します。
  *
  * @param file - 選んだ画像

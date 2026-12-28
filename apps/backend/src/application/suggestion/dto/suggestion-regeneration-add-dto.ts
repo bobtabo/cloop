@@ -17,7 +17,7 @@ export class SuggestionRegenerationAddDto {
   userId = 0;
   /** 再提案のパターン。 */
   pattern: SuggestionRegeneration['pattern'] = 'all';
-  /** 対象の全身のコーディネート（0 始まり。change_items・keep_items のとき）。 */
+  /** 対象の全身のコーディネート（0 始まり、change_items・keep_items のとき）。 */
   outfitIndex: number | null = null;
   /** 変える・残すアイテム（change_items・keep_items のとき）。 */
   itemIds: number[] | null = null;
@@ -27,7 +27,7 @@ export class SuggestionRegenerationAddDto {
   requestId: string | undefined = undefined;
 
   /**
-   * 再提案の指定にします（パターンごとに使う項目だけを持たせます。項目の有無は入力の検証で確かめ済みです）。
+   * 再提案の指定にします（パターンごとに使う項目だけを持たせます、項目の有無は入力の検証で確かめ済みです）。
    *
    * @returns 再提案の指定
    */

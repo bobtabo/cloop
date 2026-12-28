@@ -13,7 +13,10 @@ import { MemoryImageStorage, FakeWeatherProvider } from '../../helpers/fakes';
 import { memoryItemRepositories } from '../../helpers/item-fakes';
 import { testApp } from '../../helpers/test-helpers';
 
-/** 日本時間 2026-12-27 の朝。今日は 12-27。 */
+/**
+ * 日本時間 2026-12-27 の朝。
+ * 今日は 12-27。
+ */
 const NOW = new Date('2026-12-27T08:00:00+09:00');
 const IMAGE = 'https://images.example.test/items/1/a.jpg?expires=3600';
 

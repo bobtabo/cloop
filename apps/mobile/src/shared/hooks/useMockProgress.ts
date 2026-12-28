@@ -13,8 +13,8 @@ import type { ProgressStep } from '@/shared/components';
 const STEP_DURATION = 900;
 
 /**
- * AI の処理の進み具合（モック）を扱います。段階ごとに一定時間待って次へ進め、すべて終わったら onComplete を呼びます。
- *
+ * AI の処理の進み具合（モック）を扱います。
+ * 段階ごとに一定時間待って次へ進め、すべて終わったら onComplete を呼びます。
  * バックエンド連携後は、API の応答に合わせて進めます。
  *
  * @param labels - 段階の名前

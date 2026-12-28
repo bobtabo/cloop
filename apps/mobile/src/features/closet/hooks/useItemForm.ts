@@ -20,7 +20,8 @@ import {
 import type { ActionResult } from './useItemDetail';
 
 /**
- * アイテムの編集のダイアログのロジックです。開いたときにアイテムの値を入れ、保存の前に形式を確かめます。
+ * アイテムの編集のダイアログのロジックです。
+ * 開いたときにアイテムの値を入れ、保存の前に形式を確かめます。
  *
  * @param visible - 開いているか
  * @param item - 編集するアイテム
@@ -69,7 +70,10 @@ export function useItemForm(
     saveError,
     othersOpen,
     toggleOthers: () => setOthersOpen((open) => !open),
-    /** 確かめてから保存する。エラーがあれば送らずに各入力欄の下に出す */
+    /**
+     * 確かめてから保存する。
+     * エラーがあれば送らずに各入力欄の下に出す
+     */
     submit: async () => {
       const attributes = toItemAttributes(form);
       const found = validateItemAttributes(attributes);

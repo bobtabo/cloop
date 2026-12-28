@@ -28,7 +28,7 @@ export type PendingAuthorization = {
 };
 
 /**
- * 認可画面の URL を作ります（認可コードフロー + PKCE。OIDC では nonce も付ける）。
+ * 認可画面の URL を作ります（認可コードフロー + PKCE、OIDC では nonce も付ける）。
  *
  * @param pending - 認可画面を開くときに作った値
  * @returns 認可画面の URL
@@ -76,7 +76,8 @@ export function queryOf(url: string): Record<string, string> {
 }
 
 /**
- * 戻ってきた URL を確かめ、API に送る認可の結果にします。state が一致しなければ失敗にします。
+ * 戻ってきた URL を確かめ、API に送る認可の結果にします。
+ * state が一致しなければ失敗にします。
  *
  * @param pending - 認可画面を開くときに作った値
  * @param url - 戻ってきた URL

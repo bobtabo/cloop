@@ -16,9 +16,12 @@ export type ProviderConfig = {
   authorizeUrl: string;
   /** 要求するスコープ。 */
   scope: string;
-  /** OIDC（ID トークンを使う）なら true。nonce を付けます。 */
+  /**
+   * OIDC（ID トークンを使う）なら true。
+   * nonce を付けます。
+   */
   oidc: boolean;
-  /** その環境の cloop のスマホアプリのクライアント ID（未設定なら空文字。ボタンを押せなくします）。 */
+  /** その環境の cloop のスマホアプリのクライアント ID（未設定なら空文字、ボタンを押せなくします）。 */
   clientId: string;
   /** 認可画面からアプリへ戻るリダイレクト URI。 */
   redirectUri: string;
@@ -44,7 +47,8 @@ const GOOGLE_ANDROID_REDIRECT_URI = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_REDIR
  * Google のスマホ用のクライアントで使う、クライアント ID を逆にしたスキームのリダイレクト URI を返します。
  *
  * @param clientId - Google のクライアント ID（例: 123-abc.apps.googleusercontent.com）
- * @returns リダイレクト URI（例: com.googleusercontent.apps.123-abc:/oauthredirect）。クライアント ID が無ければ空文字
+ * @returns リダイレクト URI（例: com.googleusercontent.apps.123-abc:/oauthredirect）。
+ * クライアント ID が無ければ空文字
  */
 export function googleRedirectUriOf(clientId: string): string {
   if (!clientId) return '';
@@ -53,8 +57,9 @@ export function googleRedirectUriOf(clientId: string): string {
 
 /**
  * Google の認可画面から戻るリダイレクト URI を返します。
- * iOS はクライアント ID を逆にしたスキームで戻ります。Android はカスタムスキームを Google が受け付けないため、
- * アプリリンク（https）の URL を設定したときだけ使えます（未設定なら空文字。ボタンを押せなくします）。
+ * iOS はクライアント ID を逆にしたスキームで戻ります。
+ * Android はカスタムスキームを Google が受け付けないため、
+ * アプリリンク（https）の URL を設定したときだけ使えます（未設定なら空文字、ボタンを押せなくします）。
  *
  * @param os - いま動いている OS
  * @param clientId - その OS のクライアント ID

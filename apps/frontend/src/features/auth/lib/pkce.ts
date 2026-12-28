@@ -5,7 +5,8 @@
  */
 
 /**
- * 推測できない文字列（URL に使える Base64）を作ります。state・nonce・PKCE の code_verifier に使います。
+ * 推測できない文字列（URL に使える Base64）を作ります。
+ * state・nonce・PKCE の code_verifier に使います。
  *
  * @param bytes - 乱数のバイト数
  * @returns 文字列
@@ -17,7 +18,7 @@ export function randomToken(bytes = 32): string {
 }
 
 /**
- * PKCE の code_challenge（S256。code_verifier の SHA-256 を URL に使える Base64 にしたもの）を作ります。
+ * PKCE の code_challenge（S256、code_verifier の SHA-256 を URL に使える Base64 にしたもの）を作ります。
  *
  * @param verifier - code_verifier
  * @returns code_challenge

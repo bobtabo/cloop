@@ -3,7 +3,7 @@ name: coding-rules
 description: >-
   cloop の実装の決まり（ファイルの分け方・テストの置き場所・TSDoc・バックエンドの層の分け方など）を守って実装・レビューする際に使う。
   コードを書く・直す前、コミット・PR の前の自己点検、PR のレビューで使う。決まりの本文はルートの AGENTS.md にある。
-allowed-tools: Bash(git:*), Bash(cat:*), Bash(grep:*), Bash(xargs:*), Bash(awk:*)
+allowed-tools: Bash(git:*), Bash(cat:*), Bash(grep:*), Bash(xargs:*), Bash(awk:*), Bash(pnpm:*)
 ---
 
 # coding-rules
@@ -27,6 +27,7 @@ cat AGENTS.md
 - 新しいファイル・クラスを作るとき：「全体」の「ファイルの分け方」「テストの置き場所」「コメントの書き方」
 - バックエンドの層・リポジトリ・詰め替え・エラー・外部への接続：「バックエンド」
 - Web・スマホの画面・フック・型：「Web・スマホ」
+- 関数・クラスが大きくなったとき：「全体」の「大きさの上限」
 - 振る舞い・構成が変わったとき：「全体」の「ドキュメント」
 
 ## 3. コミット・PR の前に確かめる
@@ -45,6 +46,10 @@ git ls-files '*.ts' '*.tsx' ':!:**/generated/**' ':!:**/tests/helpers/fakes.ts' 
 
 # src/ の中にテストが無いか
 git ls-files '**/src/**/*.test.ts' '**/src/**/*.test.tsx' || true
+
+# コメントの書き方（句点・1 行 1 文・空行・参照のタグ）と大きさの上限（ESLint の cloop/*・max-lines-per-function・max-lines）
+# エラー（cloop/*）があれば失敗する。警告（max-lines-per-function・max-lines）は出力を見て確かめる
+pnpm -s exec eslint .
 ```
 
 ## 4. レビューするとき

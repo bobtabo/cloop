@@ -12,9 +12,12 @@ export type ProviderConfig = {
   authorizeUrl: string;
   /** 要求するスコープ。 */
   scope: string;
-  /** OIDC（ID トークンを使う）なら true。nonce を付けます。 */
+  /**
+   * OIDC（ID トークンを使う）なら true。
+   * nonce を付けます。
+   */
   oidc: boolean;
-  /** その環境の cloop の Web のクライアント ID（未設定なら空文字。ボタンを押せなくします）。 */
+  /** その環境の cloop の Web のクライアント ID（未設定なら空文字、ボタンを押せなくします）。 */
   clientId: string;
 };
 
@@ -23,7 +26,7 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const LINE_CHANNEL_ID = process.env.NEXT_PUBLIC_LINE_CHANNEL_ID ?? '';
 const AMAZON_CLIENT_ID = process.env.NEXT_PUBLIC_AMAZON_CLIENT_ID ?? '';
 
-/** プロバイダーごとの設定（#25。どれも認可コードフローに PKCE を加えて使います）。 */
+/** プロバイダーごとの設定（#25、どれも認可コードフローに PKCE を加えて使います）。 */
 export const PROVIDER_CONFIGS: Readonly<Record<Provider, ProviderConfig>> = {
   google: {
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',

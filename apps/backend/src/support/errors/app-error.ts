@@ -8,7 +8,6 @@ import type { ErrorKind } from './error-types';
 
 /**
  * アプリケーションのエラーの基底クラスです。
- *
  * code は API のエラーの値（`message`）になります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

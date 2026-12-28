@@ -8,7 +8,7 @@ import { getSignedUrl as getCloudFrontSignedUrl } from '@aws-sdk/cloudfront-sign
 import type { ImageUrlSigner } from '../../../domain/image/gateway/image-url-signer';
 
 /**
- * AWS 用に、CloudFront の署名付き URL で画像を見せるクラスです（バケットは CloudFront の OAC からだけ読めます。#24）。
+ * AWS 用に、CloudFront の署名付き URL で画像を見せるクラスです（バケットは CloudFront の OAC からだけ読めます、#24）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

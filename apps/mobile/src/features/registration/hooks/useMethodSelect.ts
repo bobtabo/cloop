@@ -12,7 +12,8 @@ import { MAX_PHOTOS } from '../types';
 import { useRegistration } from './useRegistration';
 
 /**
- * 登録方法の選択の画面のロジックです。撮影はアプリのカメラの画面を、画像の選択は OS の写真の選択画面を開きます。
+ * 登録方法の選択の画面のロジックです。
+ * 撮影はアプリのカメラの画面を、画像の選択は OS の写真の選択画面を開きます。
  *
  * @returns 状態と操作
  */

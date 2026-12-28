@@ -14,10 +14,13 @@ import { invalidAuthorization, type ProviderDeps } from './social-auth-helpers';
 import { GoogleAuthVerifier, type GoogleOptions } from '../google/google-auth-verifier';
 import { LineAuthVerifier, type LineOptions } from '../line/line-auth-verifier';
 
-/** プロバイダーのユーザー識別子の長さの上限（DB の列。#20）。 */
+/** プロバイダーのユーザー識別子の長さの上限（DB の列、#20）。 */
 const PROVIDER_USER_ID_MAX_LENGTH = 255;
 
-/** プロバイダーごとの登録。登録の無いプロバイダーは null（ローカルで未登録のときなど）。 */
+/**
+ * プロバイダーごとの登録。
+ * 登録の無いプロバイダーは null（ローカルで未登録のときなど）。
+ */
 export type SocialLoginOptions = {
   google: GoogleOptions | null;
   line: LineOptions | null;
@@ -25,8 +28,8 @@ export type SocialLoginOptions = {
 };
 
 /**
- * ソーシャルログインの認証結果を検証するクラスです（#25）。プロバイダーごとの検証のクラスに振り分け、DB の列に入らない値を null にします。
- *
+ * ソーシャルログインの認証結果を検証するクラスです（#25）。
+ * プロバイダーごとの検証のクラスに振り分け、DB の列に入らない値を null にします。
  * 登録の無いプロバイダーは invalid_authorization にします（クライアントは登録したプロバイダーだけを出します）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>

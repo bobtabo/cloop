@@ -10,7 +10,8 @@ import { RegistrationProvider } from '@/features/registration';
 import { colors } from '@/shared/theme';
 
 /**
- * アイテム登録フローのレイアウトのコンポーネントです。フロー内の画面で、登録中の状態を共有します。
+ * アイテム登録フローのレイアウトのコンポーネントです。
+ * フロー内の画面で、登録中の状態を共有します。
  *
  * @returns 描画する要素
  */

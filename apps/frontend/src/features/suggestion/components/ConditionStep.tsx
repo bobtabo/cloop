@@ -27,7 +27,8 @@ const selectClass =
   'min-h-[46px] w-full rounded-md border border-border-control bg-input-background px-3 text-lg disabled:bg-surface-muted';
 
 /**
- * 提案の条件のコンポーネントです。着用予定日・活動地域・シーン・着用したい／避けたいアイテムを選び、その日の天気予報を出します（#2・#41）。
+ * 提案の条件のコンポーネントです。
+ * 着用予定日・活動地域・シーン・着用したい／避けたいアイテムを選び、その日の天気予報を出します（#2・#41）。
  *
  * @param props - 提案の流れ
  * @returns 描画する要素

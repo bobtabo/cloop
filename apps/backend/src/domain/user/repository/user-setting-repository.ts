@@ -17,7 +17,8 @@ export interface UserSettingRepository {
    * 利用設定を 1 件取得します。
    *
    * @param condition - 検索条件
-   * @returns 利用設定のエンティティ。無ければ null
+   * @returns 利用設定のエンティティ。
+   * 無ければ null
    */
   findById(condition: UserSettingCondition): Promise<UserSetting | null>;
   /**

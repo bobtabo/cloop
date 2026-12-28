@@ -34,7 +34,7 @@ import { WearRecordResponse } from '../response/wear-record-response';
 export type WearRecordControllerDeps = Omit<WearRecordServiceDeps, 'logger'> & { transactions: TransactionRunner };
 
 /**
- * 着用履歴の API の Controller クラスです（入力 → DTO → UseCase → Response。#32）。
+ * 着用履歴の API の Controller クラスです（入力 → DTO → UseCase → Response、#32）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -173,7 +173,6 @@ export class WearRecordController {
 
   /**
    * 冪等キーで再送されたときの応答を、いまの着用履歴で作り直します（署名付き URL の期限が切れないように）。
-   *
    * 着用履歴がもう無いときは、最初の応答をそのまま返します。
    *
    * @param body - 最初の応答

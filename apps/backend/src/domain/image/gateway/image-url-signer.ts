@@ -5,7 +5,7 @@
  */
 
 /**
- * 画像を表示するための、有効期限の短い署名付き URL を作るインターフェースです（AWS は CloudFront、ローカルは S3。#24）。
+ * 画像を表示するための、有効期限の短い署名付き URL を作るインターフェースです（AWS は CloudFront、ローカルは S3、#24）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
