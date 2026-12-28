@@ -7,7 +7,7 @@
 import { type FieldError, validateSchema } from '@cloop/api';
 import { compareDates, isDateString } from '@cloop/shared';
 
-import type { WearForm } from './index';
+import type { WearForm } from './wear-form';
 import { toWearInput } from './wear-form';
 
 /**
