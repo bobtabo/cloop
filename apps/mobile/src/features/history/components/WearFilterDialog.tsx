@@ -18,7 +18,6 @@ import type { WearHistory } from '../hooks/useWearHistory';
  *
  * @param props - 着用履歴一覧の状態と操作
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function WearFilterDialog({ history }: { history: WearHistory }) {
   const { filter } = history;

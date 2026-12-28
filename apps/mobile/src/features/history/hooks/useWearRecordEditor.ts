@@ -54,7 +54,6 @@ export const INPUT_ERROR = '入力内容に誤りがあります。各項目を�
  *
  * @param id - 編集する着用履歴の ID（登録なら undefined）
  * @returns 画面の状態と操作
- * @author satoshi.nagashiba@gmail.com
  */
 export function useWearRecordEditor(id?: number) {
   const api = useApi();

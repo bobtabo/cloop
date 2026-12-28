@@ -34,7 +34,6 @@ import type { PickedItem } from '../types';
  * 提案条件の入力画面のコンポーネントです（#2 §2.2）。
  *
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionConditionScreen() {
   const form = useSuggestionConditions();

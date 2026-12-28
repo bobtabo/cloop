@@ -441,7 +441,6 @@ const SuggestionFlowContext = createContext<SuggestionFlow | null>(null);
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionFlowProvider({ children }: { children: ReactNode }) {
   const flow = useSuggestionFlowState();

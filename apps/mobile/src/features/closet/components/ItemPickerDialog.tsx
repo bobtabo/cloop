@@ -32,7 +32,6 @@ type ItemPickerDialogProps = {
  *
  * @param props - 開いているか・見出し・選んだもの・上限・選べないもの・切り替えと閉じる処理
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function ItemPickerDialog(props: ItemPickerDialogProps) {
   return (

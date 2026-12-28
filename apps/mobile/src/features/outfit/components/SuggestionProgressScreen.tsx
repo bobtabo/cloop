@@ -16,7 +16,6 @@ import { useSuggestionProgress } from '../hooks/useSuggestionProgress';
  * AI の提案の段階を表示し、失敗したら再試行・条件の変更ができます。
  *
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function SuggestionProgressScreen() {
   const progress = useSuggestionProgress();

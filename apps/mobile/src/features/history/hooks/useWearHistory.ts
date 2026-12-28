@@ -65,7 +65,6 @@ export function periodRange(period: WearPeriod, today: string): { from?: string;
  * 期間・着用シーン・アイテムで絞り込んで新しい順に読み込み、続きはカーソルで読み込みます。
  *
  * @returns 画面の状態と操作
- * @author satoshi.nagashiba@gmail.com
  */
 export function useWearHistory() {
   const api = useApi();

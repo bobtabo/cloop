@@ -16,7 +16,6 @@ import { useSuggestionFlow } from './useSuggestionFlow';
  * 提案結果のアイテム・着用予定日・活動地域・着用シーンを引き継ぎ、評価（任意）を付けて登録します。
  *
  * @returns 画面の状態と操作
- * @author satoshi.nagashiba@gmail.com
  */
 export function useWearRecordForm() {
   const flow = useSuggestionFlow();

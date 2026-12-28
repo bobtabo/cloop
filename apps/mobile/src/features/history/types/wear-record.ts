@@ -91,7 +91,6 @@ export const isEvaluated = (record: Pick<WearRecord, 'feeling' | 'satisfaction' 
  *
  * @param id - 調べる ID
  * @returns 正しければ true
- * @author satoshi.nagashiba@gmail.com
  */
 export const isRecordId = (id: number | undefined): id is number =>
   id !== undefined && Number.isSafeInteger(id) && id > 0;

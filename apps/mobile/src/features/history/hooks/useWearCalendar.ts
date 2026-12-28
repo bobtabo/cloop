@@ -43,7 +43,6 @@ const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padSta
  * 今月から表示し、月ごとに着用履歴を読み込みます。
  *
  * @returns 画面の状態と操作
- * @author satoshi.nagashiba@gmail.com
  */
 export function useWearCalendar() {
   const api = useApi();

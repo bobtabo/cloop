@@ -38,7 +38,6 @@ const REGIONS = Region.codes as readonly RegionCode[];
  *
  * @param props - 編集する着用履歴の ID（登録なら省略）
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function WearRecordEditorScreen({ id }: { id?: number }) {
   const editor = useWearRecordEditor(id);

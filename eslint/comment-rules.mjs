@@ -20,7 +20,6 @@ const FILE_HEADER = 'This is a program developed by BobTabo';
  *
  * @param comment - コメント
  * @returns `/**` で始まる形なら true
- * @author satoshi.nagashiba@gmail.com
  */
 const isDocComment = (comment) => comment.type === 'Block' && comment.value.startsWith('*');
 
@@ -29,7 +28,6 @@ const isDocComment = (comment) => comment.type === 'Block' && comment.value.star
  *
  * @param comment - ブロックコメント
  * @returns 行の本文と、ファイルの中の行番号の組の一覧
- * @author satoshi.nagashiba@gmail.com
  */
 const docLines = (comment) =>
   comment.value.split('\n').map((line, index) => ({
@@ -43,7 +41,6 @@ const docLines = (comment) =>
  *
  * @param text - 行の本文
  * @returns 行の途中に句点があれば true
- * @author satoshi.nagashiba@gmail.com
  */
 const hasPeriodInLine = (text) => {
   let code = false;
@@ -58,7 +55,7 @@ const hasPeriodInLine = (text) => {
 /**
  * 行コメントに句点を使わないこと（文末に付けない、行の途中の区切りは読点）を確かめるルールです。
  *
- * @author satoshi.nagashiba@gmail.com
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 const noLineCommentPeriod = {
   meta: {
@@ -82,7 +79,7 @@ const noLineCommentPeriod = {
 /**
  * TSDoc の書き方（参照のタグ・説明の途中の空行・1 行 1 文）を確かめるルールです。
  *
- * @author satoshi.nagashiba@gmail.com
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 const tsdocStyle = {
   meta: {

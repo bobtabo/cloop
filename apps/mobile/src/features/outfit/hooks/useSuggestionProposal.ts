@@ -29,7 +29,6 @@ export function handleChange(result: ChangeResult): boolean {
  * 全身コーディネートの案を切り替え、カテゴリーごとの候補からアイテムを入れ替えて組み合わせを決めます。
  *
  * @returns 画面の状態と操作
- * @author satoshi.nagashiba@gmail.com
  */
 export function useSuggestionProposal() {
   const flow = useSuggestionFlow();

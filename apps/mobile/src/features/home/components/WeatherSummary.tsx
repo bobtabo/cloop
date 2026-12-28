@@ -30,7 +30,6 @@ type WeatherSummaryProps = {
  *
  * @param props - 読み込みの状態・再試行と活動地域の設定の操作
  * @returns 描画する要素
- * @author satoshi.nagashiba@gmail.com
  */
 export function WeatherSummary({ state, onRetry, onSetRegion }: WeatherSummaryProps) {
   if (state.type === 'loading') {
