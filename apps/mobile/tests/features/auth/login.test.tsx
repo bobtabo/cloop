@@ -109,6 +109,6 @@ describe('ソーシャルログイン', () => {
   it('利用規約を、アプリ内のブラウザで開く', async () => {
     await renderLogin({});
     await fireEvent.press(screen.getByRole('link', { name: '利用規約' }));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('http://localhost:3000/terms');
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('http://localhost:3001/terms');
   });
 });
