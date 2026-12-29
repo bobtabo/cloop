@@ -29,6 +29,13 @@
       "when": 1798274103216,
       "tag": "0003_drop_user_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798546924373,
+      "tag": "0004_add_admins",
+      "breakpoints": true
     }
   ]
 }

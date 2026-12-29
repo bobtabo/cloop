@@ -151,6 +151,24 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
 }
 
 //
+// 管理サイト（#230）
+//
+
+Table admins [note: '管理者（管理サイトにログインできる人）。利用者（users）とは別に持つ。最初の 1 人はシードで入れる'] {
+  id bigint [pk, increment, note: '管理者ID']
+  email varchar(255) [not null, note: 'Google のメールアドレス（ログインのとき、Google で確かめたメールアドレスと照らし合わせる）']
+  name varchar(100) [note: '名前（ログインのとき、Google のプロフィールの名前で更新する）']
+  avatar_url varchar(2048) [note: 'Google のプロフィールのアバター画像の URL（ログインのとき更新する）']
+  last_login_at datetime [note: '最終ログイン日時']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    email [unique, name: 'uq_admins_email']
+  }
+}
+
+//
 // リレーション（退会時はユーザーから順に物理削除する）
 //
 
