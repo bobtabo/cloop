@@ -20,7 +20,8 @@ type StoredSession = { extendedAt: string };
 
 /**
  * 管理者のログイン状態の置き場所（キャッシュ）のクラスです。
- * キーは「admin-session:管理者 ID:トークンのハッシュ」で、利用者のログイン状態とは分けます。
+ * キーは「management-session:アカウント ID:トークンのハッシュ」で、利用者のログイン状態とは分けます。
+ * 以前の管理者（admins）のログイン状態のキー（admin-session）は、ID が別のアカウントを指すため使いません。
  * トークンはバックエンドが作るランダムな値で、ハッシュにしてキーにだけ使い、値には持ちません。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
@@ -45,7 +46,7 @@ export class AdminSessionStore {
    * @returns キャッシュのキー
    */
   private static key(adminId: number, token: string): string {
-    return ['admin-session', adminId, createHash('sha256').update(token).digest('hex')].join(':');
+    return ['management-session', adminId, createHash('sha256').update(token).digest('hex')].join(':');
   }
 
   /**

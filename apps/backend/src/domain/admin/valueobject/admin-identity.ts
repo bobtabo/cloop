@@ -4,8 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-/** Google で確かめた管理者の情報。 */
+/** Google で確かめた管理サイトのアカウントの情報。 */
 export type AdminIdentity = {
+  /** Google の利用者 ID（ID トークンの sub）。 */
+  googleUserId: string;
   /** Google が確かめたメールアドレス（確かめていなければ null）。 */
   email: string | null;
   /** Google のプロフィールの名前（取得できなければ null）。 */

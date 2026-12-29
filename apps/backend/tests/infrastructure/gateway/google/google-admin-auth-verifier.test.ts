@@ -10,7 +10,6 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BusinessRuleError } from '../../../../src/errors/business-rule-error';
 import type { ExternalFetch } from '../../../../src/infrastructure/gateway/common/external-fetch';
 import { GoogleAdminAuthVerifier } from '../../../../src/infrastructure/gateway/google/google-admin-auth-verifier';
-import type { GoogleOptions } from '../../../../src/infrastructure/gateway/google/google-auth-verifier';
 import { captureLogger } from '../../../helpers/test-helpers';
 
 const json = (status: number, body: unknown) =>
@@ -23,11 +22,7 @@ const authorization = {
   nonce: 'nonce-1',
 };
 
-const options: GoogleOptions = {
-  web: { clientId: 'google-web', clientSecret: 'google-secret' },
-  iosClientId: 'google-ios',
-  androidClientId: null,
-};
+const client = { clientId: 'google-admin', clientSecret: 'google-admin-secret' };
 
 let keys: Awaited<ReturnType<typeof generateKeyPair>>;
 let jwks: { keys: Record<string, unknown>[] };
@@ -37,7 +32,7 @@ beforeAll(async () => {
   jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' }] };
 });
 
-const idToken = (claims: Record<string, unknown> = {}, audience = 'google-web') =>
+const idToken = (claims: Record<string, unknown> = {}, audience = 'google-admin') =>
   new SignJWT({
     nonce: 'nonce-1',
     email: 'admin@example.test',
@@ -54,7 +49,7 @@ const idToken = (claims: Record<string, unknown> = {}, audience = 'google-web') 
     .setExpirationTime('5m')
     .sign(keys.privateKey);
 
-function setup(token: string, google: GoogleOptions | null = options) {
+function setup(token: string, google: typeof client | null = client) {
   const { logger } = captureLogger();
   const fetch = vi.fn<ExternalFetch>((input) => {
     const url = String(input);
@@ -68,9 +63,10 @@ function setup(token: string, google: GoogleOptions | null = options) {
 const form = (init: RequestInit) => Object.fromEntries(new URLSearchParams(init.body as string));
 
 describe('GoogleAdminAuthVerifier', () => {
-  it('Web のクライアントで認可コードを交換し、確かめたメールアドレス・名前・アバターを返す', async () => {
+  it('管理サイトのクライアントで認可コードを交換し、Google の利用者 ID・確かめたメールアドレス・名前・アバターを返す', async () => {
     const { verifier, fetch } = setup(await idToken());
     await expect(verifier.verify(authorization)).resolves.toEqual({
+      googleUserId: 'google-sub',
       email: 'admin@example.test',
       name: '管理 太郎',
       avatarUrl: 'https://lh3.example.test/a.png',
@@ -78,8 +74,8 @@ describe('GoogleAdminAuthVerifier', () => {
     expect(form(fetch.mock.calls[0]![1])).toMatchObject({
       code: 'auth-code',
       code_verifier: 'pkce-verifier',
-      client_id: 'google-web',
-      client_secret: 'google-secret',
+      client_id: 'google-admin',
+      client_secret: 'google-admin-secret',
     });
   });
 
@@ -90,8 +86,8 @@ describe('GoogleAdminAuthVerifier', () => {
     }
   });
 
-  it('スマホのクライアントの aud・nonce の不一致・Google の未設定は invalid_authorization', async () => {
-    for (const token of [await idToken({}, 'google-ios'), await idToken({ nonce: 'other' })]) {
+  it('利用者のログインのクライアントの aud・nonce の不一致・未設定は invalid_authorization', async () => {
+    for (const token of [await idToken({}, 'google-web'), await idToken({ nonce: 'other' })]) {
       const { verifier } = setup(token);
       await expect(verifier.verify(authorization)).rejects.toBeInstanceOf(BusinessRuleError);
     }

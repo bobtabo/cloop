@@ -8,7 +8,12 @@ import { ChangeMessageVisibilityCommand, SendMessageCommand, type SQSClient } fr
 
 import type { JobQueue } from '../../../domain/job/gateway/job-queue';
 import { ExternalServiceError } from '../../../errors/external-service-error';
-import type { AccountCleanupMessage, JobMessage } from '../../../domain/job';
+import type {
+  AccountCleanupMessage,
+  ApprovalInteractionMessage,
+  ApprovalRequestMessage,
+  JobMessage,
+} from '../../../domain/job';
 
 /**
  * SQS のジョブのキュークラスです（#13）。
@@ -36,6 +41,20 @@ export class SqsJobQueue implements JobQueue {
   }
 
   /**
+   * {@inheritDoc JobQueue.sendApprovalRequest}
+   */
+  sendApprovalRequest(message: ApprovalRequestMessage): Promise<void> {
+    return this.sendMessage(message);
+  }
+
+  /**
+   * {@inheritDoc JobQueue.sendApprovalInteraction}
+   */
+  sendApprovalInteraction(message: ApprovalInteractionMessage): Promise<void> {
+    return this.sendMessage(message);
+  }
+
+  /**
    * {@inheritDoc JobQueue.sendAccountCleanup}
    */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
@@ -48,7 +67,9 @@ export class SqsJobQueue implements JobQueue {
    * @param message - ジョブ・退会の後片付けのメッセージ
    * @throws ExternalServiceError 送れなかったとき
    */
-  private async sendMessage(message: JobMessage | AccountCleanupMessage): Promise<void> {
+  private async sendMessage(
+    message: JobMessage | AccountCleanupMessage | ApprovalRequestMessage | ApprovalInteractionMessage,
+  ): Promise<void> {
     try {
       await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(message) }));
     } catch (error) {

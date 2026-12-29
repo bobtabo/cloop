@@ -6,10 +6,14 @@
 
 'use client';
 
+import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { useAdminSession } from '../hooks/useAdminSession';
 import { useSidebar } from '../hooks/useSidebar';
+import { AdminAccountContext } from '../lib/admin-account-context';
+import { menuGroupsFor, requiredRoleForPath } from '../lib/menu';
+import { hasRole } from '../lib/role';
 import { ConsoleHeader } from './ConsoleHeader';
 import { ConsoleSidebar } from './ConsoleSidebar';
 
@@ -24,6 +28,7 @@ import { ConsoleSidebar } from './ConsoleSidebar';
  */
 export function ConsoleLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebar();
+  const pathname = usePathname();
   const { me, error, logout } = useAdminSession();
   if (me === null) {
     return (
@@ -40,8 +45,17 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
         account={{ name: me.name, avatarUrl: me.avatar_url, onLogout: logout }}
       />
       <div className="flex min-h-0 flex-1">
-        <ConsoleSidebar collapsed={sidebar.collapsed} onExpand={sidebar.expand} />
-        <main className="min-w-0 flex-1 overflow-y-auto px-[47px] py-[50px]">{children}</main>
+        <ConsoleSidebar groups={menuGroupsFor(me)} collapsed={sidebar.collapsed} onExpand={sidebar.expand} />
+        <main className="min-w-0 flex-1 overflow-y-auto px-[47px] py-[50px]">
+          {/* 権限の無い画面は出さない（業務の API はバックエンドでも拒む） */}
+          {hasRole(me, requiredRoleForPath(pathname)) ? (
+            <AdminAccountContext value={me}>{children}</AdminAccountContext>
+          ) : (
+            <p role="alert" className="text-xl text-text-muted">
+              この画面を使う権限がありません。
+            </p>
+          )}
+        </main>
       </div>
     </div>
   );

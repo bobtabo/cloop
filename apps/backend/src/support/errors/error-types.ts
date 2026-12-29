@@ -45,4 +45,5 @@ export type ConflictCode =
   | 'last_provider'
   | 'provider_linked_to_another_user'
   | 'provider_already_linked'
-  | 'duplicated_request';
+  | 'duplicated_request'
+  | 'already_decided';

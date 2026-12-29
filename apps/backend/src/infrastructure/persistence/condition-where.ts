@@ -55,5 +55,17 @@ export function conditionWhere(table: Table, condition: object, options: Conditi
  * @param condition - 検索条件
  * @returns 空の配列の項目があれば true
  */
+/**
+ * 検索条件に、テーブルの列の条件（null 以外）があるかを返します。
+ * 条件の無い一覧（すべて）を、`conditionWhere` を通さずに検索するときに使います。
+ *
+ * @param table - Drizzle のテーブル
+ * @param condition - 検索条件
+ * @returns 列の条件があれば true
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
+export const hasColumnConditions = (table: Table, condition: object): boolean =>
+  columnEntries(table, condition).length > 0;
+
 export const matchesNothing = (condition: object): boolean =>
   Object.values(condition).some((value) => Array.isArray(value) && value.length === 0);

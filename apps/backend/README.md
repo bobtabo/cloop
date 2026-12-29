@@ -96,14 +96,14 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 要件定義で整理した業務をもとにした候補です。ドメイン境界は検討中です。
 
-| ドメイン | 責務 |
-|---|---|
-| **クローゼット管理** | アイテムの登録・編集・論理削除・検索、AI 画像解析 |
-| **コーディネート提案** | AI によるコーディネート提案・再提案 |
-| **着用履歴管理** | 着用履歴・気象情報・着用時の評価の管理 |
-| **ユーザー管理** | ソーシャルログイン、認証プロバイダー連携、利用設定、退会 |
-| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照 |
-| **管理サイト** | 管理者のログイン（Admin API、`/api/admin/...`） |
+| ドメイン                 | 責務                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| **クローゼット管理**     | アイテムの登録・編集・論理削除・検索、AI 画像解析                                                        |
+| **コーディネート提案**   | AI によるコーディネート提案・再提案                                                                      |
+| **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                   |
+| **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                 |
+| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                       |
+| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -118,15 +118,15 @@ apps/backend/src/
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── errors/                     # エラーのクラス（全体で使う。1 クラス 1 ファイル。HTTP を知らない。#33）
 ├── presentation/
-│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）・管理者のログイン状態（admin-session*.ts）
+│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）・管理サイトのログイン状態（admin-session*.ts）・Slack の操作の読み取り（slack-interaction-payload.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
 │   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
 │   ├── response/               # Response（値オブジェクト → API の形。item-response.ts・auth-response.ts など）
-│   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付けに振り分け、失敗したメッセージだけを返す）
+│   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付け・利用申請の通知・Slack からの承認に振り分け、失敗したメッセージだけを返す）
 ├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
-│   ├── admin/                  # 管理者（管理サイトのログイン・ログイン中の管理者）
+│   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
@@ -142,10 +142,12 @@ apps/backend/src/
 │   ├── errors/                 # エラーの基底クラス（AppError）と、エラーの種類・値の型（error-types.ts）
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
+│   ├── admin/                  # 管理サイトのアカウント・利用承認の記録（entity/・condition/・valueobject/・repository/）・Google のログインの検証（gateway/）
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
-│   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付けを含む）・保持先とキュー（gateway/）
+│   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付け・利用申請の通知・Slack からの承認を含む）・保持先とキュー（gateway/）
+│   ├── notification/           # 運用の通知（利用申請・承認の結果の返信）のチャットと、チャットからのリクエストの署名の確認（gateway/）
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── suggestion/             # コーディネート提案（提案結果の形・AI の応答の検証・再提案の指定・AI に渡す情報）・AI（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
@@ -159,8 +161,9 @@ apps/backend/src/
     │   ├── gemini/             # Gemini API のクライアント・画像解析・コーディネート提案・用途ごとのプロンプト（prompts/）
     │   ├── open-meteo/         # 気象の取得（OpenMeteoWeatherProvider）
     │   ├── rakuten/ yahoo/     # 商品検索（RakutenProductSearcher・YahooProductSearcher）
+    │   ├── slack/              # Slack App の通知（SlackChatNotifier。Block Kit のメッセージ）・署名の確認（SlackRequestVerifier）
     │   ├── common/             # 共通の呼び出し（external-fetch。タイムアウト・再試行・ログ）・呼び出しの間隔（ApiCallPacer）・応答の取り出し・ソーシャルログインの振り分け（SocialLoginVerifier）
-    │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer・StubOutfitSuggester）
+    │   └── stub/               # キーが無いときの偽物（StubProductSearcher・StubItemImageAnalyzer・StubOutfitSuggester・StubChatNotifier）
     ├── image/                  # JPEG のメタデータ（EXIF など）の除去・向きの反映・縮小・切り出し
     ├── logging/                # 構造化ログの出力（JSON 1 行）
     ├── model/                  # Drizzle ORM のモデル（1 テーブル 1 ファイル。生成物）と列の型
@@ -202,17 +205,17 @@ apps/backend/
 
 すべてのリクエストに付けるもの（`app.ts`）と、ルートごとに付けるものがあります。
 
-| ミドルウェア | 付け方 | 内容 |
-|---|---|---|
-| `requestContext` | すべて | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)） |
-| `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
-| `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `sessionAuthenticator` | 認証が要る API | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
-| `adminAuthenticator` | Admin API | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401` |
-| `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
-| `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
-| `idempotency(store)` | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)） |
+| ミドルウェア             | 付け方                   | 内容                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestContext`         | すべて                   | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)）                                                                                                                                                                                        |
+| `accessLog`              | すべて                   | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間）                                                                                                                                                                                                                                                                           |
+| `securityHeaders`        | すべて                   | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                             |
+| `sessionAuthenticator`   | 認証が要る API           | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `adminAuthenticator`     | Admin API                | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401`                                                                                                                  |
+| `corsPolicy`             | すべて                   | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                               |
+| `validate(operationId)`  | ルートごと               | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                             |
+| `rateLimit(store, rule)` | 費用のかかる API         | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                      |
+| `idempotency(store)`     | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                                       |
 
 ルートの書き方の例です。認証が要るルートは `authenticate`（中身は `sessionAuthenticator`。テストでは `AppDependencies.authenticate` で差し替える）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、ログインが `503` になります。
 
@@ -234,16 +237,16 @@ app.post(
 Domain・Application・Infrastructure は、`errors/` のエラーを投げます。HTTP のステータスとレスポンス（`{ "message": "<エラーの値>" }`）への変換は、共通のエラーハンドラーだけで行います（[#33](https://github.com/bobtabo/cloop/issues/33)）。<br/>
 設定の読み込みの誤り（`ConfigError`）は、起動前に止めるための Infrastructure の中だけのエラーのため、`infrastructure/config/` に置きます。
 
-| エラー | HTTP | ログのレベル |
-|---|---|---|
-| `ValidationError`（`errors` 付き）・`BadRequestError`・`BusinessRuleError` | 400 | info |
-| `UnauthenticatedError` | 401 | warn |
-| `ForbiddenError` | 403 | warn |
-| `NotFoundError` | 404 | info |
-| `ConflictError` | 409 | info |
-| `RateLimitError`・`ExternalServiceError`（外部のレート制限） | 429 | warn |
-| `ExternalServiceError` | 503 | warn |
-| そのほか（想定外のエラー） | 500（内部の情報は返さない） | error（スタックトレース付き） |
+| エラー                                                                     | HTTP                        | ログのレベル                  |
+| -------------------------------------------------------------------------- | --------------------------- | ----------------------------- |
+| `ValidationError`（`errors` 付き）・`BadRequestError`・`BusinessRuleError` | 400                         | info                          |
+| `UnauthenticatedError`                                                     | 401                         | warn                          |
+| `ForbiddenError`                                                           | 403                         | warn                          |
+| `NotFoundError`                                                            | 404                         | info                          |
+| `ConflictError`                                                            | 409                         | info                          |
+| `RateLimitError`・`ExternalServiceError`（外部のレート制限）               | 429                         | warn                          |
+| `ExternalServiceError`                                                     | 503                         | warn                          |
+| そのほか（想定外のエラー）                                                 | 500（内部の情報は返さない） | error（スタックトレース付き） |
 
 ### ログ
 
@@ -281,13 +284,39 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
 - 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
 
-### 管理サイトの認証
+### 管理サイトの認証・利用承認
 
-- 管理者は、利用者（`users`）とは別の `admins` に持ちます。ログインは Google だけで、Google が確かめたメールアドレス（`email_verified`）が `admins` にある人だけがログインできます。無ければ `403`（`account_not_active`）です（初回ログインでの自動登録・利用承認は #234 で作ります）
-- ログイン（`POST /admin/auth/login`）は、Google の Web のクライアント（`GOOGLE_WEB_CLIENT_ID`・`GOOGLE_WEB_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。スマホのクライアントの ID トークンは受け付けません
-- 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、管理者 ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `admin-session:{管理者 ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます
+管理サイトはサービス提供者のためのもので、アカウント・認証・認可を利用者（スマホアプリ）とは分けます（[#230](https://github.com/bobtabo/cloop/issues/230)）。<br/>
+本番では、管理サイトと Admin API を Client VPN・IP 制限で絞る想定です（本番へのデプロイは、開発の範囲の外です）。
+
+- アカウントは、利用者（`users`）とは別の `management_accounts` に持ちます。権限（`role`）と利用状態（`status`）は別の列で、値は `@cloop/shared` の区分値（`ManagementRole`・`ManagementAccountStatus`）です
+
+| 権限            | できること                                                                 |
+| --------------- | -------------------------------------------------------------------------- |
+| `guest`         | ホームの表示・ログアウトだけ（業務の API は `403`（`insufficient_role`）） |
+| `operator`      | 通常の運用業務                                                             |
+| `administrator` | 運用業務と、アカウントの管理（利用申請の一覧・承認・拒否）                 |
+
+- ログイン（`POST /admin/auth/login`）は、管理サイト専用の Google のクライアント（`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。利用者のログインのクライアント（スマホを含む）の ID トークンは受け付けません
+  - アカウントは Google の利用者 ID（`sub`）で見分けます。メールアドレスの事前登録は要りません
+  - 初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を Slack に通知します（非同期のジョブ。キューに送れなくてもログインは続けます）
+  - Google が確かめたメールアドレス（`email_verified`）が無いアカウントは `400`（`invalid_authorization`）、拒否・停止されたアカウントは `403`（`account_not_active`）です
+- 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、アカウント ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `management-session:{アカウント ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます（以前の `admins` のログイン状態のキーは、ID が別のアカウントを指すため使いません）
 - 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）
-- ログイン中の管理者（`GET /admin/auth/me`）は、名前（無ければメールアドレス）とアバターの URL を返します。管理者から外されていたら `401` にし、ログイン状態も消します
+- 権限・利用状態は、リクエストごとに DB から読みます（承認・停止をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否・停止されていたら `401` にしてログイン状態も消します
+- 利用承認（`POST /admin/accounts/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、承認者・承認日時・結果・操作した場所を `management_account_approvals` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
+- 最初の Administrator だけは、DB に接続できる人がコマンドで登録します（下の「セットアップ」）
+
+### Slack 連携（運用の通知）
+
+Slack App（Bot のトークン・Block Kit）で通知します。Slack の無料プランで使える範囲の機能だけを使います。<br/>
+システムエラー・非同期ジョブの異常終了などの通知も、`ChatNotifier`（`domain/notification`）に足して使えるようにしています。
+
+- 利用申請の通知は、ワーカーが `chat.postMessage` で `SLACK_APPROVAL_CHANNEL_ID` のチャンネルに、承認・拒否のボタン付きで送ります
+- ボタンの操作は `POST /admin/slack/interactions` で受けます。管理サイトのログイン状態ではなく、Slack の署名（`SLACK_SIGNING_SECRET` の HMAC-SHA256。送った日時が 5 分より前なら受け付けない）で確かめ、すぐに `200` を返してワーカーに渡します（Slack は 3 秒以内の応答を求めるため）。本番でも、この受け口は IP 制限から外し、署名で守る想定です
+- ワーカーは、押した人のメールアドレス（`users.info`）が、利用中の Administrator のものかを確かめてから承認・拒否し、通知のメッセージを結果に書き換えます。権限が無い・すでに決まっているときは、押した人にだけ知らせます
+- Slack App には、Bot のスコープ `chat:write`・`users:read`・`users:read.email` と、Interactivity の Request URL（`https://<API のドメイン>/api/admin/slack/interactions`）を設定します
+- `SLACK_BOT_TOKEN`・`SLACK_SIGNING_SECRET`・`SLACK_APPROVAL_CHANNEL_ID` が無いとき（ローカル）は、通知を送らずにログ（`chat_notification_skipped`）に出し、Slack からの操作は `401` にします
 
 ### キャッシュ（Valkey）
 
@@ -347,7 +376,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 ### 非同期ジョブ（SQS）
 
 - `JobService.enqueue` でジョブを Valkey に登録し（保持期間 24 時間）、SQS に送ります。クライアントは `GET /jobs/{job_id}` で状態を問い合わせます（[#13](https://github.com/bobtabo/cloop/issues/13)）
-- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`。画像解析・提案・再提案）を `JobRun` で動かします。同じキューで、退会の後片付けのメッセージ（`kind: account_cleanup`。状態は持たない）も受け取ります
+- ワーカー（`worker.ts`）は、ジョブの種類ごとの処理（`JobHandlers`。画像解析・提案・再提案）を `JobRun` で動かします。同じキューで、状態を持たないメッセージ（退会の後片付けの `kind: account_cleanup`、管理サイトの利用申請の通知の `approval_request`・Slack からの承認の `approval_interaction`）も受け取ります
 - 終わったジョブ・ほかで実行中のジョブは、もう一度届いても実行しません（SQS の重複配信）。ワーカーは期限付きの実行する権利（`job:{ユーザー ID}:{ジョブ ID}:lock`）を取ってから動かし、完了・失敗の書き込みは権利を持っているときだけ行います
 - 一時的な失敗（`ExternalServiceError`）は、間隔を延ばしながら `SQS_MAX_RECEIVE_COUNT` 回まで再試行し、超えたらジョブを失敗にしてデッドレターキューに移します。それ以外の失敗は、再試行せずにジョブを失敗にします
 - ログには、登録した API のリクエスト ID・ユーザー ID・ジョブ ID が付きます（[#49](https://github.com/bobtabo/cloop/issues/49)）
@@ -385,25 +414,25 @@ AWS では `SECRETS_ID` を指定すると、Secrets Manager の秘密情報（�
 
 ## :package: 主要パッケージ
 
-| パッケージ | 用途 |
-|---|---|
-| `hono` | HTTP フレームワーク |
-| `@hono/aws-lambda` | AWS Lambda のアダプター（Hono 5 から別パッケージ） |
-| `@hono/node-server` | ローカルで Lambda を介さずに動かすためのサーバー |
-| `@cloop/api` | API の型・入力の検証（OpenAPI から生成） |
-| `@aws-sdk/client-secrets-manager` | 秘密情報の読み込み（AWS だけ。Lambda の実行環境の SDK を使うため、ビルドにはまとめない） |
-| `@aws-sdk/client-s3`・`@aws-sdk/s3-presigned-post`・`@aws-sdk/s3-request-presigner` | 画像の保存・アップロード用の署名付き URL（POST）・表示用の署名付き URL（ローカル） |
-| `@aws-sdk/cloudfront-signer` | 画像の表示用の CloudFront の署名付き URL（AWS） |
-| `@aws-sdk/client-sqs` | ジョブのキュー |
-| `jose` | ソーシャルログインの ID トークン（Google）の署名・発行者・`aud`・有効期限の検証 |
-| `jpeg-js` | JPEG のデコード・エンコード（向きの反映・縮小・切り出し。ネイティブのライブラリに頼らず Lambda で動く） |
-| `esbuild` | Lambda 用のビルド |
-| `drizzle-orm` | ORM |
-| `drizzle-kit` | マイグレーションの生成・適用 |
-| `@dbml/core` | DBML の解析（Drizzle ORM のスキーマの生成） |
-| `mysql2` | MySQL のドライバー |
-| `ioredis` | Valkey（Redis 互換）のクライアント |
-| `vitest` | テスト |
+| パッケージ                                                                          | 用途                                                                                                    |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `hono`                                                                              | HTTP フレームワーク                                                                                     |
+| `@hono/aws-lambda`                                                                  | AWS Lambda のアダプター（Hono 5 から別パッケージ）                                                      |
+| `@hono/node-server`                                                                 | ローカルで Lambda を介さずに動かすためのサーバー                                                        |
+| `@cloop/api`                                                                        | API の型・入力の検証（OpenAPI から生成）                                                                |
+| `@aws-sdk/client-secrets-manager`                                                   | 秘密情報の読み込み（AWS だけ。Lambda の実行環境の SDK を使うため、ビルドにはまとめない）                |
+| `@aws-sdk/client-s3`・`@aws-sdk/s3-presigned-post`・`@aws-sdk/s3-request-presigner` | 画像の保存・アップロード用の署名付き URL（POST）・表示用の署名付き URL（ローカル）                      |
+| `@aws-sdk/cloudfront-signer`                                                        | 画像の表示用の CloudFront の署名付き URL（AWS）                                                         |
+| `@aws-sdk/client-sqs`                                                               | ジョブのキュー                                                                                          |
+| `jose`                                                                              | ソーシャルログインの ID トークン（Google）の署名・発行者・`aud`・有効期限の検証                         |
+| `jpeg-js`                                                                           | JPEG のデコード・エンコード（向きの反映・縮小・切り出し。ネイティブのライブラリに頼らず Lambda で動く） |
+| `esbuild`                                                                           | Lambda 用のビルド                                                                                       |
+| `drizzle-orm`                                                                       | ORM                                                                                                     |
+| `drizzle-kit`                                                                       | マイグレーションの生成・適用                                                                            |
+| `@dbml/core`                                                                        | DBML の解析（Drizzle ORM のスキーマの生成）                                                             |
+| `mysql2`                                                                            | MySQL のドライバー                                                                                      |
+| `ioredis`                                                                           | Valkey（Redis 互換）のクライアント                                                                      |
+| `vitest`                                                                            | テスト                                                                                                  |
 
 Gemini API は SDK を使わず、REST の API を外部 API の共通の呼び出し（`infrastructure/gateway/common/external-fetch.ts`）で呼び、`GeminiClient` が組み立てます。
 
@@ -441,7 +470,11 @@ pnpm --filter @cloop/backend db:migrate
 pnpm --filter @cloop/backend db:seed
 ```
 
-管理サイトにログインするには、管理者（`admins`）の登録が要ります。`.env` の `SEED_ADMIN_EMAIL` に、自分の Google のメールアドレスを書いてから `db:seed` を実行すると、管理者として入ります。
+管理サイトは、初めてログインしたアカウントを利用申請中（`guest`）で登録します。最初の Administrator は、管理サイトに 1 回ログインしてから、次のコマンドで登録します（利用中の Administrator がいるときは動きません。2 人目からは、管理サイト・Slack で利用承認します）。
+
+```bash
+pnpm --filter @cloop/backend admin:bootstrap --email <管理サイトにログインした Google のメールアドレス>
+```
 
 ### 4. 起動
 
@@ -464,10 +497,10 @@ pnpm backend
 pnpm --filter @cloop/backend dev:lambda
 ```
 
-| スクリプト | 内容 |
-|---|---|
+| スクリプト     | 内容                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
 | `build:lambda` | Lambda 用に `dist/lambda/index.mjs`（API）・`dist/worker/index.mjs`（ワーカー）へまとめる（esbuild） |
-| `dev:lambda` | `build:lambda` をソースの変更ごとに繰り返す |
+| `dev:lambda`   | `build:lambda` をソースの変更ごとに繰り返す                                                          |
 
 ### 5. テスト・型チェック
 
@@ -490,13 +523,13 @@ pnpm --filter @cloop/backend db:generate --name add_item_season   # スキーマ
 pnpm --filter @cloop/backend db:migrate                           # ローカルの DB に適用
 ```
 
-| スクリプト | 内容 |
-|---|---|
-| `db:schema` | DBML から `src/infrastructure/model/` のモデル（1 テーブル 1 ファイル）を生成する（`generate` も同じ） |
-| `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける） |
-| `db:check` | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる） |
-| `db:migrate` | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される） |
-| `db:seed` | `seeds/` の SQL と、`SEED_ADMIN_EMAIL` の管理者を投入する（本番では動かさない） |
+| スクリプト    | 内容                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `db:schema`   | DBML から `src/infrastructure/model/` のモデル（1 テーブル 1 ファイル）を生成する（`generate` も同じ） |
+| `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける）          |
+| `db:check`    | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる）                                  |
+| `db:migrate`  | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される）                     |
+| `db:seed`     | `seeds/` の SQL を投入する（本番では動かさない）                                                       |
 
 - 適用済みのマイグレーションは直さず、新しいマイグレーションで変更します
 - `drizzle-kit push` は使いません（マイグレーションを残さずに DB を変えるため）

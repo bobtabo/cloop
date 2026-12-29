@@ -61,6 +61,19 @@ export type Config = {
    */
   socialLogin: SocialLoginOptions;
   /**
+   * 管理サイト専用の Google のクライアント（#230）。
+   * 利用者のログインのクライアントとは別に登録する。
+   * AWS の各環境は必須。
+   * ローカル・テストで無ければ null にし、管理サイトのログインは 400 にする。
+   */
+  adminGoogle: { clientId: string; clientSecret: string } | null;
+  /**
+   * Slack App（#230、運用の通知・管理サイトの利用承認）。
+   * 無ければ null にし、通知を送らずログに出す（Slack からの操作は 401）。
+   * botToken・signingSecret は秘密情報。
+   */
+  slack: { botToken: string; signingSecret: string; approvalChannelId: string } | null;
+  /**
    * Gemini API（#35）。
    * AWS の各環境は必須。
    * ローカル・テストでキーが無ければ null にし、画像解析の偽物（スタブ）を使う。

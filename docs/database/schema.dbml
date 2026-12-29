@@ -154,17 +154,37 @@ Table wear_record_items [note: '着用したアイテム。記録した時点の
 // 管理サイト（#230）
 //
 
-Table admins [note: '管理者（管理サイトにログインできる人）。利用者（users）とは別に持つ。最初の 1 人はシードで入れる'] {
-  id bigint [pk, increment, note: '管理者ID']
-  email varchar(255) [not null, note: 'Google のメールアドレス（ログインのとき、Google で確かめたメールアドレスと照らし合わせる）']
+Table management_accounts [note: '管理サイトのアカウント（サービス提供者）。利用者（users）とは別に持つ。初回ログインで権限 guest・利用状態 pending で登録する'] {
+  id bigint [pk, increment, note: 'アカウントID']
+  google_user_id varchar(255) [not null, note: 'Google の利用者 ID（ID トークンの sub）。アカウントはこれで見分ける']
+  email varchar(255) [not null, note: 'Google が確かめたメールアドレス（ログインのとき更新する。Slack の承認者の確認にも使う）']
   name varchar(100) [note: '名前（ログインのとき、Google のプロフィールの名前で更新する）']
   avatar_url varchar(2048) [note: 'Google のプロフィールのアバター画像の URL（ログインのとき更新する）']
+  role varchar(20) [not null, default: 'guest', note: '権限。区分値（guest・operator・administrator、値は共通パッケージの区分値の定義で定める）']
+  status varchar(20) [not null, default: 'pending', note: '利用状態。区分値（pending・active・rejected・suspended、値は共通パッケージの区分値の定義で定める）']
   last_login_at datetime [note: '最終ログイン日時']
-  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時（利用申請の日時）']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
 
   indexes {
-    email [unique, name: 'uq_admins_email']
+    google_user_id [unique, name: 'uq_management_accounts_google_user']
+    email [name: 'ix_management_accounts_email']
+    (status, created_at) [name: 'ix_management_accounts_status_created', note: '利用状態で絞った一覧（新しい順）']
+  }
+}
+
+Table management_account_approvals [note: '管理サイトのアカウントの利用承認の記録'] {
+  id bigint [pk, increment, note: '記録ID']
+  management_account_id bigint [not null, note: '承認・拒否したアカウントのID']
+  result varchar(20) [not null, note: '結果。区分値（approved・rejected、値は共通パッケージの区分値の定義で定める）']
+  approver_account_id bigint [note: '承認者のアカウントID（最初の Administrator の登録のコマンドは null。承認者のアカウントを消したら null）']
+  channel varchar(20) [not null, note: '操作した場所。区分値（admin_site・slack・bootstrap、値は共通パッケージの区分値の定義で定める）']
+  decided_at datetime [not null, note: '承認日時']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+
+  indexes {
+    management_account_id [name: 'ix_management_account_approvals_account']
+    approver_account_id [name: 'ix_management_account_approvals_approver']
   }
 }
 
@@ -180,3 +200,5 @@ Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]
 Ref fk_wear_records_user: wear_records.user_id > users.id [delete: cascade]
 Ref fk_wear_record_items_record: wear_record_items.(wear_record_id, user_id) > wear_records.(id, user_id) [delete: cascade]
 Ref fk_wear_record_items_item: wear_record_items.(item_id, user_id) > items.(id, user_id) [delete: cascade]
+Ref fk_management_account_approvals_account: management_account_approvals.management_account_id > management_accounts.id [delete: cascade]
+Ref fk_management_account_approvals_approver: management_account_approvals.approver_account_id > management_accounts.id [delete: set null]
