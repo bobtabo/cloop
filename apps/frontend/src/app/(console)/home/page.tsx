@@ -17,6 +17,7 @@ export const metadata: Metadata = {
  * ホームのページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function HomePage() {
   return <HomeScreen />;

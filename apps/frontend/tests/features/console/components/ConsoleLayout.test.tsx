@@ -14,9 +14,6 @@ const navigation = vi.hoisted(() => ({ pathname: '/home' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }));
 
-/**
- * 管理サイトの枠を描画する。
- */
 const renderLayout = () =>
   render(
     <ConsoleLayout>

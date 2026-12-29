@@ -21,6 +21,7 @@ export const dynamicParams = false;
  * 静的エクスポートで作る、子のメニューの画面のパスを返します。
  *
  * @returns 画面のパスの一覧
+ * @author satoshi.nagashiba@gmail.com
  */
 export function generateStaticParams(): { slug: string }[] {
   return MENU_GROUPS.flatMap((group) => group.children.map((child) => ({ slug: child.slug })));
@@ -31,6 +32,7 @@ export function generateStaticParams(): { slug: string }[] {
  *
  * @param props - パスの値
  * @returns 画面の題名・説明
+ * @author satoshi.nagashiba@gmail.com
  */
 export async function generateMetadata({ params }: SectionPageProps): Promise<Metadata> {
   const page = findPage((await params).slug);
@@ -46,6 +48,7 @@ export async function generateMetadata({ params }: SectionPageProps): Promise<Me
  *
  * @param props - パスの値
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default async function SectionPage({ params }: SectionPageProps) {
   const page = findPage((await params).slug);

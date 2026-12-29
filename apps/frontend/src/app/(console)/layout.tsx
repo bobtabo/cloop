@@ -19,6 +19,7 @@ export const metadata: Metadata = {
  *
  * @param props - 中に表示する画面
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function Layout({ children }: { children: ReactNode }) {
   return <ConsoleLayout>{children}</ConsoleLayout>;

@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: '利用規約 | cloop' };
  * 利用規約のページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function TermsPage() {
   return <PolicyPage title="利用規約" />;

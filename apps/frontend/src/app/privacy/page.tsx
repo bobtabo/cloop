@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: 'プライバシーポリシー | clo
  * プライバシーポリシーのページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function PrivacyPage() {
   return <PolicyPage title="プライバシーポリシー" />;

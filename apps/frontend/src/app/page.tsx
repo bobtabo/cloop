@@ -19,6 +19,7 @@ export const metadata: Metadata = {
  * ログインの画面のページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function LoginPage() {
   return <LoginScreen />;
