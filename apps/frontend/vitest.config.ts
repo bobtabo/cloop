@@ -19,7 +19,5 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['./tests/setup.ts'],
     restoreMocks: true,
-    // ソーシャルログインのクライアント ID（Amazon は未設定のときの表示を確かめるため、設定しない）
-    env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: 'google-client', NEXT_PUBLIC_LINE_CHANNEL_ID: 'line-channel' },
   },
 });

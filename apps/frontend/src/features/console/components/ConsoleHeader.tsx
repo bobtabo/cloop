@@ -1,0 +1,57 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { PanelLeft } from 'lucide-react';
+import Link from 'next/link';
+
+import { Logo } from '@/shared/components';
+import { cx } from '@/shared/lib/cx';
+
+import { HOME_PATH } from '../lib/menu';
+import { AccountMenu } from './AccountMenu';
+
+type ConsoleHeaderProps = {
+  /** サイドバーを折りたたんでいるか */
+  collapsed: boolean;
+  /** サイドバーを折りたたむ・広げる処理 */
+  onToggle: () => void;
+};
+
+/**
+ * 管理サイトの上部（横長のロゴ・サイドバーの開閉・アカウントのメニュー）のコンポーネントです。
+ *
+ * @param props - サイドバーを折りたたんでいるか・開閉の処理
+ * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
+ */
+export function ConsoleHeader({ collapsed, onToggle }: ConsoleHeaderProps) {
+  return (
+    <header className="flex h-[91px] shrink-0 items-stretch justify-between border-b border-border">
+      <div
+        className={cx(
+          'flex w-[293px] shrink-0 items-center gap-7 border-r pl-9 transition-colors duration-200',
+          collapsed ? 'border-transparent' : 'border-border',
+        )}
+      >
+        <Link href={HOME_PATH} className="rounded-md">
+          <Logo />
+        </Link>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? 'サイドバーを開く' : 'サイドバーを閉じる'}
+          aria-pressed={collapsed}
+          className="flex size-12 items-center justify-center rounded-lg transition-colors hover:bg-primary-soft/60"
+        >
+          <PanelLeft className="size-[38px]" strokeWidth={1.5} />
+        </button>
+      </div>
+      <div className="flex items-center pr-6">
+        <AccountMenu />
+      </div>
+    </header>
+  );
+}

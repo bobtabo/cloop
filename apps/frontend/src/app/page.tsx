@@ -4,27 +4,23 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-'use client';
+import type { Metadata } from 'next';
 
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { LoginScreen } from '@/features/auth';
 
-import { Spinner } from '@/shared/components';
+export const metadata: Metadata = {
+  title: 'ログイン | cloop Admin Console',
+  description: 'cloop の管理サイトのログインの画面です。',
+  // 管理サイトのため、検索エンジンに載せない
+  robots: { index: false, follow: false },
+};
 
 /**
- * 入り口の画面のコンポーネントです。
- * ホームへ移ります（ログインしていなければ、ホームからログイン画面へ移ります）。
+ * ログインの画面のページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
-export default function Index() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace('/home');
-  }, [router]);
-  return (
-    <div className="flex justify-center py-16">
-      <Spinner label="読み込み中" />
-    </div>
-  );
+export default function LoginPage() {
+  return <LoginScreen />;
 }

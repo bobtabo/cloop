@@ -7,7 +7,6 @@
 import type { Metadata } from 'next';
 
 import { PolicyPage } from '@/features/policy';
-import { AppShell } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'プライバシーポリシー | cloop' };
 
@@ -15,11 +14,8 @@ export const metadata: Metadata = { title: 'プライバシーポリシー | clo
  * プライバシーポリシーのページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function PrivacyPage() {
-  return (
-    <AppShell>
-      <PolicyPage title="プライバシーポリシー" />
-    </AppShell>
-  );
+  return <PolicyPage title="プライバシーポリシー" />;
 }
