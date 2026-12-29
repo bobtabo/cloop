@@ -7,7 +7,15 @@
 import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
 import type { OutfitSuggester } from './domain/suggestion/gateway/outfit-suggester';
+import { AdminService } from './application/admin/admin-service';
+import { ApprovalRequestNotify } from './application/admin/approval-request-notify';
+import { ChatApproval } from './application/admin/chat-approval';
 import { AccountCleanup } from './application/job/account-cleanup';
+import type { ChatNotifier } from './domain/notification/gateway/chat-notifier';
+import { SlackChatNotifier } from './infrastructure/gateway/slack/slack-chat-notifier';
+import { StubChatNotifier } from './infrastructure/gateway/stub/stub-chat-notifier';
+import { DrizzleManagementAccountApprovalRepository } from './infrastructure/persistence/repository/drizzle-management-account-approval-repository';
+import { DrizzleManagementAccountRepository } from './infrastructure/persistence/repository/drizzle-management-account-repository';
 import { AccountCleanupService } from './application/job/account-cleanup-service';
 import { ItemAnalysisRunDto } from './application/item-analysis/dto/item-analysis-run-dto';
 import { ItemAnalysisRun } from './application/item-analysis/item-analysis-run';
@@ -67,6 +75,17 @@ const suggestionService = () =>
   });
 if (!infra.config.gemini) infra.logger.warn('ai_stub_enabled', { reason: 'GEMINI_API_KEY がありません' });
 
+// Slack App の設定が無いとき（ローカル・テスト）は、通知を送らずログに出す（#230）
+const chatNotifier: ChatNotifier = infra.config.slack
+  ? new SlackChatNotifier(externalFetch, infra.config.slack)
+  : new StubChatNotifier(infra.logger);
+const adminService = new AdminService({
+  accounts: new DrizzleManagementAccountRepository(infra.transactions),
+  approvals: new DrizzleManagementAccountApprovalRepository(infra.transactions),
+  now: () => new Date(),
+  logger: infra.logger,
+});
+
 /** ジョブの種類ごとの処理。 */
 const handlers: JobHandlers = {
   item_analysis: (job) =>
@@ -100,6 +119,8 @@ export const handler = createSqsJobHandler({
     infra.logger,
     { maxReceiveCount: infra.config.jobs.maxReceiveCount },
   ),
+  approvalRequestNotify: new ApprovalRequestNotify(adminService, chatNotifier),
+  chatApproval: new ChatApproval(adminService, infra.transactions, chatNotifier),
   queue: infra.jobQueue,
   logger: infra.logger,
 });

@@ -27,6 +27,8 @@ const aws = {
   AUTH_CLIENT_TOKEN: 'client-token',
   GOOGLE_WEB_CLIENT_ID: 'google-web',
   GOOGLE_WEB_CLIENT_SECRET: 'google-secret',
+  GOOGLE_ADMIN_CLIENT_ID: 'google-admin',
+  GOOGLE_ADMIN_CLIENT_SECRET: 'google-admin-secret',
   LINE_CHANNEL_ID: '1234567890',
   LINE_CHANNEL_SECRET: 'line-secret',
   AMAZON_CLIENT_ID: 'amzn1.application-oa2-client.test',
@@ -56,6 +58,8 @@ describe('parseConfig', () => {
       jobs: { maxReceiveCount: 3, leaseSeconds: 300 },
       authServer: null,
       socialLogin: { google: null, line: null, amazon: null },
+      adminGoogle: null,
+      slack: null,
       gemini: null,
       productSearch: { rakuten: null, yahoo: null, timeoutMs: 6_000 },
     });
@@ -120,6 +124,26 @@ describe('parseConfig', () => {
     const { AMAZON_CLIENT_ID: _id, AMAZON_CLIENT_SECRET: _secret, ...withoutAmazon } = aws;
     expect(() => parseConfig({ ...base, ...withoutAmazon, APP_ENV: 'production' })).toThrow(
       'AMAZON_CLIENT_ID・AMAZON_CLIENT_SECRET がありません',
+    );
+  });
+
+  it('管理サイトの Google のクライアントは AWS の環境で必須、Slack App はどの環境でも省ける（組ごとにすべて指定）', () => {
+    const config = parseConfig({
+      ...base,
+      ...aws,
+      SLACK_BOT_TOKEN: 'xoxb-1',
+      SLACK_SIGNING_SECRET: 'slack-secret',
+      SLACK_APPROVAL_CHANNEL_ID: 'C1',
+    });
+    expect(config.adminGoogle).toEqual({ clientId: 'google-admin', clientSecret: 'google-admin-secret' });
+    expect(config.slack).toEqual({ botToken: 'xoxb-1', signingSecret: 'slack-secret', approvalChannelId: 'C1' });
+    expect(parseConfig({ ...base, ...aws, APP_ENV: 'production' }).slack).toBeNull();
+    const { GOOGLE_ADMIN_CLIENT_ID: _id, GOOGLE_ADMIN_CLIENT_SECRET: _secret, ...withoutAdmin } = aws;
+    expect(() => parseConfig({ ...base, ...withoutAdmin, APP_ENV: 'production' })).toThrow(
+      'GOOGLE_ADMIN_CLIENT_ID・GOOGLE_ADMIN_CLIENT_SECRET がありません',
+    );
+    expect(() => parseConfig({ ...base, SLACK_BOT_TOKEN: 'xoxb-1' })).toThrow(
+      'SLACK_SIGNING_SECRET・SLACK_APPROVAL_CHANNEL_ID がありません',
     );
   });
 

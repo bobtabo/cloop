@@ -5,7 +5,7 @@
  */
 
 /**
- * ログイン中の管理者の入力の DTO クラスです。
+ * ログイン中のアカウントの入力の DTO クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -13,7 +13,7 @@ export class AdminMeDto {
   /**
    * コンストラクタです。
    *
-   * @param adminId - 管理者 ID
+   * @param accountId - ログイン状態のアカウントの ID
    */
-  constructor(readonly adminId: number) {}
+  constructor(readonly accountId: number) {}
 }

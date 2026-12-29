@@ -1,0 +1,140 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import { AdminBootstrap } from '../../../src/application/admin/admin-bootstrap';
+import { AdminService } from '../../../src/application/admin/admin-service';
+import { ApprovalRequestNotify } from '../../../src/application/admin/approval-request-notify';
+import { ChatApproval } from '../../../src/application/admin/chat-approval';
+import { AdminBootstrapDto } from '../../../src/application/admin/dto/admin-bootstrap-dto';
+import { ApprovalRequestNotifyDto } from '../../../src/application/admin/dto/approval-request-notify-dto';
+import { ChatApprovalDto } from '../../../src/application/admin/dto/chat-approval-dto';
+import { ConflictError } from '../../../src/errors/conflict-error';
+import { ExternalServiceError } from '../../../src/errors/external-service-error';
+import { NotFoundError } from '../../../src/errors/not-found-error';
+import { assign } from '../../../src/support/mappers/assign';
+import {
+  MemoryChatNotifier,
+  MemoryManagementAccountApprovalRepository,
+  MemoryManagementAccountRepository,
+} from '../../helpers/admin-fakes';
+import { immediateTransactions } from '../../helpers/auth-fakes';
+import { captureLogger } from '../../helpers/test-helpers';
+
+const NOW = new Date('2026-06-01T00:00:00Z');
+const RESPONSE_URL = 'https://hooks.slack.com/actions/1';
+
+function setup() {
+  const accounts = new MemoryManagementAccountRepository();
+  const approvals = new MemoryManagementAccountApprovalRepository();
+  const notifier = new MemoryChatNotifier();
+  const service = new AdminService({ accounts, approvals, now: () => NOW, logger: captureLogger().logger });
+  return { accounts, approvals, notifier, service };
+}
+
+const chatDto = (accountId: number, result: 'approved' | 'rejected' = 'approved', chatUserId = 'U1') =>
+  assign(new ChatApprovalDto(), { accountId, result, chatUserId, responseUrl: RESPONSE_URL });
+
+describe('ApprovalRequestNotify', () => {
+  it('利用申請中のアカウントだけを通知する', async () => {
+    const { accounts, notifier, service } = setup();
+    const pending = accounts.add('new@example.test');
+    const active = accounts.add('ope@example.test', 'operator', 'active');
+    const usecase = new ApprovalRequestNotify(service, notifier);
+    await usecase.execute(new ApprovalRequestNotifyDto(pending.requiredId));
+    await usecase.execute(new ApprovalRequestNotifyDto(active.requiredId));
+    await usecase.execute(new ApprovalRequestNotifyDto(99));
+    expect(notifier.requests).toEqual([
+      { accountId: pending.requiredId, name: null, email: 'new@example.test', requestedAt: pending.createdAt },
+    ]);
+  });
+
+  it('チャットに送れなければ、再試行のために例外を投げる', async () => {
+    const { accounts, notifier, service } = setup();
+    accounts.add('new@example.test');
+    notifier.failWith = new ExternalServiceError('slack');
+    await expect(new ApprovalRequestNotify(service, notifier).execute(new ApprovalRequestNotifyDto(1))).rejects.toBe(
+      notifier.failWith,
+    );
+  });
+});
+
+describe('ChatApproval', () => {
+  it('押した人の Slack のメールアドレスが利用中の Administrator なら、承認して記録し、結果を返信する', async () => {
+    const { accounts, approvals, notifier, service } = setup();
+    accounts.add('boss@example.test', 'administrator', 'active');
+    const pending = accounts.add('new@example.test');
+    notifier.emails.set('U1', 'boss@example.test');
+    await new ChatApproval(service, immediateTransactions, notifier).execute(chatDto(pending.requiredId));
+    expect(accounts.byId(pending.requiredId)).toMatchObject({ role: 'operator', status: 'active' });
+    expect(approvals.rows).toEqual([
+      expect.objectContaining({ result: 'approved', approverAccountId: 1, channel: 'slack', decidedAt: NOW }),
+    ]);
+    expect(notifier.replies).toEqual([
+      {
+        responseUrl: RESPONSE_URL,
+        reply: {
+          kind: 'decided',
+          result: 'approved',
+          accountName: 'new@example.test',
+          approverName: 'boss@example.test',
+          decidedAt: NOW,
+        },
+      },
+    ]);
+  });
+
+  it('Administrator でない・利用中でない・メールアドレスが分からない人は、承認せずに知らせる', async () => {
+    const { accounts, approvals, notifier, service } = setup();
+    accounts.add('ope@example.test', 'operator', 'active');
+    accounts.add('boss@example.test', 'administrator', 'suspended');
+    const pending = accounts.add('new@example.test');
+    notifier.emails.set('U1', 'ope@example.test');
+    notifier.emails.set('U2', 'boss@example.test');
+    const usecase = new ChatApproval(service, immediateTransactions, notifier);
+    for (const user of ['U1', 'U2', 'U3']) await usecase.execute(chatDto(pending.requiredId, 'approved', user));
+    expect(accounts.byId(pending.requiredId)!.status).toBe('pending');
+    expect(approvals.rows).toEqual([]);
+    expect(notifier.replies.map((entry) => entry.reply)).toEqual(Array(3).fill({ kind: 'insufficient_role' }));
+  });
+
+  it('決まった申請・無いアカウントは、そのことを知らせる', async () => {
+    const { accounts, notifier, service } = setup();
+    accounts.add('boss@example.test', 'administrator', 'active');
+    const decided = accounts.add('ope@example.test', 'operator', 'active');
+    notifier.emails.set('U1', 'boss@example.test');
+    const usecase = new ChatApproval(service, immediateTransactions, notifier);
+    await usecase.execute(chatDto(decided.requiredId, 'rejected'));
+    await usecase.execute(chatDto(99));
+    expect(notifier.replies.map((entry) => entry.reply)).toEqual([{ kind: 'already_decided' }, { kind: 'not_found' }]);
+  });
+});
+
+describe('AdminBootstrap', () => {
+  it('Administrator がいなければ、1 回ログインしたアカウントを Administrator・利用中にし、記録する', async () => {
+    const { accounts, approvals, service } = setup();
+    accounts.add('boss@example.test');
+    const account = await new AdminBootstrap(service, immediateTransactions).execute(
+      new AdminBootstrapDto('boss@example.test'),
+    );
+    expect(account).toMatchObject({ role: 'administrator', status: 'active' });
+    expect(accounts.byId(1)).toMatchObject({ role: 'administrator', status: 'active' });
+    expect(approvals.rows).toEqual([
+      expect.objectContaining({ result: 'approved', approverAccountId: null, channel: 'bootstrap' }),
+    ]);
+  });
+
+  it('利用中の Administrator がいる・アカウントが無ければ、登録しない', async () => {
+    const { accounts, service } = setup();
+    const usecase = new AdminBootstrap(service, immediateTransactions);
+    await expect(usecase.execute(new AdminBootstrapDto('none@example.test'))).rejects.toBeInstanceOf(NotFoundError);
+    accounts.add('boss@example.test', 'administrator', 'active');
+    accounts.add('other@example.test');
+    await expect(usecase.execute(new AdminBootstrapDto('other@example.test'))).rejects.toBeInstanceOf(ConflictError);
+    expect(accounts.byId(2)!.role).toBe('guest');
+  });
+});

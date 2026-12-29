@@ -29,3 +29,11 @@ export const ApprovalResult = defineEnum([
   { code: 'rejected', label: '拒否' },
 ]);
 export type ApprovalResult = CodeOf<typeof ApprovalResult>;
+
+/** 利用承認を操作した場所。 */
+export const ApprovalChannel = defineEnum([
+  { code: 'admin_site', label: '管理サイト' },
+  { code: 'slack', label: 'Slack' },
+  { code: 'bootstrap', label: '最初の Administrator の登録' },
+]);
+export type ApprovalChannel = CodeOf<typeof ApprovalChannel>;

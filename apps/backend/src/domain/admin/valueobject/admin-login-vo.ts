@@ -4,10 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AdminMeVo } from './admin-me-vo';
+import type { ManagementAccount } from '../entity/management-account';
 
 /**
- * 管理者のログインの結果の値オブジェクトクラスです。
+ * 管理サイトのログインの結果の値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -15,11 +15,11 @@ export class AdminLoginVo {
   /**
    * コンストラクタです。
    *
-   * @param adminId - 管理者 ID
-   * @param me - ログインした管理者
+   * @param account - ログインしたアカウント
+   * @param isNew - 初回ログインで登録したか
    */
   constructor(
-    readonly adminId: number,
-    readonly me: AdminMeVo,
+    readonly account: ManagementAccount,
+    readonly isNew: boolean,
   ) {}
 }

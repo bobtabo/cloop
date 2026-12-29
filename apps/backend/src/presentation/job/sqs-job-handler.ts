@@ -6,12 +6,23 @@
 
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
+import type { ApprovalRequestNotify } from '../../application/admin/approval-request-notify';
+import type { ChatApproval } from '../../application/admin/chat-approval';
+import { ApprovalRequestNotifyDto } from '../../application/admin/dto/approval-request-notify-dto';
+import { ChatApprovalDto } from '../../application/admin/dto/chat-approval-dto';
 import type { AccountCleanup } from '../../application/job/account-cleanup';
 import { AccountCleanupDto } from '../../application/job/dto/account-cleanup-dto';
 import { JobRunDto } from '../../application/job/dto/job-run-dto';
 import type { JobRun } from '../../application/job/job-run';
 import type { Logger } from '../../support/logging/logger';
-import { isJobType, type AccountCleanupMessage, type JobMessage } from '../../domain/job';
+import {
+  isJobType,
+  type AccountCleanupMessage,
+  type ApprovalInteractionMessage,
+  type ApprovalRequestMessage,
+  type JobMessage,
+} from '../../domain/job';
+import { assign } from '../../support/mappers/assign';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import { runWithLogContext } from '../../support/logging/log-context';
 import { serializeError } from '../../support/logging/serialize-error';
@@ -65,17 +76,91 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
 }
 
 /**
+ * 管理サイトの利用申請の通知・承認の操作のメッセージを読み取ります（#230）。
+ * 形が違えば null を返します。
+ *
+ * @param body - メッセージの本文
+ * @returns 利用申請の通知・承認の操作のメッセージ
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
+export function parseApprovalMessage(body: string): ApprovalRequestMessage | ApprovalInteractionMessage | null {
+  try {
+    const value = JSON.parse(body) as Partial<ApprovalInteractionMessage> | Partial<ApprovalRequestMessage>;
+    const common =
+      Number.isSafeInteger(value.accountId) &&
+      (value.accountId ?? 0) > 0 &&
+      (value.requestId === undefined || typeof value.requestId === 'string');
+    if (common && value.kind === 'approval_request') return value as ApprovalRequestMessage;
+    if (
+      common &&
+      value.kind === 'approval_interaction' &&
+      (value.result === 'approved' || value.result === 'rejected') &&
+      typeof value.chatUserId === 'string' &&
+      typeof value.responseUrl === 'string'
+    ) {
+      return value as ApprovalInteractionMessage;
+    }
+  } catch {
+    // 下で null を返す
+  }
+  return null;
+}
+
+/** 利用申請の通知・承認の操作の処理。 */
+type ApprovalHandlers = {
+  approvalRequestNotify: Pick<ApprovalRequestNotify, 'execute'>;
+  chatApproval: Pick<ChatApproval, 'execute'>;
+  logger: Logger;
+};
+
+/**
+ * 利用申請の通知・承認の操作のメッセージを処理します。
+ * 失敗（Slack・DB が使えない）は再配信で再試行します。
+ *
+ * @param deps - 利用申請の通知・承認の操作の処理
+ * @param message - メッセージ
+ * @param receiveCount - 受信回数
+ * @returns 処理を終えたら true（再配信しない）
+ */
+const runApprovalMessage = (
+  deps: ApprovalHandlers,
+  message: ApprovalRequestMessage | ApprovalInteractionMessage,
+  receiveCount: number,
+): Promise<boolean> =>
+  runWithLogContext({ requestId: message.requestId }, async () => {
+    try {
+      if (message.kind === 'approval_request') {
+        await deps.approvalRequestNotify.execute(new ApprovalRequestNotifyDto(message.accountId));
+      } else {
+        const { kind: _kind, requestId: _requestId, ...approval } = message;
+        await deps.chatApproval.execute(assign(new ChatApprovalDto(), approval));
+      }
+      return true;
+    } catch (error) {
+      deps.logger.error('approval_job_failed', {
+        kind: message.kind,
+        account_id: message.accountId,
+        receive_count: receiveCount,
+        error: serializeError(error),
+      });
+      return false;
+    }
+  });
+
+/**
  * SQS のイベントを処理する関数を作ります（#13）。
  * 失敗したメッセージだけを返し（ReportBatchItemFailures）、SQS に再配信させます。
  * 再試行の間隔は、メッセージが次に受け取れるようになるまでの時間を変えて決めます。
  *
- * @param deps - ジョブの実行・退会の後片付け・キュー・ロガー
+ * @param deps - ジョブの実行・退会の後片付け・利用申請の通知・承認の操作・キュー・ロガー
  * @returns SQS のイベントのハンドラー
  */
 export function createSqsJobHandler(deps: {
   jobRun: Pick<JobRun, 'execute'>;
   /** 退会の後片付け（#30）。 */
   accountCleanup: Pick<AccountCleanup, 'execute'>;
+  approvalRequestNotify: Pick<ApprovalRequestNotify, 'execute'>;
+  chatApproval: Pick<ChatApproval, 'execute'>;
   queue: Pick<JobQueue, 'delay'>;
   logger: Logger;
 }) {
@@ -87,6 +172,8 @@ export function createSqsJobHandler(deps: {
   };
 
   const handleRecord = async (record: SQSRecord): Promise<boolean> => {
+    const approval = parseApprovalMessage(record.body);
+    if (approval) return runApprovalMessage(deps, approval, Number(record.attributes.ApproximateReceiveCount));
     const cleanup = parseAccountCleanupMessage(record.body);
     if (cleanup) {
       return runWithLogContext({ requestId: cleanup.requestId, userId: cleanup.userId }, async () => {

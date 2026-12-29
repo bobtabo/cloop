@@ -13,6 +13,8 @@ import { AdminLoginDto } from '../../application/admin/dto/admin-login-dto';
 import { AdminMeDto } from '../../application/admin/dto/admin-me-dto';
 import type { AdminAuthVerifier } from '../../domain/admin/gateway/admin-auth-verifier';
 import { AdminAuthorization } from '../../domain/admin/valueobject/admin-authorization';
+import { ManagementAccountMeVo } from '../../domain/admin/valueobject/management-account-me-vo';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { assign } from '../../support/mappers/assign';
@@ -22,50 +24,61 @@ import type { AppEnv, BodyOf } from '../http/env';
 import { requireAdminSession } from '../middleware/admin-authenticate';
 import { AdminAuthResponse } from '../response/admin-auth-response';
 
-export type AdminAuthControllerDeps = AdminServiceDeps & {
+/** Controller の依存。 */
+export type AdminAuthControllerDeps = Omit<AdminServiceDeps, 'logger'> & {
   transactions: TransactionRunner;
   verifier: AdminAuthVerifier;
   sessions: AdminSessionStore;
+  /** 利用申請の通知のキュー。 */
+  jobQueue: Pick<JobQueue, 'sendApprovalRequest'>;
 };
 
 /**
- * 管理者の認証の Controller クラスです。
+ * 管理サイトの認証（ログイン・ログアウト・ログイン中のアカウント）の Controller クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class AdminAuthController {
-  private readonly service: AdminService;
-
   /**
    * コンストラクタです。
    *
-   * @param deps - 管理者のリポジトリ・Google の確認・ログイン状態の置き場所など
+   * @param deps - 依存
    */
-  constructor(private readonly deps: AdminAuthControllerDeps) {
-    this.service = new AdminService(deps);
+  constructor(private readonly deps: AdminAuthControllerDeps) {}
+
+  /**
+   * リクエストのロガーを使う Service を作ります。
+   *
+   * @param c - Hono のコンテキスト
+   * @returns 管理サイトのアカウントの Service
+   */
+  private service(c: Context<AppEnv>): AdminService {
+    return new AdminService({ ...this.deps, logger: c.get('logger') });
   }
 
   /**
-   * 管理者としてログインし、ログイン状態をクッキーで返します。
+   * ログインします。
    *
-   * @param c - リクエストのコンテキスト
-   * @returns ログインした管理者
+   * @param c - Hono のコンテキスト
+   * @returns ログインしたアカウントの応答
    */
   async login(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'adminLogin'>;
     const identity = await this.deps.verifier.verify(assign(new AdminAuthorization(), body));
-    const login = await new AdminLogin(this.service, this.deps.transactions).execute(new AdminLoginDto(identity));
-    const session = await this.deps.sessions.start(login.adminId);
+    const login = await new AdminLogin(this.service(c), this.deps.transactions, this.deps.jobQueue).execute(
+      new AdminLoginDto(identity, c.get('requestId')),
+    );
+    const session = await this.deps.sessions.start(login.account.requiredId);
     setAdminSessionCookie(c, session);
-    c.get('logger').info('admin_login', { admin_id: login.adminId });
-    return c.json(AdminAuthResponse.me(login.me));
+    c.get('logger').info('admin_login', { account_id: login.account.requiredId, is_new: login.isNew });
+    return c.json(AdminAuthResponse.me(ManagementAccountMeVo.of(login.account)));
   }
 
   /**
-   * 管理者のログイン状態とクッキーを削除します。
+   * ログアウトします。
    *
-   * @param c - リクエストのコンテキスト
-   * @returns 成功のメッセージ
+   * @param c - Hono のコンテキスト
+   * @returns 成功の応答
    */
   async logout(c: Context<AppEnv>) {
     await this.deps.sessions.end(requireAdminSession(c));
@@ -74,18 +87,18 @@ export class AdminAuthController {
   }
 
   /**
-   * ログイン中の管理者を返します。
+   * ログイン中のアカウントを返します。
    *
-   * @param c - リクエストのコンテキスト
-   * @returns ログイン中の管理者
+   * @param c - Hono のコンテキスト
+   * @returns ログイン中のアカウントの応答
    */
   async me(c: Context<AppEnv>) {
     const session = requireAdminSession(c);
     try {
-      const vo = await new AdminMe(this.service).execute(new AdminMeDto(session.adminId));
+      const vo = await new AdminMe(this.service(c)).execute(new AdminMeDto(session.adminId));
       return c.json(AdminAuthResponse.me(vo));
     } catch (error) {
-      // 管理者から外されたときだけ、ログイン状態も消す（DB の一時的な失敗では消さない）
+      // アカウントが無い・拒否・停止されたときだけ、ログイン状態も消す（DB の一時的な失敗では消さない）
       if (error instanceof UnauthenticatedError) {
         await this.deps.sessions.end(session);
         clearAdminSessionCookie(c);
