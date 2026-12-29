@@ -44,11 +44,11 @@ const aws = {
 
 describe('parseConfig', () => {
   it('環境変数から設定を作る（既定値を補う）', () => {
-    const config = parseConfig({ ...base, WEB_ORIGINS: 'http://localhost:3000, https://cloop.example.test' });
+    const config = parseConfig({ ...base, WEB_ORIGINS: 'http://localhost:3001, https://cloop.example.test' });
     expect(config).toMatchObject({
       appEnv: 'local',
       logLevel: 'debug',
-      webOrigins: ['http://localhost:3000', 'https://cloop.example.test'],
+      webOrigins: ['http://localhost:3001', 'https://cloop.example.test'],
       db: { host: '127.0.0.1', port: 3307, name: 'cloop', user: 'cloop', password: 'secret', tls: false },
       valkey: { host: '127.0.0.1', port: 6380, db: 0 },
       aws: { region: 'ap-northeast-1', endpointUrl: null, publicEndpointUrl: null, imagesBucket: 'cloop-images' },

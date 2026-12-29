@@ -235,14 +235,14 @@ cp apps/frontend/.env.example apps/frontend/.env.local
 | `NEXT_PUBLIC_API_BASE_URL` | API の URL（末尾の `/api` まで）。ビルドした JavaScript に埋め込まれるため、秘密の値は入れない |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`・`NEXT_PUBLIC_LINE_CHANNEL_ID`・`NEXT_PUBLIC_AMAZON_CLIENT_ID` | ソーシャルログインの Web のクライアント ID（バックエンドと同じ値）。未設定のプロバイダーはボタンを押せない |
 
-ソーシャルログインのプロバイダーには、リダイレクト URI として `http://localhost:3000/auth/callback` を登録します。
+ソーシャルログインのプロバイダーには、リダイレクト URI として `http://localhost:3001/auth/callback` を登録します。
 
 ログイン状態のクッキーを送るため、Web アプリと API は同じサイトに置きます（ローカルは `localhost` どうし）。<br/>
-バックエンドの `WEB_ORIGINS` に Web アプリのオリジン（`http://localhost:3000`）を入れてください。
+バックエンドの `WEB_ORIGINS` に Web アプリのオリジン（`http://localhost:3001`）を入れてください。
 
 ### 3. 起動
 
-リポジトリのルートで実行し、`http://localhost:3000` を開きます。
+リポジトリのルートで実行し、`http://localhost:3001` を開きます。
 
 ```bash
 pnpm frontend

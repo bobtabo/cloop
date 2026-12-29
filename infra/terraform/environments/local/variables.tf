@@ -74,7 +74,7 @@ variable "gemini_timeout_ms" {
 variable "web_origins" {
   description = "CORS で受け付ける Web アプリのオリジン（カンマ区切り）"
   type        = string
-  default     = "http://localhost:3000"
+  default     = "http://localhost:3001"
 }
 
 variable "sqs_max_receive_count" {

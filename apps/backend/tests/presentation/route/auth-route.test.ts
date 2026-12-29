@@ -26,7 +26,7 @@ const loginBody = (platform: 'web' | 'ios', code = 'code-g1') => ({
   platform,
   code,
   code_verifier: 'verifier',
-  redirect_uri: 'http://localhost:3000/auth/callback/google',
+  redirect_uri: 'http://localhost:3001/auth/callback/google',
   nonce: 'nonce',
 });
 

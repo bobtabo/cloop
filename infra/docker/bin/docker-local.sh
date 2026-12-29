@@ -105,7 +105,7 @@ deploy() {
     ')"
     export TF_VAR_secret_settings
     web_origins="$(read_env "${BACKEND_DIR}/.env" WEB_ORIGINS)"
-    export TF_VAR_web_origins="${web_origins:-http://localhost:3000}"
+    export TF_VAR_web_origins="${web_origins:-http://localhost:3001}"
     # Gemini API（キーが無ければ、ワーカーは画像解析の偽物を使う）
     export TF_VAR_gemini_api_key="$(read_env "${BACKEND_DIR}/.env" GEMINI_API_KEY)"
     export TF_VAR_gemini_model="$(read_env "${BACKEND_DIR}/.env" GEMINI_MODEL)"
