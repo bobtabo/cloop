@@ -47,14 +47,14 @@ describe('プロバイダーの設定', () => {
     expect(googleRedirectUriOf('')).toBe('');
   });
 
-  it('Android の Google は、アプリリンク（https）を設定したときだけ使える（カスタムスキームは受け付けられないため）', () => {
+  it('Android の Google はパッケージ名のスキームで戻る', () => {
     const id = '123-abc.apps.googleusercontent.com';
+    expect(googleRedirectUriFor('android', id, 'com.cloop.mobile')).toBe('com.cloop.mobile:/oauthredirect');
+    expect(googleRedirectUriFor('android', '', 'com.cloop.mobile')).toBe('');
     expect(googleRedirectUriFor('android', id, '')).toBe('');
-    expect(googleRedirectUriFor('android', id, 'cloop://auth/callback')).toBe('');
-    expect(googleRedirectUriFor('android', id, 'https://app.example/auth/callback')).toBe(
-      'https://app.example/auth/callback',
+    expect(googleRedirectUriFor('ios', id, 'com.cloop.mobile')).toBe(
+      'com.googleusercontent.apps.123-abc:/oauthredirect',
     );
-    expect(googleRedirectUriFor('ios', id, '')).toBe('com.googleusercontent.apps.123-abc:/oauthredirect');
   });
 
   it('クライアント ID が無いプロバイダーは使えない', () => {
