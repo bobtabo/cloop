@@ -7,7 +7,6 @@
 import type { Metadata } from 'next';
 
 import { PolicyPage } from '@/features/policy';
-import { AppShell } from '@/shared/components';
 
 export const metadata: Metadata = { title: '利用規約 | cloop' };
 
@@ -17,9 +16,5 @@ export const metadata: Metadata = { title: '利用規約 | cloop' };
  * @returns 描画する要素
  */
 export default function TermsPage() {
-  return (
-    <AppShell>
-      <PolicyPage title="利用規約" />
-    </AppShell>
-  );
+  return <PolicyPage title="利用規約" />;
 }
