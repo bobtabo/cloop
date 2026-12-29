@@ -40,7 +40,7 @@ export class ApprovalRequestNotify {
       return;
     }
     await this.notifier.postApprovalRequest(
-      new ApprovalRequestVo(account.requiredId, account.name, account.email, account.createdAt),
+      new ApprovalRequestVo({ ...account, accountId: account.requiredId, requestedAt: account.createdAt }),
     );
     this.service.logger.info('approval_request_notified', { account_id: dto.accountId });
   }

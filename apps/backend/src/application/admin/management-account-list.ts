@@ -38,6 +38,6 @@ export class ManagementAccountList {
       page: dto.page,
     });
     const { accounts, total } = await this.service.list(condition);
-    return new ManagementAccountListVo(accounts, total, dto.page, dto.limit);
+    return new ManagementAccountListVo({ accounts, total, page: dto.page, limit: dto.limit });
   }
 }

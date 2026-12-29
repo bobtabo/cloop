@@ -85,13 +85,14 @@ deploy() {
     export TF_VAR_db_user="$(read_env "${DOCKER_DIR}/.env" MYSQL_USER)"
     export TF_VAR_db_password="$(read_env "${DOCKER_DIR}/.env" MYSQL_PASSWORD)"
     export TF_VAR_auth_server_url="${auth_url}"
-    # 認証・商品検索の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー・楽天市場・Yahoo!ショッピング）。
+    # 認証・商品検索の設定（認可サーバーのクライアント・ソーシャルログインのプロバイダー・管理サイトの Google のクライアント・Slack App・楽天市場・Yahoo!ショッピング）。
     # 値の無い名前は渡さない（商品検索のキーが無ければ、API は商品検索の偽物を使う）
     # 秘密情報をコマンドの引数に載せないよう、標準入力で JSON にする
     local name secret_pairs=()
     for name in AUTH_CLIENT_IDENTIFIER AUTH_CLIENT_TOKEN \
         GOOGLE_WEB_CLIENT_ID GOOGLE_WEB_CLIENT_SECRET GOOGLE_IOS_CLIENT_ID GOOGLE_ANDROID_CLIENT_ID \
         LINE_CHANNEL_ID LINE_CHANNEL_SECRET AMAZON_CLIENT_ID AMAZON_CLIENT_SECRET \
+        GOOGLE_ADMIN_CLIENT_ID GOOGLE_ADMIN_CLIENT_SECRET SLACK_BOT_TOKEN SLACK_SIGNING_SECRET SLACK_APPROVAL_CHANNEL_ID \
         RAKUTEN_APPLICATION_ID RAKUTEN_ACCESS_KEY RAKUTEN_ORIGIN YAHOO_CLIENT_ID PRODUCT_SEARCH_TIMEOUT_MS; do
         secret_pairs+=("${name}=$(read_env "${BACKEND_DIR}/.env" "${name}")")
     done

@@ -6,6 +6,7 @@
 
 import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
 
+import { assign } from '../../../support/mappers/assign';
 import type { ManagementAccount } from '../entity/management-account';
 
 /**
@@ -14,28 +15,24 @@ import type { ManagementAccount } from '../entity/management-account';
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ManagementAccountVo {
+  readonly id!: number;
+  readonly email!: string;
+  readonly name!: string | null;
+  readonly avatarUrl!: string | null;
+  readonly role!: ManagementRole;
+  readonly status!: ManagementAccountStatus;
+  /** 登録日時（利用申請の日時）。 */
+  readonly createdAt!: Date;
+  readonly lastLoginAt!: Date | null;
+
   /**
    * コンストラクタです。
    *
-   * @param id - アカウントの ID
-   * @param email - メールアドレス
-   * @param name - 名前
-   * @param avatarUrl - アバター画像の URL
-   * @param role - 権限
-   * @param status - 利用状態
-   * @param createdAt - 登録日時（利用申請の日時）
-   * @param lastLoginAt - 最終ログイン日時
+   * @param fields - 項目の値
    */
-  constructor(
-    readonly id: number,
-    readonly email: string,
-    readonly name: string | null,
-    readonly avatarUrl: string | null,
-    readonly role: ManagementRole,
-    readonly status: ManagementAccountStatus,
-    readonly createdAt: Date,
-    readonly lastLoginAt: Date | null,
-  ) {}
+  constructor(fields: Omit<ManagementAccountVo, never>) {
+    assign(this, fields);
+  }
 
   /**
    * アカウントから作ります。
@@ -44,15 +41,6 @@ export class ManagementAccountVo {
    * @returns 値オブジェクト
    */
   static of(account: ManagementAccount): ManagementAccountVo {
-    return new ManagementAccountVo(
-      account.requiredId,
-      account.email,
-      account.name,
-      account.avatarUrl,
-      account.role,
-      account.status,
-      account.createdAt,
-      account.lastLoginAt,
-    );
+    return new ManagementAccountVo({ ...account, id: account.requiredId });
   }
 }

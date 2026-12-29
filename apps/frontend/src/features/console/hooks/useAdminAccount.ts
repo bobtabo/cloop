@@ -6,10 +6,10 @@
 
 'use client';
 
+import type { components } from '@cloop/api';
 import { useContext } from 'react';
 
 import { AdminAccountContext } from '../lib/admin-account-context';
-import type { AdminAccount } from '../types/admin-account';
 
 /**
  * ログイン中のアカウントを返します（管理サイトの枠の中の画面で使う）。
@@ -18,7 +18,7 @@ import type { AdminAccount } from '../types/admin-account';
  * @throws Error 管理サイトの枠の外で使ったとき
  * @author satoshi.nagashiba@gmail.com
  */
-export function useAdminAccount(): AdminAccount {
+export function useAdminAccount(): components['schemas']['ManagementAccountMe'] {
   const account = useContext(AdminAccountContext);
   if (account === null) throw new Error('useAdminAccount は ConsoleLayout の中で使ってください');
   return account;

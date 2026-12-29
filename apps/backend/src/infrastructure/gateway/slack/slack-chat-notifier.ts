@@ -85,7 +85,8 @@ export class SlackChatNotifier implements ChatNotifier {
         headers: { 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify(approvalReplyBody(reply)),
       },
-      { service: 'slack', timeoutMs: TIMEOUT_MS },
+      // 返信の URL は、それだけで返信できる秘密情報のため、ログに出さない
+      { service: 'slack', timeoutMs: TIMEOUT_MS, secretPath: true },
     );
     if (!response.ok) throw new ExternalServiceError('slack', { message: `response_url: ${response.status}` });
   }

@@ -4,24 +4,28 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { assign } from '../../../support/mappers/assign';
+
 /**
  * 管理サイトの利用申請の通知の値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ApprovalRequestVo {
+  /** 申請したアカウントの ID。 */
+  readonly accountId!: number;
+  /** 申請したアカウントの名前（無ければ null）。 */
+  readonly name!: string | null;
+  readonly email!: string;
+  /** 申請の日時（初回ログインの日時）。 */
+  readonly requestedAt!: Date;
+
   /**
    * コンストラクタです。
    *
-   * @param accountId - 申請したアカウントの ID
-   * @param name - 申請したアカウントの名前（無ければ null）
-   * @param email - 申請したアカウントのメールアドレス
-   * @param requestedAt - 申請の日時（初回ログインの日時）
+   * @param fields - 項目の値
    */
-  constructor(
-    readonly accountId: number,
-    readonly name: string | null,
-    readonly email: string,
-    readonly requestedAt: Date,
-  ) {}
+  constructor(fields: Omit<ApprovalRequestVo, never>) {
+    assign(this, fields);
+  }
 }

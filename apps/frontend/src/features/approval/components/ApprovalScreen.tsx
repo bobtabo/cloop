@@ -6,10 +6,10 @@
 
 'use client';
 
+import type { components } from '@cloop/api';
 import { formatSlashDate } from '@cloop/shared';
 
 import { useApprovals } from '../hooks/useApprovals';
-import type { ManagementAccount } from '../types/approval';
 
 /** ボタンの見た目。 */
 const BUTTON =
@@ -31,7 +31,7 @@ const formatDateTime = (value: string): string => `${formatSlashDate(value.slice
  */
 export function ApprovalScreen() {
   const { accounts, pager, error, notice, busyId, goTo, decide } = useApprovals();
-  const reject = (account: ManagementAccount) => {
+  const reject = (account: components['schemas']['ManagementAccount']) => {
     // 拒否したアカウントはログインできなくなるため、確かめてから拒否する
     if (window.confirm(`${account.name ?? account.email} さんの利用申請を拒否しますか？`)) {
       void decide(account, 'rejected');

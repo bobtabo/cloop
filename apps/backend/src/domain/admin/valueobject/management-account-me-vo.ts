@@ -6,6 +6,7 @@
 
 import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
 
+import { assign } from '../../../support/mappers/assign';
 import type { ManagementAccount } from '../entity/management-account';
 
 /**
@@ -14,20 +15,20 @@ import type { ManagementAccount } from '../entity/management-account';
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ManagementAccountMeVo {
+  /** 画面に出す名前（無ければメールアドレス）。 */
+  readonly name!: string;
+  readonly avatarUrl!: string | null;
+  readonly role!: ManagementRole;
+  readonly status!: ManagementAccountStatus;
+
   /**
    * コンストラクタです。
    *
-   * @param name - 画面に出す名前
-   * @param avatarUrl - アバター画像の URL
-   * @param role - 権限
-   * @param status - 利用状態
+   * @param fields - 項目の値
    */
-  constructor(
-    readonly name: string,
-    readonly avatarUrl: string | null,
-    readonly role: ManagementRole,
-    readonly status: ManagementAccountStatus,
-  ) {}
+  constructor(fields: Omit<ManagementAccountMeVo, never>) {
+    assign(this, fields);
+  }
 
   /**
    * アカウントから作ります。
@@ -36,6 +37,6 @@ export class ManagementAccountMeVo {
    * @returns ログイン中のアカウント
    */
   static of(account: ManagementAccount): ManagementAccountMeVo {
-    return new ManagementAccountMeVo(account.displayName, account.avatarUrl, account.role, account.status);
+    return new ManagementAccountMeVo({ ...account, name: account.displayName });
   }
 }

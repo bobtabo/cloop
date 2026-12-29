@@ -4,10 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { components } from '@cloop/api';
 import type { ManagementRole } from '@cloop/shared';
 import { Home, Layers, Settings, ShieldCheck, Users } from 'lucide-react';
 
-import type { AdminAccount } from '../types/admin-account';
 import type { MenuGroup, MenuPage } from '../types/menu';
 import { hasRole } from './role';
 
@@ -71,7 +71,7 @@ const ALL_GROUPS: readonly MenuGroup[] = [...MENU_GROUPS, ACCOUNT_GROUP];
  * @returns 使える親のメニュー
  * @author satoshi.nagashiba@gmail.com
  */
-export function menuGroupsFor(account: AdminAccount): MenuGroup[] {
+export function menuGroupsFor(account: components['schemas']['ManagementAccountMe']): MenuGroup[] {
   return ALL_GROUPS.filter((group) => hasRole(account, group.role));
 }
 

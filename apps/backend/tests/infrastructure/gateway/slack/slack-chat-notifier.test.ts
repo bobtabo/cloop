@@ -25,7 +25,12 @@ describe('SlackChatNotifier', () => {
   it('利用申請を、承認・拒否のボタン付きでチャンネルに送る（名前の特別な文字は文字として出す）', async () => {
     const { fetch, notifier } = setup(() => json(200, { ok: true }));
     await notifier.postApprovalRequest(
-      new ApprovalRequestVo(3, '<b>太郎</b>', 'new@example.test', new Date('2026-06-01T00:00:00Z')),
+      new ApprovalRequestVo({
+        accountId: 3,
+        name: '<b>太郎</b>',
+        email: 'new@example.test',
+        requestedAt: new Date('2026-06-01T00:00:00Z'),
+      }),
     );
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://slack.com/api/chat.postMessage');
@@ -42,7 +47,12 @@ describe('SlackChatNotifier', () => {
 
   it('Slack がエラーを返したら ExternalServiceError、429 は rate_limited', async () => {
     const failed = setup(() => json(200, { ok: false, error: 'channel_not_found' }));
-    const request = new ApprovalRequestVo(3, null, 'new@example.test', new Date());
+    const request = new ApprovalRequestVo({
+      accountId: 3,
+      name: null,
+      email: 'new@example.test',
+      requestedAt: new Date(),
+    });
     await expect(failed.notifier.postApprovalRequest(request)).rejects.toBeInstanceOf(ExternalServiceError);
     const limited = setup(() => json(429, {}));
     await expect(limited.notifier.postApprovalRequest(request)).rejects.toMatchObject({ kind: 'rate_limited' });

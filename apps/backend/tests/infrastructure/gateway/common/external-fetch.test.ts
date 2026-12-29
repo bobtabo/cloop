@@ -195,4 +195,10 @@ describe('urlForLog', () => {
       ]),
     ).toBe('https://app.rakuten.example.test/search?applicationId=***&keyword=knit&token=abc');
   });
+
+  it('パスに秘密情報を含む URL は、パスとクエリを伏せる', () => {
+    expect(urlForLog('https://hooks.slack.com/actions/T1/123/secret?x=1', [], true)).toBe(
+      'https://hooks.slack.com/***',
+    );
+  });
 });

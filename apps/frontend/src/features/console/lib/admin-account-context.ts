@@ -4,9 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { components } from '@cloop/api';
 import { createContext } from 'react';
 
-import type { AdminAccount } from '../types/admin-account';
-
 /** ログイン中のアカウント（管理サイトの枠の中だけで使う）。 */
-export const AdminAccountContext = createContext<AdminAccount | null>(null);
+export const AdminAccountContext = createContext<components['schemas']['ManagementAccountMe'] | null>(null);

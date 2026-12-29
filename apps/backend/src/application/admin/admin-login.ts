@@ -68,17 +68,17 @@ export class AdminLogin {
   private loginOrRegister(dto: AdminLoginDto, email: string): Promise<AdminLoginVo> {
     return this.transactions.run(async () => {
       const now = this.service.now();
-      const account = await this.service.findByGoogleUserId(dto.identity.googleUserId);
+      const account = await this.service.lockByGoogleUserId(dto.identity.googleUserId);
       if (account === null) {
         const created = await this.service.register(ManagementAccount.register(dto.identity, email, now));
         this.service.logger.info('management_account_registered', { account_id: created.requiredId });
-        return new AdminLoginVo(created, true);
+        return new AdminLoginVo({ account: created, isNew: true });
       }
       // 拒否・停止されたアカウントは、ログインを記録しない
-      if (!account.canLogin) return new AdminLoginVo(account, false);
+      if (!account.canLogin) return new AdminLoginVo({ account, isNew: false });
       account.recordLogin(dto.identity, email, now);
       await this.service.save(account);
-      return new AdminLoginVo(account, false);
+      return new AdminLoginVo({ account, isNew: false });
     });
   }
 

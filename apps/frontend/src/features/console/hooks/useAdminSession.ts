@@ -6,18 +6,16 @@
 
 'use client';
 
-import { apiErrorOf, describeApiError, networkError } from '@cloop/api';
+import { apiErrorOf, type components, describeApiError, networkError } from '@cloop/api';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@/shared/api';
 
-import type { AdminAccount } from '../types/admin-account';
-
 /** ログイン中のアカウントの状態と操作。 */
 export type AdminSessionState = {
   /** ログイン中のアカウント（確かめている途中は null） */
-  me: AdminAccount | null;
+  me: components['schemas']['ManagementAccountMe'] | null;
   /** ログイン中のアカウントを読み込めなかったときの文言 */
   error: string | null;
   /** ログアウトして、ログインの画面へ戻ります。 */

@@ -6,13 +6,11 @@
 
 'use client';
 
-import { apiErrorOf, describeApiError, networkError } from '@cloop/api';
+import { apiErrorOf, type components, describeApiError, networkError } from '@cloop/api';
 import { ApprovalResult } from '@cloop/shared';
 import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@/shared/api';
-
-import type { ManagementAccount, Pager } from '../types/approval';
 
 /** 1 ページの件数。 */
 const PAGE_SIZE = 20;
@@ -20,8 +18,8 @@ const PAGE_SIZE = 20;
 /** 利用申請の一覧の状態と操作。 */
 export type ApprovalsState = {
   /** 利用申請中のアカウント（読み込む前は null） */
-  accounts: ManagementAccount[] | null;
-  pager: Pager | null;
+  accounts: components['schemas']['ManagementAccount'][] | null;
+  pager: components['schemas']['Pager'] | null;
   /** 読み込み・承認に失敗したときの文言 */
   error: string | null;
   /** 承認・拒否したときの文言 */
@@ -31,7 +29,7 @@ export type ApprovalsState = {
   /** ページを移ります。 */
   goTo: (page: number) => void;
   /** 利用申請を承認・拒否します。 */
-  decide: (account: ManagementAccount, result: ApprovalResult) => Promise<void>;
+  decide: (account: components['schemas']['ManagementAccount'], result: ApprovalResult) => Promise<void>;
 };
 
 /**
@@ -44,8 +42,8 @@ export function useApprovals(): ApprovalsState {
   const [page, setPage] = useState(1);
   // 承認・拒否したあとに読み込み直すための番号
   const [version, setVersion] = useState(0);
-  const [accounts, setAccounts] = useState<ManagementAccount[] | null>(null);
-  const [pager, setPager] = useState<Pager | null>(null);
+  const [accounts, setAccounts] = useState<components['schemas']['ManagementAccount'][] | null>(null);
+  const [pager, setPager] = useState<components['schemas']['Pager'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -73,7 +71,7 @@ export function useApprovals(): ApprovalsState {
     };
   }, [page, version]);
 
-  const decide = useCallback(async (account: ManagementAccount, result: ApprovalResult) => {
+  const decide = useCallback(async (account: components['schemas']['ManagementAccount'], result: ApprovalResult) => {
     setBusyId(account.id);
     setError(null);
     setNotice(null);

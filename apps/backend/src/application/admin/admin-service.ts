@@ -80,6 +80,20 @@ export class AdminService {
   }
 
   /**
+   * Google の利用者 ID のアカウントを返し、トランザクションの終わりまで行をロックします。
+   * ログインの記録が、同時に行われた承認・拒否を古い値で上書きしないようにします。
+   *
+   * @param googleUserId - Google の利用者 ID
+   * @returns アカウント。
+   * 無ければ null
+   */
+  async lockByGoogleUserId(googleUserId: string): Promise<ManagementAccount | null> {
+    const account = await this.findByGoogleUserId(googleUserId);
+    if (account === null) return null;
+    return this.deps.accounts.lockById(new ManagementAccountCondition({ id: account.requiredId }));
+  }
+
+  /**
    * メールアドレスのアカウントを 1 件返し、トランザクションの終わりまで行をロックします。
    *
    * @param email - メールアドレス
