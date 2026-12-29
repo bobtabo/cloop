@@ -167,6 +167,8 @@ pnpm frontend
 
 ビルド（静的エクスポート）は `pnpm --filter @cloop/frontend build` で、`out/` に出力されます。
 
+Next.js の開発サーバーは、AI 向けの注意書き（`apps/frontend/AGENTS.md`）を自動で作ります。cloop では AI 向けの決まりをルートの `AGENTS.md` だけに書くため、`next.config.ts` の `agentRules: false`・`experimental.agentUpgrade: false` で作らせないようにしています。
+
 ## :test_tube: テスト
 
 単体テスト（画面の部品・Hooks・メニュー）は Vitest と Testing Library、E2E テストは Playwright で動かします（[#52](https://github.com/bobtabo/cloop/issues/52)）。
