@@ -10,7 +10,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { JobOutcome } from '../../../src/application/job/job-run';
 import { captureLogger } from '../../helpers/test-helpers';
 import { getLogContext } from '../../../src/support/logging/log-context';
-import { createSqsJobHandler, parseJobMessage } from '../../../src/presentation/job/sqs-job-handler';
+import {
+  createSqsJobHandler,
+  parseApprovalMessage,
+  parseJobMessage,
+} from '../../../src/presentation/job/sqs-job-handler';
 
 const record = (id: string, body: unknown, receiveCount = 1): SQSRecord =>
   ({
@@ -31,22 +35,52 @@ describe('parseJobMessage', () => {
   });
 });
 
+const interaction = {
+  kind: 'approval_interaction',
+  accountId: 3,
+  result: 'approved',
+  chatUserId: 'U1',
+  responseUrl: 'https://hooks.slack.com/actions/1',
+  requestId: 'req-2',
+};
+
+describe('parseApprovalMessage', () => {
+  it('利用申請の通知・承認の操作のメッセージだけを読む', () => {
+    const request = { kind: 'approval_request', accountId: 3 };
+    expect(parseApprovalMessage(JSON.stringify(request))).toEqual(request);
+    expect(parseApprovalMessage(JSON.stringify(interaction))).toEqual(interaction);
+    expect(parseApprovalMessage(JSON.stringify({ ...request, accountId: 0 }))).toBeNull();
+    expect(parseApprovalMessage(JSON.stringify({ ...interaction, result: 'maybe' }))).toBeNull();
+    expect(parseApprovalMessage(JSON.stringify(body))).toBeNull();
+    expect(parseApprovalMessage('broken')).toBeNull();
+  });
+});
+
 describe('createSqsJobHandler', () => {
-  const setup = (outcome: (id: string) => Promise<JobOutcome>) => {
+  const setup = (
+    outcome: (id: string) => Promise<JobOutcome>,
+    approval: () => Promise<void> = () => Promise.resolve(),
+  ) => {
     const { logger, lines } = captureLogger();
     const delay = vi.fn(() => Promise.resolve());
     const processJob = vi.fn((dto: { message: { jobId: string } }) => outcome(dto.message.jobId));
     const cleanupAccount = vi.fn((dto: { message: { userId: number } }) => outcome(`cleanup-${dto.message.userId}`));
+    const notify = vi.fn(approval);
+    const chatApprove = vi.fn(approval);
     return {
       handler: createSqsJobHandler({
         jobRun: { execute: processJob },
         accountCleanup: { execute: cleanupAccount },
+        approvalRequestNotify: { execute: notify },
+        chatApproval: { execute: chatApprove },
         queue: { delay },
         logger,
       }),
       delay,
       processJob,
       cleanupAccount,
+      notify,
+      chatApprove,
       lines,
     };
   };
@@ -93,5 +127,25 @@ describe('createSqsJobHandler', () => {
     expect(processJob).not.toHaveBeenCalled();
     expect(result).toEqual({ batchItemFailures: [{ itemIdentifier: 'm1' }] });
     expect(delay).toHaveBeenCalledWith('handle-m1', 30);
+  });
+
+  it('利用申請の通知・承認の操作は、それぞれの UseCase に渡し、失敗は再配信で再試行する', async () => {
+    const ok = setup(() => Promise.resolve({ action: 'done' }));
+    const request = record('m1', { kind: 'approval_request', accountId: 3 });
+    expect(await ok.handler(event(request, record('m2', interaction)))).toEqual({ batchItemFailures: [] });
+    expect(ok.notify).toHaveBeenCalledWith(expect.objectContaining({ accountId: 3 }));
+    expect(ok.chatApprove).toHaveBeenCalledWith({
+      accountId: 3,
+      result: 'approved',
+      chatUserId: 'U1',
+      responseUrl: 'https://hooks.slack.com/actions/1',
+    });
+    expect(ok.processJob).not.toHaveBeenCalled();
+    const failed = setup(
+      () => Promise.resolve({ action: 'done' }),
+      () => Promise.reject(new Error('slack down')),
+    );
+    expect(await failed.handler(event(request))).toEqual({ batchItemFailures: [{ itemIdentifier: 'm1' }] });
+    expect(failed.lines.find((line) => line.message === 'approval_job_failed')).toMatchObject({ level: 'error' });
   });
 });

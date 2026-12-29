@@ -12,21 +12,21 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@/shared/api';
 
-/** ログイン中の管理者の状態と操作。 */
+/** ログイン中のアカウントの状態と操作。 */
 export type AdminSessionState = {
-  /** ログイン中の管理者（確かめている途中は null） */
-  me: components['schemas']['AdminMe'] | null;
-  /** ログイン中の管理者を読み込めなかったときの文言 */
+  /** ログイン中のアカウント（確かめている途中は null） */
+  me: components['schemas']['ManagementAccountMe'] | null;
+  /** ログイン中のアカウントを読み込めなかったときの文言 */
   error: string | null;
   /** ログアウトして、ログインの画面へ戻ります。 */
   logout: () => void;
 };
 
 /**
- * ログイン中の管理者を読み込みます。
+ * ログイン中のアカウントを読み込みます。
  * ログインしていなければ、ログインの画面へ戻ります。
  *
- * @returns ログイン中の管理者の状態と操作
+ * @returns ログイン中のアカウントの状態と操作
  * @author satoshi.nagashiba@gmail.com
  */
 export function useAdminSession(): AdminSessionState {

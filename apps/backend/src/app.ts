@@ -10,7 +10,9 @@ import type { ProductSearcher } from './domain/product/gateway/product-searcher'
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
-import type { AdminRepository } from './domain/admin/repository/admin-repository';
+import type { ManagementAccountApprovalRepository } from './domain/admin/repository/management-account-approval-repository';
+import type { ManagementAccountRepository } from './domain/admin/repository/management-account-repository';
+import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
 import type { Cache } from './support/cache/cache';
@@ -44,6 +46,8 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
+import { managementAccountRoute } from './presentation/route/management-account-route';
+import { slackInteractionRoute } from './presentation/route/slack-interaction-route';
 import { authRoute } from './presentation/route/auth-route';
 import { healthRoute } from './presentation/route/health-route';
 import { itemRoute } from './presentation/route/item-route';
@@ -82,11 +86,16 @@ export type AppDependencies = {
     /** 退会の後片付けのキュー。 */
     jobQueue: Pick<JobQueue, 'sendAccountCleanup'>;
   };
-  /** 管理サイトの認証（ログイン状態の置き場所・トランザクションは auth と同じものを使う）。 */
+  /** 管理サイトの認証・利用承認（ログイン状態の置き場所・トランザクションは auth と同じものを使う、#230）。 */
   admin: {
     /** 管理サイトの Google のログインの検証。 */
     verifier: AdminAuthVerifier;
-    admins: AdminRepository;
+    accounts: ManagementAccountRepository;
+    approvals: ManagementAccountApprovalRepository;
+    /** Slack の署名の確認（Slack App の設定が無ければ null）。 */
+    chatVerifier: ChatRequestVerifier | null;
+    /** 利用申請の通知・Slack の操作のキュー。 */
+    jobQueue: Pick<JobQueue, 'sendApprovalRequest' | 'sendApprovalInteraction'>;
   };
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
@@ -239,16 +248,16 @@ export function createApp(deps: AppDependencies) {
   app.route('/', healthRoute);
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   const adminSessions = new AdminSessionStore(deps.auth.sessionCache, now);
-  app.route(
-    '/',
-    adminAuthRoute({
-      ...deps.admin,
-      transactions: deps.auth.transactions,
-      sessions: adminSessions,
-      authenticateAdmin: adminAuthenticator({ sessions: adminSessions, webOrigins: deps.config.webOrigins }),
-      now,
-    }),
-  );
+  const admin = {
+    ...deps.admin,
+    transactions: deps.auth.transactions,
+    sessions: adminSessions,
+    authenticateAdmin: adminAuthenticator({ sessions: adminSessions, webOrigins: deps.config.webOrigins }),
+    now,
+  };
+  app.route('/', adminAuthRoute(admin));
+  app.route('/', managementAccountRoute(admin));
+  app.route('/', slackInteractionRoute(admin));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
   mountClosetRoutes(app, deps, { authenticate, now });

@@ -57,13 +57,11 @@ describe('Google の認可画面から戻ってきた画面', () => {
     });
   });
 
-  it('管理者として登録されていなければ、文言とログインの画面へ戻るリンクを出す', async () => {
-    fetchMock.mockResolvedValue(json(401, { message: 'not_admin' }));
+  it('利用できないアカウントなら、文言とログインの画面へ戻るリンクを出す', async () => {
+    fetchMock.mockResolvedValue(json(403, { message: 'account_not_active' }));
     returnFromGoogle('code=auth-code&state=state-1');
     render(<AuthCallbackScreen />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '管理者として登録されていないため、ログインできません。',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('このアカウントは利用できません。');
     expect(screen.getByRole('link', { name: 'ログインの画面へ戻る' })).toHaveAttribute('href', '/');
     expect(navigation.replace).not.toHaveBeenCalled();
   });

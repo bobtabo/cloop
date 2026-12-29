@@ -36,6 +36,20 @@
       "when": 1798546924373,
       "tag": "0004_add_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1798558248543,
+      "tag": "0005_drop_admins",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1798558248842,
+      "tag": "0006_add_management_accounts",
+      "breakpoints": true
     }
   ]
 }

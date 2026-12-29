@@ -48,7 +48,7 @@ Component
     │  UI レンダリング
     ▼
 Custom Hook
-    │  状態管理（ログイン中の管理者・サイドバーの開閉・メニューの開閉など）
+    │  状態管理（ログイン中のアカウント・サイドバーの開閉・メニューの開閉・利用申請など）
     ▼
 API クライアント（@cloop/api）
     │  Admin API（クッキーで認証）
@@ -57,9 +57,10 @@ API クライアント（@cloop/api）
 ### 認証
 
 - ログインは Google だけです。ボタンで Google の認可画面へ移り（PKCE・state・nonce を付ける）、`/auth/callback` に戻ってきたら、認可コードを Admin API（`POST /admin/auth/login`）に送ります。
-- 管理者として登録されていれば、バックエンドがログイン状態を HttpOnly のクッキーで返し、ホームへ移ります。登録されていなければ、文言とログインの画面へ戻るリンクを出します。
-- ログインしたあとの画面は、開くたびにログイン中の管理者（`GET /admin/auth/me`）を確かめ、ログインしていなければログインの画面へ戻ります。アカウントのメニューには、Google の名前とアバターを出します。
-- 管理者の登録は、バックエンドの `db:seed`（`SEED_ADMIN_EMAIL`）で行います（[`apps/backend`](../backend/README.md)）。
+- バックエンドがログイン状態を HttpOnly のクッキーで返し、ホームへ移ります。初めてログインしたアカウントは、利用申請中（権限 `guest`）で登録されます。拒否・停止されたアカウントは、文言とログインの画面へ戻るリンクを出します。
+- ログインしたあとの画面は、開くたびにログイン中のアカウント（`GET /admin/auth/me`）を確かめ、ログインしていなければログインの画面へ戻ります。アカウントのメニューには、Google の名前とアバターを出します。
+- 権限でメニューを出し分けます（`features/console/lib/role.ts`）。Guest にはホームだけを出し、ホームに利用申請中であることを出します。権限の無い画面を開いても、中身を出しません（業務の API は、バックエンドでも拒みます）。
+- 最初の Administrator は、バックエンドのコマンド（`admin:bootstrap`）で登録します。2 人目からは、Administrator が「利用申請」の画面か Slack で承認します（[`apps/backend`](../backend/README.md)）。
 
 ## :file_folder: ディレクトリ構成
 
@@ -72,11 +73,12 @@ apps/frontend/
 │   │   ├── globals.css         # デザインのトークン（Tailwind CSS の @theme）
 │   │   ├── page.tsx            # ログイン
 │   │   ├── auth/callback/      # Google の認可画面から戻る画面
-│   │   ├── (console)/          # ログインしたあとの画面（枠は layout.tsx）。ホームは home、各メニューの画面は [slug]
+│   │   ├── (console)/          # ログインしたあとの画面（枠は layout.tsx）。ホームは home、利用申請は approvals、準備中の各メニューの画面は [slug]
 │   │   └── terms/・privacy/    # 利用規約・プライバシーポリシー（スマホアプリが開く）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・lib）
 │   │   ├── auth/               # ログインの画面・Google の認可（lib/authorization.ts）・戻ってきたときのログイン
-│   │   ├── console/            # 管理サイトの枠（上部・サイドバー・アカウントのメニュー）・ログイン中の管理者（hooks/useAdminSession.ts）と、メニューの一覧（lib/menu.ts）
+│   │   ├── console/            # 管理サイトの枠（上部・サイドバー・アカウントのメニュー）・ログイン中のアカウント（hooks/useAdminSession.ts・useAdminAccount.ts）と、メニューの一覧（lib/menu.ts）・権限の判定（lib/role.ts）
+│   │   ├── approval/           # 利用申請（アカウントの承認・拒否）
 │   │   ├── home/               # ホーム
 │   │   └── policy/             # 利用規約・プライバシーポリシー
 │   └── shared/                 # どの機能にも属さない共通処理
@@ -110,11 +112,14 @@ apps/frontend/
 
 サイドバーのメニューは `features/console/lib/menu.ts` の 1 か所で決め、メニュー・画面のパス・見出しに使います。
 
-| 親のメニュー | 子のメニュー（パス） |
-|---|---|
-| ユーザー管理 | ユーザー一覧（`/users`）・管理者一覧（`/admins`） |
-| マスター管理 | カテゴリ一覧（`/categories`）・ブランド一覧（`/brands`） |
-| システム管理 | お知らせ管理（`/announcements`）・システム設定（`/settings`） |
+| 親のメニュー | 子のメニュー（パス） | 使える権限 |
+|---|---|---|
+| ユーザー管理 | ユーザー一覧（`/users`）・管理者一覧（`/admins`） | Operator 以上 |
+| マスター管理 | カテゴリ一覧（`/categories`）・ブランド一覧（`/brands`） | Operator 以上 |
+| システム管理 | お知らせ管理（`/announcements`）・システム設定（`/settings`） | Operator 以上 |
+| アカウント管理 | 利用申請（`/approvals`） | Administrator |
+
+- 利用申請のほかの画面は準備中です（別途設計します）。
 
 - 親のメニューは、1 つだけ開くアコーディオンです。最初は、いまの画面を持つ親のメニューを開きます。
 - 選んでいるメニューを目立たせます（親のメニューを閉じているときは、親のメニューを目立たせます）。
@@ -145,7 +150,7 @@ pnpm install
 
 ### 2. 環境変数
 
-`.env.example` をコピーして `.env.local` を作り、Google の Web のクライアント ID（`NEXT_PUBLIC_GOOGLE_CLIENT_ID`、バックエンドの `GOOGLE_WEB_CLIENT_ID` と同じ値）を書きます。<br/>
+`.env.example` をコピーして `.env.local` を作り、管理サイト専用の Google のクライアント ID（`NEXT_PUBLIC_GOOGLE_CLIENT_ID`、バックエンドの `GOOGLE_ADMIN_CLIENT_ID` と同じ値）を書きます。<br/>
 Google のクライアントには、承認済みの JavaScript 生成元に `http://localhost:3001`、リダイレクト URI に `http://localhost:3001/auth/callback` を登録します。
 
 ```bash
@@ -161,6 +166,8 @@ pnpm frontend
 ```
 
 ビルド（静的エクスポート）は `pnpm --filter @cloop/frontend build` で、`out/` に出力されます。
+
+Next.js の開発サーバーは、AI 向けの注意書き（`apps/frontend/AGENTS.md`）を自動で作ります。cloop では AI 向けの決まりをルートの `AGENTS.md` だけに書くため、`next.config.ts` の `agentRules: false`・`experimental.agentUpgrade: false` で作らせないようにしています。
 
 ## :test_tube: テスト
 

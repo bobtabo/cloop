@@ -47,6 +47,8 @@ describe('connectionConfigFromEnv', () => {
       AUTH_CLIENT_TOKEN: 'client-token',
       GOOGLE_WEB_CLIENT_ID: 'google-web',
       GOOGLE_WEB_CLIENT_SECRET: 'google-secret',
+      GOOGLE_ADMIN_CLIENT_ID: 'google-admin',
+      GOOGLE_ADMIN_CLIENT_SECRET: 'google-admin-secret',
       LINE_CHANNEL_ID: '1234567890',
       LINE_CHANNEL_SECRET: 'line-secret',
       AMAZON_CLIENT_ID: 'amazon',

@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { ManagementRole } from '@cloop/shared';
 import type { LucideIcon } from 'lucide-react';
 
 /** サイドバーの子のメニュー（1 つの画面）。 */
@@ -22,6 +23,8 @@ export type MenuGroup = {
   label: string;
   /** アイコン */
   icon: LucideIcon;
+  /** 使える権限（この権限以上のアカウントにだけ出す） */
+  role: ManagementRole;
   /** 子のメニュー */
   children: readonly MenuLeaf[];
 };

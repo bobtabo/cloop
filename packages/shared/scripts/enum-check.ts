@@ -5,11 +5,14 @@
  */
 
 import {
+  ApprovalResult,
   Category,
   Color,
   ExternalService,
   Feeling,
   Lifestyle,
+  ManagementAccountStatus,
+  ManagementRole,
   Provider,
   Region,
   Scene,
@@ -43,6 +46,9 @@ export const enumByName: Record<string, { readonly codes: readonly string[] }> =
   temperature_tendency: TemperatureTendency,
   lifestyle: Lifestyle,
   Provider: Provider,
+  ManagementRole: ManagementRole,
+  ManagementAccountStatus: ManagementAccountStatus,
+  ApprovalResult: ApprovalResult,
 };
 
 /** OpenAPI のドキュメントから集めた結果。 */

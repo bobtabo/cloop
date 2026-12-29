@@ -147,6 +147,38 @@ const socialLogin = ({ reader, isAws }: Section): Config['socialLogin'] => {
 };
 
 /**
+ * 管理サイト専用の Google のクライアントの設定を読みます。
+ *
+ * @param section - 設定を読む組
+ * @returns 管理サイトの Google のクライアントの設定（省いたときは null）
+ */
+const adminGoogle = ({ reader, isAws }: Section): Config['adminGoogle'] => {
+  const values = reader.group('管理サイトの Google', ['GOOGLE_ADMIN_CLIENT_ID', 'GOOGLE_ADMIN_CLIENT_SECRET'], isAws);
+  return values ? { clientId: values.GOOGLE_ADMIN_CLIENT_ID, clientSecret: values.GOOGLE_ADMIN_CLIENT_SECRET } : null;
+};
+
+/**
+ * Slack App の設定を読みます（どの環境でも省けます）。
+ *
+ * @param section - 設定を読む組
+ * @returns Slack App の設定（省いたときは null）
+ */
+const slack = ({ reader }: Section): Config['slack'] => {
+  const values = reader.group(
+    'Slack ',
+    ['SLACK_BOT_TOKEN', 'SLACK_SIGNING_SECRET', 'SLACK_APPROVAL_CHANNEL_ID'] as const,
+    false,
+  );
+  return values
+    ? {
+        botToken: values.SLACK_BOT_TOKEN,
+        signingSecret: values.SLACK_SIGNING_SECRET,
+        approvalChannelId: values.SLACK_APPROVAL_CHANNEL_ID,
+      }
+    : null;
+};
+
+/**
  * Web のオリジンの一覧（カンマ区切り）を読みます。
  * オリジンはスキーム・ホスト・ポートだけ（末尾の / やパスを含めない）で、* は使いません（#29）。
  *
@@ -214,6 +246,8 @@ export function parseConfig(env: EnvSource): Config {
     },
     authServer: authServer(section),
     socialLogin: socialLogin(section),
+    adminGoogle: adminGoogle(section),
+    slack: slack(section),
     gemini: gemini(section),
     productSearch: productSearch(section),
   };

@@ -30,6 +30,11 @@ export type ExternalFetchOptions = {
   /** ログで値を伏せるクエリパラメーター（API キーなどの秘密情報、#49）。 */
   secretQueryParams?: readonly string[];
   /**
+   * ログで URL のパスを伏せるか（パスに秘密情報を含む URL、Slack の返信の URL など）。
+   * 既定は false。
+   */
+  secretPath?: boolean;
+  /**
    * 再試行を含む、毎回の呼び出しの前に待つ処理（呼び出しの間隔の管理など）。
    * 投げた例外（429 など）は、そのまま呼び出し側に返す。
    */
@@ -60,13 +65,19 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * ログに出す URL を作ります。
  * 秘密情報のクエリパラメーターは伏せます（#49）。
+ * パスに秘密情報を含む URL は、パスとクエリを伏せます。
  *
  * @param input - 呼び出す URL
  * @param secretQueryParams - 伏せるクエリパラメーター
+ * @param secretPath - パスを伏せるか
  * @returns ログに出す URL
  */
-export function urlForLog(input: string | URL, secretQueryParams: readonly string[] = []): string {
+export function urlForLog(input: string | URL, secretQueryParams: readonly string[] = [], secretPath = false): string {
   const url = new URL(input);
+  if (secretPath) {
+    url.pathname = '/***';
+    url.search = '';
+  }
   for (const name of secretQueryParams) {
     if (url.searchParams.has(name)) url.searchParams.set(name, '***');
   }
@@ -90,7 +101,7 @@ export function createExternalFetch(logger: Logger, fetchImpl: typeof fetch = gl
     const retries = options.retries ?? 0;
     const delay = options.retryDelayMs ?? 200;
     const method = (init.method ?? 'GET').toUpperCase();
-    const url = urlForLog(input, options.secretQueryParams);
+    const url = urlForLog(input, options.secretQueryParams, options.secretPath);
 
     let lastError: unknown;
     for (let attempt = 0; attempt <= retries; attempt += 1) {

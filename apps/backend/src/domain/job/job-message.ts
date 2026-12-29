@@ -4,6 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { ApprovalResult } from '@cloop/shared';
+
 import type { JobType } from './job';
 
 /**
@@ -23,3 +25,25 @@ export type JobMessage = {
  * 画像解析などのジョブ（Valkey に状態を持つ）とは違い、状態を持たず、ユーザー ID だけを持つ。
  */
 export type AccountCleanupMessage = { kind: 'account_cleanup'; userId: number; requestId?: string };
+
+/**
+ * 管理サイトの利用申請を通知するメッセージ（#230）。
+ * 初回ログインで登録したアカウントの ID だけを持つ。
+ */
+export type ApprovalRequestMessage = { kind: 'approval_request'; accountId: number; requestId?: string };
+
+/**
+ * チャット（Slack）の承認・拒否のボタンの操作を処理するメッセージ（#230）。
+ * 署名を確かめた操作の内容を持ち、承認者の確認・承認・結果の返信はワーカーで行う。
+ */
+export type ApprovalInteractionMessage = {
+  kind: 'approval_interaction';
+  /** 承認・拒否するアカウントの ID。 */
+  accountId: number;
+  result: ApprovalResult;
+  /** ボタンを押した人のチャットの利用者 ID。 */
+  chatUserId: string;
+  /** 結果を返信する URL（操作ごとにチャットが発行する）。 */
+  responseUrl: string;
+  requestId?: string;
+};

@@ -7,7 +7,11 @@
 import { expect, type Page, test } from '@playwright/test';
 
 // Google の認可画面と Admin API の代わりに応答し、ログインの流れを確かめる（バックエンドは動かさない）
-async function mockAdminLogin(page: Page, { admin = true } = {}) {
+type Me = { name: string; avatar_url: null; role: string; status: string };
+
+const OPERATOR: Me = { name: '管理 太郎', avatar_url: null, role: 'operator', status: 'active' };
+
+async function mockAdminLogin(page: Page, { active = true, me = OPERATOR } = {}) {
   let loggedIn = false;
   const logins: unknown[] = [];
   await page.route('https://accounts.google.com/**', (route) => {
@@ -22,15 +26,15 @@ async function mockAdminLogin(page: Page, { admin = true } = {}) {
     const json = (status: number, body: unknown) => route.fulfill({ status, json: body });
     if (path.endsWith('/login')) {
       logins.push(request.postDataJSON());
-      if (!admin) return json(401, { message: 'not_admin' });
+      if (!active) return json(403, { message: 'account_not_active' });
       loggedIn = true;
-      return json(200, { name: '管理 太郎', avatar_url: null });
+      return json(200, me);
     }
     if (path.endsWith('/logout')) {
       loggedIn = false;
       return json(200, { message: 'SUCCESS' });
     }
-    return loggedIn ? json(200, { name: '管理 太郎', avatar_url: null }) : json(401, { message: 'unauthenticated' });
+    return loggedIn ? json(200, me) : json(401, { message: 'unauthenticated' });
   });
   return { logins };
 }
@@ -73,13 +77,66 @@ test('ログインしていなければ、ホームを開いてもログイン�
   await expect(page.getByRole('heading', { name: 'Admin Console' })).toBeVisible();
 });
 
-test('管理者として登録されていなければ、ログインできない', async ({ page }) => {
-  await mockAdminLogin(page, { admin: false });
+test('利用できないアカウントは、ログインできない', async ({ page }) => {
+  await mockAdminLogin(page, { active: false });
   await page.goto('/');
   await page.getByRole('button', { name: 'Google でログイン' }).click();
-  await expect(page.getByText('管理者として登録されていないため、ログインできません。')).toBeVisible();
+  await expect(page.getByText('このアカウントは利用できません。')).toBeVisible();
   await page.getByRole('link', { name: 'ログインの画面へ戻る' }).click();
   await expect(page.getByRole('heading', { name: 'Admin Console' })).toBeVisible();
+});
+
+test('初めてログインしたアカウント（利用申請中）は、ホームだけを使え、承認を待つことを知らせる', async ({ page }) => {
+  await mockAdminLogin(page, { me: { ...OPERATOR, role: 'guest', status: 'pending' } });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Google でログイン' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByText('利用申請中です。')).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'メインメニュー' });
+  await expect(menu.getByRole('button', { name: 'ユーザー管理' })).toHaveCount(0);
+  await page.goto('/users');
+  await expect(page.getByText('この画面を使う権限がありません。')).toBeVisible();
+});
+
+test('Administrator は、利用申請の画面で承認できる', async ({ page }) => {
+  await mockAdminLogin(page, { me: { ...OPERATOR, role: 'administrator' } });
+  let pending = [
+    {
+      id: 3,
+      email: 'new@example.test',
+      name: '新人 花子',
+      avatar_url: null,
+      role: 'guest',
+      status: 'pending',
+      created_at: '2026-06-01T09:05:00+09:00',
+      last_login_at: '2026-06-01T09:05:00+09:00',
+    },
+  ];
+  const decisions: unknown[] = [];
+  await page.route('**/api/admin/accounts**', (route) => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      decisions.push({ path: new URL(request.url()).pathname, body: request.postDataJSON() });
+      const [account] = pending;
+      pending = [];
+      return route.fulfill({ status: 200, json: { ...account, role: 'operator', status: 'active' } });
+    }
+    return route.fulfill({
+      status: 200,
+      json: { data: pending, pager: { current_page: 1, last_page: 1, per_page: 20, total: pending.length } },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Google でログイン' }).click();
+  const menu = page.getByRole('navigation', { name: 'メインメニュー' });
+  await menu.getByRole('button', { name: 'アカウント管理' }).click();
+  await menu.getByRole('link', { name: '利用申請' }).click();
+  await expect(page).toHaveURL(/\/approvals$/);
+  await expect(page).toHaveTitle('利用申請 | cloop Admin Console');
+  await page.getByRole('button', { name: '新人 花子 さんを承認' }).click();
+  await expect(page.getByText('新人 花子 さんの利用申請を承認しました。')).toBeVisible();
+  await expect(page.getByText('利用申請はありません。')).toBeVisible();
+  expect(decisions).toEqual([{ path: '/api/admin/accounts/3/approvals/store', body: { result: 'approved' } }]);
 });
 
 test('メニューに無い画面は、見つからない', async ({ page }) => {

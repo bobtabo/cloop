@@ -4,11 +4,16 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AccountCleanupMessage, JobMessage } from '../job-message';
+import type {
+  AccountCleanupMessage,
+  ApprovalInteractionMessage,
+  ApprovalRequestMessage,
+  JobMessage,
+} from '../job-message';
 
 /**
  * ジョブのキューのインターフェースです（#13、実装は SQS）。
- * 画像解析などのジョブと、退会の後片付け（#30）を同じキューに送ります。
+ * 画像解析などのジョブと、退会の後片付け（#30）・管理サイトの利用申請の通知（#230）を同じキューに送ります。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
@@ -26,6 +31,20 @@ export interface JobQueue {
    * @param message - 後片付けのメッセージ
    */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void>;
+
+  /**
+   * 管理サイトの利用申請の通知のメッセージを送ります。
+   *
+   * @param message - 利用申請の通知のメッセージ
+   */
+  sendApprovalRequest(message: ApprovalRequestMessage): Promise<void>;
+
+  /**
+   * チャットの承認・拒否の操作のメッセージを送ります。
+   *
+   * @param message - 承認・拒否の操作のメッセージ
+   */
+  sendApprovalInteraction(message: ApprovalInteractionMessage): Promise<void>;
 
   /**
    * 再試行までの間隔（受け取ったメッセージが、次に受け取れるようになるまでの時間）を決めます。
