@@ -37,8 +37,10 @@
 | **着用履歴管理** | 着用したアイテム、履歴、着用時の評価の管理。 |
 | **ユーザー管理** | ソーシャルログインと利用設定の管理。 |
 | **ファッション情報連携** | 外部の商品情報を参照・連携する機能の検討。 |
+| **管理サイト** | 管理者向けの Web サイト（ユーザー・マスター・システムの管理）。 |
 
 > [!NOTE]
+> 利用者向けの機能はスマホアプリで、管理者向けの機能は Web の管理サイトで提供します。<br/>
 > 機能の詳細と初期リリース範囲は検討中です。<br/>
 > コーディネート提案結果の永続保存は予定しておらず、再提案時の比較に必要な直近の結果を一時保持する方針です。
 
@@ -46,7 +48,7 @@
 
 | 領域 | 技術・サービス |
 |:---|:---|
-| Web フロントエンド | TypeScript / React / Next.js / Tailwind CSS |
+| Web フロントエンド（管理サイト） | TypeScript / React / Next.js / Tailwind CSS / Lucide |
 | モバイル | TypeScript / React Native / Expo |
 | バックエンド | TypeScript / Hono / Drizzle ORM |
 | データベース | MySQL |
@@ -128,7 +130,7 @@ cloop/
 ├── .devin/                    # Devin の設定
 ├── .github/                   # GitHub Actions（CI・API 仕様の公開）、Issue テンプレート
 ├── apps/
-│   ├── frontend/              # Web アプリケーション
+│   ├── frontend/              # 管理サイト（Web）
 │   ├── mobile/                # モバイルアプリケーション
 │   └── backend/               # API
 ├── packages/                  # 共通パッケージ
@@ -160,7 +162,7 @@ cloop/
 
 | ディレクトリ | 内容 | ドキュメント |
 |:---|:---|:---|
-| **`apps/frontend/`** | Web アプリケーション（React / Next.js） | [README.md](./apps/frontend/README.md) |
+| **`apps/frontend/`** | 管理サイト（React / Next.js） | [README.md](./apps/frontend/README.md) |
 | **`apps/mobile/`** | モバイルアプリケーション（React Native / Expo） | [README.md](./apps/mobile/README.md) |
 | **`apps/backend/`** | API（Hono / Drizzle ORM） | [README.md](./apps/backend/README.md) |
 | **`packages/`** | 共通パッケージ | [README.md](./packages/README.md) |
