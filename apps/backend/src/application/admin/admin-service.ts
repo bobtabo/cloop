@@ -6,6 +6,7 @@
 
 import type { ApprovalChannel, ApprovalResult, ManagementRole } from '@cloop/shared';
 
+import { ManagementAccountApprovalCondition } from '../../domain/admin/condition/management-account-approval-condition';
 import { ManagementAccountCondition } from '../../domain/admin/condition/management-account-condition';
 import type { ManagementAccount } from '../../domain/admin/entity/management-account';
 import { ManagementAccountApproval } from '../../domain/admin/entity/management-account-approval';
@@ -247,6 +248,20 @@ export class AdminService {
       approver_id: approver?.requiredId ?? null,
       channel,
     });
+  }
+
+  /**
+   * アカウントの最後の利用承認の記録を返します。
+   *
+   * @param accountId - アカウントの ID
+   * @returns 最後の記録。
+   * 無ければ null
+   */
+  async findLastApproval(accountId: number): Promise<ManagementAccountApproval | null> {
+    const approvals = await this.deps.approvals.findByCondition(
+      new ManagementAccountApprovalCondition({ managementAccountId: accountId }),
+    );
+    return approvals.at(-1) ?? null;
   }
 
   /**

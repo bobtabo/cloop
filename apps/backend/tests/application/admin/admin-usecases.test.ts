@@ -114,6 +114,22 @@ describe('ChatApproval', () => {
   });
 });
 
+describe('ChatApproval（再配信）', () => {
+  it('決めたあとに返信できず再配信されたときは、記録を増やさずに結果の返信をもう一度送る', async () => {
+    const { accounts, approvals, notifier, service } = setup();
+    accounts.add('boss@example.test', 'administrator', 'active');
+    const pending = accounts.add('new@example.test');
+    notifier.emails.set('U1', 'boss@example.test');
+    notifier.emails.set('U2', 'boss@example.test');
+    const usecase = new ChatApproval(service, immediateTransactions, notifier);
+    await usecase.execute(chatDto(pending.requiredId));
+    await usecase.execute(chatDto(pending.requiredId));
+    await usecase.execute(chatDto(pending.requiredId, 'rejected'));
+    expect(approvals.rows).toHaveLength(1);
+    expect(notifier.replies.map((entry) => entry.reply.kind)).toEqual(['decided', 'decided', 'already_decided']);
+  });
+});
+
 describe('AdminBootstrap', () => {
   it('Administrator がいなければ、1 回ログインしたアカウントを Administrator・利用中にし、記録する', async () => {
     const { accounts, approvals, service } = setup();

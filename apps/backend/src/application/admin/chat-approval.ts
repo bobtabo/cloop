@@ -70,9 +70,34 @@ export class ChatApproval {
         decidedAt: account.updatedAt,
       };
     } catch (error) {
-      if (error instanceof ConflictError && error.code === 'already_decided') return { kind: 'already_decided' };
+      if (error instanceof ConflictError && error.code === 'already_decided') return this.alreadyDecided(dto, approver);
       if (error instanceof NotFoundError) return { kind: 'not_found' };
       throw error;
     }
+  }
+
+  /**
+   * すでに決まった申請への返信を返します。
+   * 同じ人が Slack で同じ結果に決めた記録なら、決めたあとに返信できなかった再配信とみなし、結果の返信をもう一度作ります。
+   *
+   * @param dto - 入力の DTO
+   * @param approver - 承認者
+   * @returns 返信の内容
+   */
+  private async alreadyDecided(dto: ChatApprovalDto, approver: ManagementAccount): Promise<ApprovalReply> {
+    const [last, account] = await Promise.all([
+      this.service.findLastApproval(dto.accountId),
+      this.service.findById(dto.accountId),
+    ]);
+    const retried =
+      last?.channel === 'slack' && last.approverAccountId === approver.requiredId && last.result === dto.result;
+    if (!retried || account === null) return { kind: 'already_decided' };
+    return {
+      kind: 'decided',
+      result: dto.result,
+      accountName: account.displayName,
+      approverName: approver.displayName,
+      decidedAt: last.decidedAt,
+    };
   }
 }
