@@ -174,6 +174,19 @@ ngrok の URL は公開されるため、使い終わったら止めてくださ
 
 Google の iOS 用のスキームは、`app.config.js` でアプリに登録します（Expo Go では登録できないため、実際のログインは開発ビルドで確かめます）。
 
+プロバイダーへの登録では、次のアプリの識別子を使います（`app.json`）。
+
+| 項目 | 値 |
+|---|---|
+| iOS のバンドル ID | `com.cloop.mobile` |
+| Android のパッケージ名 | `com.cloop.mobile` |
+
+Google の Android 用のクライアントには、署名の証明書の SHA-1 も登録します。ローカルの開発ビルドの値は、デバッグ用のキーストアから取り出します（パスワードは `android`）。
+
+```bash
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
+```
+
 ### 3. 起動
 
 ```bash
