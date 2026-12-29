@@ -46,8 +46,9 @@ export function bearerToken(header: string | undefined): string | null {
  * @param value - ユーザー ID の文字列
  * @returns ユーザー ID。
  * 形が違えば null
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-function parseUserId(value: string | undefined): number | null {
+export function parseUserId(value: string | undefined): number | null {
   if (value === undefined || !/^[1-9][0-9]{0,15}$/.test(value)) return null;
   const userId = Number(value);
   return Number.isSafeInteger(userId) ? userId : null;
@@ -60,8 +61,9 @@ function parseUserId(value: string | undefined): number | null {
  * @param c - リクエストのコンテキスト
  * @param webOrigins - Web アプリのオリジン
  * @throws ForbiddenError 確かめに合格しないとき
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-function assertWebRequest(c: Context<AppEnv>, webOrigins: ReadonlySet<string>): void {
+export function assertWebRequest(c: Context<AppEnv>, webOrigins: ReadonlySet<string>): void {
   if (SAFE_METHODS.has(c.req.method)) return;
   if (!c.req.header('X-Requested-With')) throw new ForbiddenError('missing_x_requested_with');
   const origin = c.req.header('Origin');

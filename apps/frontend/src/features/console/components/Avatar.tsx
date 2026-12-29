@@ -8,13 +8,25 @@ import { UserRound } from 'lucide-react';
 
 /**
  * 管理者のアバターのコンポーネントです。
- * いまは認証につながないため、人の形のアイコンを出します。
+ * アバター画像が無ければ、人の形のアイコンを出します。
  *
- * @param props - 一辺の大きさ（px）
+ * @param props - 一辺の大きさ（px）・アバター画像の URL
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function Avatar({ size }: { size: number }) {
+export function Avatar({ size, url }: { size: number; url: string | null }) {
+  if (url !== null) {
+    return (
+      <img
+        src={url}
+        alt=""
+        width={size}
+        height={size}
+        referrerPolicy="no-referrer"
+        className="shrink-0 rounded-full object-cover"
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"

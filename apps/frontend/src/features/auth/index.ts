@@ -5,3 +5,4 @@
  */
 
 export { LoginScreen } from './components/LoginScreen';
+export { AuthCallbackScreen } from './components/AuthCallbackScreen';

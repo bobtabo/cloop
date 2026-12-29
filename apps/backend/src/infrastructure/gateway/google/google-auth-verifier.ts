@@ -5,7 +5,7 @@
  */
 
 import type { SocialAuthVerifier } from '../../../domain/user/gateway/social-auth-verifier';
-import { createLocalJWKSet, errors, type JSONWebKeySet, jwtVerify } from 'jose';
+import { createLocalJWKSet, errors, type JSONWebKeySet, type JWTPayload, jwtVerify } from 'jose';
 
 import type { SocialAuthorization } from '../../../domain/user/valueobject/social-authorization';
 import type { SocialIdentity } from '../../../domain/user/valueobject/social-identity';
@@ -68,6 +68,25 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
    * {@inheritDoc SocialAuthVerifier.verify}
    */
   async verify(authorization: SocialAuthorization): Promise<SocialIdentity> {
+    const claims = await this.verifyClaims(authorization);
+    const sub = stringOrNull(claims.sub);
+    if (!sub) throw invalidAuthorization(this.deps.logger, 'google', 'id_token_sub_missing');
+    return {
+      provider: 'google',
+      providerUserId: sub,
+      email: stringOrNull(claims.email),
+      avatarUrl: stringOrNull(claims.picture),
+    };
+  }
+
+  /**
+   * 認可コードをトークンに交換し、確かめた ID トークンの中身を返します。
+   *
+   * @param authorization - 認可の結果
+   * @returns ID トークンの中身
+   * @throws BusinessRuleError 認可コード・PKCE・nonce・ID トークンの検証に失敗したとき（invalid_authorization）
+   */
+  async verifyClaims(authorization: SocialAuthorization): Promise<JWTPayload> {
     const { deps } = this;
     const client = this.clientFor(authorization.platform);
     if (!client) throw invalidAuthorization(deps.logger, 'google', `platform_not_configured_${authorization.platform}`);
@@ -96,14 +115,7 @@ export class GoogleAuthVerifier implements SocialAuthVerifier {
       }
       throw error;
     }
-    const sub = stringOrNull(claims.sub);
-    if (!sub) throw invalidAuthorization(deps.logger, 'google', 'id_token_sub_missing');
-    return {
-      provider: 'google',
-      providerUserId: sub,
-      email: stringOrNull(claims.email),
-      avatarUrl: stringOrNull(claims.picture),
-    };
+    return claims;
   }
 
   /**

@@ -28,8 +28,8 @@ cloop の **管理サイト**（cloop Admin Console）の実装です。<br/>
 利用者向けの画面は、スマホアプリ（`apps/mobile`）だけで提供します。
 
 > [!NOTE]
-> 現在は、ログイン・ホーム・管理サイトの枠（ロゴ・サイドバー・アカウントのメニュー）と、各メニューの準備中の画面を実装しています。<br/>
-> ログイン・ログアウトは画面の移動だけで、まだ認証・API にはつないでいません。<br/>
+> 現在は、Google のログイン・ホーム・管理サイトの枠（ロゴ・サイドバー・アカウントのメニュー）と、各メニューの準備中の画面を実装しています。<br/>
+> ログイン・ログアウト・ログイン中の管理者は、バックエンドの Admin API（`/api/admin/...`）につないでいます。<br/>
 > スマホアプリから開く、利用規約・プライバシーポリシーのページも、ここに置いています。
 
 ## :building_construction: アーキテクチャ
@@ -48,8 +48,18 @@ Component
     │  UI レンダリング
     ▼
 Custom Hook
-    │  状態管理（サイドバーの開閉・メニューの開閉など）
+    │  状態管理（ログイン中の管理者・サイドバーの開閉・メニューの開閉など）
+    ▼
+API クライアント（@cloop/api）
+    │  Admin API（クッキーで認証）
 ```
+
+### 認証
+
+- ログインは Google だけです。ボタンで Google の認可画面へ移り（PKCE・state・nonce を付ける）、`/auth/callback` に戻ってきたら、認可コードを Admin API（`POST /admin/auth/login`）に送ります。
+- 管理者として登録されていれば、バックエンドがログイン状態を HttpOnly のクッキーで返し、ホームへ移ります。登録されていなければ、文言とログインの画面へ戻るリンクを出します。
+- ログインしたあとの画面は、開くたびにログイン中の管理者（`GET /admin/auth/me`）を確かめ、ログインしていなければログインの画面へ戻ります。アカウントのメニューには、Google の名前とアバターを出します。
+- 管理者の登録は、バックエンドの `db:seed`（`SEED_ADMIN_EMAIL`）で行います（[`apps/backend`](../backend/README.md)）。
 
 ## :file_folder: ディレクトリ構成
 
@@ -61,14 +71,16 @@ apps/frontend/
 │   │   ├── layout.tsx          # 文字（Noto Sans JP）
 │   │   ├── globals.css         # デザインのトークン（Tailwind CSS の @theme）
 │   │   ├── page.tsx            # ログイン
+│   │   ├── auth/callback/      # Google の認可画面から戻る画面
 │   │   ├── (console)/          # ログインしたあとの画面（枠は layout.tsx）。ホームは home、各メニューの画面は [slug]
 │   │   └── terms/・privacy/    # 利用規約・プライバシーポリシー（スマホアプリが開く）
 │   ├── features/               # 機能ごとのコード（components・hooks・types・lib）
-│   │   ├── auth/               # ログインの画面
-│   │   ├── console/            # 管理サイトの枠（上部・サイドバー・アカウントのメニュー）と、メニューの一覧（lib/menu.ts）
+│   │   ├── auth/               # ログインの画面・Google の認可（lib/authorization.ts）・戻ってきたときのログイン
+│   │   ├── console/            # 管理サイトの枠（上部・サイドバー・アカウントのメニュー）・ログイン中の管理者（hooks/useAdminSession.ts）と、メニューの一覧（lib/menu.ts）
 │   │   ├── home/               # ホーム
 │   │   └── policy/             # 利用規約・プライバシーポリシー
 │   └── shared/                 # どの機能にも属さない共通処理
+│       ├── api/                # API の URL と API クライアント
 │       ├── components/         # 画面の部品（ロゴ・エンブレム）
 │       └── lib/                # 小さな関数
 ├── tests/                      # 単体テスト（src/ と同じ構成）と準備（setup.ts）
@@ -117,6 +129,7 @@ apps/frontend/
 | `react` | UI ライブラリ |
 | `tailwindcss` | ユーティリティファースト CSS |
 | `lucide-react` | アイコン |
+| `@cloop/api` | API の型・API クライアント・エラーの文言（共通パッケージ） |
 | `vitest`・`@testing-library/react` | 単体テスト |
 | `@playwright/test` | E2E テスト |
 
@@ -130,9 +143,18 @@ Node.js はリポジトリのルートの `.nvmrc`（24 系）に合わせます
 pnpm install
 ```
 
-### 2. 起動
+### 2. 環境変数
 
-リポジトリのルートで実行し、`http://localhost:3001` を開きます。
+`.env.example` をコピーして `.env.local` を作り、Google の Web のクライアント ID（`NEXT_PUBLIC_GOOGLE_CLIENT_ID`、バックエンドの `GOOGLE_WEB_CLIENT_ID` と同じ値）を書きます。<br/>
+Google のクライアントには、承認済みの JavaScript 生成元に `http://localhost:3001`、リダイレクト URI に `http://localhost:3001/auth/callback` を登録します。
+
+```bash
+cp apps/frontend/.env.example apps/frontend/.env.local
+```
+
+### 3. 起動
+
+バックエンド（`http://localhost:8787`）を動かしてから、リポジトリのルートで実行し、`http://localhost:3001` を開きます。
 
 ```bash
 pnpm frontend
@@ -150,7 +172,7 @@ pnpm --filter @cloop/frontend test:e2e   # E2E テスト（ビルドしてから
 ```
 
 - E2E テストは、ビルドした静的エクスポートに対して、PC（Chrome）の幅で動かします。初めて動かすときは `pnpm --filter @cloop/frontend exec playwright install chromium` でブラウザを入れます。
-- ログインからホームへ進み、メニューで画面を移り、ログアウトで戻るまでを通します。
+- Google の認可画面と Admin API はテストの中で代わりに応答し（バックエンドは動かさない）、ログインからホームへ進み、メニューで画面を移り、ログアウトで戻るまでを通します。ログインしていないとき・管理者でないときも確かめます。
 
 ## :movie_camera: デモ動画（GIF）の生成
 

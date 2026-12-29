@@ -6,6 +6,7 @@
 
 import { createMiddleware } from 'hono/factory';
 
+import { fakeAdminDeps } from './admin-fakes';
 import { type AppDependencies, createApp } from '../../src/app';
 import type { Logger } from '../../src/support/logging/logger';
 import { MemoryStore } from '../../src/infrastructure/storage/memory/memory-store';
@@ -64,6 +65,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     idempotencyStore: store,
     authenticate: fakeAuth,
     auth: fakeAuthDeps(),
+    admin: fakeAdminDeps(),
     imageStorage: new MemoryImageStorage(),
     imageSanitizer: new JpegSanitizer(),
     ...memoryItemRepositories(),

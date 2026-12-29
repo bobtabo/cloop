@@ -291,6 +291,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@cloop/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)

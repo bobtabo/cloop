@@ -11,23 +11,25 @@ import { Logo } from '@/shared/components';
 import { cx } from '@/shared/lib/cx';
 
 import { HOME_PATH } from '../lib/menu';
-import { AccountMenu } from './AccountMenu';
+import { AccountMenu, type AccountMenuProps } from './AccountMenu';
 
 type ConsoleHeaderProps = {
   /** サイドバーを折りたたんでいるか */
   collapsed: boolean;
   /** サイドバーを折りたたむ・広げる処理 */
   onToggle: () => void;
+  /** ログイン中の管理者とログアウトの処理 */
+  account: AccountMenuProps;
 };
 
 /**
  * 管理サイトの上部（横長のロゴ・サイドバーの開閉・アカウントのメニュー）のコンポーネントです。
  *
- * @param props - サイドバーを折りたたんでいるか・開閉の処理
+ * @param props - サイドバーを折りたたんでいるか・開閉の処理・ログイン中の管理者
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function ConsoleHeader({ collapsed, onToggle }: ConsoleHeaderProps) {
+export function ConsoleHeader({ collapsed, onToggle, account }: ConsoleHeaderProps) {
   return (
     <header className="flex h-[91px] shrink-0 items-stretch justify-between border-b border-border">
       <div
@@ -50,7 +52,7 @@ export function ConsoleHeader({ collapsed, onToggle }: ConsoleHeaderProps) {
         </button>
       </div>
       <div className="flex items-center pr-6">
-        <AccountMenu />
+        <AccountMenu {...account} />
       </div>
     </header>
   );
