@@ -1116,7 +1116,7 @@ paths:
         管理サイトの Google のログインの認可コードを受け取り、管理者を確かめます。
         Google で確かめたメールアドレスが管理者として登録されていれば、ログイン状態を HttpOnly のクッキーで返します（本文には含めません）。
         登録されていなければ `401`（`not_admin`）を返します。
-        ログイン状態は、利用者のログイン状態とは別に持ちます。
+        ログイン状態は、バックエンドが発行するセッションのトークンで持ち、利用者のログイン状態とは別にします（JWT は発行しません）。
       tags:
         - admin-auth
       security: []
@@ -1131,7 +1131,7 @@ paths:
           description: 正常応答
           headers:
             Set-Cookie:
-              description: 管理者の JWT と管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin）
+              description: 管理者のセッションのトークンと管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin）
               schema:
                 type: string
           content:
@@ -1164,7 +1164,7 @@ paths:
           description: 成功時にレスポンスを返します。
           headers:
             Set-Cookie:
-              description: 管理者の JWT と管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする）
+              description: 管理者のセッションのトークンと管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする）
               schema:
                 type: string
           content:
@@ -2419,13 +2419,14 @@ components:
       in: cookie
       name: cloop_admin_session
       description: |
-        管理サイト。管理者のログインで受け取った JWT のクッキーを送る（cloop_admin と組で送る）。
+        管理サイト。管理者のログインで受け取ったセッションのトークンのクッキーを送る（cloop_admin と組で送る）。
+        トークンは JWT ではなく、バックエンドが発行するランダムな値（認可サーバーは使わない）。
         利用者のログイン状態では通らない。CSRF 対策は cookieAuth と同じ。
     adminIdCookie:
       type: apiKey
       in: cookie
       name: cloop_admin
-      description: 管理サイト。管理者のログインで受け取った管理者 ID のクッキーを送る（JWT のクッキーと組で送る）
+      description: 管理サイト。管理者のログインで受け取った管理者 ID のクッキーを送る（セッションのトークンのクッキーと組で送る）
 
 tags:
   - name: auth

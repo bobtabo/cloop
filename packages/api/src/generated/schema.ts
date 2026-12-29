@@ -660,7 +660,7 @@ export interface paths {
      * @description 管理サイトの Google のログインの認可コードを受け取り、管理者を確かめます。
      *     Google で確かめたメールアドレスが管理者として登録されていれば、ログイン状態を HttpOnly のクッキーで返します（本文には含めません）。
      *     登録されていなければ `401`（`not_admin`）を返します。
-     *     ログイン状態は、利用者のログイン状態とは別に持ちます。
+     *     ログイン状態は、バックエンドが発行するセッションのトークンで持ち、利用者のログイン状態とは別にします（JWT は発行しません）。
      */
     post: operations['adminLogin'];
     delete?: never;
@@ -2665,7 +2665,7 @@ export interface operations {
       /** @description 正常応答 */
       200: {
         headers: {
-          /** @description 管理者の JWT と管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin） */
+          /** @description 管理者のセッションのトークンと管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -2692,7 +2692,7 @@ export interface operations {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description 管理者の JWT と管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description 管理者のセッションのトークンと管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
