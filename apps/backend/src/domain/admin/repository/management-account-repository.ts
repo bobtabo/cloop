@@ -31,6 +31,7 @@ export interface ManagementAccountRepository {
   lockById(condition: ManagementAccountCondition): Promise<ManagementAccount | null>;
   /**
    * 条件に合うアカウントを、登録の新しい順に検索します（`limit`・`page` があれば、そのページだけ）。
+   * `forUpdate` なら、条件に合う行とその範囲を、トランザクションの終わりまでロックします。
    *
    * @param condition - 検索条件
    * @returns アカウントのエンティティの一覧

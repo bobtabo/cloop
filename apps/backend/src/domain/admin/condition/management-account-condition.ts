@@ -31,13 +31,15 @@ export class ManagementAccountCondition {
   readonly limit: number | null = null;
   /** ページ番号（1 から）。 */
   readonly page: number | null = null;
+  /** 条件に合う行（と、その範囲）を、トランザクションの終わりまでロックするか。 */
+  readonly forUpdate: boolean = false;
 
   /**
    * コンストラクタです。
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<ManagementAccountFields & { limit: number; page: number }> = {}) {
+  constructor(fields: Partial<ManagementAccountFields & { limit: number; page: number; forUpdate: boolean }> = {}) {
     assign(this, fields);
   }
 }

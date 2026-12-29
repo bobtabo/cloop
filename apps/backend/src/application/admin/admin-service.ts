@@ -265,14 +265,15 @@ export class AdminService {
   }
 
   /**
-   * 利用中の Administrator がいるかを返します。
+   * 利用中の Administrator がいるかを返します（トランザクションの中で呼びます）。
+   * 利用中のアカウントの範囲をロックし、最初の Administrator の登録が同時に 2 つ通らないようにします（後の方は待つか、デッドロックで失敗する）。
    *
    * @returns いれば true
    */
   async hasAdministrator(): Promise<boolean> {
-    const total = await this.deps.accounts.countByCondition(
-      new ManagementAccountCondition({ role: 'administrator', status: 'active' }),
+    const accounts = await this.deps.accounts.findByCondition(
+      new ManagementAccountCondition({ role: 'administrator', status: 'active', forUpdate: true }),
     );
-    return total > 0;
+    return accounts.length > 0;
   }
 }

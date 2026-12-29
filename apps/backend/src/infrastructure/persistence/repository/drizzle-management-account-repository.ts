@@ -89,10 +89,11 @@ export class DrizzleManagementAccountRepository implements ManagementAccountRepo
       .from(managementAccounts)
       .where(whereOf(condition))
       .orderBy(desc(managementAccounts.createdAt), desc(managementAccounts.id));
-    const rows =
+    const limited =
       condition.limit === null
-        ? await query
-        : await query.limit(condition.limit).offset((Math.max(condition.page ?? 1, 1) - 1) * condition.limit);
+        ? query
+        : query.limit(condition.limit).offset((Math.max(condition.page ?? 1, 1) - 1) * condition.limit);
+    const rows = condition.forUpdate ? await limited.for('update') : await limited;
     return rows.map(toEntity);
   }
 
