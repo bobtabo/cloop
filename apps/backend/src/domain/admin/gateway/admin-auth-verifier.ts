@@ -4,7 +4,8 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AdminAuthorization, AdminIdentity } from '../valueobject/admin-authorization';
+import type { AdminAuthorization } from '../valueobject/admin-authorization';
+import type { AdminIdentity } from '../valueobject/admin-identity';
 
 /**
  * 管理サイトの Google のログインを確かめる Gateway インターフェースです。

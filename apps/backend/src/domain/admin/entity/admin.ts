@@ -5,7 +5,7 @@
  */
 
 import { assign } from '../../../support/mappers/assign';
-import type { AdminIdentity } from '../valueobject/admin-authorization';
+import type { AdminIdentity } from '../valueobject/admin-identity';
 
 /** 管理者の列（admins）。 */
 export type AdminFields = {

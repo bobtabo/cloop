@@ -5,7 +5,8 @@
  */
 
 import type { AdminAuthVerifier } from '../../../domain/admin/gateway/admin-auth-verifier';
-import type { AdminAuthorization, AdminIdentity } from '../../../domain/admin/valueobject/admin-authorization';
+import type { AdminAuthorization } from '../../../domain/admin/valueobject/admin-authorization';
+import type { AdminIdentity } from '../../../domain/admin/valueobject/admin-identity';
 import { AVATAR_URL_MAX_LENGTH, EMAIL_MAX_LENGTH, fitOrNull } from '../../../domain/user/valueobject/social-identity';
 import { invalidAuthorization, type ProviderDeps, stringOrNull } from '../common/social-auth-helpers';
 import { GoogleAuthVerifier, type GoogleOptions } from './google-auth-verifier';

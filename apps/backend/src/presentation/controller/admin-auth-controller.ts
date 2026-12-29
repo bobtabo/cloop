@@ -12,8 +12,10 @@ import { AdminService, type AdminServiceDeps } from '../../application/admin/adm
 import { AdminLoginDto } from '../../application/admin/dto/admin-login-dto';
 import { AdminMeDto } from '../../application/admin/dto/admin-me-dto';
 import type { AdminAuthVerifier } from '../../domain/admin/gateway/admin-auth-verifier';
+import { AdminAuthorization } from '../../domain/admin/valueobject/admin-authorization';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
+import { assign } from '../../support/mappers/assign';
 import { clearAdminSessionCookie, setAdminSessionCookie } from '../http/admin-session-cookie';
 import type { AdminSessionStore } from '../http/admin-session-store';
 import type { AppEnv, BodyOf } from '../http/env';
@@ -51,12 +53,7 @@ export class AdminAuthController {
    */
   async login(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'adminLogin'>;
-    const identity = await this.deps.verifier.verify({
-      code: body.code,
-      codeVerifier: body.code_verifier,
-      redirectUri: body.redirect_uri,
-      nonce: body.nonce,
-    });
+    const identity = await this.deps.verifier.verify(assign(new AdminAuthorization(), body));
     const login = await new AdminLogin(this.service, this.deps.transactions).execute(new AdminLoginDto(identity));
     const session = await this.deps.sessions.start(login.adminId);
     setAdminSessionCookie(c, session);

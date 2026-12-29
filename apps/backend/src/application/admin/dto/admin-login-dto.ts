@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AdminIdentity } from '../../../domain/admin/valueobject/admin-authorization';
+import type { AdminIdentity } from '../../../domain/admin/valueobject/admin-identity';
 
 /**
  * 管理者のログインの入力（Google で確かめた結果）の DTO クラスです。
