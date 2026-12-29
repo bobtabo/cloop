@@ -283,7 +283,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 ### 管理サイトの認証
 
-- 管理者は、利用者（`users`）とは別の `admins` に持ちます。ログインは Google だけで、Google が確かめたメールアドレス（`email_verified`）が `admins` にある人だけがログインできます。無ければ `401`（`not_admin`）です
+- 管理者は、利用者（`users`）とは別の `admins` に持ちます。ログインは Google だけで、Google が確かめたメールアドレス（`email_verified`）が `admins` にある人だけがログインできます。無ければ `403`（`account_not_active`）です（初回ログインでの自動登録・利用承認は #234 で作ります）
 - ログイン（`POST /admin/auth/login`）は、Google の Web のクライアント（`GOOGLE_WEB_CLIENT_ID`・`GOOGLE_WEB_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。スマホのクライアントの ID トークンは受け付けません
 - 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、管理者 ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `admin-session:{管理者 ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます
 - 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）

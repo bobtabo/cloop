@@ -22,7 +22,7 @@ async function mockAdminLogin(page: Page, { admin = true } = {}) {
     const json = (status: number, body: unknown) => route.fulfill({ status, json: body });
     if (path.endsWith('/login')) {
       logins.push(request.postDataJSON());
-      if (!admin) return json(401, { message: 'not_admin' });
+      if (!admin) return json(403, { message: 'account_not_active' });
       loggedIn = true;
       return json(200, { name: '管理 太郎', avatar_url: null });
     }
@@ -73,11 +73,11 @@ test('ログインしていなければ、ホームを開いてもログイン�
   await expect(page.getByRole('heading', { name: 'Admin Console' })).toBeVisible();
 });
 
-test('管理者として登録されていなければ、ログインできない', async ({ page }) => {
+test('利用できないアカウントは、ログインできない', async ({ page }) => {
   await mockAdminLogin(page, { admin: false });
   await page.goto('/');
   await page.getByRole('button', { name: 'Google でログイン' }).click();
-  await expect(page.getByText('管理者として登録されていないため、ログインできません。')).toBeVisible();
+  await expect(page.getByText('このアカウントは利用できません。')).toBeVisible();
   await page.getByRole('link', { name: 'ログインの画面へ戻る' }).click();
   await expect(page.getByRole('heading', { name: 'Admin Console' })).toBeVisible();
 });
