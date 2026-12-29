@@ -656,11 +656,11 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * 管理者のログイン
-     * @description 管理サイトの Google のログインの認可コードを受け取り、管理者を確かめます。
-     *     Google で確かめたメールアドレスが管理者として登録されていれば、ログイン状態を HttpOnly のクッキーで返します（本文には含めません）。
-     *     登録されていなければ `401`（`not_admin`）を返します。
-     *     ログイン状態は、バックエンドが発行するセッションのトークンで持ち、利用者のログイン状態とは別にします（JWT は発行しません）。
+     * 管理サイトのログイン
+     * @description 管理サイト専用の Google のクライアントの認可コードを受け取り、ID トークンを確かめます。
+     *     初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を通知します。
+     *     Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected`・`suspended` のアカウントは `403`（`account_not_active`）を返します。
+     *     ログイン状態はバックエンドが発行するセッションのトークンで持ち、HttpOnly のクッキーで返します（JWT は発行しません。利用者のログイン状態とは別です）。
      */
     post: operations['adminLogin'];
     delete?: never;
@@ -679,8 +679,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * 管理者のログアウト
-     * @description 管理者のログイン状態を削除し、クッキーを削除します。
+     * 管理サイトのログアウト
+     * @description ログイン状態を削除し、クッキーを削除します。すべての権限で使えます。
      */
     post: operations['adminLogout'];
     delete?: never;
@@ -697,12 +697,82 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * ログイン中の管理者
-     * @description ログイン中の管理者の名前とアバターの URL を返します（管理サイトのアカウントのメニュー）。
+     * ログイン中のアカウント
+     * @description ログイン中のアカウントの名前・アバターの URL・権限・利用状態を返します（アカウントのメニューと、出すメニューの判定に使う）。
+     *     すべての権限で使えます。
+     *     利用状態が `rejected`・`suspended` になったアカウントは `401` を返し、ログイン状態を削除します。
      */
     get: operations['getAdminMe'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 管理サイトのアカウントの一覧
+     * @description 管理サイトのアカウントを、登録の新しい順に返します（利用申請の一覧は `status=pending`）。
+     *     権限 `administrator` だけが使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listManagementAccounts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/accounts/{id}/approvals/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 利用承認
+     * @description 利用申請中（`pending`）のアカウントを承認・拒否し、承認者・承認日時・結果を記録します。
+     *     承認すると権限 `operator`・利用状態 `active`、拒否すると利用状態 `rejected` になります。
+     *     権限 `administrator` だけが使えます。
+     *     利用申請中でないアカウントは `409`（`already_decided`）を返します。
+     */
+    post: operations['storeManagementAccountApproval'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/slack/interactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Slack からの操作
+     * @description Slack App のインタラクティブな操作（利用申請の通知の承認・拒否のボタン）を受け取ります。
+     *     Slack の署名（`X-Slack-Signature`・`X-Slack-Request-Timestamp`）で Slack からのリクエストであることを確かめ、押した人の Slack のメールアドレスが、利用状態 `active` の `administrator` のアカウントのものかを確かめます。
+     *     結果は、通知のメッセージを書き換えて知らせます（権限が無いときは、押した人にだけ見えるメッセージ）。
+     *     Slack は 3 秒以内の応答を求めるため、確かめたらすぐに `200` を返します。
+     */
+    post: operations['handleSlackInteraction'];
     delete?: never;
     options?: never;
     head?: never;
@@ -726,9 +796,10 @@ export interface components {
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-       *     - not_admin: 管理者として登録されていない（管理者のログイン）
+       *     - account_not_active: 管理サイトのアカウントの利用状態が、拒否・停止
        *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
+       *     - insufficient_role: 管理サイトのアカウントの権限が足りない
        *     - not_found: リソースがない
        *     - product_not_found: 該当する商品がない
        *     - version_conflict: 楽観排他ロックの競合
@@ -736,6 +807,7 @@ export interface components {
        *     - provider_linked_to_another_user: 別のアカウントに紐付いたプロバイダーの追加
        *     - provider_already_linked: 同じ種類のプロバイダーの重複
        *     - duplicated_request: 同じ冪等キーのリクエストが処理中
+       *     - already_decided: 利用申請中でないアカウントの承認・拒否
        *     - too_many_requests: 回数制限の超過
        *     - internal_server_error: 想定外のエラー
        *     - service_unavailable: 外部サービスに接続できない
@@ -752,9 +824,10 @@ export interface components {
         | 'invalid_regeneration_target'
         | 'image_not_found'
         | 'invalid_authorization'
-        | 'not_admin'
+        | 'account_not_active'
         | 'unauthenticated'
         | 'forbidden'
+        | 'insufficient_role'
         | 'not_found'
         | 'product_not_found'
         | 'version_conflict'
@@ -762,6 +835,7 @@ export interface components {
         | 'provider_linked_to_another_user'
         | 'provider_already_linked'
         | 'duplicated_request'
+        | 'already_decided'
         | 'too_many_requests'
         | 'internal_server_error'
         | 'service_unavailable';
@@ -828,12 +902,66 @@ export interface components {
       /** @description ID トークンの検証に使う値 */
       nonce: string;
     };
-    /** @description ログイン中の管理者 */
-    AdminMe: {
-      /** @description 管理者の名前（Google のプロフィールの名前） */
+    /**
+     * @description 管理サイトのアカウントの権限
+     * @enum {string}
+     */
+    ManagementRole: 'guest' | 'operator' | 'administrator';
+    /**
+     * @description 管理サイトのアカウントの利用状態（pending は利用申請中）
+     * @enum {string}
+     */
+    ManagementAccountStatus: 'pending' | 'active' | 'rejected' | 'suspended';
+    /**
+     * @description 利用承認の結果
+     * @enum {string}
+     */
+    ApprovalResult: 'approved' | 'rejected';
+    /** @description ログイン中の管理サイトのアカウント */
+    ManagementAccountMe: {
+      /** @description 名前（Google のプロフィールの名前。無ければメールアドレス） */
       name: string;
       /** @description Google のプロフィールのアバター URL（取得できないときは null） */
       avatar_url: string | null;
+      role: components['schemas']['ManagementRole'];
+      status: components['schemas']['ManagementAccountStatus'];
+    };
+    /** @description 管理サイトのアカウント */
+    ManagementAccount: {
+      /**
+       * Format: int64
+       * @description アカウント ID
+       */
+      id: number;
+      /** @description Google が確かめたメールアドレス */
+      email: string;
+      /** @description Google のプロフィールの名前 */
+      name: string | null;
+      /** @description Google のプロフィールのアバター URL */
+      avatar_url: string | null;
+      role: components['schemas']['ManagementRole'];
+      status: components['schemas']['ManagementAccountStatus'];
+      /**
+       * Format: date-time
+       * @description 登録日時（利用申請の日時）
+       */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description 最終ログイン日時
+       */
+      last_login_at: string | null;
+    };
+    /** @description ページ番号の方式のページの情報 */
+    Pager: {
+      /** @description いまのページ番号 */
+      current_page: number;
+      /** @description 最後のページ番号（0 件のときは 1） */
+      last_page: number;
+      /** @description 1 ページあたりの件数 */
+      per_page: number;
+      /** @description 全件数 */
+      total: number;
     };
     LoginResult: {
       /** @description 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー） */
@@ -1665,6 +1793,29 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description 管理サイトのアカウントの権限が足りない（CSRF 対策の不合格は forbidden） */
+    InsufficientRole: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description 管理サイトのアカウントの利用状態が、拒否・停止 */
+    AccountNotActive: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "message": "account_not_active"
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description リソースがない（ほかのユーザーのリソースも含む） */
     NotFound: {
       headers: {
@@ -1732,6 +1883,10 @@ export interface components {
     };
   };
   parameters: {
+    /** @description 管理サイトのアカウント ID */
+    ManagementAccountId: number;
+    /** @description ページ番号 */
+    Page: number;
     /** @description アイテム ID */
     ItemId: number;
     /** @description 着用履歴 ID */
@@ -2665,16 +2820,16 @@ export interface operations {
       /** @description 正常応答 */
       200: {
         headers: {
-          /** @description 管理者のセッションのトークンと管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin） */
+          /** @description セッションのトークンとアカウント ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AdminMe'];
+          'application/json': components['schemas']['ManagementAccountMe'];
         };
       };
       400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountNotActive'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
       503: components['responses']['ServiceUnavailable'];
@@ -2692,7 +2847,7 @@ export interface operations {
       /** @description 成功時にレスポンスを返します。 */
       200: {
         headers: {
-          /** @description 管理者のセッションのトークンと管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
+          /** @description セッションのトークンとアカウント ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
           'Set-Cookie'?: string;
           [name: string]: unknown;
         };
@@ -2720,8 +2875,104 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AdminMe'];
+          'application/json': components['schemas']['ManagementAccountMe'];
         };
+      };
+      401: components['responses']['Unauthenticated'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listManagementAccounts: {
+    parameters: {
+      query?: {
+        /** @description 利用状態で絞る（省略するとすべて） */
+        status?: components['schemas']['ManagementAccountStatus'];
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['ManagementAccount'][];
+            pager: components['schemas']['Pager'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeManagementAccountApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 管理サイトのアカウント ID */
+        id: components['parameters']['ManagementAccountId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          result: components['schemas']['ApprovalResult'];
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答（承認・拒否したあとのアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ManagementAccount'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  handleSlackInteraction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          /** @description Slack の操作の内容（JSON の文字列） */
+          payload: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 受け付けた（本文は空） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];

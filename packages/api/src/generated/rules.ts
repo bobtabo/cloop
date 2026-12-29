@@ -19,9 +19,10 @@ export const schemas: Record<string, SchemaRule> = {
           'invalid_regeneration_target',
           'image_not_found',
           'invalid_authorization',
-          'not_admin',
+          'account_not_active',
           'unauthenticated',
           'forbidden',
+          'insufficient_role',
           'not_found',
           'product_not_found',
           'version_conflict',
@@ -29,6 +30,7 @@ export const schemas: Record<string, SchemaRule> = {
           'provider_linked_to_another_user',
           'provider_already_linked',
           'duplicated_request',
+          'already_decided',
           'too_many_requests',
           'internal_server_error',
           'service_unavailable',
@@ -75,10 +77,42 @@ export const schemas: Record<string, SchemaRule> = {
     },
     required: ['code', 'code_verifier', 'redirect_uri', 'nonce'],
   },
-  AdminMe: {
+  ManagementRole: { type: 'string', enum: ['guest', 'operator', 'administrator'] },
+  ManagementAccountStatus: { type: 'string', enum: ['pending', 'active', 'rejected', 'suspended'] },
+  ApprovalResult: { type: 'string', enum: ['approved', 'rejected'] },
+  ManagementAccountMe: {
     type: 'object',
-    properties: { name: { type: 'string' }, avatar_url: { type: 'string', nullable: true } },
-    required: ['name', 'avatar_url'],
+    properties: {
+      name: { type: 'string' },
+      avatar_url: { type: 'string', nullable: true },
+      role: { $ref: 'ManagementRole' },
+      status: { $ref: 'ManagementAccountStatus' },
+    },
+    required: ['name', 'avatar_url', 'role', 'status'],
+  },
+  ManagementAccount: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      email: { type: 'string' },
+      name: { type: 'string', nullable: true },
+      avatar_url: { type: 'string', nullable: true },
+      role: { $ref: 'ManagementRole' },
+      status: { $ref: 'ManagementAccountStatus' },
+      created_at: { type: 'string', format: 'date-time' },
+      last_login_at: { type: 'string', nullable: true, format: 'date-time' },
+    },
+    required: ['id', 'email', 'name', 'avatar_url', 'role', 'status', 'created_at', 'last_login_at'],
+  },
+  Pager: {
+    type: 'object',
+    properties: {
+      current_page: { type: 'integer' },
+      last_page: { type: 'integer' },
+      per_page: { type: 'integer' },
+      total: { type: 'integer' },
+    },
+    required: ['current_page', 'last_page', 'per_page', 'total'],
   },
   LoginResult: {
     type: 'object',
@@ -1081,4 +1115,19 @@ export const operations = {
   adminLogin: { parameters: [], body: { required: true, schema: { $ref: 'AdminAuthorization' } } },
   adminLogout: { parameters: [] },
   getAdminMe: { parameters: [] },
+  listManagementAccounts: {
+    parameters: [
+      { name: 'status', in: 'query', required: false, schema: { $ref: 'ManagementAccountStatus' } },
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  storeManagementAccountApproval: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+    body: {
+      required: true,
+      schema: { type: 'object', properties: { result: { $ref: 'ApprovalResult' } }, required: ['result'] },
+    },
+  },
+  handleSlackInteraction: { parameters: [] },
 } satisfies Record<string, OperationRules>;

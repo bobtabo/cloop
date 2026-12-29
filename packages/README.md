@@ -77,6 +77,9 @@ formatJapaneseDate('2026-12-24', { weekday: true }); // '2026年12月24日（木
 | `Lifestyle` | ライフスタイル | |
 | `Provider` | 認証プロバイダー | |
 | `ExternalService` | 外部サービス | |
+| `ManagementRole` | 管理サイトのアカウントの権限 | |
+| `ManagementAccountStatus` | 管理サイトのアカウントの利用状態 | |
+| `ApprovalResult` | 管理サイトの利用承認の結果 | |
 
 - コードは英小文字の snake_case とし、一度使ったコードは変えません（DB に保存されるため）。表示名は変えてかまいません。
 - 区分値を足す・変えるときは、OpenAPI の `enum` も合わせます。照合は `pnpm --filter @cloop/shared check:enums` で行い、CI でも確かめます。

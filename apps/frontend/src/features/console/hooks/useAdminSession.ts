@@ -15,7 +15,7 @@ import { api } from '@/shared/api';
 /** ログイン中の管理者の状態と操作。 */
 export type AdminSessionState = {
   /** ログイン中の管理者（確かめている途中は null） */
-  me: components['schemas']['AdminMe'] | null;
+  me: components['schemas']['ManagementAccountMe'] | null;
   /** ログイン中の管理者を読み込めなかったときの文言 */
   error: string | null;
   /** ログアウトして、ログインの画面へ戻ります。 */
