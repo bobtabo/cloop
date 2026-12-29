@@ -7,17 +7,17 @@
 import { AppError } from '../support/errors/app-error';
 
 /**
- * 管理者として登録されていない人のログインのエラークラスです。
+ * 管理サイトのアカウントが利用できない（拒否・停止・未登録）ときのログインのエラークラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class NotAdminError extends AppError {
-  readonly kind = 'unauthenticated';
+export class AccountNotActiveError extends AppError {
+  readonly kind = 'forbidden';
 
   /**
    * コンストラクタです。
    */
   constructor() {
-    super('not_admin');
+    super('account_not_active');
   }
 }

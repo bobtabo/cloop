@@ -72,12 +72,12 @@ describe('POST /api/admin/auth/login', () => {
     expect(admin.admins.rows[0]).toMatchObject({ name: '管理 太郎', lastLoginAt: new Date('2026-06-01T00:00:00Z') });
   });
 
-  it('登録されていない・メールアドレスを確かめていないアカウントは 401（not_admin）', async () => {
+  it('登録されていない・メールアドレスを確かめていないアカウントは 403（account_not_active）', async () => {
     const { app } = setup();
     for (const code of ['code-other@example.test', 'code-unverified']) {
       const response = await app.request('/api/admin/auth/login', post(loginBody(code)));
-      expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ message: 'not_admin' });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ message: 'account_not_active' });
       expect(setCookie(response, ADMIN_SESSION_COOKIE_NAME)).toBeNull();
     }
   });
