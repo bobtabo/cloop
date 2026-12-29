@@ -1105,6 +1105,101 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  #
+  # 管理サイト
+  #
+  /admin/auth/login:
+    post:
+      operationId: adminLogin
+      summary: 管理者のログイン
+      description: |
+        管理サイトの Google のログインの認可コードを受け取り、管理者を確かめます。
+        Google で確かめたメールアドレスが管理者として登録されていれば、ログイン状態を HttpOnly のクッキーで返します（本文には含めません）。
+        登録されていなければ `401`（`not_admin`）を返します。
+        ログイン状態は、利用者のログイン状態とは別に持ちます。
+      tags:
+        - admin-auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAuthorization'
+      responses:
+        '200':
+          description: 正常応答
+          headers:
+            Set-Cookie:
+              description: 管理者の JWT と管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /admin/auth/logout:
+    post:
+      operationId: adminLogout
+      summary: 管理者のログアウト
+      description: 管理者のログイン状態を削除し、クッキーを削除します。
+      tags:
+        - admin-auth
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      responses:
+        '200':
+          description: 成功時にレスポンスを返します。
+          headers:
+            Set-Cookie:
+              description: 管理者の JWT と管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする）
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/auth/me:
+    get:
+      operationId: getAdminMe
+      summary: ログイン中の管理者
+      description: ログイン中の管理者の名前とアバターの URL を返します（管理サイトのアカウントのメニュー）。
+      tags:
+        - admin-auth
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMe'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   parameters:
     ItemId:
@@ -1281,6 +1376,7 @@ components:
             - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
             - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
             - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
+            - not_admin: 管理者として登録されていない（管理者のログイン）
             - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
             - forbidden: CSRF 対策の不合格
             - not_found: リソースがない
@@ -1303,6 +1399,7 @@ components:
             - invalid_regeneration_target
             - image_not_found
             - invalid_authorization
+            - not_admin
             - unauthenticated
             - forbidden
             - not_found
@@ -1399,6 +1496,43 @@ components:
         nonce:
           type: string
           description: ID トークンの検証に使う値（OIDC のプロバイダーのときは必須）
+
+    AdminAuthorization:
+      type: object
+      description: 管理サイトの Google のログインの認可の結果
+      required:
+        - code
+        - code_verifier
+        - redirect_uri
+        - nonce
+      properties:
+        code:
+          type: string
+          description: 認可コード
+        code_verifier:
+          type: string
+          description: PKCE の値
+        redirect_uri:
+          type: string
+          description: 認可画面に渡したリダイレクト URI
+        nonce:
+          type: string
+          description: ID トークンの検証に使う値
+
+    AdminMe:
+      type: object
+      description: ログイン中の管理者
+      required:
+        - name
+        - avatar_url
+      properties:
+        name:
+          type: string
+          description: 管理者の名前（Google のプロフィールの名前）
+        avatar_url:
+          type: string
+          nullable: true
+          description: Google のプロフィールのアバター URL（取得できないときは null）
 
     LoginResult:
       type: object
@@ -2280,6 +2414,18 @@ components:
       in: cookie
       name: cloop_user
       description: Web アプリ。ログインで受け取ったユーザー ID のクッキーを送る（JWT のクッキーと組で送る）
+    adminCookieAuth:
+      type: apiKey
+      in: cookie
+      name: cloop_admin_session
+      description: |
+        管理サイト。管理者のログインで受け取った JWT のクッキーを送る（cloop_admin と組で送る）。
+        利用者のログイン状態では通らない。CSRF 対策は cookieAuth と同じ。
+    adminIdCookie:
+      type: apiKey
+      in: cookie
+      name: cloop_admin
+      description: 管理サイト。管理者のログインで受け取った管理者 ID のクッキーを送る（JWT のクッキーと組で送る）
 
 tags:
   - name: auth
@@ -2302,3 +2448,5 @@ tags:
     description: コーディネート提案 API
   - name: wear-records
     description: 着用履歴 API
+  - name: admin-auth
+    description: 管理者の認証 API（管理サイト）

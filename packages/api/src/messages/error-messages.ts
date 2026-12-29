@@ -28,6 +28,7 @@ export const errorMessages = {
   invalid_regeneration_target: '提案の内容が変わっています。提案を読み込み直してから、もう一度お試しください。',
   image_not_found: '画像の有効期限が切れました。画像をもう一度選んでください。',
   invalid_authorization: 'ログインできませんでした。もう一度お試しください。',
+  not_admin: '管理者として登録されていないため、ログインできません。',
   unauthenticated: 'ログインの有効期限が切れました。もう一度ログインしてください。',
   forbidden: 'この操作は行えません。画面を読み込み直してから、もう一度お試しください。',
   not_found: '対象が見つかりません。削除された可能性があります。',
