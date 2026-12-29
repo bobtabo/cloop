@@ -294,6 +294,9 @@ importers:
       '@cloop/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@cloop/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)

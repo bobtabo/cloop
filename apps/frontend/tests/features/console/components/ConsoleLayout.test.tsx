@@ -4,13 +4,16 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsoleLayout } from '@/features/console';
 
 const navigation = vi.hoisted(() => ({ pathname: '/home', replace: vi.fn() }));
+
+const OPERATOR = { name: '管理 太郎', avatar_url: null, role: 'operator', status: 'active' };
+let me: Record<string, unknown> = OPERATOR;
 
 vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname,
@@ -37,13 +40,10 @@ describe('管理サイトの枠', () => {
   beforeEach(() => {
     navigation.pathname = '/home';
     navigation.replace.mockReset();
+    me = OPERATOR;
     fetchMock.mockReset();
     fetchMock.mockImplementation((request) =>
-      Promise.resolve(
-        request.url.endsWith('/admin/auth/me')
-          ? json(200, { name: '管理 太郎', avatar_url: null })
-          : json(200, { message: 'SUCCESS' }),
-      ),
+      Promise.resolve(request.url.endsWith('/admin/auth/me') ? json(200, me) : json(200, { message: 'SUCCESS' })),
     );
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -132,5 +132,31 @@ describe('管理サイトの枠', () => {
     const logout = fetchMock.mock.calls.map(([request]) => request).find((r) => r.url.endsWith('/admin/auth/logout'));
     expect(logout?.method).toBe('POST');
     expect(logout?.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+  });
+
+  it('Guest には業務のメニューを出さず、業務の画面を開いても中身を出さない', async () => {
+    me = { ...OPERATOR, role: 'guest', status: 'pending' };
+    await renderLayout();
+    expect(within(menu()).getByRole('link', { name: 'ホーム' })).toBeInTheDocument();
+    expect(within(menu()).queryByRole('button', { name: 'ユーザー管理' })).not.toBeInTheDocument();
+    navigation.pathname = '/users';
+    render(
+      <ConsoleLayout>
+        <p>業務の中身</p>
+      </ConsoleLayout>,
+    );
+    expect(await screen.findByText('この画面を使う権限がありません。')).toBeInTheDocument();
+    expect(screen.queryByText('業務の中身')).not.toBeInTheDocument();
+  });
+
+  it('Administrator にだけ、アカウント管理（利用申請）のメニューを出す', async () => {
+    const user = userEvent.setup();
+    await renderLayout();
+    expect(within(menu()).queryByRole('button', { name: 'アカウント管理' })).not.toBeInTheDocument();
+    cleanup();
+    me = { ...OPERATOR, role: 'administrator' };
+    await renderLayout();
+    await user.click(within(menu()).getByRole('button', { name: 'アカウント管理' }));
+    expect(within(menu()).getByRole('link', { name: '利用申請' })).toHaveAttribute('href', '/approvals');
   });
 });

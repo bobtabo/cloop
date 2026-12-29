@@ -11,12 +11,15 @@ import Link from 'next/link';
 import { cx } from '@/shared/lib/cx';
 
 import { useMenuAccordion } from '../hooks/useMenuAccordion';
-import { HOME_ITEM, HOME_PATH, MENU_GROUPS } from '../lib/menu';
+import { HOME_ITEM, HOME_PATH } from '../lib/menu';
 import { MENU_ROW, MENU_ROW_ACTIVE, menuRowLayout } from '../lib/menu-styles';
+import type { MenuGroup } from '../types/menu';
 import { ActiveBar } from './ActiveBar';
 import { SidebarGroup } from './SidebarGroup';
 
 type ConsoleSidebarProps = {
+  /** 権限で使える親のメニュー */
+  groups: readonly MenuGroup[];
   /** 折りたたんでいるか */
   collapsed: boolean;
   /** 広げる処理 */
@@ -27,11 +30,11 @@ type ConsoleSidebarProps = {
  * 管理サイトのサイドバー（ホーム・親のメニュー・コピーライト）のコンポーネントです。
  * 折りたたむと、アイコンだけを出します。
  *
- * @param props - 折りたたんでいるか・広げる処理
+ * @param props - 権限で使える親のメニュー・折りたたんでいるか・広げる処理
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function ConsoleSidebar({ collapsed, onExpand }: ConsoleSidebarProps) {
+export function ConsoleSidebar({ groups, collapsed, onExpand }: ConsoleSidebarProps) {
   const menu = useMenuAccordion(collapsed, onExpand);
   const HomeIcon = HOME_ITEM.icon;
   const homeActive = menu.pathname === HOME_PATH;
@@ -56,7 +59,7 @@ export function ConsoleSidebar({ collapsed, onExpand }: ConsoleSidebarProps) {
               {!collapsed && <span className="truncate">{HOME_ITEM.label}</span>}
             </Link>
           </li>
-          {MENU_GROUPS.map((group) => (
+          {groups.map((group) => (
             <SidebarGroup
               key={group.id}
               group={group}
