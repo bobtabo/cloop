@@ -19,6 +19,7 @@ export const schemas: Record<string, SchemaRule> = {
           'invalid_regeneration_target',
           'image_not_found',
           'invalid_authorization',
+          'not_admin',
           'unauthenticated',
           'forbidden',
           'not_found',
@@ -63,6 +64,21 @@ export const schemas: Record<string, SchemaRule> = {
       nonce: { type: 'string' },
     },
     required: ['provider', 'platform', 'code', 'code_verifier', 'redirect_uri'],
+  },
+  AdminAuthorization: {
+    type: 'object',
+    properties: {
+      code: { type: 'string' },
+      code_verifier: { type: 'string' },
+      redirect_uri: { type: 'string' },
+      nonce: { type: 'string' },
+    },
+    required: ['code', 'code_verifier', 'redirect_uri', 'nonce'],
+  },
+  AdminMe: {
+    type: 'object',
+    properties: { name: { type: 'string' }, avatar_url: { type: 'string', nullable: true } },
+    required: ['name', 'avatar_url'],
   },
   LoginResult: {
     type: 'object',
@@ -1062,4 +1078,7 @@ export const operations = {
     parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }],
     body: { required: true, schema: { $ref: 'VersionOnly' } },
   },
+  adminLogin: { parameters: [], body: { required: true, schema: { $ref: 'AdminAuthorization' } } },
+  adminLogout: { parameters: [] },
+  getAdminMe: { parameters: [] },
 } satisfies Record<string, OperationRules>;

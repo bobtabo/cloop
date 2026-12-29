@@ -8,6 +8,7 @@ import type { OperationId, ValidatedRequest } from '@cloop/api';
 import type { operations } from '@cloop/api';
 
 import type { Logger } from '../../support/logging/logger';
+import type { AdminSession } from './admin-session';
 import type { LoginSession } from './login-session';
 
 /**
@@ -29,6 +30,8 @@ export type AppEnv = {
     userId?: number;
     /** いまのログイン状態（認証のミドルウェアが設定する）。 */
     loginSession?: LoginSession;
+    /** 管理者のログイン状態（`adminAuthenticator` を通ったルートだけ）。 */
+    adminSession?: AdminSession;
     /** 形式の検証を通って整えた値（validate のミドルウェアが設定する）。 */
     input: ValidatedRequest;
   };

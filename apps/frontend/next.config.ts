@@ -10,7 +10,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'export',
   // 共通パッケージは TypeScript のソースのまま公開しているため、Next.js で変換する
-  transpilePackages: ['@cloop/api', '@cloop/shared'],
+  transpilePackages: ['@cloop/api'],
 };
 
 export default nextConfig;

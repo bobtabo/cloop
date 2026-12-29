@@ -5,11 +5,11 @@
  */
 
 /**
- * 推測できない文字列（URL に使える Base64）を作ります。
- * state・nonce・PKCE の code_verifier に使います。
+ * ランダムな値（base64url）を作ります。
  *
- * @param bytes - 乱数のバイト数
- * @returns 文字列
+ * @param bytes - バイト数
+ * @returns ランダムな値
+ * @author satoshi.nagashiba@gmail.com
  */
 export function randomToken(bytes = 32): string {
   const values = new Uint8Array(bytes);
@@ -18,10 +18,11 @@ export function randomToken(bytes = 32): string {
 }
 
 /**
- * PKCE の code_challenge（S256、code_verifier の SHA-256 を URL に使える Base64 にしたもの）を作ります。
+ * PKCE の code_challenge（S256）を作ります。
  *
- * @param verifier - code_verifier
+ * @param verifier - PKCE の code_verifier
  * @returns code_challenge
+ * @author satoshi.nagashiba@gmail.com
  */
 export async function codeChallengeOf(verifier: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -29,10 +30,10 @@ export async function codeChallengeOf(verifier: string): Promise<string> {
 }
 
 /**
- * バイト列を、URL に使える Base64（パディングなし）にします。
+ * バイト列を base64url にします。
  *
  * @param bytes - バイト列
- * @returns 文字列
+ * @returns base64url の文字列
  */
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';

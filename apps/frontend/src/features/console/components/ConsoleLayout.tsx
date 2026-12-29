@@ -1,0 +1,48 @@
+/**
+ * This is a program developed by BobTabo.
+ *
+ * Copyright (c) 2026 BobTabo. All Rights Reserved.
+ */
+
+'use client';
+
+import type { ReactNode } from 'react';
+
+import { useAdminSession } from '../hooks/useAdminSession';
+import { useSidebar } from '../hooks/useSidebar';
+import { ConsoleHeader } from './ConsoleHeader';
+import { ConsoleSidebar } from './ConsoleSidebar';
+
+/**
+ * ログインしたあとの画面の枠（上部・サイドバー・中身）のコンポーネントです。
+ * ログイン中の管理者を確かめてから表示し、ログインしていなければログインの画面へ戻ります。
+ * 画面を移っても、サイドバーの開閉を保ちます。
+ *
+ * @param props - 中に表示する画面
+ * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
+ */
+export function ConsoleLayout({ children }: { children: ReactNode }) {
+  const sidebar = useSidebar();
+  const { me, error, logout } = useAdminSession();
+  if (me === null) {
+    return (
+      <div className="flex h-dvh min-w-[1024px] items-center justify-center text-xl text-text-muted">
+        {error === null ? <p role="status">読み込んでいます…</p> : <p role="alert">{error}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-dvh min-w-[1024px] flex-col">
+      <ConsoleHeader
+        collapsed={sidebar.collapsed}
+        onToggle={sidebar.toggle}
+        account={{ name: me.name, avatarUrl: me.avatar_url, onLogout: logout }}
+      />
+      <div className="flex min-h-0 flex-1">
+        <ConsoleSidebar collapsed={sidebar.collapsed} onExpand={sidebar.expand} />
+        <main className="min-w-0 flex-1 overflow-y-auto px-[47px] py-[50px]">{children}</main>
+      </div>
+    </div>
+  );
+}

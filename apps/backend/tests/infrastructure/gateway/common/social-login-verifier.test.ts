@@ -25,7 +25,7 @@ const authorization = (overrides: Partial<SocialAuthorization> = {}): SocialAuth
   platform: 'web',
   code: 'auth-code',
   codeVerifier: 'pkce-verifier',
-  redirectUri: 'http://localhost:3000/auth/callback/google',
+  redirectUri: 'http://localhost:3001/auth/callback/google',
   nonce: 'nonce-1',
   ...overrides,
 });
@@ -91,7 +91,7 @@ describe('Google', () => {
       grant_type: 'authorization_code',
       code: 'auth-code',
       code_verifier: 'pkce-verifier',
-      redirect_uri: 'http://localhost:3000/auth/callback/google',
+      redirect_uri: 'http://localhost:3001/auth/callback/google',
       client_id: 'google-web',
       client_secret: 'google-secret',
     });

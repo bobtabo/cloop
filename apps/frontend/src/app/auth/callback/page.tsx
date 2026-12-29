@@ -4,18 +4,22 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { AuthCallback } from '@/features/auth';
-import { AppShell } from '@/shared/components';
+import type { Metadata } from 'next';
+
+import { AuthCallbackScreen } from '@/features/auth';
+
+export const metadata: Metadata = {
+  title: 'ログイン | cloop Admin Console',
+  // 管理サイトのため、検索エンジンに載せない
+  robots: { index: false, follow: false },
+};
 
 /**
- * ソーシャルログインの認可画面から戻るページです（#25）。
+ * Google の認可画面から戻るページです。
  *
  * @returns 描画する要素
+ * @author satoshi.nagashiba@gmail.com
  */
 export default function AuthCallbackPage() {
-  return (
-    <AppShell>
-      <AuthCallback />
-    </AppShell>
-  );
+  return <AuthCallbackScreen />;
 }

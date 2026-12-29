@@ -11,6 +11,8 @@ import type { AuthorizationServer } from './domain/user/gateway/authorization-se
 import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
 import { AuthorizationServerClient } from './infrastructure/gateway/authorization/authorization-server-client';
 import { SocialLoginVerifier } from './infrastructure/gateway/common/social-login-verifier';
+import { GoogleAdminAuthVerifier } from './infrastructure/gateway/google/google-admin-auth-verifier';
+import { DrizzleAdminRepository } from './infrastructure/persistence/repository/drizzle-admin-repository';
 import { createS3Clients } from './infrastructure/storage/s3/s3-clients';
 import { createSqsClient } from './infrastructure/queue/sqs/sqs-client';
 import { CloudFrontImageUrlSigner } from './infrastructure/storage/cloudfront/cloud-front-image-url-signer';
@@ -172,6 +174,13 @@ export async function bootstrap() {
       transactions,
       sessionCache: new ValkeyCache(infra.valkey),
       jobQueue: infra.jobQueue,
+    },
+    admin: {
+      verifier: new GoogleAdminAuthVerifier(
+        { fetch: externalFetch, logger: infra.logger },
+        infra.config.socialLogin.google,
+      ),
+      admins: new DrizzleAdminRepository(transactions),
     },
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,

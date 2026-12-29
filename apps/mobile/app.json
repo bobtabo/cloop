@@ -8,9 +8,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.cloop.mobile"
     },
     "android": {
+      "package": "com.cloop.mobile",
       "predictiveBackGestureEnabled": false
     },
     "plugins": [

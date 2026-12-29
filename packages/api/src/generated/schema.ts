@@ -646,6 +646,69 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/auth/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 管理者のログイン
+     * @description 管理サイトの Google のログインの認可コードを受け取り、管理者を確かめます。
+     *     Google で確かめたメールアドレスが管理者として登録されていれば、ログイン状態を HttpOnly のクッキーで返します（本文には含めません）。
+     *     登録されていなければ `401`（`not_admin`）を返します。
+     *     ログイン状態は、バックエンドが発行するセッションのトークンで持ち、利用者のログイン状態とは別にします（JWT は発行しません）。
+     */
+    post: operations['adminLogin'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 管理者のログアウト
+     * @description 管理者のログイン状態を削除し、クッキーを削除します。
+     */
+    post: operations['adminLogout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/auth/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * ログイン中の管理者
+     * @description ログイン中の管理者の名前とアバターの URL を返します（管理サイトのアカウントのメニュー）。
+     */
+    get: operations['getAdminMe'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -663,6 +726,7 @@ export interface components {
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
+       *     - not_admin: 管理者として登録されていない（管理者のログイン）
        *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
        *     - not_found: リソースがない
@@ -688,6 +752,7 @@ export interface components {
         | 'invalid_regeneration_target'
         | 'image_not_found'
         | 'invalid_authorization'
+        | 'not_admin'
         | 'unauthenticated'
         | 'forbidden'
         | 'not_found'
@@ -751,6 +816,24 @@ export interface components {
       redirect_uri: string;
       /** @description ID トークンの検証に使う値（OIDC のプロバイダーのときは必須） */
       nonce?: string;
+    };
+    /** @description 管理サイトの Google のログインの認可の結果 */
+    AdminAuthorization: {
+      /** @description 認可コード */
+      code: string;
+      /** @description PKCE の値 */
+      code_verifier: string;
+      /** @description 認可画面に渡したリダイレクト URI */
+      redirect_uri: string;
+      /** @description ID トークンの検証に使う値 */
+      nonce: string;
+    };
+    /** @description ログイン中の管理者 */
+    AdminMe: {
+      /** @description 管理者の名前（Google のプロフィールの名前） */
+      name: string;
+      /** @description Google のプロフィールのアバター URL（取得できないときは null） */
+      avatar_url: string | null;
     };
     LoginResult: {
       /** @description 認可サーバーが発行した JWT（スマホアプリのときだけ返す。Web アプリはクッキー） */
@@ -2563,6 +2646,84 @@ export interface operations {
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  adminLogin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminAuthorization'];
+      };
+    };
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          /** @description 管理者のセッションのトークンと管理者 ID のクッキー（HttpOnly・Secure・SameSite=Strict、Path=/api/admin） */
+          'Set-Cookie'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminMe'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      429: components['responses']['TooManyRequests'];
+      500: components['responses']['InternalServerError'];
+      503: components['responses']['ServiceUnavailable'];
+    };
+  };
+  adminLogout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 成功時にレスポンスを返します。 */
+      200: {
+        headers: {
+          /** @description 管理者のセッションのトークンと管理者 ID のクッキーを削除する（同じ属性で有効期限を過去にする） */
+          'Set-Cookie'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Message'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['Forbidden'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getAdminMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminMe'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
     };
   };

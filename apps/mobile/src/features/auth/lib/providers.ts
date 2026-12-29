@@ -5,6 +5,7 @@
  */
 
 import type { Provider } from '@cloop/shared';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 /** クライアントの種類（その環境の cloop のクライアント ID をバックエンドが選ぶため）。 */
@@ -41,7 +42,8 @@ const GOOGLE_CLIENT_ID =
 const LINE_CHANNEL_ID = process.env.EXPO_PUBLIC_LINE_CHANNEL_ID ?? '';
 const AMAZON_CLIENT_ID = process.env.EXPO_PUBLIC_AMAZON_CLIENT_ID ?? '';
 const AUTH_REDIRECT_URI = process.env.EXPO_PUBLIC_AUTH_REDIRECT_URI || APP_REDIRECT_URI;
-const GOOGLE_ANDROID_REDIRECT_URI = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_REDIRECT_URI ?? '';
+// Android のパッケージ名（app.json の android.package）
+const ANDROID_PACKAGE = Constants.expoConfig?.android?.package ?? '';
 
 /**
  * Google のスマホ用のクライアントで使う、クライアント ID を逆にしたスキームのリダイレクト URI を返します。
@@ -58,17 +60,16 @@ export function googleRedirectUriOf(clientId: string): string {
 /**
  * Google の認可画面から戻るリダイレクト URI を返します。
  * iOS はクライアント ID を逆にしたスキームで戻ります。
- * Android はカスタムスキームを Google が受け付けないため、
- * アプリリンク（https）の URL を設定したときだけ使えます（未設定なら空文字、ボタンを押せなくします）。
+ * Android はパッケージ名のスキームで戻ります（Google の Android 用のクライアントで、カスタム URI スキームを有効にしておきます）。
  *
  * @param os - いま動いている OS
  * @param clientId - その OS のクライアント ID
- * @param androidRedirectUri - Android で戻るアプリリンクの URL
- * @returns リダイレクト URI（使えなければ空文字）
+ * @param androidPackage - Android のパッケージ名
+ * @returns リダイレクト URI（使えなければ空文字、ボタンを押せなくします）
  */
-export function googleRedirectUriFor(os: NativePlatform, clientId: string, androidRedirectUri: string): string {
+export function googleRedirectUriFor(os: NativePlatform, clientId: string, androidPackage: string): string {
   if (os === 'ios') return googleRedirectUriOf(clientId);
-  return clientId && androidRedirectUri.startsWith('https://') ? androidRedirectUri : '';
+  return clientId && androidPackage ? `${androidPackage}:/oauthredirect` : '';
 }
 
 /** プロバイダーごとの認可画面の設定。 */
@@ -78,7 +79,7 @@ export const PROVIDER_CONFIGS: Readonly<Record<Provider, ProviderConfig>> = {
     scope: 'openid email profile',
     oidc: true,
     clientId: GOOGLE_CLIENT_ID,
-    redirectUri: googleRedirectUriFor(platform, GOOGLE_CLIENT_ID, GOOGLE_ANDROID_REDIRECT_URI),
+    redirectUri: googleRedirectUriFor(platform, GOOGLE_CLIENT_ID, ANDROID_PACKAGE),
   },
   line: {
     authorizeUrl: 'https://access.line.me/oauth2/v2.1/authorize',
