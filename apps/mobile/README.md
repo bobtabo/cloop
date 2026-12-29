@@ -166,13 +166,13 @@ ngrok の URL は公開されるため、使い終わったら止めてくださ
 | 環境変数 | 内容 |
 |---|---|
 | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google の iOS 用のクライアント ID。クライアント ID を逆にしたスキーム（`com.googleusercontent.apps.…:/oauthredirect`）で戻ります |
-| `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`・`EXPO_PUBLIC_GOOGLE_ANDROID_REDIRECT_URI` | Android で使う Google のクライアント ID と、戻るアプリリンク（`https`）の URL。Google は Android でカスタムスキームを受け付けないため、両方を設定したときだけ Google のボタンを押せます。どのクライアントを使うか（アプリリンクの用意を含む）は、プロバイダーの登録で決めます |
+| `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | Google の Android 用のクライアント ID。パッケージ名のスキーム（`com.cloop.mobile:/oauthredirect`）で戻ります。Google の Android 用のクライアントは、既定ではカスタム URI スキームでの戻りを受け付けないため、Google Cloud Console のクライアントの「詳細設定」で「カスタム URI スキームを有効にする」をオンにしておきます |
 | `EXPO_PUBLIC_LINE_CHANNEL_ID` | LINE のチャネル ID |
 | `EXPO_PUBLIC_AMAZON_CLIENT_ID` | Amazon のクライアント ID |
 | `EXPO_PUBLIC_AUTH_REDIRECT_URI` | LINE・Amazon から戻るリダイレクト URI（省略すると `cloop://auth/callback`）。いまはアプリのスキームだけに対応しています。プロバイダーが `https` しか受け付けないときは、ユニバーサルリンク・アプリリンク（アプリの設定と、Web のドメインに置く関連付けのファイル）を用意してから、その URL を入れます |
 | `EXPO_PUBLIC_WEB_BASE_URL` | Web アプリの URL（省略すると `http://localhost:3000`。iOS のシミュレーターからだけ届くため、実機ではデプロイした Web アプリの URL を入れます） |
 
-Google の iOS 用のスキームは、`app.config.js` でアプリに登録します（Expo Go では登録できないため、実際のログインは開発ビルドで確かめます）。
+Google の iOS 用・Android 用のスキームは、`app.config.js` でアプリに登録します（Expo Go では登録できないため、実際のログインは開発ビルドで確かめます）。
 
 プロバイダーへの登録では、次のアプリの識別子を使います（`app.json`）。
 

@@ -5,14 +5,16 @@
  */
 
 /**
- * app.json に、Google の iOS 用のクライアントで戻るスキーム（クライアント ID を逆にしたもの）を加えます。
- * Android は Google がカスタムスキームを受け付けないため、アプリリンク（https）で戻ります（スキームは加えない）。
+ * app.json に、Google から戻るスキームを加えます。
+ * iOS 用のクライアントはクライアント ID を逆にしたもの、Android 用のクライアントはパッケージ名で戻ります。
  *
- * @param {{ config: Record<string, unknown> }} context - app.json の内容
+ * @param {{ config: Record<string, any> }} context - app.json の内容
  * @returns {Record<string, unknown>} アプリの設定
  */
 module.exports = ({ config }) => {
-  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
-  if (!googleClientId) return config;
-  return { ...config, scheme: [config.scheme, googleClientId.split('.').reverse().join('.')] };
+  const schemes = [config.scheme];
+  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  if (iosClientId) schemes.push(iosClientId.split('.').reverse().join('.'));
+  if (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID) schemes.push(config.android.package);
+  return schemes.length === 1 ? config : { ...config, scheme: schemes };
 };
