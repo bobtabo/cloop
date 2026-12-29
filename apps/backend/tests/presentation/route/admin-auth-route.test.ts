@@ -139,6 +139,20 @@ describe('GET /api/admin/auth/me', () => {
   });
 });
 
+describe('GET /api/admin/auth/me（DB の失敗）', () => {
+  it('DB が一時的に失敗しても、ログイン状態は消さない', async () => {
+    const { app, admin, login } = setup();
+    const { cookie } = await login();
+    const findById = admin.admins.findById.bind(admin.admins);
+    admin.admins.findById = () => Promise.reject(new Error('db down'));
+    const failed = await app.request('/api/admin/auth/me', { headers: cookie });
+    expect(failed.status).toBe(500);
+    expect(setCookie(failed, ADMIN_SESSION_COOKIE_NAME)).toBeNull();
+    admin.admins.findById = findById;
+    expect((await app.request('/api/admin/auth/me', { headers: cookie })).status).toBe(200);
+  });
+});
+
 describe('POST /api/admin/auth/logout', () => {
   it('ログイン状態とクッキーを消す', async () => {
     const { app, login } = setup();

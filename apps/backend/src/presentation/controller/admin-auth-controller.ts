@@ -12,6 +12,7 @@ import { AdminService, type AdminServiceDeps } from '../../application/admin/adm
 import { AdminLoginDto } from '../../application/admin/dto/admin-login-dto';
 import { AdminMeDto } from '../../application/admin/dto/admin-me-dto';
 import type { AdminAuthVerifier } from '../../domain/admin/gateway/admin-auth-verifier';
+import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { clearAdminSessionCookie, setAdminSessionCookie } from '../http/admin-session-cookie';
 import type { AdminSessionStore } from '../http/admin-session-store';
@@ -87,9 +88,11 @@ export class AdminAuthController {
       const vo = await new AdminMe(this.service).execute(new AdminMeDto(session.adminId));
       return c.json(AdminAuthResponse.me(vo));
     } catch (error) {
-      // 管理者から外されたら、ログイン状態も消す
-      await this.deps.sessions.end(session);
-      clearAdminSessionCookie(c);
+      // 管理者から外されたときだけ、ログイン状態も消す（DB の一時的な失敗では消さない）
+      if (error instanceof UnauthenticatedError) {
+        await this.deps.sessions.end(session);
+        clearAdminSessionCookie(c);
+      }
       throw error;
     }
   }
