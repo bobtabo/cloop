@@ -103,6 +103,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 | **着用履歴管理** | 着用履歴・気象情報・着用時の評価の管理 |
 | **ユーザー管理** | ソーシャルログイン、認証プロバイダー連携、利用設定、退会 |
 | **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照 |
+| **管理サイト** | 管理者のログイン（Admin API、`/api/admin/...`） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -117,7 +118,7 @@ apps/backend/src/
 ├── server.ts                   # ローカルで Lambda を介さずに動かす入口
 ├── errors/                     # エラーのクラス（全体で使う。1 クラス 1 ファイル。HTTP を知らない。#33）
 ├── presentation/
-│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）
+│   ├── http/                   # ハンドラーの共通の型（env.ts）・ログイン状態（login-session.ts・login-session-store.ts）とクッキー（session-cookie.ts）・管理者のログイン状態（admin-session*.ts）
 │   ├── middleware/             # 共通のミドルウェア（下記）
 │   ├── route/                  # ルート（URL・ミドルウェアの対応付け。item-route.ts・auth-route.ts・upload-route.ts・job-route.ts・health-route.ts など）
 │   ├── controller/             # Controller（入力 → DTO → UseCase → Response。外部の API の呼び出しもここ。item-controller.ts・auth-controller.ts など）
@@ -125,6 +126,7 @@ apps/backend/src/
 │   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付けに振り分け、失敗したメッセージだけを返す）
 ├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│   ├── admin/                  # 管理者（管理サイトのログイン・ログイン中の管理者）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
@@ -206,6 +208,7 @@ apps/backend/
 | `accessLog` | すべて | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間） |
 | `securityHeaders` | すべて | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `sessionAuthenticator` | 認証が要る API | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `adminAuthenticator` | Admin API | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401` |
 | `corsPolicy` | すべて | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)） |
 | `validate(operationId)` | ルートごと | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)） |
 | `rateLimit(store, rule)` | 費用のかかる API | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)） |
@@ -277,6 +280,14 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - メッセージは DB を消す前に送ります。送れなければ `503` で、何も消しません（消した後に送れないと、画像を消す手段がなくなるため）。ワーカーは、ユーザーが DB から消えるまで待ってから消します
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
 - 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
+
+### 管理サイトの認証
+
+- 管理者は、利用者（`users`）とは別の `admins` に持ちます。ログインは Google だけで、Google が確かめたメールアドレス（`email_verified`）が `admins` にある人だけがログインできます。無ければ `401`（`not_admin`）です
+- ログイン（`POST /admin/auth/login`）は、Google の Web のクライアント（`GOOGLE_WEB_CLIENT_ID`・`GOOGLE_WEB_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。スマホのクライアントの ID トークンは受け付けません
+- 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、管理者 ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `admin-session:{管理者 ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます
+- 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）
+- ログイン中の管理者（`GET /admin/auth/me`）は、名前（無ければメールアドレス）とアバターの URL を返します。管理者から外されていたら `401` にし、ログイン状態も消します
 
 ### キャッシュ（Valkey）
 
@@ -430,6 +441,8 @@ pnpm --filter @cloop/backend db:migrate
 pnpm --filter @cloop/backend db:seed
 ```
 
+管理サイトにログインするには、管理者（`admins`）の登録が要ります。`.env` の `SEED_ADMIN_EMAIL` に、自分の Google のメールアドレスを書いてから `db:seed` を実行すると、管理者として入ります。
+
 ### 4. 起動
 
 ホストで直接動かす方法と、LocalStack の API Gateway・Lambda で動かす方法があります。
@@ -483,7 +496,7 @@ pnpm --filter @cloop/backend db:migrate                           # ローカル
 | `db:generate` | `db:schema` の後に、スキーマとの差分からマイグレーションを生成する（`--name` で名前を付ける） |
 | `db:check` | マイグレーション同士の矛盾と、生成し忘れを確かめる（CI でも確かめる） |
 | `db:migrate` | マイグレーションを適用する（適用済みのものは `__drizzle_migrations` に記録される） |
-| `db:seed` | `seeds/` の SQL を投入する（本番では動かさない） |
+| `db:seed` | `seeds/` の SQL と、`SEED_ADMIN_EMAIL` の管理者を投入する（本番では動かさない） |
 
 - 適用済みのマイグレーションは直さず、新しいマイグレーションで変更します
 - `drizzle-kit push` は使いません（マイグレーションを残さずに DB を変えるため）
