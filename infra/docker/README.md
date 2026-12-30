@@ -95,7 +95,7 @@ pnpm --filter @cloop/backend dev:lambda
 ```
 
 環境変数や Terraform の定義を変えたときは、リソースを作り直します。<br/>
-Lambda の環境変数は、`apps/backend/.env` の値（`AUTH_SERVER_URL`・`AUTH_CLIENT_*`・`GOOGLE_*`・`LINE_*`・`AMAZON_*`・`WEB_ORIGINS`・`GEMINI_API_KEY`・`GEMINI_MODEL`・`GEMINI_TIMEOUT_MS`）を `deploy` が渡します。`GEMINI_API_KEY` が無ければ、ワーカーは画像解析の偽物（スタブ）を使います。<br/>
+Lambda の環境変数は、`apps/backend/.env` の値（`AUTH_SERVER_URL`・`AUTH_CLIENT_*`・`GOOGLE_*`・`LINE_*`・`AMAZON_*`・`SLACK_*`・`RAKUTEN_*`・`YAHOO_CLIENT_ID`・`PRODUCT_SEARCH_TIMEOUT_MS`・`WEB_ORIGINS`・`GEMINI_API_KEY`・`GEMINI_MODEL`・`GEMINI_TIMEOUT_MS`）を `deploy` が渡します。`GEMINI_API_KEY` が無ければ、ワーカーは画像解析の偽物（スタブ）を使います。`SLACK_*` が無ければ、ワーカーは管理サイトの利用申請を Slack に通知せず、ログに出します。<br/>
 Terraform の状態のファイル（`terraform.tfstate`。コミットしない）には、渡した API キー・シークレットがそのまま残ります。
 
 ```bash
