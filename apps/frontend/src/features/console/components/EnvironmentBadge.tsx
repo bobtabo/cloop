@@ -7,33 +7,30 @@
 import { cx } from '@/shared/lib/cx';
 
 /** 環境ごとの名前と色（本番は出さない）。 */
-const ENVIRONMENTS = [
-  { label: 'Staging', className: 'bg-blue-600' },
-  { label: 'Develop', className: 'bg-violet-600' },
-  { label: 'Local', className: 'bg-emerald-600' },
-] as const;
+const ENVIRONMENTS: Readonly<Record<string, { label: string; className: string }>> = {
+  staging: { label: 'Staging', className: 'bg-blue-600' },
+  develop: { label: 'Develop', className: 'bg-violet-600' },
+  local: { label: 'Local', className: 'bg-emerald-600' },
+};
 
 /**
  * いまの環境を、ヘッダーに目立つバッジで出すコンポーネントです。
- * どの環境かの切り替えは後で入れるため、いまは 3 つを並べて出します。
+ * 環境は `NEXT_PUBLIC_APP_ENV` で決め、本番（production）と、設定が無いときは出しません。
  *
- * @returns 描画する要素
+ * @returns 描画する要素（出さないときは null）
  * @author satoshi.nagashiba@gmail.com
  */
 export function EnvironmentBadge() {
+  const environment = ENVIRONMENTS[process.env.NEXT_PUBLIC_APP_ENV ?? ''];
+  if (!environment) return null;
   return (
-    <div className="flex items-center gap-2">
-      {ENVIRONMENTS.map((environment) => (
-        <span
-          key={environment.label}
-          className={cx(
-            'rounded-md px-3 py-1 text-sm font-bold tracking-wider text-white uppercase shadow-control',
-            environment.className,
-          )}
-        >
-          {environment.label}
-        </span>
-      ))}
-    </div>
+    <span
+      className={cx(
+        'rounded-md px-3 py-1 text-sm font-bold tracking-wider text-white uppercase shadow-control',
+        environment.className,
+      )}
+    >
+      {environment.label}
+    </span>
   );
 }

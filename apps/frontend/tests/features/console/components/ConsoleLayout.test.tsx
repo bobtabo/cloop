@@ -165,6 +165,18 @@ describe('管理サイトの枠', () => {
     expect(screen.queryByText('業務の中身')).not.toBeInTheDocument();
   });
 
+  it('ヘッダーに、いまの環境のバッジを出す（本番と、設定が無いときは出さない）', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'staging');
+    await renderLayout();
+    expect(within(screen.getByRole('banner')).getByText('Staging')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByText('Local')).not.toBeInTheDocument();
+    cleanup();
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+    await renderLayout();
+    expect(within(screen.getByRole('banner')).queryByText('Staging')).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
   it('Administrator には、ヘッダーに利用申請の件数を出し、利用申請の画面へ移れるようにする', async () => {
     me = { ...OPERATOR, role: 'administrator' };
     await renderLayout();
