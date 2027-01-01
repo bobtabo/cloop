@@ -9,6 +9,8 @@
 import type { components } from '@cloop/api';
 import { formatSlashDate } from '@cloop/shared';
 
+import { TABLE_HEAD } from '@/shared/lib/ui-styles';
+
 import { useApprovals } from '../hooks/useApprovals';
 
 /** ボタンの見た目。 */
@@ -60,7 +62,7 @@ export function ApprovalScreen() {
         <p className="mt-6 text-base text-text-muted">利用申請はありません。</p>
       ) : (
         <table className="mt-6 w-full max-w-[1100px] border-collapse rounded-2xl bg-surface text-left text-base shadow-soft">
-          <thead className="border-b border-border text-sm text-text-muted">
+          <thead className={TABLE_HEAD}>
             <tr>
               <th className="px-6 py-4 font-medium">名前</th>
               <th className="px-6 py-4 font-medium">メールアドレス</th>

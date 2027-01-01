@@ -23,13 +23,13 @@ export const BUTTON_DANGER = `${BUTTON_BASE} border border-red-200 bg-surface te
 export const PANEL = 'rounded-2xl border border-border bg-surface shadow-soft';
 
 /** 表。 */
-export const TABLE = `w-full border-collapse text-left text-base ${PANEL}`;
+export const TABLE = `w-full border-collapse overflow-hidden text-left text-base ${PANEL}`;
 
 /** 表の見出しの行。 */
-export const TABLE_HEAD = 'border-b border-border text-sm text-text-muted';
+export const TABLE_HEAD = 'border-b border-border bg-primary-soft text-sm text-primary';
 
 /** 表の見出しのセル。 */
-export const TH = 'px-6 py-4 font-medium whitespace-nowrap';
+export const TH = 'px-6 py-3.5 font-bold whitespace-nowrap';
 
 /** 表のセル。 */
 export const TD = 'px-6 py-4';
