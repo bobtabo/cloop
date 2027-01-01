@@ -6,6 +6,7 @@
 
 // このファイルは schema.dbml から生成しています。直接編集しないでください
 export * from './users';
+export * from './user-operations';
 export * from './user-providers';
 export * from './user-settings';
 export * from './items';

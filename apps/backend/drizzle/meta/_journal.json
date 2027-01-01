@@ -71,6 +71,13 @@
       "when": 1798822559289,
       "tag": "0009_staff_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1798831562764,
+      "tag": "0010_user_operations",
+      "breakpoints": true
     }
   ]
 }
