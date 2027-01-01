@@ -165,6 +165,7 @@ Table staffs [note: '管理サイトのアカウント（サービス提供者�
   last_login_at datetime [note: '最終ログイン日時']
   created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時（利用申請の日時）']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+  reapply_allowed boolean [not null, default: false, note: '拒否したアカウントに、再申請を許可したか（次のログインで利用申請中に戻し、false にする）']
   deleted_at datetime [note: '削除日時（論理削除。退職したメンバーなど。削除したアカウントは一覧に出さず、ログインさせない）']
 
   indexes {
@@ -174,18 +175,21 @@ Table staffs [note: '管理サイトのアカウント（サービス提供者�
   }
 }
 
-Table staff_approvals [note: '管理サイトのアカウントの利用承認の記録'] {
+Table staff_operations [note: '管理サイトのアカウントへの操作の記録（承認・拒否・権限の変更・削除・再申請の許可）。承認履歴の画面に出す'] {
   id bigint [pk, increment, note: '記録ID']
-  staff_id bigint [not null, note: '承認・拒否したアカウントのID']
-  result varchar(20) [not null, note: '結果。区分値（approved・rejected、値は共通パッケージの区分値の定義で定める）']
-  approver_staff_id bigint [note: '承認者のアカウントID（最初の Administrator の登録のコマンドは null。承認者のアカウントを消したら null）']
+  staff_id bigint [not null, note: '操作されたアカウントのID']
+  operation varchar(20) [not null, note: '操作。区分値（approved・rejected・role_changed・deleted・reapply_allowed、値は共通パッケージの区分値の定義で定める）']
+  from_role varchar(20) [note: '変える前の権限（権限の変更のときだけ）。区分値（値は共通パッケージの区分値の定義で定める）']
+  to_role varchar(20) [note: '変えたあとの権限（権限の変更のときだけ）。区分値（値は共通パッケージの区分値の定義で定める）']
+  operator_staff_id bigint [note: '操作したアカウントのID（最初の Administrator の登録のコマンドは null）']
   channel varchar(20) [not null, note: '操作した場所。区分値（admin_site・slack・bootstrap、値は共通パッケージの区分値の定義で定める）']
-  decided_at datetime [not null, note: '承認日時']
+  operated_at datetime [not null, note: '操作日時']
   created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
 
   indexes {
-    staff_id [name: 'ix_staff_approvals_staff']
-    approver_staff_id [name: 'ix_staff_approvals_approver']
+    staff_id [name: 'ix_staff_operations_staff']
+    operator_staff_id [name: 'ix_staff_operations_operator']
+    operated_at [name: 'ix_staff_operations_operated', note: '一覧（新しい順）']
   }
 }
 
@@ -201,5 +205,5 @@ Ref fk_item_products_item: items.id - item_products.item_id [delete: cascade]
 Ref fk_wear_records_user: wear_records.user_id > users.id [delete: cascade]
 Ref fk_wear_record_items_record: wear_record_items.(wear_record_id, user_id) > wear_records.(id, user_id) [delete: cascade]
 Ref fk_wear_record_items_item: wear_record_items.(item_id, user_id) > items.(id, user_id) [delete: cascade]
-Ref fk_staff_approvals_staff: staff_approvals.staff_id > staffs.id [delete: cascade]
-Ref fk_staff_approvals_approver: staff_approvals.approver_staff_id > staffs.id [delete: set null]
+Ref fk_staff_operations_staff: staff_operations.staff_id > staffs.id [delete: cascade]
+Ref fk_staff_operations_operator: staff_operations.operator_staff_id > staffs.id [delete: set null]
