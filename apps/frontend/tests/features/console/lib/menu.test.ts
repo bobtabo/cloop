@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { directPathOf, groupIdForPath, MENU_GROUPS } from '@/features/console';
+import { directPathOf, groupIdForPath, MENU_GROUPS, requiredRoleForPath } from '@/features/console';
 
 describe('メニュー', () => {
   it('子が 1 つのメニューは、その画面へ直接移るパスを返す', () => {
@@ -19,5 +19,10 @@ describe('メニュー', () => {
     expect(groupIdForPath('/policy-terms')).toBe('contents');
     expect(groupIdForPath('/approval-history/')).toBe('accounts');
     expect(groupIdForPath('/home')).toBeNull();
+  });
+
+  it('デバッグの画面は、メニューに出さないときも Administrator だけにする', () => {
+    expect(MENU_GROUPS.some((group) => group.id === 'debug')).toBe(false);
+    expect(requiredRoleForPath('/debug')).toBe('administrator');
   });
 });

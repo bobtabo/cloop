@@ -46,6 +46,7 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
+import { debugRoute } from './presentation/route/debug-route';
 import { staffRoute } from './presentation/route/staff-route';
 import { slackInteractionRoute } from './presentation/route/slack-interaction-route';
 import { authRoute } from './presentation/route/auth-route';
@@ -62,7 +63,7 @@ import { wearRecordRoute } from './presentation/route/wear-record-route';
 
 /** アプリが使う部品（起動時に組み立てて渡す、テストでは偽物に差し替える）。 */
 export type AppDependencies = {
-  config: Pick<Config, 'webOrigins'>;
+  config: Pick<Config, 'webOrigins' | 'adminDebug'>;
   logger: Logger;
   rateLimitStore: RateLimitStore;
   idempotencyStore: IdempotencyStore;
@@ -258,6 +259,8 @@ export function createApp(deps: AppDependencies) {
   app.route('/', adminAuthRoute(admin));
   app.route('/', staffRoute(admin));
   app.route('/', slackInteractionRoute(admin));
+  // デバッグのメニューは、設定で有効にしたときだけつなぐ（ローカル・テストだけ）
+  if (deps.config.adminDebug) app.route('/', debugRoute({ ...admin, createId: deps.createId }));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
   mountClosetRoutes(app, deps, { authenticate, now });

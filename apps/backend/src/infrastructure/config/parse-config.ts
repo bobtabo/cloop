@@ -158,6 +158,19 @@ const adminGoogle = ({ reader, isAws }: Section): Config['adminGoogle'] => {
 };
 
 /**
+ * 管理サイトのデバッグのメニューを使うかを読みます。
+ * AWS の各環境では使えません。
+ *
+ * @param section - 環境変数の読み取りと、AWS の環境か
+ * @returns 使うか
+ */
+const adminDebug = ({ reader, isAws }: Section): boolean => {
+  const enabled = reader.flag('ADMIN_DEBUG', false);
+  if (enabled && isAws) reader.report('ADMIN_DEBUG は、ローカル・テストだけで true にできます');
+  return enabled && !isAws;
+};
+
+/**
  * Slack App の設定を読みます（どの環境でも省けます）。
  *
  * @param section - 設定を読む組
@@ -247,6 +260,7 @@ export function parseConfig(env: EnvSource): Config {
     authServer: authServer(section),
     socialLogin: socialLogin(section),
     adminGoogle: adminGoogle(section),
+    adminDebug: adminDebug(section),
     slack: slack(section),
     gemini: gemini(section),
     productSearch: productSearch(section),

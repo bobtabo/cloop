@@ -1251,6 +1251,33 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /admin/debug/staffs/store:
+    post:
+      operationId: storeDebugStaff
+      summary: ダミーのアカウントで利用申請（デバッグ）
+      description: |
+        Google の認証結果をダミーにして、ログインと同じ処理で利用申請中（権限 `guest`・利用状態 `pending`）のアカウントを登録し、利用申請を通知します。
+        Slack の利用承認を、Google アカウントを用意せずに試すためのものです。
+        設定（`ADMIN_DEBUG=true`）で有効にしたローカル・テストの環境だけで使え、ほかの環境では `404` を返します。
+        権限 `administrator` だけが使えます。
+      tags:
+        - admin-debug
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      responses:
+        '200':
+          description: 正常応答（登録したアカウント）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /admin/staffs/{id}/approvals/store:
     post:
       operationId: storeStaffApproval
@@ -2725,3 +2752,5 @@ tags:
     description: 管理サイトのアカウント API（利用承認）
   - name: admin-slack
     description: 管理サイトの Slack 連携 API
+  - name: admin-debug
+    description: 管理サイトのデバッグ API（ローカル・テストだけ）

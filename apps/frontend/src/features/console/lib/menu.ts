@@ -6,7 +6,7 @@
 
 import type { components } from '@cloop/api';
 import type { StaffRole } from '@cloop/shared';
-import { FileText, Home, ShieldCheck, Users, Wrench } from 'lucide-react';
+import { Bug, FileText, Home, ShieldCheck, Users, Wrench } from 'lucide-react';
 
 import type { MenuGroup } from '../types/menu';
 import { hasRole } from './role';
@@ -16,6 +16,15 @@ export const HOME_PATH = '/home';
 
 /** サイドバーのホームの項目。 */
 export const HOME_ITEM = { label: 'ホーム', icon: Home } as const;
+
+/** デバッグのメニュー（Slack の利用承認を試す）。 */
+const DEBUG_GROUP: MenuGroup = {
+  id: 'debug',
+  label: 'デバッグ',
+  icon: Bug,
+  role: 'administrator',
+  children: [{ slug: 'debug', label: 'デバッグ' }],
+};
 
 /**
  * サイドバーの親のメニューと、その子のメニュー（メニュー・画面のパスのもとにする）。
@@ -58,6 +67,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
     role: 'administrator',
     children: [{ slug: 'maintenance', label: 'メンテナンス管理' }],
   },
+  // デバッグのメニューは、ローカルで設定したときだけ出す（API もバックエンドの設定で有効にしたときだけ受け付ける）
+  ...(process.env.NEXT_PUBLIC_ADMIN_DEBUG === 'true' ? [DEBUG_GROUP] : []),
 ];
 
 /**
@@ -80,8 +91,9 @@ export function menuGroupsFor(account: components['schemas']['StaffMe']): MenuGr
  * @author satoshi.nagashiba@gmail.com
  */
 export function requiredRoleForPath(pathname: string): StaffRole {
+  // デバッグの画面は、メニューに出さないときも Administrator だけにする
   const groupId = groupIdForPath(pathname);
-  return MENU_GROUPS.find((group) => group.id === groupId)?.role ?? 'guest';
+  return [...MENU_GROUPS, DEBUG_GROUP].find((group) => group.id === groupId)?.role ?? 'guest';
 }
 
 /**
@@ -105,5 +117,5 @@ export function directPathOf(group: MenuGroup): string | null {
  */
 export function groupIdForPath(pathname: string): string | null {
   const slug = pathname.replace(/^\/+|\/+$/g, '');
-  return MENU_GROUPS.find((group) => group.children.some((child) => child.slug === slug))?.id ?? null;
+  return [...MENU_GROUPS, DEBUG_GROUP].find((group) => group.children.some((child) => child.slug === slug))?.id ?? null;
 }

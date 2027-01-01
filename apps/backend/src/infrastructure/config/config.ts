@@ -68,6 +68,11 @@ export type Config = {
    */
   adminGoogle: { clientId: string; clientSecret: string } | null;
   /**
+   * 管理サイトのデバッグのメニューの API（ダミーのアカウントで利用申請する）を受け付けるか。
+   * ローカル・テストだけで使え、AWS の各環境で true にすると起動で止める。
+   */
+  adminDebug: boolean;
+  /**
    * Slack App（#230、運用の通知・管理サイトの利用承認）。
    * 無ければ null にし、通知を送らずログに出す（Slack からの操作は 401）。
    * botToken・signingSecret は秘密情報。

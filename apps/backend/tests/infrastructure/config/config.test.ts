@@ -59,6 +59,7 @@ describe('parseConfig', () => {
       authServer: null,
       socialLogin: { google: null, line: null, amazon: null },
       adminGoogle: null,
+      adminDebug: false,
       slack: null,
       gemini: null,
       productSearch: { rakuten: null, yahoo: null, timeoutMs: 6_000 },
@@ -124,6 +125,13 @@ describe('parseConfig', () => {
     const { AMAZON_CLIENT_ID: _id, AMAZON_CLIENT_SECRET: _secret, ...withoutAmazon } = aws;
     expect(() => parseConfig({ ...base, ...withoutAmazon, APP_ENV: 'production' })).toThrow(
       'AMAZON_CLIENT_ID・AMAZON_CLIENT_SECRET がありません',
+    );
+  });
+
+  it('デバッグのメニューは、ローカル・テストだけで有効にでき、AWS の環境で有効にすると起動で止める', () => {
+    expect(parseConfig({ ...base, ADMIN_DEBUG: 'true' }).adminDebug).toBe(true);
+    expect(() => parseConfig({ ...base, ...aws, APP_ENV: 'production', ADMIN_DEBUG: 'true' })).toThrow(
+      'ADMIN_DEBUG は、ローカル・テストだけで true にできます',
     );
   });
 

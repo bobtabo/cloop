@@ -85,6 +85,7 @@ apps/frontend/
 │   │   ├── staff/              # アカウント一覧（モック）
 │   │   ├── approval/           # 利用申請（アカウントの承認・拒否）・承認履歴（モック）
 │   │   ├── maintenance/        # メンテナンス管理（モック）
+│   │   ├── debug/              # デバッグ（ダミーのアカウントで利用申請し、Slack の利用承認を試す）
 │   │   └── policy/             # 利用規約・プライバシーポリシー（スマホアプリが開くページ）
 │   └── shared/                 # どの機能にも属さない共通処理
 │       ├── api/                # API の URL と API クライアント
@@ -123,8 +124,10 @@ apps/frontend/
 | コンテンツ管理 | お知らせ（`/announcements`）・利用規約（`/policy-terms`）・プライバシーポリシー（`/policy-privacy`） | Operator 以上 |
 | アカウント管理 | アカウント一覧（`/staffs`）・利用申請（`/approvals`）・承認履歴（`/approval-history`） | Administrator |
 | メンテナンス管理（`/maintenance`） | （無し） | Administrator |
+| デバッグ（`/debug`） | （無し） | Administrator（`NEXT_PUBLIC_ADMIN_DEBUG=true` のときだけ出す） |
 
-- 利用申請のほかの画面はモックです（画面の上に、モックであることを出します）。
+- 利用申請・デバッグのほかの画面はモックです（画面の上に、モックであることを出します）。
+- デバッグの画面では、ダミーのアカウントで利用申請し、Slack の利用承認を試せます（バックエンドの `ADMIN_DEBUG=true` も要ります）。
 
 - 子が 1 つのメニューは、親を開かずに、その画面へ直接移ります。
 - 親のメニューは、1 つだけ開くアコーディオンです。最初は、いまの画面を持つ親のメニューを開きます。
