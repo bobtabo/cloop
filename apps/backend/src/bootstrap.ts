@@ -13,6 +13,7 @@ import { AuthorizationServerClient } from './infrastructure/gateway/authorizatio
 import { SocialLoginVerifier } from './infrastructure/gateway/common/social-login-verifier';
 import { GoogleAdminAuthVerifier } from './infrastructure/gateway/google/google-admin-auth-verifier';
 import { SlackRequestVerifier } from './infrastructure/gateway/slack/slack-request-verifier';
+import { DrizzleMaintenanceRepository } from './infrastructure/persistence/repository/drizzle-maintenance-repository';
 import { DrizzleUserOperationRepository } from './infrastructure/persistence/repository/drizzle-user-operation-repository';
 import { DrizzleStaffOperationRepository } from './infrastructure/persistence/repository/drizzle-staff-operation-repository';
 import { DrizzleStaffRepository } from './infrastructure/persistence/repository/drizzle-staff-repository';
@@ -186,6 +187,7 @@ export async function bootstrap() {
       chatVerifier: infra.config.slack ? new SlackRequestVerifier(infra.config.slack.signingSecret) : null,
       jobQueue: infra.jobQueue,
     },
+    maintenances: new DrizzleMaintenanceRepository(transactions),
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,
     items: new DrizzleItemRepository(transactions),

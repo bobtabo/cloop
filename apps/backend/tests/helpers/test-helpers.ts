@@ -18,6 +18,7 @@ import { StubProductSearcher } from '../../src/infrastructure/gateway/stub/stub-
 import { JpegSanitizer } from '../../src/infrastructure/image/jpeg-sanitizer';
 import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';
+import { MemoryMaintenanceRepository } from './maintenance-fakes';
 import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
 
 /**
@@ -66,6 +67,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     authenticate: fakeAuth,
     auth: fakeAuthDeps(),
     admin: fakeAdminDeps(),
+    maintenances: new MemoryMaintenanceRepository(),
     imageStorage: new MemoryImageStorage(),
     imageSanitizer: new JpegSanitizer(),
     ...memoryItemRepositories(),

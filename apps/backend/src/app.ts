@@ -12,6 +12,7 @@ import type { WeatherProvider } from './domain/weather/gateway/weather-provider'
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
 import type { StaffOperationRepository } from './domain/admin/repository/staff-operation-repository';
+import type { MaintenanceRepository } from './domain/maintenance/repository/maintenance-repository';
 import type { UserOperationRepository } from './domain/user/repository/user-operation-repository';
 import type { StaffRepository } from './domain/admin/repository/staff-repository';
 import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
@@ -41,6 +42,7 @@ import type { AppEnv } from './presentation/http/env';
 import { AdminSessionStore } from './presentation/http/admin-session-store';
 import { LoginSessionStore } from './presentation/http/login-session-store';
 import { accessLog } from './presentation/middleware/access-log';
+import { maintenanceGuard } from './presentation/middleware/maintenance-guard';
 import { activeUserGuard } from './presentation/middleware/active-user';
 import { adminAuthenticator } from './presentation/middleware/admin-authenticate';
 import { corsPolicy } from './presentation/middleware/cors';
@@ -48,6 +50,7 @@ import { errorHandler, notFoundHandler } from './presentation/middleware/error-h
 import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
+import { maintenanceRoute } from './presentation/route/maintenance-route';
 import { adminUserRoute } from './presentation/route/admin-user-route';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
 import { debugRoute } from './presentation/route/debug-route';
@@ -104,6 +107,8 @@ export type AppDependencies = {
     /** 利用申請の通知・Slack の操作のキュー。 */
     jobQueue: Pick<JobQueue, 'sendApprovalRequest' | 'sendApprovalInteraction'>;
   };
+  /** メンテナンス（予約・履歴、利用者の API を止めるかの確認にも使う）。 */
+  maintenances: MaintenanceRepository;
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
@@ -252,6 +257,8 @@ export function createApp(deps: AppDependencies) {
   const sessions = new LoginSessionStore(deps.auth.sessionCache, now);
   const authenticate = deps.authenticate ?? sessionAuthenticator({ sessions, webOrigins: deps.config.webOrigins });
 
+  // メンテナンス中は、利用者の API を止める（管理サイト・ヘルスチェック・公開中のコンテンツは止めない）
+  app.use('*', maintenanceGuard({ maintenances: deps.maintenances, accounts: deps.admin.accounts, now }));
   app.route('/', healthRoute);
   app.route('/', authRoute({ ...deps.auth, sessions, authenticate, now }));
   const adminSessions = new AdminSessionStore(deps.auth.sessionCache, now);
@@ -264,6 +271,7 @@ export function createApp(deps: AppDependencies) {
   };
   app.route('/', adminAuthRoute(admin));
   app.route('/', staffRoute(admin));
+  app.route('/', maintenanceRoute({ ...admin, maintenances: deps.maintenances }));
   app.route(
     '/',
     adminUserRoute({

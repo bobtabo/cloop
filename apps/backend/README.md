@@ -59,14 +59,14 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 要件定義で整理した業務をもとにした候補です。ドメイン境界は検討中です。
 
-| ドメイン                 | 責務                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **クローゼット管理**     | アイテムの登録・編集・論理削除・検索、AI 画像解析                                                                                                |
-| **コーディネート提案**   | AI によるコーディネート提案・再提案                                                                                                              |
-| **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                                                           |
-| **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                                                         |
-| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                                                               |
-| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
+| ドメイン                 | 責務                                                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **クローゼット管理**     | アイテムの登録・編集・論理削除・検索、AI 画像解析                                                                                                                                |
+| **コーディネート提案**   | AI によるコーディネート提案・再提案                                                                                                                                              |
+| **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                                                                                           |
+| **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                                                                                         |
+| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                                                                                               |
+| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト、メンテナンスの予約・開始・解除（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -91,6 +91,7 @@ apps/backend/src/
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
 │   ├── admin-user/             # 管理サイトのユーザー管理（スマホアプリの利用者の一覧・詳細・利用停止・停止解除・強制ログアウト・操作の履歴。AdminUserService）
 │   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
+│   ├── maintenance/            # メンテナンスの一覧・開始と予約・解除・予約の取り消し（MaintenanceAdd など）・メンテナンス中かの確認（MaintenanceCurrentDetail）・期間の重なりの確認（MaintenanceService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
@@ -178,6 +179,7 @@ apps/backend/
 | `activeUserGuard`        | 認証が要る API（ログアウト・ログイン中のユーザー・退会を除く） | `sessionAuthenticator` のあとに、利用者が利用停止中なら `403`（`account_suspended`）にする。利用停止・停止解除をすぐに反映するため、リクエストごとに DB から読む                                                                                                                                                                                    |
 | `adminAuthenticator`     | Admin API                                                      | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401`                                                                                                                  |
 | `corsPolicy`             | すべて                                                         | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                               |
+| `maintenanceGuard`       | すべて                                                         | メンテナンス中は、利用者の API に `503`（`under_maintenance`）と、スマホアプリに出す文言・終了の予定の日時を返す。管理サイト・ヘルスチェック・公開中のコンテンツ（お知らせ・利用規約・プライバシーポリシー）の API は止めない。開始・解除をすぐに反映するため、リクエストごとに DB から読む                                                         |
 | `validate(operationId)`  | ルートごと                                                     | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                             |
 | `rateLimit(store, rule)` | 費用のかかる API                                               | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                      |
 | `idempotency(store)`     | アイテム・着用履歴の登録                                       | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                                       |
@@ -260,6 +262,16 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 停止解除（`DELETE /admin/users/{id}/suspension/delete`）は、利用停止中でなければ `409`（`invalid_status`）です
 - 強制ログアウト（`DELETE /admin/users/{id}/sessions/delete`）は、すべての端末のログイン状態を消します。利用停止にはしません
 - 利用停止・停止解除・強制ログアウトは、操作した人・日時とともに `user_operations` に記録し、操作の履歴（`GET /admin/users/{id}/operations`）で新しい順に返します。退会したら、利用者と一緒に消えます
+
+### メンテナンス
+
+管理サイトから、メンテナンスを予約・すぐに開始・解除できます。どの API も、権限 `administrator` だけが使えます。
+
+- 開始・予約（`POST /admin/maintenances/store`）は、開始日時を省略するとすぐに開始し、入れるとその日時から始めます。終了の予定の日時を省略すると、解除するまで続けます。開始日時に過去の日時は入れられず、終了の予定の日時は開始日時より後にします（`400`）
+- 期間がほかの終わっていないメンテナンスと重なると `409`（`maintenance_overlap`）です。終わっていないメンテナンスの行をロックしてから確かめるため、同時に登録しても重なりません
+- 状態（開始前・メンテナンス中・終了・取り消し）は列に持たず、今の時刻と日時の列から決めます。予約の時刻になれば、ジョブを動かさなくても、そのまま開始・終了します
+- 解除（`PATCH /admin/maintenances/{id}/finish`）はメンテナンス中のものだけ、取り消し（`PATCH /admin/maintenances/{id}/cancel`）は開始前のものだけに使えます（それ以外は `409`（`invalid_status`））。取り消したものも、一覧に残ります
+- 一覧（`GET /admin/maintenances`）は、開始の新しい順にページで返し、いまメンテナンス中のものを `running` に返します
 
 ### 管理サイトの認証・利用承認
 
