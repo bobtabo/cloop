@@ -733,6 +733,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/debug/staffs/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * ダミーのアカウントで利用申請（デバッグ）
+     * @description Google の認証結果をダミーにして、ログインと同じ処理で利用申請中（権限 `guest`・利用状態 `pending`）のアカウントを登録し、利用申請を通知します。
+     *     Slack の利用承認を、Google アカウントを用意せずに試すためのものです。
+     *     設定（`ADMIN_DEBUG=true`）で有効にしたローカル・テストの環境だけで使え、ほかの環境では `404` を返します。
+     *     権限 `administrator` だけが使えます。
+     */
+    post: operations['storeDebugStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/staffs/{id}/approvals/store': {
     parameters: {
       query?: never;
@@ -2911,6 +2934,29 @@ export interface operations {
         };
       };
       400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeDebugStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（登録したアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff'];
+        };
+      };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['InsufficientRole'];
       500: components['responses']['InternalServerError'];

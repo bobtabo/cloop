@@ -59,7 +59,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
   const { logger, lines } = captureLogger();
   const store = new MemoryStore();
   const deps: AppDependencies = {
-    config: { webOrigins: ['https://web.example.test'] },
+    config: { webOrigins: ['https://web.example.test'], adminDebug: false },
     logger,
     rateLimitStore: store,
     idempotencyStore: store,

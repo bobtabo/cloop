@@ -300,6 +300,15 @@ Slack App（Bot のトークン・Block Kit）で通知します。Slack の無�
 
 スコープを後から足したときは、「OAuth & Permissions」の「Reinstall to Workspace」でインストールし直します。
 
+#### 利用承認を試す（デバッグのメニュー）
+
+Google アカウントを用意せずに、Slack の利用承認（通知・承認・拒否）を何度も試せます。<br/>
+管理サイトのデバッグのメニューでボタンを押すと、Google の認証結果をダミーにして、ログインと同じ処理で Guest（利用申請中）のアカウントを登録し、Slack に通知します。
+
+- `ADMIN_DEBUG=true`（バックエンドの `.env`）と `NEXT_PUBLIC_ADMIN_DEBUG=true`（管理サイトの `.env.local`）のときだけ使えます。AWS の各環境で `ADMIN_DEBUG=true` にすると、起動で止めます
+- API は `POST /admin/debug/staffs/store` で、Administrator だけが使えます（設定で有効にしていなければ `404`）
+- ダミーのアカウントのメールアドレスは `debug-<8 文字>@example.com`、名前は `デバッグ <8 文字>` です
+
 ### キャッシュ（Valkey）
 
 - 用途は、回数制限・冪等キー・ログイン状態・失われても戻せる一時的なデータです（[#23](https://github.com/bobtabo/cloop/issues/23)）。すべてのキーに保持期間を設けます

@@ -1122,6 +1122,7 @@ export const operations = {
       { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
     ],
   },
+  storeDebugStaff: { parameters: [] },
   storeStaffApproval: {
     parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
     body: {
