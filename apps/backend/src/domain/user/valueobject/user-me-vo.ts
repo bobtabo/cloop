@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Provider } from '@cloop/shared';
+import type { Provider, UserStatus } from '@cloop/shared';
 
 /**
  * ログイン中のユーザー（マイページ上部）の値オブジェクトクラスです。
@@ -17,10 +17,12 @@ export class UserMeVo {
    *
    * @param loginProvider - ログインに使った認証プロバイダー
    * @param avatarUrl - アバター画像の URL
+   * @param status - 利用状態
    */
   constructor(
     readonly loginProvider: Provider,
     /** ログイン中のプロバイダーの連携のアバター（解除済み・未設定・Amazon は null）。 */
     readonly avatarUrl: string | null,
+    readonly status: UserStatus,
   ) {}
 }

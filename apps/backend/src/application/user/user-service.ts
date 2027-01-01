@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Provider } from '@cloop/shared';
+import { Provider, type UserStatus } from '@cloop/shared';
 
 import { ConflictError } from '../../errors/conflict-error';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
@@ -79,6 +79,18 @@ export class UserService {
     const user = await this.deps.users.findById(new UserCondition({ id: userId }));
     if (user === null) throw userGone();
     return user;
+  }
+
+  /**
+   * ユーザーの利用状態を返します。
+   *
+   * @param userId - ユーザー ID
+   * @returns 利用状態。
+   * ユーザーが無ければ null（退会したときは、ログイン状態も消えている）
+   */
+  async findStatus(userId: number): Promise<UserStatus | null> {
+    const user = await this.deps.users.findById(new UserCondition({ id: userId }));
+    return user?.status ?? null;
   }
 
   /**

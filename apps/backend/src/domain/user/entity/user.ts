@@ -4,12 +4,16 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { UserStatus } from '@cloop/shared';
+
 import { assign } from '../../../support/mappers/assign';
 
 /** ユーザーの列（users）。 */
 export type UserFields = {
   /** 未登録は null。 */
   id: number | null;
+  /** 利用状態（利用中・利用停止）。 */
+  status: UserStatus;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -22,6 +26,7 @@ export type UserFields = {
  */
 export class User {
   id!: number | null;
+  status!: UserStatus;
   createdAt!: Date;
   updatedAt!: Date;
 
@@ -41,7 +46,7 @@ export class User {
    * @returns 未登録のユーザー
    */
   static create(now: Date): User {
-    return new User({ id: null, createdAt: now, updatedAt: now });
+    return new User({ id: null, status: 'active', createdAt: now, updatedAt: now });
   }
 
   /**
@@ -53,5 +58,25 @@ export class User {
   get requiredId(): number {
     if (this.id === null) throw new Error('未登録のユーザーです');
     return this.id;
+  }
+
+  /**
+   * 利用停止にします。
+   *
+   * @param now - 現在の日時
+   */
+  suspend(now: Date): void {
+    this.status = 'suspended';
+    this.updatedAt = now;
+  }
+
+  /**
+   * 利用停止を解除します。
+   *
+   * @param now - 現在の日時
+   */
+  unsuspend(now: Date): void {
+    this.status = 'active';
+    this.updatedAt = now;
   }
 }

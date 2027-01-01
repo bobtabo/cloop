@@ -57,16 +57,20 @@ describe('POST /api/auth/login', () => {
     const { app, auth, lines } = setup();
     const response = await app.request('/api/auth/login', json(loginBody('ios')));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: true });
+    expect(await response.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: true, status: 'active' });
     expect(setCookie(response, SESSION_COOKIE_NAME)).toBeNull();
     // キーは「session:ユーザー ID:JWT のハッシュ」、JWT そのものは保存しない
     const keys = auth.sessionCache.liveKeys();
     expect(keys).toEqual([expect.stringMatching(/^session:1:[0-9a-f]{64}$/)]);
     expect(JSON.stringify([...auth.sessionCache.entries])).not.toContain('jwt-1');
-    expect(lines.find((line) => line.message === 'login')).toMatchObject({ user_id: 1, is_new_user: true });
+    expect(lines.find((line) => line.message === 'login')).toMatchObject({
+      user_id: 1,
+      is_new_user: true,
+      status: 'active',
+    });
 
     const again = await app.request('/api/auth/login', json(loginBody('ios')));
-    expect(await again.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: false });
+    expect(await again.json()).toEqual({ access_token: 'jwt-1', user_id: 1, is_new_user: false, status: 'active' });
     // 認可サーバーが同じ JWT を返したら、ログイン状態は 1 つにまとめる
     expect(auth.sessionCache.liveKeys()).toEqual(keys);
   });
@@ -75,7 +79,7 @@ describe('POST /api/auth/login', () => {
     const { app } = setup();
     const response = await app.request('/api/auth/login', json(loginBody('web')));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ is_new_user: true });
+    expect(await response.json()).toEqual({ is_new_user: true, status: 'active' });
     for (const [name, value] of [
       [SESSION_COOKIE_NAME, 'jwt-1'],
       [USER_COOKIE_NAME, '1'],
@@ -242,7 +246,11 @@ describe('POST /api/auth/logout・GET /api/auth/me', () => {
     await app.request('/api/auth/login', json(loginBody('ios')));
 
     const me = await app.request('/api/auth/me', { headers: BEARER });
-    expect(await me.json()).toEqual({ login_provider: 'google', avatar_url: 'https://avatar.example.test/g1.png' });
+    expect(await me.json()).toEqual({
+      login_provider: 'google',
+      avatar_url: 'https://avatar.example.test/g1.png',
+      status: 'active',
+    });
 
     const logout = await app.request('/api/auth/logout', { method: 'POST', headers: BEARER });
     expect(logout.status).toBe(200);

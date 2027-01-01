@@ -136,10 +136,56 @@ export class MemoryUserRepository implements UserRepository {
   }
 
   /**
+   * 条件に合うユーザーを、登録の新しい順に返します（キーワードは ID と連携のメールアドレス）。
+   *
+   * @param condition - 検索条件
+   * @returns ユーザーの一覧
+   */
+  private search(condition: UserCondition): User[] {
+    const { keyword, limit: _limit, page: _page, ...columns } = condition;
+    return [...this.store.users.values()]
+      .filter((u) => matches(u, columns))
+      .filter(
+        (u) =>
+          keyword === null ||
+          keyword === '' ||
+          String(u.requiredId) === keyword ||
+          this.store.providers.some((p) => p.userId === u.requiredId && (p.email ?? '').includes(keyword)),
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.requiredId - a.requiredId)
+      .map(copy);
+  }
+
+  /**
+   * {@inheritDoc UserRepository.findByCondition}
+   */
+  findByCondition(condition: UserCondition): Promise<User[]> {
+    const rows = this.search(condition);
+    if (condition.limit === null) return Promise.resolve(rows);
+    const start = ((condition.page ?? 1) - 1) * condition.limit;
+    return Promise.resolve(rows.slice(start, start + condition.limit));
+  }
+
+  /**
+   * {@inheritDoc UserRepository.countByCondition}
+   */
+  countByCondition(condition: UserCondition): Promise<number> {
+    return Promise.resolve(this.search(condition).length);
+  }
+
+  /**
    * {@inheritDoc UserRepository.create}
    */
   create(user: User): Promise<User> {
     return Promise.resolve(this.store.createUser(user));
+  }
+
+  /**
+   * {@inheritDoc UserRepository.update}
+   */
+  update(user: User): Promise<void> {
+    if (this.store.users.has(user.requiredId)) this.store.users.set(user.requiredId, copy(user));
+    return Promise.resolve();
   }
 
   /**

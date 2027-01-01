@@ -5,6 +5,7 @@
  */
 
 import { Hono } from 'hono';
+import { every } from 'hono/combine';
 
 import type { ProductSearcher } from './domain/product/gateway/product-searcher';
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
@@ -39,6 +40,7 @@ import type { AppEnv } from './presentation/http/env';
 import { AdminSessionStore } from './presentation/http/admin-session-store';
 import { LoginSessionStore } from './presentation/http/login-session-store';
 import { accessLog } from './presentation/middleware/access-log';
+import { activeUserGuard } from './presentation/middleware/active-user';
 import { adminAuthenticator } from './presentation/middleware/admin-authenticate';
 import { corsPolicy } from './presentation/middleware/cors';
 import { errorHandler, notFoundHandler } from './presentation/middleware/error-handler';
@@ -261,10 +263,12 @@ export function createApp(deps: AppDependencies) {
   app.route('/', slackInteractionRoute(admin));
   // デバッグのメニューは、設定で有効にしたときだけつなぐ（ローカル・テストだけ）
   if (deps.config.adminDebug) app.route('/', debugRoute({ ...admin, createId: deps.createId }));
-  app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
-  app.route('/', providerRoute({ ...deps.auth, authenticate, now }));
-  mountClosetRoutes(app, deps, { authenticate, now });
-  mountOutfitRoutes(app, deps, { authenticate, now });
+  // ログイン・ログアウト・ログイン中のユーザー・退会のほかの API は、利用停止中なら 403（account_suspended）
+  const authenticateActive = every(authenticate, activeUserGuard({ ...deps.auth, now }));
+  app.route('/', settingRoute({ ...deps.auth, authenticate: authenticateActive, now }));
+  app.route('/', providerRoute({ ...deps.auth, authenticate: authenticateActive, now }));
+  mountClosetRoutes(app, deps, { authenticate: authenticateActive, now });
+  mountOutfitRoutes(app, deps, { authenticate: authenticateActive, now });
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

@@ -40,17 +40,17 @@ export class UserLogin {
     const existing = await this.service.findAccount(dto.identity);
     if (existing !== null) {
       await this.service.recordLogin(existing, dto.identity, now);
-      return new LoginVo(existing.userId, false);
+      return new LoginVo(existing.userId, false, (await this.service.findUser(existing.userId)).status);
     }
     try {
       const userId = await this.transactions.run(() => this.service.register(dto.identity, now));
-      return new LoginVo(userId, true);
+      return new LoginVo(userId, true, 'active');
     } catch (error) {
       if (!(error instanceof AccountAlreadyExistsError)) throw error;
       const created = await this.service.findAccount(dto.identity);
       if (created === null) throw error;
       await this.service.recordLogin(created, dto.identity, now);
-      return new LoginVo(created.userId, false);
+      return new LoginVo(created.userId, false, (await this.service.findUser(created.userId)).status);
     }
   }
 }

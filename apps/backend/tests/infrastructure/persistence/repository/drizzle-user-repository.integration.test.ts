@@ -43,7 +43,7 @@ const identity = (overrides: Partial<SocialIdentity> = {}): SocialIdentity => ({
 });
 
 const createUser = async () => (await users.create(User.create(now))).requiredId;
-const deleteUser = (id: number) => users.delete(new User({ id, createdAt: now, updatedAt: now }));
+const deleteUser = (id: number) => users.delete(new User({ id, status: 'active', createdAt: now, updatedAt: now }));
 const providersOf = (userId: number) => userProviders.findByCondition(new UserProviderCondition({ userId }));
 const account = async (provider: 'google' | 'line', providerUserId: string) =>
   userProviders.findById(new UserProviderCondition({ provider, providerUserId }));
