@@ -6,18 +6,18 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { findPage, groupIdForPath } from '@/features/console';
+import { directPathOf, groupIdForPath, MENU_GROUPS } from '@/features/console';
 
 describe('メニュー', () => {
-  it('子のメニューの画面の見出しを返す', () => {
-    expect(findPage('users')).toEqual({ title: 'ユーザー一覧', group: 'ユーザー管理' });
-    expect(findPage('settings')).toEqual({ title: 'システム設定', group: 'システム管理' });
-    expect(findPage('unknown')).toBeNull();
+  it('子が 1 つのメニューは、その画面へ直接移るパスを返す', () => {
+    const [users, contents] = MENU_GROUPS;
+    expect(users && directPathOf(users)).toBe('/users');
+    expect(contents && directPathOf(contents)).toBeNull();
   });
 
   it('パスの画面を持つ親のメニューを返す', () => {
-    expect(groupIdForPath('/brands')).toBe('masters');
-    expect(groupIdForPath('/brands/')).toBe('masters');
+    expect(groupIdForPath('/policy-terms')).toBe('contents');
+    expect(groupIdForPath('/approval-history/')).toBe('accounts');
     expect(groupIdForPath('/home')).toBeNull();
   });
 });

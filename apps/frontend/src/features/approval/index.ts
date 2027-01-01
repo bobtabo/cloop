@@ -4,4 +4,5 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+export { ApprovalHistoryScreen } from './components/ApprovalHistoryScreen';
 export { ApprovalScreen } from './components/ApprovalScreen';

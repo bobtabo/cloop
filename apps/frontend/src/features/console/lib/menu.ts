@@ -6,9 +6,9 @@
 
 import type { components } from '@cloop/api';
 import type { StaffRole } from '@cloop/shared';
-import { Home, Layers, Settings, ShieldCheck, Users } from 'lucide-react';
+import { FileText, Home, ShieldCheck, Users, Wrench } from 'lucide-react';
 
-import type { MenuGroup, MenuPage } from '../types/menu';
+import type { MenuGroup } from '../types/menu';
 import { hasRole } from './role';
 
 /** ホームのパス。 */
@@ -17,51 +17,48 @@ export const HOME_PATH = '/home';
 /** サイドバーのホームの項目。 */
 export const HOME_ITEM = { label: 'ホーム', icon: Home } as const;
 
-/** サイドバーの親のメニューと、その子のメニュー（メニュー・画面のパス・見出しのもとにする）。 */
+/**
+ * サイドバーの親のメニューと、その子のメニュー（メニュー・画面のパスのもとにする）。
+ * 子が 1 つのメニューは、親を開かずに、その画面へ直接移ります。
+ */
 export const MENU_GROUPS: readonly MenuGroup[] = [
   {
     id: 'users',
     label: 'ユーザー管理',
     icon: Users,
     role: 'operator',
+    children: [{ slug: 'users', label: 'ユーザー管理' }],
+  },
+  {
+    id: 'contents',
+    label: 'コンテンツ管理',
+    icon: FileText,
+    role: 'operator',
     children: [
-      { slug: 'users', label: 'ユーザー一覧' },
-      { slug: 'admins', label: '管理者一覧' },
+      { slug: 'announcements', label: 'お知らせ' },
+      { slug: 'policy-terms', label: '利用規約' },
+      { slug: 'policy-privacy', label: 'プライバシーポリシー' },
     ],
   },
   {
-    id: 'masters',
-    label: 'マスター管理',
-    icon: Layers,
-    role: 'operator',
+    id: 'accounts',
+    label: 'アカウント管理',
+    icon: ShieldCheck,
+    role: 'administrator',
     children: [
-      { slug: 'categories', label: 'カテゴリ一覧' },
-      { slug: 'brands', label: 'ブランド一覧' },
+      { slug: 'staffs', label: 'アカウント一覧' },
+      { slug: 'approvals', label: '利用申請' },
+      { slug: 'approval-history', label: '承認履歴' },
     ],
   },
   {
-    id: 'system',
-    label: 'システム管理',
-    icon: Settings,
-    role: 'operator',
-    children: [
-      { slug: 'announcements', label: 'お知らせ管理' },
-      { slug: 'settings', label: 'システム設定' },
-    ],
+    id: 'maintenance',
+    label: 'メンテナンス管理',
+    icon: Wrench,
+    role: 'administrator',
+    children: [{ slug: 'maintenance', label: 'メンテナンス管理' }],
   },
 ];
-
-/** 管理サイトのアカウントの管理（Administrator だけ、画面は準備中の画面と別に作る）。 */
-export const ACCOUNT_GROUP: MenuGroup = {
-  id: 'accounts',
-  label: 'アカウント管理',
-  icon: ShieldCheck,
-  role: 'administrator',
-  children: [{ slug: 'approvals', label: '利用申請' }],
-};
-
-/** すべての親のメニュー。 */
-const ALL_GROUPS: readonly MenuGroup[] = [...MENU_GROUPS, ACCOUNT_GROUP];
 
 /**
  * アカウントの権限で使える親のメニューを返します。
@@ -72,7 +69,7 @@ const ALL_GROUPS: readonly MenuGroup[] = [...MENU_GROUPS, ACCOUNT_GROUP];
  * @author satoshi.nagashiba@gmail.com
  */
 export function menuGroupsFor(account: components['schemas']['StaffMe']): MenuGroup[] {
-  return ALL_GROUPS.filter((group) => hasRole(account, group.role));
+  return MENU_GROUPS.filter((group) => hasRole(account, group.role));
 }
 
 /**
@@ -84,22 +81,19 @@ export function menuGroupsFor(account: components['schemas']['StaffMe']): MenuGr
  */
 export function requiredRoleForPath(pathname: string): StaffRole {
   const groupId = groupIdForPath(pathname);
-  return ALL_GROUPS.find((group) => group.id === groupId)?.role ?? 'guest';
+  return MENU_GROUPS.find((group) => group.id === groupId)?.role ?? 'guest';
 }
 
 /**
- * 子のメニューの画面の見出しを返します。
+ * 子が 1 つのメニューの、移る先のパスを返します。
  *
- * @param slug - 画面のパス（先頭の / を除いたもの）
- * @returns 画面の見出し（メニューに無ければ null）
+ * @param group - 親のメニュー
+ * @returns 移る先のパス（子が 2 つ以上なら null）
  * @author satoshi.nagashiba@gmail.com
  */
-export function findPage(slug: string): MenuPage | null {
-  for (const group of MENU_GROUPS) {
-    const leaf = group.children.find((child) => child.slug === slug);
-    if (leaf) return { title: leaf.label, group: group.label };
-  }
-  return null;
+export function directPathOf(group: MenuGroup): string | null {
+  const [only, ...rest] = group.children;
+  return only && rest.length === 0 ? `/${only.slug}` : null;
 }
 
 /**
@@ -111,5 +105,5 @@ export function findPage(slug: string): MenuPage | null {
  */
 export function groupIdForPath(pathname: string): string | null {
   const slug = pathname.replace(/^\/+|\/+$/g, '');
-  return ALL_GROUPS.find((group) => group.children.some((child) => child.slug === slug))?.id ?? null;
+  return MENU_GROUPS.find((group) => group.children.some((child) => child.slug === slug))?.id ?? null;
 }

@@ -54,15 +54,15 @@ test('Google でログインしてホームへ進み、メニューで画面を�
   await expect(page).toHaveTitle('ホーム | cloop Admin Console');
 
   const menu = page.getByRole('navigation', { name: 'メインメニュー' });
-  await menu.getByRole('button', { name: 'ユーザー管理' }).click();
-  await menu.getByRole('link', { name: '管理者一覧' }).click();
-  await expect(page).toHaveURL(/\/admins$/);
-  await expect(page.getByRole('heading', { name: '管理者一覧', level: 1 })).toBeVisible();
-  await expect(menu.getByRole('link', { name: '管理者一覧' })).toHaveAttribute('aria-current', 'page');
+  await menu.getByRole('button', { name: 'コンテンツ管理' }).click();
+  await menu.getByRole('link', { name: 'お知らせ' }).click();
+  await expect(page).toHaveURL(/\/announcements$/);
+  await expect(page.getByRole('heading', { name: 'お知らせ', level: 1 })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'お知らせ' })).toHaveAttribute('aria-current', 'page');
 
   // 読み込み直しても、いまの画面の親のメニューを開いている
   await page.reload();
-  await expect(menu.getByRole('button', { name: 'ユーザー管理' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByRole('button', { name: 'コンテンツ管理' })).toHaveAttribute('aria-expanded', 'true');
 
   await page.getByRole('button', { name: 'アカウントメニュー' }).click();
   await page.getByRole('menuitem', { name: 'ログアウト' }).click();
@@ -93,7 +93,7 @@ test('初めてログインしたアカウント（利用申請中）は、ホ�
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText('利用申請中です。')).toBeVisible();
   const menu = page.getByRole('navigation', { name: 'メインメニュー' });
-  await expect(menu.getByRole('button', { name: 'ユーザー管理' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'ユーザー管理' })).toHaveCount(0);
   await page.goto('/users');
   await expect(page.getByText('この画面を使う権限がありません。')).toBeVisible();
 });

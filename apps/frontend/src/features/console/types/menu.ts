@@ -28,11 +28,3 @@ export type MenuGroup = {
   /** 子のメニュー */
   children: readonly MenuLeaf[];
 };
-
-/** 子のメニューの画面の見出し。 */
-export type MenuPage = {
-  /** 画面の名前 */
-  title: string;
-  /** 親のメニューの名前 */
-  group: string;
-};

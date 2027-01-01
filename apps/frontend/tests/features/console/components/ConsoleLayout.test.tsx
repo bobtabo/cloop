@@ -59,31 +59,40 @@ describe('管理サイトの枠', () => {
     expect(screen.getByRole('link', { name: 'cloop' })).toHaveAttribute('href', '/home');
   });
 
-  it('親のメニューは 1 つだけ開く', async () => {
+  it('親のメニューは 1 つだけ開き、子が 1 つのメニューは直接その画面へ移る', async () => {
     const user = userEvent.setup();
+    me = { ...OPERATOR, role: 'administrator' };
     await renderLayout();
-    const users = within(menu()).getByRole('button', { name: 'ユーザー管理' });
-    const masters = within(menu()).getByRole('button', { name: 'マスター管理' });
-    expect(users).toHaveAttribute('aria-expanded', 'false');
+    expect(within(menu()).getByRole('link', { name: 'ユーザー管理' })).toHaveAttribute('href', '/users');
+    expect(within(menu()).getByRole('link', { name: 'メンテナンス管理' })).toHaveAttribute('href', '/maintenance');
+    const contents = within(menu()).getByRole('button', { name: 'コンテンツ管理' });
+    const accounts = within(menu()).getByRole('button', { name: 'アカウント管理' });
+    expect(contents).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(users);
-    expect(users).toHaveAttribute('aria-expanded', 'true');
-    expect(within(menu()).getByRole('link', { name: 'ユーザー一覧' })).toHaveAttribute('href', '/users');
+    await user.click(contents);
+    expect(contents).toHaveAttribute('aria-expanded', 'true');
+    expect(within(menu()).getByRole('link', { name: 'お知らせ' })).toHaveAttribute('href', '/announcements');
 
-    await user.click(masters);
-    expect(masters).toHaveAttribute('aria-expanded', 'true');
-    expect(users).toHaveAttribute('aria-expanded', 'false');
+    await user.click(accounts);
+    expect(accounts).toHaveAttribute('aria-expanded', 'true');
+    expect(contents).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(masters);
-    expect(masters).toHaveAttribute('aria-expanded', 'false');
+    await user.click(accounts);
+    expect(accounts).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('子のメニューの画面では、その親のメニューを開き、選んでいるメニューを目立たせる', async () => {
-    navigation.pathname = '/brands';
+    navigation.pathname = '/policy-privacy';
     await renderLayout();
-    expect(within(menu()).getByRole('button', { name: 'マスター管理' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(menu()).getByRole('link', { name: 'ブランド一覧' })).toHaveAttribute('aria-current', 'page');
+    expect(within(menu()).getByRole('button', { name: 'コンテンツ管理' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(menu()).getByRole('link', { name: 'プライバシーポリシー' })).toHaveAttribute('aria-current', 'page');
     expect(within(menu()).getByRole('link', { name: 'ホーム' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('子が 1 つのメニューの画面では、そのメニューを目立たせる', async () => {
+    navigation.pathname = '/users';
+    await renderLayout();
+    expect(within(menu()).getByRole('link', { name: 'ユーザー管理' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('サイドバーを折りたたむと名前を隠し、親のメニューを押すと広げて開く', async () => {
@@ -93,9 +102,9 @@ describe('管理サイトの枠', () => {
     expect(screen.getByRole('button', { name: 'サイドバーを開く' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(menu()).queryByText('ホーム')).not.toBeInTheDocument();
 
-    await user.click(within(menu()).getByRole('button', { name: 'システム管理' }));
+    await user.click(within(menu()).getByRole('button', { name: 'コンテンツ管理' }));
     expect(screen.getByRole('button', { name: 'サイドバーを閉じる' })).toBeInTheDocument();
-    expect(within(menu()).getByRole('button', { name: 'システム管理' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(menu()).getByRole('button', { name: 'コンテンツ管理' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('ログインしていなければ、ログインの画面へ戻る', async () => {
@@ -138,7 +147,7 @@ describe('管理サイトの枠', () => {
     me = { ...OPERATOR, role: 'guest', status: 'pending' };
     await renderLayout();
     expect(within(menu()).getByRole('link', { name: 'ホーム' })).toBeInTheDocument();
-    expect(within(menu()).queryByRole('button', { name: 'ユーザー管理' })).not.toBeInTheDocument();
+    expect(within(menu()).queryByRole('link', { name: 'ユーザー管理' })).not.toBeInTheDocument();
     navigation.pathname = '/users';
     render(
       <ConsoleLayout>
@@ -149,10 +158,11 @@ describe('管理サイトの枠', () => {
     expect(screen.queryByText('業務の中身')).not.toBeInTheDocument();
   });
 
-  it('Administrator にだけ、アカウント管理（利用申請）のメニューを出す', async () => {
+  it('Administrator にだけ、アカウント管理・メンテナンス管理のメニューを出す', async () => {
     const user = userEvent.setup();
     await renderLayout();
     expect(within(menu()).queryByRole('button', { name: 'アカウント管理' })).not.toBeInTheDocument();
+    expect(within(menu()).queryByRole('link', { name: 'メンテナンス管理' })).not.toBeInTheDocument();
     cleanup();
     me = { ...OPERATOR, role: 'administrator' };
     await renderLayout();

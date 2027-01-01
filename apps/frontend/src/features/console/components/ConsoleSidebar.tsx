@@ -6,16 +6,13 @@
 
 'use client';
 
-import Link from 'next/link';
-
 import { cx } from '@/shared/lib/cx';
 
 import { useMenuAccordion } from '../hooks/useMenuAccordion';
-import { HOME_ITEM, HOME_PATH } from '../lib/menu';
-import { MENU_ROW, MENU_ROW_ACTIVE, menuRowLayout } from '../lib/menu-styles';
+import { directPathOf, HOME_ITEM, HOME_PATH } from '../lib/menu';
 import type { MenuGroup } from '../types/menu';
-import { ActiveBar } from './ActiveBar';
 import { SidebarGroup } from './SidebarGroup';
+import { SidebarLink } from './SidebarLink';
 
 type ConsoleSidebarProps = {
   /** 権限で使える親のメニュー */
@@ -36,8 +33,6 @@ type ConsoleSidebarProps = {
  */
 export function ConsoleSidebar({ groups, collapsed, onExpand }: ConsoleSidebarProps) {
   const menu = useMenuAccordion(collapsed, onExpand);
-  const HomeIcon = HOME_ITEM.icon;
-  const homeActive = menu.pathname === HOME_PATH;
   return (
     <aside
       className={cx(
@@ -47,29 +42,37 @@ export function ConsoleSidebar({ groups, collapsed, onExpand }: ConsoleSidebarPr
     >
       <nav aria-label="メインメニュー" className="flex-1 overflow-x-hidden overflow-y-auto px-[13px] pt-[42px]">
         <ul className="flex flex-col gap-[11px]">
-          <li>
-            <Link
-              href={HOME_PATH}
-              title={collapsed ? HOME_ITEM.label : undefined}
-              aria-current={homeActive ? 'page' : undefined}
-              className={cx(MENU_ROW, menuRowLayout(collapsed), homeActive && MENU_ROW_ACTIVE)}
-            >
-              {homeActive && <ActiveBar />}
-              <HomeIcon className="size-[30px] shrink-0" strokeWidth={2} />
-              {!collapsed && <span className="truncate">{HOME_ITEM.label}</span>}
-            </Link>
-          </li>
-          {groups.map((group) => (
-            <SidebarGroup
-              key={group.id}
-              group={group}
-              collapsed={collapsed}
-              open={menu.openGroupId === group.id}
-              holdsActive={menu.activeGroupId === group.id}
-              pathname={menu.pathname}
-              onSelect={() => menu.select(group.id)}
-            />
-          ))}
+          <SidebarLink
+            href={HOME_PATH}
+            label={HOME_ITEM.label}
+            icon={HOME_ITEM.icon}
+            collapsed={collapsed}
+            active={menu.pathname === HOME_PATH}
+          />
+          {groups.map((group) => {
+            // 子が 1 つのメニューは、開かずにその画面へ直接移る
+            const direct = directPathOf(group);
+            return direct ? (
+              <SidebarLink
+                key={group.id}
+                href={direct}
+                label={group.label}
+                icon={group.icon}
+                collapsed={collapsed}
+                active={menu.activeGroupId === group.id}
+              />
+            ) : (
+              <SidebarGroup
+                key={group.id}
+                group={group}
+                collapsed={collapsed}
+                open={menu.openGroupId === group.id}
+                holdsActive={menu.activeGroupId === group.id}
+                pathname={menu.pathname}
+                onSelect={() => menu.select(group.id)}
+              />
+            );
+          })}
         </ul>
       </nav>
       <footer className={cx('pb-9 text-[17px] whitespace-nowrap text-text-muted', collapsed ? 'text-center' : 'px-9')}>
