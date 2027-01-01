@@ -33,7 +33,9 @@ export function ApprovalScreen() {
   const { accounts, pager, error, notice, busyId, goTo, decide } = useApprovals();
   const reject = (account: components['schemas']['Staff']) => {
     // 拒否したアカウントはログインできなくなるため、確かめてから拒否する
-    if (window.confirm(`${account.name ?? account.email} さんの利用申請を拒否しますか？`)) {
+    // Slack の通知の確認と同じ文言にする
+    const message = `${account.name ?? account.email} さんの利用申請を拒否しますか？\n拒否したアカウントは、管理サイトにログインできなくなります。`;
+    if (window.confirm(message)) {
       void decide(account, 'rejected');
     }
   };
@@ -81,7 +83,7 @@ export function ApprovalScreen() {
                       disabled={busyId !== null}
                       onClick={() => void decide(account, 'approved')}
                       aria-label={`${account.name ?? account.email} さんを承認`}
-                      className={`${BUTTON} bg-primary text-white hover:bg-primary/90`}
+                      className={`${BUTTON} bg-[#007a5a] text-white hover:bg-[#148567]`}
                     >
                       承認
                     </button>
@@ -90,7 +92,7 @@ export function ApprovalScreen() {
                       disabled={busyId !== null}
                       onClick={() => reject(account)}
                       aria-label={`${account.name ?? account.email} さんを拒否`}
-                      className={`${BUTTON} border border-border-control bg-surface hover:bg-primary-soft`}
+                      className={`${BUTTON} bg-[#e01e5a] text-white hover:bg-[#e23067]`}
                     >
                       拒否
                     </button>
