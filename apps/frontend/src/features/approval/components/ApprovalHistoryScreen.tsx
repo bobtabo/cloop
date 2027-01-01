@@ -8,7 +8,7 @@
 
 import { ApprovalChannel, ApprovalResult } from '@cloop/shared';
 
-import { type FilterOption, FilterTabs, MockNotice, PageHeader, StatusBadge } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader, StatusBadge } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TD, TH, TR } from '@/shared/lib/ui-styles';
 
 import { useApprovalHistory } from '../hooks/useApprovalHistory';
@@ -40,7 +40,6 @@ export function ApprovalHistoryScreen() {
         title="承認履歴"
         description="利用申請を、だれが・いつ・どこで承認・拒否したかを確かめます。"
       />
-      <MockNotice />
       <div className="mt-8">
         <FilterTabs label="結果" options={options} value={state.filter} onChange={state.setFilter} />
       </div>

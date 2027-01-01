@@ -9,7 +9,6 @@ export { Emblem } from './Emblem';
 export type { FilterOption } from './FilterTabs';
 export { FilterTabs } from './FilterTabs';
 export { Logo } from './Logo';
-export { MockNotice } from './MockNotice';
 export { PageHeader } from './PageHeader';
 export { SearchField } from './SearchField';
 export type { BadgeTone } from '../lib/badge-tones';

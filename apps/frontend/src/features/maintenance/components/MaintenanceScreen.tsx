@@ -6,7 +6,7 @@
 
 'use client';
 
-import { MockNotice, PageHeader } from '@/shared/components';
+import { PageHeader } from '@/shared/components';
 
 import { useMaintenance } from '../hooks/useMaintenance';
 import { MaintenanceScheduleForm } from './MaintenanceScheduleForm';
@@ -27,7 +27,6 @@ export function MaintenanceScreen() {
         title="メンテナンス管理"
         description="スマホアプリを止めて、メンテナンス中であることを出します。すぐに開始するか、日時を決めて予約します。"
       />
-      <MockNotice />
       {state.notice && (
         <p role="status" className="mt-6 text-base">
           {state.notice}

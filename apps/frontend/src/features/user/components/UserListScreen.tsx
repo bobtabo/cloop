@@ -6,7 +6,7 @@
 
 'use client';
 
-import { type FilterOption, FilterTabs, MockNotice, PageHeader, SearchField } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader, SearchField } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useUserList } from '../hooks/useUserList';
@@ -33,7 +33,6 @@ export function UserListScreen() {
   return (
     <>
       <PageHeader title="ユーザー管理" description="スマホアプリの利用者を探して、利用の停止・解除をします。" />
-      <MockNotice />
       <div className="mt-8 flex items-center justify-between gap-6">
         <SearchField
           label="利用者を探す"

@@ -8,7 +8,7 @@
 
 import { StaffStatus } from '@cloop/shared';
 
-import { type FilterOption, FilterTabs, MockNotice, PageHeader } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useStaffList } from '../hooks/useStaffList';
@@ -38,7 +38,6 @@ export function StaffListScreen() {
         title="アカウント一覧"
         description="管理サイトのアカウントの権限と利用状態を変えます。自分自身と、最後の管理者は変えられません。"
       />
-      <MockNotice />
       {state.notice && (
         <p role="status" className="mt-6 text-base">
           {state.notice}

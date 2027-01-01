@@ -8,7 +8,7 @@
 
 import { Plus } from 'lucide-react';
 
-import { type FilterOption, FilterTabs, MockNotice, PageHeader } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader } from '@/shared/components';
 import { BUTTON_PRIMARY, TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useAnnouncements } from '../hooks/useAnnouncements';
@@ -54,7 +54,6 @@ export function AnnouncementListScreen() {
           </button>
         }
       />
-      <MockNotice />
       {state.notice && (
         <p role="status" className="mt-6 text-base">
           {state.notice}
