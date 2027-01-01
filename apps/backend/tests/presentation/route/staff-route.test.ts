@@ -226,6 +226,15 @@ describe('DELETE /api/admin/staffs/{id}/delete', () => {
     expect((await send(cookie, 'DELETE', `/admin/staffs/${operator.requiredId}/delete`)).status).toBe(404);
   });
 
+  it('削除した利用申請中のアカウントは、承認・拒否できない（404）', async () => {
+    const { admin, pending, login, approve, send } = setup();
+    const cookie = await login('boss@example.test');
+    await send(cookie, 'DELETE', `/admin/staffs/${pending.requiredId}/delete`);
+    expect((await approve(cookie, pending.requiredId, 'approved')).status).toBe(404);
+    expect(admin.accounts.byId(pending.requiredId)!.status).toBe('pending');
+    expect(admin.operations.rows.map((row) => row.operation)).toEqual(['deleted']);
+  });
+
   it('自分自身は 409（self_operation）、Administrator 以外は 403', async () => {
     const { administrator, pending, login, send } = setup();
     const self = await send(

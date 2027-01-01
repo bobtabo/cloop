@@ -28,6 +28,7 @@ export class StaffCondition {
   readonly createdAt: Date | null = null;
   readonly updatedAt: Date | null = null;
   readonly reapplyAllowed: boolean | null = null;
+  readonly deletedAt: Date | null = null;
   /** 複数の ID のどれか。 */
   readonly ids: readonly number[] | null = null;
   /** 論理削除したアカウントを除くか。 */
@@ -46,7 +47,7 @@ export class StaffCondition {
    */
   constructor(
     fields: Partial<
-      Omit<StaffFields, 'deletedAt'> & {
+      StaffFields & {
         ids: readonly number[];
         excludeDeleted: boolean;
         limit: number;

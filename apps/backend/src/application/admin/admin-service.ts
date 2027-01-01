@@ -194,7 +194,7 @@ export class AdminService {
    * @param approver - 承認者（最初の Administrator の登録のコマンドは null）
    * @param channel - 操作した場所
    * @returns 承認・拒否したあとのアカウント
-   * @throws NotFoundError アカウントが無いとき
+   * @throws NotFoundError アカウントが無い・削除したとき
    * @throws ConflictError 利用申請中でないとき（already_decided）
    */
   async decide(
@@ -203,7 +203,7 @@ export class AdminService {
     approver: Staff | null,
     channel: ApprovalChannel,
   ): Promise<Staff> {
-    const target = await this.deps.accounts.lockById(new StaffCondition({ id: targetId }));
+    const target = await this.deps.accounts.lockById(new StaffCondition({ id: targetId, excludeDeleted: true }));
     if (target === null) throw new NotFoundError();
     // 管理サイトと Slack で同時に押しても、先に決めた方だけを残す
     if (target.status !== 'pending') throw new ConflictError('already_decided');

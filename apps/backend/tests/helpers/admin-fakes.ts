@@ -47,7 +47,7 @@ export class MemoryStaffRepository implements StaffRepository {
   }
 
   private matches(condition: StaffCondition): Staff[] {
-    const keys = ['id', 'googleUserId', 'email', 'role', 'status', 'reapplyAllowed'] as const;
+    const keys = ['id', 'googleUserId', 'email', 'role', 'status', 'reapplyAllowed', 'deletedAt'] as const;
     return this.rows
       .filter((row) => keys.every((key) => condition[key] === null || row[key] === condition[key]))
       .filter((row) => condition.ids === null || condition.ids.includes(row.requiredId))
