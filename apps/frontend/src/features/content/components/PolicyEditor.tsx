@@ -7,6 +7,7 @@
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, INPUT, LABEL } from '@/shared/lib/ui-styles';
 
 import type { PolicyVersion } from '../types/content';
+import { MOCK_POLICY_BODY } from '../lib/mock-contents';
 import { RichTextEditor } from './RichTextEditor';
 
 type PolicyEditorProps = {
@@ -40,7 +41,7 @@ export function PolicyEditor({ version, canPublish, onSave, onPublish }: PolicyE
           <input id="policy-summary" defaultValue={version.summary} className={INPUT} />
         </div>
       )}
-      <RichTextEditor label={`第 ${version.version} 版の本文`} editable={editable} />
+      <RichTextEditor label={`第 ${version.version} 版の本文`} editable={editable} body={MOCK_POLICY_BODY} />
       {editable && (
         <div className="flex items-center gap-3">
           <button type="button" onClick={onPublish} disabled={!canPublish} className={BUTTON_PRIMARY}>

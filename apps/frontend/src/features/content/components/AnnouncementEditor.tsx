@@ -8,8 +8,19 @@ import { ArrowLeft } from 'lucide-react';
 
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, INPUT, LABEL, PANEL } from '@/shared/lib/ui-styles';
 
+import { MOCK_ANNOUNCEMENT_BODY } from '../lib/mock-contents';
 import type { AnnouncementRow } from '../types/content';
 import { RichTextEditor } from './RichTextEditor';
+
+/**
+ * 一覧の日時（2027/01/10 02:00）を、日時の入力欄の値（2027-01-10T02:00）にします。
+ *
+ * @param value - 一覧の日時（無ければ null）
+ * @returns 入力欄の値（無ければ空）
+ */
+function toInputValue(value: string | null): string {
+  return value === null ? '' : value.replaceAll('/', '-').replace(' ', 'T');
+}
 
 type AnnouncementEditorProps = {
   /** 編集するお知らせ（新しく作るときは new） */
@@ -50,7 +61,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
             </label>
             <input id="announcement-title" defaultValue={isNew ? '' : target.title} className={INPUT} />
           </div>
-          <RichTextEditor label="本文" editable />
+          <RichTextEditor label="本文" editable body={isNew ? [] : (MOCK_ANNOUNCEMENT_BODY[target.id] ?? [])} />
         </div>
         <aside className={`${PANEL} flex flex-col gap-5 p-6`}>
           <h2 className="text-lg font-bold">公開の設定</h2>
@@ -58,13 +69,23 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
             <label className={LABEL} htmlFor="announcement-start">
               公開の開始
             </label>
-            <input id="announcement-start" type="datetime-local" className={INPUT} />
+            <input
+              id="announcement-start"
+              type="datetime-local"
+              defaultValue={isNew ? '' : toInputValue(target.publishAt)}
+              className={INPUT}
+            />
           </div>
           <div>
             <label className={LABEL} htmlFor="announcement-end">
               公開の終了（空ならずっと出す）
             </label>
-            <input id="announcement-end" type="datetime-local" className={INPUT} />
+            <input
+              id="announcement-end"
+              type="datetime-local"
+              defaultValue={isNew ? '' : toInputValue(target.endAt)}
+              className={INPUT}
+            />
           </div>
           {!isNew && <p className="text-sm text-text-muted">保存すると、第 {target.version + 1} 版になります。</p>}
           <div className="flex flex-col gap-3">
