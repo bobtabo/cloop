@@ -205,4 +205,18 @@ describe('validateRequest', () => {
       ]),
     });
   });
+
+  it('形を決めない項目（リッチテキストの文書）は、中身を除かずにそのまま残す', () => {
+    const body = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: '日時' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: '2:00〜4:00', marks: [{ type: 'bold' }] }] },
+      ],
+    };
+    const result = validateRequest('storeAnnouncement', {
+      body: { title: 'メンテナンスのお知らせ', body, publish: false },
+    });
+    expect(result).toEqual({ ok: true, value: expect.objectContaining({ body: expect.objectContaining({ body }) }) });
+  });
 });

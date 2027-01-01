@@ -4,12 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Provider, Region } from '@cloop/shared';
+import type { Provider, Region, UserStatus } from '@cloop/shared';
 
 // API ができるまでの、モックの画面で使う型
-
-/** 利用者の利用状態。 */
-export type UserStatus = 'active' | 'suspended';
 
 /** 一覧の絞り込み。 */
 export type UserFilter = 'all' | UserStatus;

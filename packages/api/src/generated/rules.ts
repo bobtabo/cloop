@@ -20,6 +20,7 @@ export const schemas: Record<string, SchemaRule> = {
           'image_not_found',
           'invalid_authorization',
           'account_not_active',
+          'account_suspended',
           'unauthenticated',
           'forbidden',
           'insufficient_role',
@@ -31,9 +32,14 @@ export const schemas: Record<string, SchemaRule> = {
           'provider_already_linked',
           'duplicated_request',
           'already_decided',
+          'invalid_status',
+          'self_operation',
+          'last_administrator',
+          'maintenance_overlap',
           'too_many_requests',
           'internal_server_error',
           'service_unavailable',
+          'under_maintenance',
         ],
       },
       errors: { type: 'array', items: { $ref: 'FieldError' } },
@@ -101,8 +107,9 @@ export const schemas: Record<string, SchemaRule> = {
       status: { $ref: 'StaffStatus' },
       created_at: { type: 'string', format: 'date-time' },
       last_login_at: { type: 'string', nullable: true, format: 'date-time' },
+      reapply_allowed: { type: 'boolean' },
     },
-    required: ['id', 'email', 'name', 'avatar_url', 'role', 'status', 'created_at', 'last_login_at'],
+    required: ['id', 'email', 'name', 'avatar_url', 'role', 'status', 'created_at', 'last_login_at', 'reapply_allowed'],
   },
   Pager: {
     type: 'object',
@@ -120,13 +127,18 @@ export const schemas: Record<string, SchemaRule> = {
       access_token: { type: 'string' },
       user_id: { type: 'integer', format: 'int64' },
       is_new_user: { type: 'boolean' },
+      status: { $ref: 'UserStatus' },
     },
-    required: ['is_new_user'],
+    required: ['is_new_user', 'status'],
   },
   AuthMe: {
     type: 'object',
-    properties: { login_provider: { $ref: 'Provider' }, avatar_url: { type: 'string', nullable: true } },
-    required: ['login_provider', 'avatar_url'],
+    properties: {
+      status: { $ref: 'UserStatus' },
+      login_provider: { $ref: 'Provider' },
+      avatar_url: { type: 'string', nullable: true },
+    },
+    required: ['login_provider', 'avatar_url', 'status'],
   },
   ProviderLink: {
     type: 'object',
@@ -880,6 +892,291 @@ export const schemas: Record<string, SchemaRule> = {
     },
     required: ['date', 'records'],
   },
+  UserStatus: { type: 'string', enum: ['active', 'suspended'] },
+  UserOperationType: { type: 'string', enum: ['suspended', 'unsuspended', 'sessions_deleted'] },
+  AdminUserProvider: {
+    type: 'object',
+    properties: {
+      provider: { $ref: 'Provider' },
+      email: { type: 'string', nullable: true },
+      last_login_at: { type: 'string', nullable: true, format: 'date-time' },
+    },
+    required: ['provider', 'email', 'last_login_at'],
+  },
+  AdminUser: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      providers: { type: 'array', items: { $ref: 'AdminUserProvider' } },
+      region: {
+        type: 'string',
+        nullable: true,
+        enum: [
+          'hokkaido',
+          'aomori',
+          'iwate',
+          'miyagi',
+          'akita',
+          'yamagata',
+          'fukushima',
+          'ibaraki',
+          'tochigi',
+          'gunma',
+          'saitama',
+          'chiba',
+          'tokyo',
+          'kanagawa',
+          'niigata',
+          'toyama',
+          'ishikawa',
+          'fukui',
+          'yamanashi',
+          'nagano',
+          'gifu',
+          'shizuoka',
+          'aichi',
+          'mie',
+          'shiga',
+          'kyoto',
+          'osaka',
+          'hyogo',
+          'nara',
+          'wakayama',
+          'tottori',
+          'shimane',
+          'okayama',
+          'hiroshima',
+          'yamaguchi',
+          'tokushima',
+          'kagawa',
+          'ehime',
+          'kochi',
+          'fukuoka',
+          'saga',
+          'nagasaki',
+          'kumamoto',
+          'oita',
+          'miyazaki',
+          'kagoshima',
+          'okinawa',
+          null,
+        ],
+      },
+      status: { $ref: 'UserStatus' },
+      created_at: { type: 'string', format: 'date-time' },
+      last_login_at: { type: 'string', nullable: true, format: 'date-time' },
+    },
+    required: ['id', 'providers', 'region', 'status', 'created_at', 'last_login_at'],
+  },
+  AdminUserCounts: {
+    type: 'object',
+    properties: { all: { type: 'integer' }, active: { type: 'integer' }, suspended: { type: 'integer' } },
+    required: ['all', 'active', 'suspended'],
+  },
+  UserSuspension: {
+    type: 'object',
+    properties: {
+      reason: { type: 'string' },
+      suspended_at: { type: 'string', format: 'date-time' },
+      staff_name: { type: 'string', nullable: true },
+    },
+    required: ['reason', 'suspended_at', 'staff_name'],
+  },
+  AdminUserDetail: {
+    allOf: [
+      { $ref: 'AdminUser' },
+      {
+        type: 'object',
+        properties: {
+          temperature_tendency: { type: 'string', enum: ['heat_sensitive', 'normal', 'cold_sensitive'] },
+          lifestyle: { type: 'string', nullable: true, enum: ['desk_work', 'active', 'home', null] },
+          suspension: { nullable: true, allOf: [{ $ref: 'UserSuspension' }] },
+        },
+        required: ['temperature_tendency', 'lifestyle', 'suspension'],
+      },
+    ],
+  },
+  UserOperation: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      operation: { $ref: 'UserOperationType' },
+      reason: { type: 'string', nullable: true },
+      staff_name: { type: 'string', nullable: true },
+      operated_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['id', 'operation', 'reason', 'staff_name', 'operated_at'],
+  },
+  StaffOperationType: {
+    type: 'string',
+    enum: ['approved', 'rejected', 'role_changed', 'suspended', 'unsuspended', 'reapply_allowed'],
+  },
+  ApprovalChannel: { type: 'string', enum: ['admin_site', 'slack', 'bootstrap'] },
+  StaffOperation: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      staff: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer', format: 'int64' },
+          name: { type: 'string', nullable: true },
+          email: { type: 'string' },
+        },
+        required: ['id', 'name', 'email'],
+      },
+      operation: { $ref: 'StaffOperationType' },
+      from_role: { nullable: true, allOf: [{ $ref: 'StaffRole' }] },
+      to_role: { nullable: true, allOf: [{ $ref: 'StaffRole' }] },
+      operator_name: { type: 'string', nullable: true },
+      channel: { $ref: 'ApprovalChannel' },
+      operated_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['id', 'staff', 'operation', 'from_role', 'to_role', 'operator_name', 'channel', 'operated_at'],
+  },
+  RichText: {
+    type: 'object',
+    properties: {
+      type: { type: 'string', enum: ['doc'] },
+      content: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    },
+    required: ['type', 'content'],
+  },
+  AnnouncementStatus: { type: 'string', enum: ['draft', 'scheduled', 'published', 'ended'] },
+  AnnouncementInput: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', minLength: 1, maxLength: 100 },
+      body: { $ref: 'RichText' },
+      publish: { type: 'boolean' },
+      publish_start_at: { type: 'string', nullable: true, format: 'date-time' },
+      publish_end_at: { type: 'string', nullable: true, format: 'date-time' },
+    },
+    required: ['title', 'body', 'publish'],
+  },
+  AdminAnnouncementSummary: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      title: { type: 'string' },
+      status: { $ref: 'AnnouncementStatus' },
+      publish_start_at: { type: 'string', nullable: true, format: 'date-time' },
+      publish_end_at: { type: 'string', nullable: true, format: 'date-time' },
+      revision: { type: 'integer' },
+      updated_by: { type: 'string', nullable: true },
+      updated_at: { type: 'string', format: 'date-time' },
+      version: { type: 'integer', format: 'int64' },
+    },
+    required: [
+      'id',
+      'title',
+      'status',
+      'publish_start_at',
+      'publish_end_at',
+      'revision',
+      'updated_by',
+      'updated_at',
+      'version',
+    ],
+  },
+  AdminAnnouncement: {
+    allOf: [
+      { $ref: 'AdminAnnouncementSummary' },
+      { type: 'object', properties: { body: { $ref: 'RichText' } }, required: ['body'] },
+    ],
+  },
+  AnnouncementCounts: {
+    type: 'object',
+    properties: {
+      all: { type: 'integer' },
+      draft: { type: 'integer' },
+      scheduled: { type: 'integer' },
+      published: { type: 'integer' },
+      ended: { type: 'integer' },
+    },
+    required: ['all', 'draft', 'scheduled', 'published', 'ended'],
+  },
+  AnnouncementRevision: {
+    type: 'object',
+    properties: {
+      revision: { type: 'integer' },
+      title: { type: 'string' },
+      updated_by: { type: 'string', nullable: true },
+      updated_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['revision', 'title', 'updated_by', 'updated_at'],
+  },
+  AnnouncementSummary: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      title: { type: 'string' },
+      publish_start_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['id', 'title', 'publish_start_at'],
+  },
+  Announcement: {
+    allOf: [
+      { $ref: 'AnnouncementSummary' },
+      { type: 'object', properties: { body: { $ref: 'RichText' } }, required: ['body'] },
+    ],
+  },
+  PolicyKind: { type: 'string', enum: ['terms', 'privacy'] },
+  PolicyVersionStatus: { type: 'string', enum: ['draft', 'scheduled', 'published', 'archived'] },
+  PolicyVersionInput: {
+    type: 'object',
+    properties: { summary: { type: 'string', minLength: 1, maxLength: 200 }, body: { $ref: 'RichText' } },
+    required: ['summary', 'body'],
+  },
+  PolicyVersionSummary: {
+    type: 'object',
+    properties: {
+      number: { type: 'integer' },
+      status: { $ref: 'PolicyVersionStatus' },
+      effective_on: { type: 'string', nullable: true, format: 'date' },
+      summary: { type: 'string' },
+      updated_by: { type: 'string', nullable: true },
+      updated_at: { type: 'string', format: 'date-time' },
+      version: { type: 'integer', format: 'int64' },
+    },
+    required: ['number', 'status', 'effective_on', 'summary', 'updated_by', 'updated_at', 'version'],
+  },
+  PolicyVersion: {
+    allOf: [
+      { $ref: 'PolicyVersionSummary' },
+      { type: 'object', properties: { body: { $ref: 'RichText' } }, required: ['body'] },
+    ],
+  },
+  Policy: {
+    type: 'object',
+    properties: {
+      kind: { $ref: 'PolicyKind' },
+      number: { type: 'integer' },
+      effective_on: { type: 'string', format: 'date' },
+      body: { $ref: 'RichText' },
+    },
+    required: ['kind', 'number', 'effective_on', 'body'],
+  },
+  MaintenanceStatus: { type: 'string', enum: ['scheduled', 'running', 'finished', 'cancelled'] },
+  Maintenance: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', format: 'int64' },
+      status: { $ref: 'MaintenanceStatus' },
+      start_at: { type: 'string', format: 'date-time' },
+      end_at: { type: 'string', nullable: true, format: 'date-time' },
+      ended_at: { type: 'string', nullable: true, format: 'date-time' },
+      message: { type: 'string' },
+      created_by: { type: 'string', nullable: true },
+      created_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['id', 'status', 'start_at', 'end_at', 'ended_at', 'message', 'created_by', 'created_at'],
+  },
+  MaintenanceNotice: {
+    type: 'object',
+    properties: { message: { type: 'string' }, end_at: { type: 'string', nullable: true, format: 'date-time' } },
+    required: ['message', 'end_at'],
+  },
 };
 
 /** operationId ごとのパラメーター・本文の検証のルール。 */
@@ -1112,6 +1409,16 @@ export const operations = {
     parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }],
     body: { required: true, schema: { $ref: 'VersionOnly' } },
   },
+  listAnnouncements: {
+    parameters: [
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  getAnnouncement: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  getPolicy: { parameters: [{ name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } }] },
   adminLogin: { parameters: [], body: { required: true, schema: { $ref: 'AdminAuthorization' } } },
   adminLogout: { parameters: [] },
   getAdminMe: { parameters: [] },
@@ -1131,4 +1438,157 @@ export const operations = {
     },
   },
   handleSlackInteraction: { parameters: [] },
+  listAdminUsers: {
+    parameters: [
+      { name: 'keyword', in: 'query', required: false, schema: { type: 'string', maxLength: 255 } },
+      { name: 'status', in: 'query', required: false, schema: { $ref: 'UserStatus' } },
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  getAdminUser: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  storeUserSuspension: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+    body: {
+      required: true,
+      schema: {
+        type: 'object',
+        properties: { reason: { type: 'string', minLength: 1, maxLength: 500 } },
+        required: ['reason'],
+      },
+    },
+  },
+  deleteUserSuspension: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  deleteUserSessions: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  listUserOperations: {
+    parameters: [
+      { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } },
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  listAdminAnnouncements: {
+    parameters: [
+      { name: 'status', in: 'query', required: false, schema: { $ref: 'AnnouncementStatus' } },
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  storeAnnouncement: { parameters: [], body: { required: true, schema: { $ref: 'AnnouncementInput' } } },
+  getAdminAnnouncement: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  updateAnnouncement: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+    body: { required: true, schema: { allOf: [{ $ref: 'AnnouncementInput' }, { $ref: 'VersionOnly' }] } },
+  },
+  listAnnouncementRevisions: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  listPolicyVersions: { parameters: [{ name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } }] },
+  storePolicyVersion: {
+    parameters: [{ name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } }],
+    body: { required: true, schema: { $ref: 'PolicyVersionInput' } },
+  },
+  getPolicyVersion: {
+    parameters: [
+      { name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } },
+      { name: 'number', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  updatePolicyVersion: {
+    parameters: [
+      { name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } },
+      { name: 'number', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } },
+    ],
+    body: { required: true, schema: { allOf: [{ $ref: 'PolicyVersionInput' }, { $ref: 'VersionOnly' }] } },
+  },
+  storePolicyPublication: {
+    parameters: [
+      { name: 'kind', in: 'path', required: true, schema: { $ref: 'PolicyKind' } },
+      { name: 'number', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } },
+    ],
+    body: {
+      required: true,
+      schema: {
+        type: 'object',
+        properties: { effective_on: { type: 'string', format: 'date' }, version: { type: 'integer', format: 'int64' } },
+        required: ['effective_on', 'version'],
+      },
+    },
+  },
+  createAdminUploads: {
+    parameters: [],
+    body: {
+      required: true,
+      schema: {
+        type: 'object',
+        properties: {
+          files: {
+            type: 'array',
+            minItems: 1,
+            items: { type: 'object', properties: { content_type: { type: 'string' } }, required: ['content_type'] },
+          },
+        },
+        required: ['files'],
+      },
+    },
+  },
+  updateStaff: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+    body: {
+      required: true,
+      schema: { type: 'object', properties: { role: { $ref: 'StaffRole' } }, required: ['role'] },
+    },
+  },
+  storeStaffSuspension: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  deleteStaffSuspension: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  storeStaffReapplication: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  listStaffOperations: {
+    parameters: [
+      { name: 'operation', in: 'query', required: false, schema: { $ref: 'StaffOperationType' } },
+      { name: 'staff_id', in: 'query', required: false, schema: { type: 'integer', format: 'int64', minimum: 1 } },
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  listMaintenances: {
+    parameters: [
+      { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+      { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+    ],
+  },
+  storeMaintenance: {
+    parameters: [],
+    body: {
+      required: true,
+      schema: {
+        type: 'object',
+        properties: {
+          start_at: { type: 'string', format: 'date-time' },
+          end_at: { type: 'string', format: 'date-time' },
+          message: { type: 'string', minLength: 1, maxLength: 200 },
+        },
+        required: ['message'],
+      },
+    },
+  },
+  finishMaintenance: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
+  cancelMaintenance: {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
+  },
 } satisfies Record<string, OperationRules>;

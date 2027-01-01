@@ -5,8 +5,10 @@
  */
 
 export { type CodeOf, defineEnum, type EnumDefinition, type EnumItem } from './define';
+export { AnnouncementStatus, PolicyKind, PolicyVersionStatus } from './content';
 export { Category, Color, ExternalService, Thickness } from './item';
-export { ApprovalChannel, ApprovalResult, StaffStatus, StaffRole } from './staff';
+export { MaintenanceStatus } from './maintenance';
+export { ApprovalChannel, ApprovalResult, StaffOperationType, StaffStatus, StaffRole } from './staff';
 export { Region } from './region';
-export { Lifestyle, Provider, TemperatureTendency } from './user';
+export { Lifestyle, Provider, TemperatureTendency, UserOperationType, UserStatus } from './user';
 export { Feeling, Scene, WeatherCondition } from './wear';

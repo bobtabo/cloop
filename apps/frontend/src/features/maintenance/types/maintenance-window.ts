@@ -4,10 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// API ができるまでの、モックの画面で使う型
+import type { MaintenanceStatus } from '@cloop/shared';
 
-/** メンテナンスの状態。 */
-export type MaintenanceStatus = 'scheduled' | 'running' | 'done' | 'cancelled';
+// API ができるまでの、モックの画面で使う型
 
 /** 1 回のメンテナンス。 */
 export type MaintenanceWindow = {

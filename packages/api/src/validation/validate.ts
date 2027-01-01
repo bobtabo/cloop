@@ -306,10 +306,13 @@ function checkObject(schema: SchemaRule, value: unknown, path: string, ctx: Cont
   }
 
   // 未定義の項目は無視して除く、additionalProperties: false のときだけ違反にする（oneOf で形を分ける項目、#33）
+  // additionalProperties: true のときは、形を決めない項目（リッチテキストの文書など）として、そのまま残す
   for (const [key, extra] of Object.entries(value)) {
     if (Object.hasOwn(properties, key)) continue;
     if (schema.additionalProperties === false) {
       fail(ctx, joinPath(path, key), 'invalid_value');
+    } else if (schema.additionalProperties === true) {
+      result[key] = extra;
     } else if (typeof schema.additionalProperties === 'object') {
       result[key] = check(schema.additionalProperties, extra, joinPath(path, key), ctx, key);
     }

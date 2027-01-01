@@ -37,3 +37,14 @@ export const ApprovalChannel = defineEnum([
   { code: 'bootstrap', label: '最初の Administrator の登録' },
 ]);
 export type ApprovalChannel = CodeOf<typeof ApprovalChannel>;
+
+/** 管理サイトのアカウントへの操作。 */
+export const StaffOperationType = defineEnum([
+  { code: 'approved', label: '承認' },
+  { code: 'rejected', label: '拒否' },
+  { code: 'role_changed', label: '権限の変更' },
+  { code: 'suspended', label: '利用停止' },
+  { code: 'unsuspended', label: '停止解除' },
+  { code: 'reapply_allowed', label: '再申請の許可' },
+]);
+export type StaffOperationType = CodeOf<typeof StaffOperationType>;

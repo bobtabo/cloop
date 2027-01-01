@@ -53,7 +53,7 @@ export interface paths {
     };
     /**
      * ログイン中のユーザー（マイページ上部）
-     * @description ログイン中のプロバイダーとアバターの URL を返します。
+     * @description ログイン中のプロバイダーとアバターの URL・利用状態を返します（利用停止中も使えます）。
      */
     get: operations['getMe'];
     put?: never;
@@ -646,6 +646,73 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 公開中のお知らせの一覧
+     * @description いま公開中のお知らせを、公開開始の新しい順に返します（本文は含めません）。
+     *     ログインしていなくても使えます。
+     *     メンテナンス中も使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listAnnouncements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/announcements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 公開中のお知らせ
+     * @description いま公開中のお知らせの内容を返します（公開予定・公開終了・下書きは `404`）。
+     *     ログインしていなくても使えます。
+     *     メンテナンス中も使えます。
+     */
+    get: operations['getAnnouncement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/policies/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 公開中の利用規約・プライバシーポリシー
+     * @description いま適用中の版の内容を返します（適用開始日より前の版は返しません）。
+     *     ログインしていなくても使えます。
+     *     メンテナンス中も使えます。
+     */
+    get: operations['getPolicy'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/auth/login': {
     parameters: {
       query?: never;
@@ -660,6 +727,7 @@ export interface paths {
      * @description 管理サイト専用の Google のクライアントの認可コードを受け取り、ID トークンを確かめます。
      *     初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を通知します。
      *     Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected`・`suspended` のアカウントは `403`（`account_not_active`）を返します。
+     *     ただし、再申請を許可した `rejected` のアカウントは、利用申請中（権限 `guest`・利用状態 `pending`）に戻し、利用申請を通知します。
      *     ログイン状態はバックエンドが発行するセッションのトークンで持ち、HttpOnly のクッキーで返します（JWT は発行しません。利用者のログイン状態とは別です）。
      */
     post: operations['adminLogin'];
@@ -802,6 +870,592 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 利用者の一覧
+     * @description スマホアプリの利用者を、登録の新しい順に返します。
+     *     キーワードは、利用者 ID（数字だけのとき）と、連携しているプロバイダーのメールアドレス（部分一致）で探します。
+     *     権限 `operator` 以上が使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listAdminUsers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 利用者の詳細
+     * @description 利用者の連携しているプロバイダー・利用設定・利用停止の記録を返します。
+     *     クローゼット・着用履歴の内容は返しません。
+     *     権限 `operator` 以上が使えます。
+     */
+    get: operations['getAdminUser'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/suspension/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 利用者の利用停止
+     * @description 利用者を利用停止にし、理由を記録します。
+     *     今のログイン状態はすぐに破棄します。
+     *     利用者はまたログインできますが、利用状態 `suspended` を返し、ログイン・ログアウト・`/auth/me`・退会のほかの API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
+     *     利用停止中でも、退会はできます。
+     *     権限 `operator` 以上が使えます。
+     *     利用停止中の利用者は `409`（`invalid_status`）を返します。
+     */
+    post: operations['storeUserSuspension'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/suspension/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * 利用者の停止解除
+     * @description 利用停止を解除し、利用者がまたログインできるようにします。
+     *     権限 `operator` 以上が使えます。
+     *     利用停止中でない利用者は `409`（`invalid_status`）を返します。
+     */
+    delete: operations['deleteUserSuspension'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/sessions/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * 利用者の強制ログアウト
+     * @description 利用者のすべてのログイン状態を破棄します（スマホアプリ・Web とも、次の API で `401` になります）。
+     *     利用停止にはしないため、利用者はまたログインできます。
+     *     権限 `operator` 以上が使えます。
+     */
+    delete: operations['deleteUserSessions'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/operations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 利用者への操作の履歴
+     * @description 利用者への管理サイトからの操作（利用停止・停止解除・強制ログアウト）を、新しい順に返します。
+     *     権限 `operator` 以上が使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listUserOperations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * お知らせの一覧（管理）
+     * @description お知らせを、更新の新しい順に返します（下書き・公開予定・公開中・公開終了のすべて）。
+     *     権限 `operator` 以上が使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listAdminAnnouncements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/announcements/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * お知らせの登録
+     * @description お知らせを登録します（第 1 版）。
+     *     `publish` が true なら公開し、false なら下書きにします。
+     *     公開開始日時を省略して公開すると、すぐに公開します。
+     *     公開終了日時を省略すると、無期限に公開します。
+     *     権限 `operator` 以上が使えます。
+     */
+    post: operations['storeAnnouncement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/announcements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * お知らせの詳細（管理）
+     * @description お知らせの最新の版の内容を返します。
+     *     権限 `operator` 以上が使えます。
+     */
+    get: operations['getAdminAnnouncement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/announcements/{id}/update': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * お知らせの更新
+     * @description お知らせを更新し、新しい版として改定履歴に残します。
+     *     `publish` が false なら下書きに戻し、公開をやめます。
+     *     権限 `operator` 以上が使えます。
+     */
+    put: operations['updateAnnouncement'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/announcements/{id}/revisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * お知らせの改定履歴
+     * @description お知らせの版を、新しい順に返します（本文は含めません）。
+     *     権限 `operator` 以上が使えます。
+     */
+    get: operations['listAnnouncementRevisions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/policies/{kind}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 利用規約・プライバシーポリシーの版の一覧
+     * @description 版を、新しい順に返します（本文は含めません）。
+     *     権限 `operator` 以上が使えます。
+     */
+    get: operations['listPolicyVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/policies/{kind}/versions/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 利用規約・プライバシーポリシーの下書きの作成
+     * @description 新しい版を下書きで作ります（版の番号は、最後の版の次）。
+     *     下書きは 1 つだけで、下書きがあるときは `409`（`invalid_status`）を返します。
+     *     権限 `operator` 以上が使えます。
+     */
+    post: operations['storePolicyVersion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/policies/{kind}/versions/{number}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 利用規約・プライバシーポリシーの版の詳細
+     * @description 版の内容を返します。
+     *     権限 `operator` 以上が使えます。
+     */
+    get: operations['getPolicyVersion'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/policies/{kind}/versions/{number}/update': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * 利用規約・プライバシーポリシーの下書きの更新
+     * @description 下書きの版の内容を更新します。
+     *     公開した版は変えられず、`409`（`invalid_status`）を返します。
+     *     権限 `operator` 以上が使えます。
+     */
+    put: operations['updatePolicyVersion'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/policies/{kind}/versions/{number}/publication/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 利用規約・プライバシーポリシーの公開
+     * @description 下書きの版を、適用開始日を決めて公開します。
+     *     適用開始日（日本時間）になると、その版が公開中になり、前の版は過去の版になります。
+     *     適用開始日より前に、新しい版を見せることはしません。
+     *     権限 `administrator` だけが使えます。
+     *     下書きでない版は `409`（`invalid_status`）を返します。
+     */
+    post: operations['storePolicyPublication'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/uploads/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * コンテンツの本文の画像のアップロード用の署名付き URL の発行
+     * @description 画像の枚数分、S3 の一時領域へアップロードする署名付き URL（POST）を発行します。
+     *     クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送り、本文の画像に `key` を入れて保存します。
+     *     保存すると、画像を公開の場所に移し、本文の画像を公開の URL にします。
+     *     権限 `operator` 以上が使えます。
+     */
+    post: operations['createAdminUploads'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staffs/{id}/update': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * 管理サイトのアカウントの権限の変更
+     * @description 利用中（`active`）のアカウントの権限を変え、操作の履歴に記録します。
+     *     権限 `administrator` だけが使えます。
+     *     自分自身は `409`（`self_operation`）、最後の利用中の `administrator` の権限を下げるときは `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
+     */
+    put: operations['updateStaff'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staffs/{id}/suspension/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 管理サイトのアカウントの利用停止
+     * @description 利用中（`active`）のアカウントを利用停止（`suspended`）にし、今のログイン状態をすぐに破棄します。
+     *     権限は変えません（停止を解除すると、停止する前の権限で使えます）。
+     *     操作の履歴に記録します。
+     *     権限 `administrator` だけが使えます。
+     *     自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
+     */
+    post: operations['storeStaffSuspension'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staffs/{id}/suspension/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * 管理サイトのアカウントの停止解除
+     * @description 利用停止（`suspended`）を解除し、利用中（`active`）に戻します（権限は停止する前のまま）。
+     *     操作の履歴に記録します。
+     *     権限 `administrator` だけが使えます。
+     *     利用停止でないアカウントは `409`（`invalid_status`）を返します。
+     */
+    delete: operations['deleteStaffSuspension'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staffs/{id}/reapplication/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 管理サイトのアカウントの再申請の許可
+     * @description 拒否（`rejected`）したアカウントが、もう一度利用申請できるようにします。
+     *     利用状態は変えず、本人が次にログインしたときに利用申請中（権限 `guest`・利用状態 `pending`）になり、利用申請を通知します。
+     *     操作の履歴に記録します。
+     *     権限 `administrator` だけが使えます。
+     *     拒否でないアカウント・もう許可したアカウントは `409`（`invalid_status`）を返します。
+     */
+    post: operations['storeStaffReapplication'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staff-operations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 管理サイトのアカウントへの操作の履歴（承認履歴）
+     * @description アカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）を、新しい順に返します。
+     *     権限 `administrator` だけが使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listStaffOperations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/maintenances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * メンテナンスの一覧（予約と履歴）
+     * @description メンテナンスを、開始の新しい順に返します。
+     *     `running` には、いまメンテナンス中のもの（無ければ null）を返します。
+     *     権限 `administrator` だけが使えます。
+     *     ページ番号の方式です。
+     */
+    get: operations['listMaintenances'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/maintenances/store': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * メンテナンスの開始・予約
+     * @description 開始日時を省略すると、すぐにメンテナンスを開始します。
+     *     開始日時を入れると、その日時からのメンテナンスを予約します。
+     *     終了日時を省略すると、解除するまで続けます。
+     *     メンテナンス中は、利用者の API が `503`（`under_maintenance`）を返します（管理サイト・公開中のコンテンツの API は止めません）。
+     *     権限 `administrator` だけが使えます。
+     *     期間がほかのメンテナンスと重なるときは `409`（`maintenance_overlap`）を返します。
+     */
+    post: operations['storeMaintenance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/maintenances/{id}/finish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * メンテナンスの解除
+     * @description メンテナンス中のメンテナンスを、すぐに終わらせます。
+     *     権限 `administrator` だけが使えます。
+     *     メンテナンス中でないものは `409`（`invalid_status`）を返します。
+     */
+    patch: operations['finishMaintenance'];
+    trace?: never;
+  };
+  '/admin/maintenances/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * メンテナンスの予約の取り消し
+     * @description 開始前の予約を取り消します（履歴には残します）。
+     *     権限 `administrator` だけが使えます。
+     *     開始前でないものは `409`（`invalid_status`）を返します。
+     */
+    patch: operations['cancelMaintenance'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -820,6 +1474,7 @@ export interface components {
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
        *     - account_not_active: 管理サイトのアカウントの利用状態が、拒否・停止
+       *     - account_suspended: 利用者が利用停止中
        *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
        *     - insufficient_role: 管理サイトのアカウントの権限が足りない
@@ -831,9 +1486,14 @@ export interface components {
        *     - provider_already_linked: 同じ種類のプロバイダーの重複
        *     - duplicated_request: 同じ冪等キーのリクエストが処理中
        *     - already_decided: 利用申請中でないアカウントの承認・拒否
+       *     - invalid_status: 今の状態ではできない操作（停止中でない利用停止の解除、下書きでない版の更新など）
+       *     - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・利用停止をしようとした
+       *     - last_administrator: 最後の利用中の Administrator の権限を下げる・利用停止する
+       *     - maintenance_overlap: メンテナンスの期間が、ほかのメンテナンスと重なる
        *     - too_many_requests: 回数制限の超過
        *     - internal_server_error: 想定外のエラー
        *     - service_unavailable: 外部サービスに接続できない
+       *     - under_maintenance: メンテナンス中
        * @example not_found
        * @enum {string}
        */
@@ -848,6 +1508,7 @@ export interface components {
         | 'image_not_found'
         | 'invalid_authorization'
         | 'account_not_active'
+        | 'account_suspended'
         | 'unauthenticated'
         | 'forbidden'
         | 'insufficient_role'
@@ -859,9 +1520,14 @@ export interface components {
         | 'provider_already_linked'
         | 'duplicated_request'
         | 'already_decided'
+        | 'invalid_status'
+        | 'self_operation'
+        | 'last_administrator'
+        | 'maintenance_overlap'
         | 'too_many_requests'
         | 'internal_server_error'
-        | 'service_unavailable';
+        | 'service_unavailable'
+        | 'under_maintenance';
       /** @description 形式の検証のエラーのときだけ、項目ごとの違反 */
       errors?: components['schemas']['FieldError'][];
     };
@@ -974,6 +1640,8 @@ export interface components {
        * @description 最終ログイン日時
        */
       last_login_at: string | null;
+      /** @description 拒否したアカウントに、再申請を許可したか（次のログインで利用申請中になる） */
+      reapply_allowed: boolean;
     };
     /** @description ページ番号の方式のページの情報 */
     Pager: {
@@ -996,9 +1664,11 @@ export interface components {
       user_id?: number;
       /** @description 初回登録のときは true（利用設定への案内に使う） */
       is_new_user: boolean;
+      status: components['schemas']['UserStatus'];
     };
     /** @description ログイン中のユーザー（マイページ上部） */
     AuthMe: {
+      status: components['schemas']['UserStatus'];
       login_provider: components['schemas']['Provider'];
       /** @description ログイン中のプロバイダーのアバター URL（Amazon・取得できないときは null） */
       avatar_url: string | null;
@@ -1748,6 +2418,428 @@ export interface components {
         items: components['schemas']['WornItem'][];
       }[];
     };
+    /**
+     * @description 利用者の利用状態
+     * @enum {string}
+     */
+    UserStatus: 'active' | 'suspended';
+    /**
+     * @description 利用者への操作（利用停止・停止解除・強制ログアウト）
+     * @enum {string}
+     */
+    UserOperationType: 'suspended' | 'unsuspended' | 'sessions_deleted';
+    /** @description 利用者が連携しているプロバイダー */
+    AdminUserProvider: {
+      provider: components['schemas']['Provider'];
+      /** @description プロバイダーから取得したメールアドレス */
+      email: string | null;
+      /**
+       * Format: date-time
+       * @description このプロバイダーでの最終ログイン日時
+       */
+      last_login_at: string | null;
+    };
+    /** @description 管理サイトで見る利用者 */
+    AdminUser: {
+      /**
+       * Format: int64
+       * @description 利用者 ID
+       */
+      id: number;
+      /** @description 連携しているプロバイダー */
+      providers: components['schemas']['AdminUserProvider'][];
+      /**
+       * @description 活動地域（未設定は null）
+       * @enum {string|null}
+       */
+      region:
+        | 'hokkaido'
+        | 'aomori'
+        | 'iwate'
+        | 'miyagi'
+        | 'akita'
+        | 'yamagata'
+        | 'fukushima'
+        | 'ibaraki'
+        | 'tochigi'
+        | 'gunma'
+        | 'saitama'
+        | 'chiba'
+        | 'tokyo'
+        | 'kanagawa'
+        | 'niigata'
+        | 'toyama'
+        | 'ishikawa'
+        | 'fukui'
+        | 'yamanashi'
+        | 'nagano'
+        | 'gifu'
+        | 'shizuoka'
+        | 'aichi'
+        | 'mie'
+        | 'shiga'
+        | 'kyoto'
+        | 'osaka'
+        | 'hyogo'
+        | 'nara'
+        | 'wakayama'
+        | 'tottori'
+        | 'shimane'
+        | 'okayama'
+        | 'hiroshima'
+        | 'yamaguchi'
+        | 'tokushima'
+        | 'kagawa'
+        | 'ehime'
+        | 'kochi'
+        | 'fukuoka'
+        | 'saga'
+        | 'nagasaki'
+        | 'kumamoto'
+        | 'oita'
+        | 'miyazaki'
+        | 'kagoshima'
+        | 'okinawa'
+        | null;
+      status: components['schemas']['UserStatus'];
+      /**
+       * Format: date-time
+       * @description 登録日時
+       */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description 最終ログイン日時（プロバイダーのうち最も新しいもの）
+       */
+      last_login_at: string | null;
+    };
+    /** @description 利用状態ごとの件数（キーワードの絞り込みのあと） */
+    AdminUserCounts: {
+      /** @description すべて */
+      all: number;
+      /** @description 利用中 */
+      active: number;
+      /** @description 利用停止 */
+      suspended: number;
+    };
+    /** @description 利用停止の記録 */
+    UserSuspension: {
+      /** @description 利用停止の理由 */
+      reason: string;
+      /**
+       * Format: date-time
+       * @description 利用停止した日時
+       */
+      suspended_at: string;
+      /** @description 利用停止した管理サイトのアカウントの名前（アカウントを消したら null） */
+      staff_name: string | null;
+    };
+    /** @description 管理サイトで見る利用者の詳細 */
+    AdminUserDetail: components['schemas']['AdminUser'] & {
+      /**
+       * @description 体感の傾向
+       * @enum {string}
+       */
+      temperature_tendency: 'heat_sensitive' | 'normal' | 'cold_sensitive';
+      /**
+       * @description ライフスタイル
+       * @enum {string|null}
+       */
+      lifestyle: 'desk_work' | 'active' | 'home' | null;
+      /** @description 利用停止の記録（利用停止中でなければ null） */
+      suspension: components['schemas']['UserSuspension'] | null;
+    };
+    /** @description 利用者への操作の記録 */
+    UserOperation: {
+      /**
+       * Format: int64
+       * @description 記録 ID
+       */
+      id: number;
+      operation: components['schemas']['UserOperationType'];
+      /** @description 利用停止の理由（利用停止のときだけ） */
+      reason: string | null;
+      /** @description 操作した管理サイトのアカウントの名前（アカウントを消したら null） */
+      staff_name: string | null;
+      /**
+       * Format: date-time
+       * @description 操作日時
+       */
+      operated_at: string;
+    };
+    /**
+     * @description 管理サイトのアカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）
+     * @enum {string}
+     */
+    StaffOperationType: 'approved' | 'rejected' | 'role_changed' | 'suspended' | 'unsuspended' | 'reapply_allowed';
+    /**
+     * @description 操作した場所（管理サイト・Slack・最初の Administrator の登録）
+     * @enum {string}
+     */
+    ApprovalChannel: 'admin_site' | 'slack' | 'bootstrap';
+    /** @description 管理サイトのアカウントへの操作の記録 */
+    StaffOperation: {
+      /**
+       * Format: int64
+       * @description 記録 ID
+       */
+      id: number;
+      /** @description 操作されたアカウント */
+      staff: {
+        /**
+         * Format: int64
+         * @description アカウント ID
+         */
+        id: number;
+        /** @description 名前 */
+        name: string | null;
+        /** @description メールアドレス */
+        email: string;
+      };
+      operation: components['schemas']['StaffOperationType'];
+      /** @description 変える前の権限（権限の変更のときだけ） */
+      from_role: components['schemas']['StaffRole'] | null;
+      /** @description 変えたあとの権限（権限の変更のときだけ） */
+      to_role: components['schemas']['StaffRole'] | null;
+      /** @description 操作したアカウントの名前（最初の Administrator の登録・アカウントを消したときは null） */
+      operator_name: string | null;
+      channel: components['schemas']['ApprovalChannel'];
+      /**
+       * Format: date-time
+       * @description 操作日時
+       */
+      operated_at: string;
+    };
+    /**
+     * @description リッチテキストの本文（Tiptap の JSON の文書）。
+     *     使える要素は、見出し・段落・太字・斜体・下線・箇条書き・番号付きのリスト・リンク（https だけ）・画像です。
+     *     それ以外の要素・属性は、保存するときに `400`（`validation_error`）を返します。
+     *     画像は、保存するときはアップロードした `key`、返すときは公開の URL を持ちます。
+     */
+    RichText: {
+      /**
+       * @description 文書の種類（いつも doc）
+       * @enum {string}
+       */
+      type: 'doc';
+      /** @description 文書の中身（ブロックの並び） */
+      content: {
+        [key: string]: unknown;
+      }[];
+    };
+    /**
+     * @description お知らせの公開の状態（下書き・公開予定・公開中・公開終了）
+     * @enum {string}
+     */
+    AnnouncementStatus: 'draft' | 'scheduled' | 'published' | 'ended';
+    /** @description お知らせの登録・更新の内容 */
+    AnnouncementInput: {
+      /** @description タイトル */
+      title: string;
+      body: components['schemas']['RichText'];
+      /** @description 公開するか（false は下書き） */
+      publish: boolean;
+      /**
+       * Format: date-time
+       * @description 公開開始日時（未指定の場合は即時公開）
+       */
+      publish_start_at?: string | null;
+      /**
+       * Format: date-time
+       * @description 公開終了日時（未指定の場合は無期限）
+       */
+      publish_end_at?: string | null;
+    };
+    /** @description 管理サイトで見るお知らせ（本文を除く） */
+    AdminAnnouncementSummary: {
+      /**
+       * Format: int64
+       * @description お知らせ ID
+       */
+      id: number;
+      /** @description タイトル */
+      title: string;
+      status: components['schemas']['AnnouncementStatus'];
+      /**
+       * Format: date-time
+       * @description 公開開始日時（下書きは null）
+       */
+      publish_start_at: string | null;
+      /**
+       * Format: date-time
+       * @description 公開終了日時（無期限は null）
+       */
+      publish_end_at: string | null;
+      /** @description 版（1 から始まる連番） */
+      revision: number;
+      /** @description 最後に更新したアカウントの名前（アカウントを消したら null） */
+      updated_by: string | null;
+      /**
+       * Format: date-time
+       * @description 最後に更新した日時
+       */
+      updated_at: string;
+      /**
+       * Format: int64
+       * @description 楽観排他ロック用バージョン番号
+       */
+      version: number;
+    };
+    /** @description 管理サイトで見るお知らせ */
+    AdminAnnouncement: components['schemas']['AdminAnnouncementSummary'] & {
+      body: components['schemas']['RichText'];
+    };
+    /** @description 公開の状態ごとの件数 */
+    AnnouncementCounts: {
+      /** @description すべて */
+      all: number;
+      /** @description 下書き */
+      draft: number;
+      /** @description 公開予定 */
+      scheduled: number;
+      /** @description 公開中 */
+      published: number;
+      /** @description 公開終了 */
+      ended: number;
+    };
+    /** @description お知らせの版（改定履歴） */
+    AnnouncementRevision: {
+      /** @description 版（1 から始まる連番） */
+      revision: number;
+      /** @description その版のタイトル */
+      title: string;
+      /** @description その版を保存したアカウントの名前（アカウントを消したら null） */
+      updated_by: string | null;
+      /**
+       * Format: date-time
+       * @description その版を保存した日時
+       */
+      updated_at: string;
+    };
+    /** @description 公開中のお知らせ（本文を除く） */
+    AnnouncementSummary: {
+      /**
+       * Format: int64
+       * @description お知らせ ID
+       */
+      id: number;
+      /** @description タイトル */
+      title: string;
+      /**
+       * Format: date-time
+       * @description 公開開始日時
+       */
+      publish_start_at: string;
+    };
+    /** @description 公開中のお知らせ */
+    Announcement: components['schemas']['AnnouncementSummary'] & {
+      body: components['schemas']['RichText'];
+    };
+    /**
+     * @description 利用規約（terms）・プライバシーポリシー（privacy）
+     * @enum {string}
+     */
+    PolicyKind: 'terms' | 'privacy';
+    /**
+     * @description 版の状態（下書き・適用予定・適用中・過去の版）
+     * @enum {string}
+     */
+    PolicyVersionStatus: 'draft' | 'scheduled' | 'published' | 'archived';
+    /** @description 利用規約・プライバシーポリシーの下書きの内容 */
+    PolicyVersionInput: {
+      /** @description 変更の概要 */
+      summary: string;
+      body: components['schemas']['RichText'];
+    };
+    /** @description 利用規約・プライバシーポリシーの版（本文を除く） */
+    PolicyVersionSummary: {
+      /** @description 版の番号（1 から始まる連番） */
+      number: number;
+      status: components['schemas']['PolicyVersionStatus'];
+      /**
+       * Format: date
+       * @description 適用開始日（下書きは null）
+       */
+      effective_on: string | null;
+      /** @description 変更の概要 */
+      summary: string;
+      /** @description 最後に更新したアカウントの名前（アカウントを消したら null） */
+      updated_by: string | null;
+      /**
+       * Format: date-time
+       * @description 最後に更新した日時
+       */
+      updated_at: string;
+      /**
+       * Format: int64
+       * @description 楽観排他ロック用バージョン番号
+       */
+      version: number;
+    };
+    /** @description 利用規約・プライバシーポリシーの版 */
+    PolicyVersion: components['schemas']['PolicyVersionSummary'] & {
+      body: components['schemas']['RichText'];
+    };
+    /** @description 適用中の利用規約・プライバシーポリシー */
+    Policy: {
+      kind: components['schemas']['PolicyKind'];
+      /** @description 版の番号 */
+      number: number;
+      /**
+       * Format: date
+       * @description 適用開始日
+       */
+      effective_on: string;
+      body: components['schemas']['RichText'];
+    };
+    /**
+     * @description メンテナンスの状態（開始前・メンテナンス中・終了・取り消し）
+     * @enum {string}
+     */
+    MaintenanceStatus: 'scheduled' | 'running' | 'finished' | 'cancelled';
+    /** @description メンテナンス */
+    Maintenance: {
+      /**
+       * Format: int64
+       * @description メンテナンス ID
+       */
+      id: number;
+      status: components['schemas']['MaintenanceStatus'];
+      /**
+       * Format: date-time
+       * @description 開始日時
+       */
+      start_at: string;
+      /**
+       * Format: date-time
+       * @description 終了の予定の日時（解除するまで続けるときは null）
+       */
+      end_at: string | null;
+      /**
+       * Format: date-time
+       * @description 実際に終わった日時（終わっていなければ null）
+       */
+      ended_at: string | null;
+      /** @description スマホアプリに出す文言 */
+      message: string;
+      /** @description 開始・予約したアカウントの名前（アカウントを消したら null） */
+      created_by: string | null;
+      /**
+       * Format: date-time
+       * @description 開始・予約した日時
+       */
+      created_at: string;
+    };
+    /** @description メンテナンス中の知らせ（スマホアプリに出す） */
+    MaintenanceNotice: {
+      /** @description スマホアプリに出す文言 */
+      message: string;
+      /**
+       * Format: date-time
+       * @description 終了の予定の日時（決まっていなければ null）
+       */
+      end_at: string | null;
+    };
   };
   responses: {
     /** @description 成功時にレスポンスを返します。 */
@@ -1904,8 +2996,43 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description 利用者が利用停止中（理由は返さない） */
+    AccountSuspended: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "message": "account_suspended"
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す）、または認可サーバー・外部 API・キャッシュに接続できない */
+    UnderMaintenance: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'] & {
+          maintenance?: components['schemas']['MaintenanceNotice'];
+        };
+      };
+    };
   };
   parameters: {
+    /** @description 利用者 ID */
+    UserId: number;
+    /** @description お知らせ ID */
+    AnnouncementId: number;
+    /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+    PolicyKind: components['schemas']['PolicyKind'];
+    /** @description 版の番号（1 から始まる連番） */
+    PolicyVersionNumber: number;
+    /** @description メンテナンス ID */
+    MaintenanceId: number;
     /** @description 管理サイトのアカウント ID */
     StaffId: number;
     /** @description ページ番号 */
@@ -1957,7 +3084,7 @@ export interface operations {
       401: components['responses']['Unauthenticated'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   logout: {
@@ -1982,6 +3109,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getMe: {
@@ -2004,6 +3132,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteMe: {
@@ -2033,7 +3162,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getSettings: {
@@ -2055,7 +3184,9 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateSettings: {
@@ -2074,8 +3205,10 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listProviders: {
@@ -2099,7 +3232,9 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createProvider: {
@@ -2126,9 +3261,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteProvider: {
@@ -2144,9 +3280,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createUploads: {
@@ -2184,7 +3322,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItemAnalysis: {
@@ -2206,9 +3346,10 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getJob: {
@@ -2233,9 +3374,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItems: {
@@ -2270,8 +3412,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listItems: {
@@ -2312,7 +3456,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getItem: {
@@ -2337,8 +3483,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateItem: {
@@ -2360,9 +3508,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   favoriteItem: {
@@ -2386,8 +3536,10 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteItem: {
@@ -2408,9 +3560,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItemProduct: {
@@ -2439,11 +3593,12 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteItemProduct: {
@@ -2464,9 +3619,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getWeatherForecast: {
@@ -2541,8 +3698,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createSuggestion: {
@@ -2561,9 +3719,10 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createSuggestionRegeneration: {
@@ -2582,10 +3741,11 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   revertSuggestion: {
@@ -2599,9 +3759,10 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getCurrentSuggestion: {
@@ -2623,9 +3784,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createWearRecord: {
@@ -2655,8 +3817,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listWearRecords: {
@@ -2699,7 +3863,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listWearRecordCalendar: {
@@ -2727,7 +3893,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getWearRecord: {
@@ -2752,8 +3920,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateWearRecord: {
@@ -2775,9 +3945,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateWearRecordEvaluation: {
@@ -2799,9 +3971,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteWearRecord: {
@@ -2822,8 +3996,91 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query?: {
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['AnnouncementSummary'][];
+            pager: components['schemas']['Pager'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description お知らせ ID */
+        id: components['parameters']['AnnouncementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Announcement'];
+        };
+      };
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getPolicy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Policy'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
     };
   };
@@ -3021,6 +4278,838 @@ export interface operations {
         content?: never;
       };
       401: components['responses']['Unauthenticated'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listAdminUsers: {
+    parameters: {
+      query?: {
+        /** @description 探す文字列（利用者 ID・メールアドレス） */
+        keyword?: string;
+        /** @description 利用状態で絞る（省略するとすべて） */
+        status?: components['schemas']['UserStatus'];
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['AdminUser'][];
+            pager: components['schemas']['Pager'];
+            counts: components['schemas']['AdminUserCounts'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getAdminUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用者 ID */
+        id: components['parameters']['UserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeUserSuspension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用者 ID */
+        id: components['parameters']['UserId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description 利用停止の理由（管理サイトの中だけで使う） */
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答（利用停止したあとの利用者） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  deleteUserSuspension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用者 ID */
+        id: components['parameters']['UserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（停止を解除したあとの利用者） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  deleteUserSessions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用者 ID */
+        id: components['parameters']['UserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components['responses']['Success'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listUserOperations: {
+    parameters: {
+      query?: {
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path: {
+        /** @description 利用者 ID */
+        id: components['parameters']['UserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['UserOperation'][];
+            pager: components['schemas']['Pager'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listAdminAnnouncements: {
+    parameters: {
+      query?: {
+        /** @description 公開の状態で絞る（省略するとすべて） */
+        status?: components['schemas']['AnnouncementStatus'];
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['AdminAnnouncementSummary'][];
+            pager: components['schemas']['Pager'];
+            counts: components['schemas']['AnnouncementCounts'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnouncementInput'];
+      };
+    };
+    responses: {
+      /** @description 正常応答（登録したお知らせ） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAnnouncement'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getAdminAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description お知らせ ID */
+        id: components['parameters']['AnnouncementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAnnouncement'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  updateAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description お知らせ ID */
+        id: components['parameters']['AnnouncementId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnouncementInput'] & components['schemas']['VersionOnly'];
+      };
+    };
+    responses: {
+      /** @description 正常応答（更新したお知らせ） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAnnouncement'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listAnnouncementRevisions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description お知らせ ID */
+        id: components['parameters']['AnnouncementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['AnnouncementRevision'][];
+          };
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listPolicyVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['PolicyVersionSummary'][];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storePolicyVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PolicyVersionInput'];
+      };
+    };
+    responses: {
+      /** @description 正常応答（作った下書き） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PolicyVersion'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  getPolicyVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+        /** @description 版の番号（1 から始まる連番） */
+        number: components['parameters']['PolicyVersionNumber'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PolicyVersion'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  updatePolicyVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+        /** @description 版の番号（1 から始まる連番） */
+        number: components['parameters']['PolicyVersionNumber'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PolicyVersionInput'] & components['schemas']['VersionOnly'];
+      };
+    };
+    responses: {
+      /** @description 正常応答（更新した下書き） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PolicyVersion'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storePolicyPublication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 利用規約（terms）・プライバシーポリシー（privacy） */
+        kind: components['parameters']['PolicyKind'];
+        /** @description 版の番号（1 から始まる連番） */
+        number: components['parameters']['PolicyVersionNumber'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * Format: date
+           * @description 適用開始日（今日以降）
+           */
+          effective_on: string;
+          /**
+           * Format: int64
+           * @description 楽観排他ロック用バージョン番号
+           */
+          version: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答（公開した版） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PolicyVersion'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  createAdminUploads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description アップロードする画像 */
+          files: {
+            /**
+             * @description 画像の形式
+             * @example image/jpeg
+             */
+            content_type: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['Upload'][];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  updateStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 管理サイトのアカウント ID */
+        id: components['parameters']['StaffId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          role: components['schemas']['StaffRole'];
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答（変えたあとのアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeStaffSuspension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 管理サイトのアカウント ID */
+        id: components['parameters']['StaffId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（停止したあとのアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  deleteStaffSuspension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 管理サイトのアカウント ID */
+        id: components['parameters']['StaffId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（解除したあとのアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeStaffReapplication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 管理サイトのアカウント ID */
+        id: components['parameters']['StaffId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（許可したあとのアカウント） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listStaffOperations: {
+    parameters: {
+      query?: {
+        /** @description 操作で絞る（省略するとすべて） */
+        operation?: components['schemas']['StaffOperationType'];
+        /** @description 操作されたアカウントで絞る */
+        staff_id?: number;
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            data: components['schemas']['StaffOperation'][];
+            pager: components['schemas']['Pager'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  listMaintenances: {
+    parameters: {
+      query?: {
+        /** @description 1 ページあたりの件数 */
+        limit?: components['parameters']['Limit'];
+        /** @description ページ番号 */
+        page?: components['parameters']['Page'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            running: components['schemas']['Maintenance'] | null;
+            data: components['schemas']['Maintenance'][];
+            pager: components['schemas']['Pager'];
+          };
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  storeMaintenance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * Format: date-time
+           * @description 開始日時（省略するとすぐに開始）
+           */
+          start_at?: string;
+          /**
+           * Format: date-time
+           * @description 終了日時（省略すると解除するまで続ける）
+           */
+          end_at?: string;
+          /** @description スマホアプリに出す文言 */
+          message: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 正常応答（開始・予約したメンテナンス） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Maintenance'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  finishMaintenance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description メンテナンス ID */
+        id: components['parameters']['MaintenanceId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（解除したメンテナンス） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Maintenance'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
+  cancelMaintenance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description メンテナンス ID */
+        id: components['parameters']['MaintenanceId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 正常応答（取り消したメンテナンス） */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Maintenance'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['InsufficientRole'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
     };
   };

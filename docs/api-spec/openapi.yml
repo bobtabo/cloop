@@ -1,7 +1,11 @@
 openapi: 3.0.3
 info:
   title: cloop API
-  description: cloop（クロープ）の API です。
+  description: |
+    cloop（クロープ）の API です。
+    利用者の API は、利用停止中の利用者には `403`（`account_suspended`）、メンテナンス中は `503`（`under_maintenance`）を返します。
+    ただし、利用停止中でも、ログイン・ログアウト・ログイン中のユーザー（`/auth/me`）・退会（`/auth/me/delete`）は使えます（スマホアプリで利用停止中であることを見せ、退会できるようにするため）。
+    管理サイトの API（`/admin`）と、公開中のコンテンツの API（`/announcements`・`/policies`）は、メンテナンス中も使えます。
   version: 0.1.0
   license:
     name: MIT
@@ -69,7 +73,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/logout:
     post:
@@ -94,12 +98,14 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/me:
     get:
       operationId: getMe
       summary: ログイン中のユーザー（マイページ上部）
-      description: ログイン中のプロバイダーとアバターの URL を返します。
+      description: ログイン中のプロバイダーとアバターの URL・利用状態を返します（利用停止中も使えます）。
       tags:
         - auth
       responses:
@@ -113,6 +119,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/me/delete:
     delete:
@@ -148,7 +156,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /settings:
     get:
@@ -165,8 +173,12 @@ paths:
                 $ref: '#/components/schemas/Settings'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /settings/update:
     put:
@@ -189,8 +201,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers:
     get:
@@ -214,8 +230,12 @@ paths:
                       $ref: '#/components/schemas/ProviderLink'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers/store:
     post:
@@ -245,10 +265,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers/{provider}/delete:
     delete:
@@ -272,8 +294,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # クローゼット管理
@@ -327,8 +353,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /item-analyses/store:
     post:
@@ -364,10 +394,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /jobs/{job_id}:
     get:
@@ -396,10 +428,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/store:
     post:
@@ -448,8 +482,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items:
     get:
@@ -514,8 +552,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}:
     get:
@@ -537,8 +579,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/update:
     put:
@@ -568,8 +614,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/favorite:
     patch:
@@ -601,8 +651,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/delete:
     delete:
@@ -628,8 +682,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # ファッション情報連携
@@ -667,10 +725,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/product/delete:
     delete:
@@ -696,8 +756,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # コーディネート提案
@@ -738,10 +802,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/store:
     post:
@@ -767,10 +833,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestion-regenerations/store:
     post:
@@ -798,10 +866,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/revert:
     patch:
@@ -817,10 +887,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/current:
     get:
@@ -840,10 +912,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # 着用履歴管理
@@ -878,8 +952,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records:
     get:
@@ -956,8 +1034,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/calendar:
     get:
@@ -993,8 +1075,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}:
     get:
@@ -1015,8 +1101,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/update:
     put:
@@ -1044,8 +1134,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/evaluation/update:
     put:
@@ -1075,8 +1169,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/delete:
     delete:
@@ -1102,6 +1200,102 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
+
+  #
+  # 公開中のコンテンツ
+  #
+  /announcements:
+    get:
+      operationId: listAnnouncements
+      summary: 公開中のお知らせの一覧
+      description: |
+        いま公開中のお知らせを、公開開始の新しい順に返します（本文は含めません）。
+        ログインしていなくても使えます。
+        メンテナンス中も使えます。
+        ページ番号の方式です。
+      tags:
+        - contents
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pager
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AnnouncementSummary'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /announcements/{id}:
+    get:
+      operationId: getAnnouncement
+      summary: 公開中のお知らせ
+      description: |
+        いま公開中のお知らせの内容を返します（公開予定・公開終了・下書きは `404`）。
+        ログインしていなくても使えます。
+        メンテナンス中も使えます。
+      tags:
+        - contents
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AnnouncementId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /policies/{kind}:
+    get:
+      operationId: getPolicy
+      summary: 公開中の利用規約・プライバシーポリシー
+      description: |
+        いま適用中の版の内容を返します（適用開始日より前の版は返しません）。
+        ログインしていなくても使えます。
+        メンテナンス中も使えます。
+      tags:
+        - contents
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1116,6 +1310,7 @@ paths:
         管理サイト専用の Google のクライアントの認可コードを受け取り、ID トークンを確かめます。
         初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を通知します。
         Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected`・`suspended` のアカウントは `403`（`account_not_active`）を返します。
+        ただし、再申請を許可した `rejected` のアカウントは、利用申請中（権限 `guest`・利用状態 `pending`）に戻し、利用申請を通知します。
         ログイン状態はバックエンドが発行するセッションのトークンで持ち、HttpOnly のクッキーで返します（JWT は発行しません。利用者のログイン状態とは別です）。
       tags:
         - admin-auth
@@ -1359,8 +1554,1139 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: 利用者の一覧
+      description: |
+        スマホアプリの利用者を、登録の新しい順に返します。
+        キーワードは、利用者 ID（数字だけのとき）と、連携しているプロバイダーのメールアドレス（部分一致）で探します。
+        権限 `operator` 以上が使えます。
+        ページ番号の方式です。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: 探す文字列（利用者 ID・メールアドレス）
+          schema:
+            type: string
+            maxLength: 255
+        - name: status
+          in: query
+          required: false
+          description: 利用状態で絞る（省略するとすべて）
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pager
+                  - counts
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminUser'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+                  counts:
+                    $ref: '#/components/schemas/AdminUserCounts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{id}:
+    get:
+      operationId: getAdminUser
+      summary: 利用者の詳細
+      description: |
+        利用者の連携しているプロバイダー・利用設定・利用停止の記録を返します。
+        クローゼット・着用履歴の内容は返しません。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{id}/suspension/store:
+    post:
+      operationId: storeUserSuspension
+      summary: 利用者の利用停止
+      description: |
+        利用者を利用停止にし、理由を記録します。
+        今のログイン状態はすぐに破棄します。
+        利用者はまたログインできますが、利用状態 `suspended` を返し、ログイン・ログアウト・`/auth/me`・退会のほかの API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
+        利用停止中でも、退会はできます。
+        権限 `operator` 以上が使えます。
+        利用停止中の利用者は `409`（`invalid_status`）を返します。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                  description: 利用停止の理由（管理サイトの中だけで使う）
+      responses:
+        '200':
+          description: 正常応答（利用停止したあとの利用者）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{id}/suspension/delete:
+    delete:
+      operationId: deleteUserSuspension
+      summary: 利用者の停止解除
+      description: |
+        利用停止を解除し、利用者がまたログインできるようにします。
+        権限 `operator` 以上が使えます。
+        利用停止中でない利用者は `409`（`invalid_status`）を返します。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 正常応答（停止を解除したあとの利用者）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{id}/sessions/delete:
+    delete:
+      operationId: deleteUserSessions
+      summary: 利用者の強制ログアウト
+      description: |
+        利用者のすべてのログイン状態を破棄します（スマホアプリ・Web とも、次の API で `401` になります）。
+        利用停止にはしないため、利用者はまたログインできます。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{id}/operations:
+    get:
+      operationId: listUserOperations
+      summary: 利用者への操作の履歴
+      description: |
+        利用者への管理サイトからの操作（利用停止・停止解除・強制ログアウト）を、新しい順に返します。
+        権限 `operator` 以上が使えます。
+        ページ番号の方式です。
+      tags:
+        - admin-users
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pager
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserOperation'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/announcements:
+    get:
+      operationId: listAdminAnnouncements
+      summary: お知らせの一覧（管理）
+      description: |
+        お知らせを、更新の新しい順に返します（下書き・公開予定・公開中・公開終了のすべて）。
+        権限 `operator` 以上が使えます。
+        ページ番号の方式です。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 公開の状態で絞る（省略するとすべて）
+          schema:
+            $ref: '#/components/schemas/AnnouncementStatus'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pager
+                  - counts
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminAnnouncementSummary'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+                  counts:
+                    $ref: '#/components/schemas/AnnouncementCounts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/announcements/store:
+    post:
+      operationId: storeAnnouncement
+      summary: お知らせの登録
+      description: |
+        お知らせを登録します（第 1 版）。
+        `publish` が true なら公開し、false なら下書きにします。
+        公開開始日時を省略して公開すると、すぐに公開します。
+        公開終了日時を省略すると、無期限に公開します。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+      responses:
+        '200':
+          description: 正常応答（登録したお知らせ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnnouncement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/announcements/{id}:
+    get:
+      operationId: getAdminAnnouncement
+      summary: お知らせの詳細（管理）
+      description: |
+        お知らせの最新の版の内容を返します。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/AnnouncementId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnnouncement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/announcements/{id}/update:
+    put:
+      operationId: updateAnnouncement
+      summary: お知らせの更新
+      description: |
+        お知らせを更新し、新しい版として改定履歴に残します。
+        `publish` が false なら下書きに戻し、公開をやめます。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/AnnouncementId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AnnouncementInput'
+                - $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          description: 正常応答（更新したお知らせ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnnouncement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/announcements/{id}/revisions:
+    get:
+      operationId: listAnnouncementRevisions
+      summary: お知らせの改定履歴
+      description: |
+        お知らせの版を、新しい順に返します（本文は含めません）。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/AnnouncementId'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AnnouncementRevision'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/policies/{kind}/versions:
+    get:
+      operationId: listPolicyVersions
+      summary: 利用規約・プライバシーポリシーの版の一覧
+      description: |
+        版を、新しい順に返します（本文は含めません）。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PolicyVersionSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/policies/{kind}/versions/store:
+    post:
+      operationId: storePolicyVersion
+      summary: 利用規約・プライバシーポリシーの下書きの作成
+      description: |
+        新しい版を下書きで作ります（版の番号は、最後の版の次）。
+        下書きは 1 つだけで、下書きがあるときは `409`（`invalid_status`）を返します。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyVersionInput'
+      responses:
+        '200':
+          description: 正常応答（作った下書き）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/policies/{kind}/versions/{number}:
+    get:
+      operationId: getPolicyVersion
+      summary: 利用規約・プライバシーポリシーの版の詳細
+      description: |
+        版の内容を返します。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+        - $ref: '#/components/parameters/PolicyVersionNumber'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/policies/{kind}/versions/{number}/update:
+    put:
+      operationId: updatePolicyVersion
+      summary: 利用規約・プライバシーポリシーの下書きの更新
+      description: |
+        下書きの版の内容を更新します。
+        公開した版は変えられず、`409`（`invalid_status`）を返します。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+        - $ref: '#/components/parameters/PolicyVersionNumber'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/PolicyVersionInput'
+                - $ref: '#/components/schemas/VersionOnly'
+      responses:
+        '200':
+          description: 正常応答（更新した下書き）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/policies/{kind}/versions/{number}/publication/store:
+    post:
+      operationId: storePolicyPublication
+      summary: 利用規約・プライバシーポリシーの公開
+      description: |
+        下書きの版を、適用開始日を決めて公開します。
+        適用開始日（日本時間）になると、その版が公開中になり、前の版は過去の版になります。
+        適用開始日より前に、新しい版を見せることはしません。
+        権限 `administrator` だけが使えます。
+        下書きでない版は `409`（`invalid_status`）を返します。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/PolicyKind'
+        - $ref: '#/components/parameters/PolicyVersionNumber'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - effective_on
+                - version
+              properties:
+                effective_on:
+                  type: string
+                  format: date
+                  description: 適用開始日（今日以降）
+                version:
+                  type: integer
+                  format: int64
+                  description: 楽観排他ロック用バージョン番号
+      responses:
+        '200':
+          description: 正常応答（公開した版）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/uploads/store:
+    post:
+      operationId: createAdminUploads
+      summary: コンテンツの本文の画像のアップロード用の署名付き URL の発行
+      description: |
+        画像の枚数分、S3 の一時領域へアップロードする署名付き URL（POST）を発行します。
+        クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送り、本文の画像に `key` を入れて保存します。
+        保存すると、画像を公開の場所に移し、本文の画像を公開の URL にします。
+        権限 `operator` 以上が使えます。
+      tags:
+        - admin-contents
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  description: アップロードする画像
+                  items:
+                    type: object
+                    required:
+                      - content_type
+                    properties:
+                      content_type:
+                        type: string
+                        description: 画像の形式
+                        example: image/jpeg
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Upload'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/staffs/{id}/update:
+    put:
+      operationId: updateStaff
+      summary: 管理サイトのアカウントの権限の変更
+      description: |
+        利用中（`active`）のアカウントの権限を変え、操作の履歴に記録します。
+        権限 `administrator` だけが使えます。
+        自分自身は `409`（`self_operation`）、最後の利用中の `administrator` の権限を下げるときは `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-accounts
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - role
+              properties:
+                role:
+                  $ref: '#/components/schemas/StaffRole'
+      responses:
+        '200':
+          description: 正常応答（変えたあとのアカウント）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/staffs/{id}/suspension/store:
+    post:
+      operationId: storeStaffSuspension
+      summary: 管理サイトのアカウントの利用停止
+      description: |
+        利用中（`active`）のアカウントを利用停止（`suspended`）にし、今のログイン状態をすぐに破棄します。
+        権限は変えません（停止を解除すると、停止する前の権限で使えます）。
+        操作の履歴に記録します。
+        権限 `administrator` だけが使えます。
+        自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-accounts
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: 正常応答（停止したあとのアカウント）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/staffs/{id}/suspension/delete:
+    delete:
+      operationId: deleteStaffSuspension
+      summary: 管理サイトのアカウントの停止解除
+      description: |
+        利用停止（`suspended`）を解除し、利用中（`active`）に戻します（権限は停止する前のまま）。
+        操作の履歴に記録します。
+        権限 `administrator` だけが使えます。
+        利用停止でないアカウントは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-accounts
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: 正常応答（解除したあとのアカウント）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/staffs/{id}/reapplication/store:
+    post:
+      operationId: storeStaffReapplication
+      summary: 管理サイトのアカウントの再申請の許可
+      description: |
+        拒否（`rejected`）したアカウントが、もう一度利用申請できるようにします。
+        利用状態は変えず、本人が次にログインしたときに利用申請中（権限 `guest`・利用状態 `pending`）になり、利用申請を通知します。
+        操作の履歴に記録します。
+        権限 `administrator` だけが使えます。
+        拒否でないアカウント・もう許可したアカウントは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-accounts
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: 正常応答（許可したあとのアカウント）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/staff-operations:
+    get:
+      operationId: listStaffOperations
+      summary: 管理サイトのアカウントへの操作の履歴（承認履歴）
+      description: |
+        アカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）を、新しい順に返します。
+        権限 `administrator` だけが使えます。
+        ページ番号の方式です。
+      tags:
+        - admin-accounts
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - name: operation
+          in: query
+          required: false
+          description: 操作で絞る（省略するとすべて）
+          schema:
+            $ref: '#/components/schemas/StaffOperationType'
+        - name: staff_id
+          in: query
+          required: false
+          description: 操作されたアカウントで絞る
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pager
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StaffOperation'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/maintenances:
+    get:
+      operationId: listMaintenances
+      summary: メンテナンスの一覧（予約と履歴）
+      description: |
+        メンテナンスを、開始の新しい順に返します。
+        `running` には、いまメンテナンス中のもの（無ければ null）を返します。
+        権限 `administrator` だけが使えます。
+        ページ番号の方式です。
+      tags:
+        - admin-maintenance
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: 正常応答
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - running
+                  - data
+                  - pager
+                properties:
+                  running:
+                    allOf:
+                      - $ref: '#/components/schemas/Maintenance'
+                    nullable: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Maintenance'
+                  pager:
+                    $ref: '#/components/schemas/Pager'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/maintenances/store:
+    post:
+      operationId: storeMaintenance
+      summary: メンテナンスの開始・予約
+      description: |
+        開始日時を省略すると、すぐにメンテナンスを開始します。
+        開始日時を入れると、その日時からのメンテナンスを予約します。
+        終了日時を省略すると、解除するまで続けます。
+        メンテナンス中は、利用者の API が `503`（`under_maintenance`）を返します（管理サイト・公開中のコンテンツの API は止めません）。
+        権限 `administrator` だけが使えます。
+        期間がほかのメンテナンスと重なるときは `409`（`maintenance_overlap`）を返します。
+      tags:
+        - admin-maintenance
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                start_at:
+                  type: string
+                  format: date-time
+                  description: 開始日時（省略するとすぐに開始）
+                end_at:
+                  type: string
+                  format: date-time
+                  description: 終了日時（省略すると解除するまで続ける）
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: スマホアプリに出す文言
+      responses:
+        '200':
+          description: 正常応答（開始・予約したメンテナンス）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/maintenances/{id}/finish:
+    patch:
+      operationId: finishMaintenance
+      summary: メンテナンスの解除
+      description: |
+        メンテナンス中のメンテナンスを、すぐに終わらせます。
+        権限 `administrator` だけが使えます。
+        メンテナンス中でないものは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-maintenance
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/MaintenanceId'
+      responses:
+        '200':
+          description: 正常応答（解除したメンテナンス）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/maintenances/{id}/cancel:
+    patch:
+      operationId: cancelMaintenance
+      summary: メンテナンスの予約の取り消し
+      description: |
+        開始前の予約を取り消します（履歴には残します）。
+        権限 `administrator` だけが使えます。
+        開始前でないものは `409`（`invalid_status`）を返します。
+      tags:
+        - admin-maintenance
+      security:
+        - adminCookieAuth: []
+          adminIdCookie: []
+      parameters:
+        - $ref: '#/components/parameters/MaintenanceId'
+      responses:
+        '200':
+          description: 正常応答（取り消したメンテナンス）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: 利用者 ID
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    AnnouncementId:
+      name: id
+      in: path
+      required: true
+      description: お知らせ ID
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    PolicyKind:
+      name: kind
+      in: path
+      required: true
+      description: 利用規約（terms）・プライバシーポリシー（privacy）
+      schema:
+        $ref: '#/components/schemas/PolicyKind'
+    PolicyVersionNumber:
+      name: number
+      in: path
+      required: true
+      description: 版の番号（1 から始まる連番）
+      schema:
+        type: integer
+        minimum: 1
+    MaintenanceId:
+      name: id
+      in: path
+      required: true
+      description: メンテナンス ID
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
     StaffId:
       name: id
       in: path
@@ -1526,6 +2852,26 @@ components:
               summary: 同じ種類のプロバイダーの重複
               value:
                 message: provider_already_linked
+            already_decided:
+              summary: 利用申請中でないアカウントの承認・拒否
+              value:
+                message: already_decided
+            invalid_status:
+              summary: 今の状態ではできない操作
+              value:
+                message: invalid_status
+            self_operation:
+              summary: 自分自身の権限の変更・利用停止
+              value:
+                message: self_operation
+            last_administrator:
+              summary: 最後の利用中の Administrator の権限を下げる・利用停止する
+              value:
+                message: last_administrator
+            maintenance_overlap:
+              summary: メンテナンスの期間の重なり
+              value:
+                message: maintenance_overlap
     TooManyRequests:
       description: 回数制限の超過
       content:
@@ -1551,6 +2897,38 @@ components:
           example:
             message: service_unavailable
 
+    AccountSuspended:
+      description: 利用者が利用停止中（理由は返さない）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: account_suspended
+    UnderMaintenance:
+      description: メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す）、または認可サーバー・外部 API・キャッシュに接続できない
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  maintenance:
+                    $ref: '#/components/schemas/MaintenanceNotice'
+          examples:
+            under_maintenance:
+              summary: メンテナンス中（maintenance 付き）
+              value:
+                message: under_maintenance
+                maintenance:
+                  message: ただいまメンテナンス中です。しばらくしてから、もう一度お試しください。
+                  end_at: '2027-01-10T04:00:00+09:00'
+            service_unavailable:
+              summary: 外部サービスに接続できない
+              value:
+                message: service_unavailable
+
   schemas:
     #
     # 共通
@@ -1575,6 +2953,7 @@ components:
             - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
             - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
             - account_not_active: 管理サイトのアカウントの利用状態が、拒否・停止
+            - account_suspended: 利用者が利用停止中
             - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
             - forbidden: CSRF 対策の不合格
             - insufficient_role: 管理サイトのアカウントの権限が足りない
@@ -1586,9 +2965,14 @@ components:
             - provider_already_linked: 同じ種類のプロバイダーの重複
             - duplicated_request: 同じ冪等キーのリクエストが処理中
             - already_decided: 利用申請中でないアカウントの承認・拒否
+            - invalid_status: 今の状態ではできない操作（停止中でない利用停止の解除、下書きでない版の更新など）
+            - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・利用停止をしようとした
+            - last_administrator: 最後の利用中の Administrator の権限を下げる・利用停止する
+            - maintenance_overlap: メンテナンスの期間が、ほかのメンテナンスと重なる
             - too_many_requests: 回数制限の超過
             - internal_server_error: 想定外のエラー
             - service_unavailable: 外部サービスに接続できない
+            - under_maintenance: メンテナンス中
           enum:
             - validation_error
             - bad_request
@@ -1600,6 +2984,7 @@ components:
             - image_not_found
             - invalid_authorization
             - account_not_active
+            - account_suspended
             - unauthenticated
             - forbidden
             - insufficient_role
@@ -1611,9 +2996,14 @@ components:
             - provider_already_linked
             - duplicated_request
             - already_decided
+            - invalid_status
+            - self_operation
+            - last_administrator
+            - maintenance_overlap
             - too_many_requests
             - internal_server_error
             - service_unavailable
+            - under_maintenance
           example: not_found
         errors:
           type: array
@@ -1769,6 +3159,7 @@ components:
         - status
         - created_at
         - last_login_at
+        - reapply_allowed
       properties:
         id:
           type: integer
@@ -1798,6 +3189,9 @@ components:
           format: date-time
           nullable: true
           description: 最終ログイン日時
+        reapply_allowed:
+          type: boolean
+          description: 拒否したアカウントに、再申請を許可したか（次のログインで利用申請中になる）
 
     Pager:
       type: object
@@ -1825,6 +3219,7 @@ components:
       type: object
       required:
         - is_new_user
+        - status
       properties:
         access_token:
           type: string
@@ -1836,6 +3231,8 @@ components:
         is_new_user:
           type: boolean
           description: 初回登録のときは true（利用設定への案内に使う）
+        status:
+          $ref: '#/components/schemas/UserStatus'
 
     AuthMe:
       type: object
@@ -1843,7 +3240,10 @@ components:
       required:
         - login_provider
         - avatar_url
+        - status
       properties:
+        status:
+          $ref: '#/components/schemas/UserStatus'
         login_provider:
           $ref: '#/components/schemas/Provider'
         avatar_url:
@@ -2678,6 +4078,604 @@ components:
                 items:
                   $ref: '#/components/schemas/WornItem'
 
+    #
+    # 管理サイト（ユーザー管理）
+    #
+    UserStatus:
+      type: string
+      description: 利用者の利用状態
+      enum: [active, suspended]
+
+    UserOperationType:
+      type: string
+      description: 利用者への操作（利用停止・停止解除・強制ログアウト）
+      enum: [suspended, unsuspended, sessions_deleted]
+
+    AdminUserProvider:
+      type: object
+      description: 利用者が連携しているプロバイダー
+      required:
+        - provider
+        - email
+        - last_login_at
+      properties:
+        provider:
+          $ref: '#/components/schemas/Provider'
+        email:
+          type: string
+          nullable: true
+          description: プロバイダーから取得したメールアドレス
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: このプロバイダーでの最終ログイン日時
+
+    AdminUser:
+      type: object
+      description: 管理サイトで見る利用者
+      required:
+        - id
+        - providers
+        - region
+        - status
+        - created_at
+        - last_login_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 利用者 ID
+        providers:
+          type: array
+          description: 連携しているプロバイダー
+          items:
+            $ref: '#/components/schemas/AdminUserProvider'
+        region:
+          type: string
+          nullable: true
+          enum: [hokkaido, aomori, iwate, miyagi, akita, yamagata, fukushima, ibaraki, tochigi, gunma, saitama, chiba, tokyo, kanagawa, niigata, toyama, ishikawa, fukui, yamanashi, nagano, gifu, shizuoka, aichi, mie, shiga, kyoto, osaka, hyogo, nara, wakayama, tottori, shimane, okayama, hiroshima, yamaguchi, tokushima, kagawa, ehime, kochi, fukuoka, saga, nagasaki, kumamoto, oita, miyazaki, kagoshima, okinawa, null]
+          description: 活動地域（未設定は null）
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        created_at:
+          type: string
+          format: date-time
+          description: 登録日時
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 最終ログイン日時（プロバイダーのうち最も新しいもの）
+
+    AdminUserCounts:
+      type: object
+      description: 利用状態ごとの件数（キーワードの絞り込みのあと）
+      required:
+        - all
+        - active
+        - suspended
+      properties:
+        all:
+          type: integer
+          description: すべて
+        active:
+          type: integer
+          description: 利用中
+        suspended:
+          type: integer
+          description: 利用停止
+
+    UserSuspension:
+      type: object
+      description: 利用停止の記録
+      required:
+        - reason
+        - suspended_at
+        - staff_name
+      properties:
+        reason:
+          type: string
+          description: 利用停止の理由
+        suspended_at:
+          type: string
+          format: date-time
+          description: 利用停止した日時
+        staff_name:
+          type: string
+          nullable: true
+          description: 利用停止した管理サイトのアカウントの名前（アカウントを消したら null）
+
+    AdminUserDetail:
+      description: 管理サイトで見る利用者の詳細
+      allOf:
+        - $ref: '#/components/schemas/AdminUser'
+        - type: object
+          required:
+            - temperature_tendency
+            - lifestyle
+            - suspension
+          properties:
+            temperature_tendency:
+              type: string
+              enum: [heat_sensitive, normal, cold_sensitive]
+              description: 体感の傾向
+            lifestyle:
+              type: string
+              nullable: true
+              enum: [desk_work, active, home, null]
+              description: ライフスタイル
+            suspension:
+              allOf:
+                - $ref: '#/components/schemas/UserSuspension'
+              nullable: true
+              description: 利用停止の記録（利用停止中でなければ null）
+
+    UserOperation:
+      type: object
+      description: 利用者への操作の記録
+      required:
+        - id
+        - operation
+        - reason
+        - staff_name
+        - operated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 記録 ID
+        operation:
+          $ref: '#/components/schemas/UserOperationType'
+        reason:
+          type: string
+          nullable: true
+          description: 利用停止の理由（利用停止のときだけ）
+        staff_name:
+          type: string
+          nullable: true
+          description: 操作した管理サイトのアカウントの名前（アカウントを消したら null）
+        operated_at:
+          type: string
+          format: date-time
+          description: 操作日時
+
+    #
+    # 管理サイト（アカウント管理）
+    #
+    StaffOperationType:
+      type: string
+      description: 管理サイトのアカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）
+      enum: [approved, rejected, role_changed, suspended, unsuspended, reapply_allowed]
+
+    ApprovalChannel:
+      type: string
+      description: 操作した場所（管理サイト・Slack・最初の Administrator の登録）
+      enum: [admin_site, slack, bootstrap]
+
+    StaffOperation:
+      type: object
+      description: 管理サイトのアカウントへの操作の記録
+      required:
+        - id
+        - staff
+        - operation
+        - from_role
+        - to_role
+        - operator_name
+        - channel
+        - operated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 記録 ID
+        staff:
+          type: object
+          description: 操作されたアカウント
+          required:
+            - id
+            - name
+            - email
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: アカウント ID
+            name:
+              type: string
+              nullable: true
+              description: 名前
+            email:
+              type: string
+              description: メールアドレス
+        operation:
+          $ref: '#/components/schemas/StaffOperationType'
+        from_role:
+          allOf:
+            - $ref: '#/components/schemas/StaffRole'
+          nullable: true
+          description: 変える前の権限（権限の変更のときだけ）
+        to_role:
+          allOf:
+            - $ref: '#/components/schemas/StaffRole'
+          nullable: true
+          description: 変えたあとの権限（権限の変更のときだけ）
+        operator_name:
+          type: string
+          nullable: true
+          description: 操作したアカウントの名前（最初の Administrator の登録・アカウントを消したときは null）
+        channel:
+          $ref: '#/components/schemas/ApprovalChannel'
+        operated_at:
+          type: string
+          format: date-time
+          description: 操作日時
+
+    #
+    # コンテンツ（お知らせ・利用規約・プライバシーポリシー）
+    #
+    RichText:
+      type: object
+      description: |
+        リッチテキストの本文（Tiptap の JSON の文書）。
+        使える要素は、見出し・段落・太字・斜体・下線・箇条書き・番号付きのリスト・リンク（https だけ）・画像です。
+        それ以外の要素・属性は、保存するときに `400`（`validation_error`）を返します。
+        画像は、保存するときはアップロードした `key`、返すときは公開の URL を持ちます。
+      required:
+        - type
+        - content
+      properties:
+        type:
+          type: string
+          enum: [doc]
+          description: 文書の種類（いつも doc）
+        content:
+          type: array
+          description: 文書の中身（ブロックの並び）
+          items:
+            type: object
+            additionalProperties: true
+
+    AnnouncementStatus:
+      type: string
+      description: お知らせの公開の状態（下書き・公開予定・公開中・公開終了）
+      enum: [draft, scheduled, published, ended]
+
+    AnnouncementInput:
+      type: object
+      description: お知らせの登録・更新の内容
+      required:
+        - title
+        - body
+        - publish
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: タイトル
+        body:
+          $ref: '#/components/schemas/RichText'
+        publish:
+          type: boolean
+          description: 公開するか（false は下書き）
+        publish_start_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 公開開始日時（未指定の場合は即時公開）
+        publish_end_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 公開終了日時（未指定の場合は無期限）
+
+    AdminAnnouncementSummary:
+      type: object
+      description: 管理サイトで見るお知らせ（本文を除く）
+      required:
+        - id
+        - title
+        - status
+        - publish_start_at
+        - publish_end_at
+        - revision
+        - updated_by
+        - updated_at
+        - version
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: お知らせ ID
+        title:
+          type: string
+          description: タイトル
+        status:
+          $ref: '#/components/schemas/AnnouncementStatus'
+        publish_start_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 公開開始日時（下書きは null）
+        publish_end_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 公開終了日時（無期限は null）
+        revision:
+          type: integer
+          description: 版（1 から始まる連番）
+        updated_by:
+          type: string
+          nullable: true
+          description: 最後に更新したアカウントの名前（アカウントを消したら null）
+        updated_at:
+          type: string
+          format: date-time
+          description: 最後に更新した日時
+        version:
+          type: integer
+          format: int64
+          description: 楽観排他ロック用バージョン番号
+
+    AdminAnnouncement:
+      description: 管理サイトで見るお知らせ
+      allOf:
+        - $ref: '#/components/schemas/AdminAnnouncementSummary'
+        - type: object
+          required:
+            - body
+          properties:
+            body:
+              $ref: '#/components/schemas/RichText'
+
+    AnnouncementCounts:
+      type: object
+      description: 公開の状態ごとの件数
+      required:
+        - all
+        - draft
+        - scheduled
+        - published
+        - ended
+      properties:
+        all:
+          type: integer
+          description: すべて
+        draft:
+          type: integer
+          description: 下書き
+        scheduled:
+          type: integer
+          description: 公開予定
+        published:
+          type: integer
+          description: 公開中
+        ended:
+          type: integer
+          description: 公開終了
+
+    AnnouncementRevision:
+      type: object
+      description: お知らせの版（改定履歴）
+      required:
+        - revision
+        - title
+        - updated_by
+        - updated_at
+      properties:
+        revision:
+          type: integer
+          description: 版（1 から始まる連番）
+        title:
+          type: string
+          description: その版のタイトル
+        updated_by:
+          type: string
+          nullable: true
+          description: その版を保存したアカウントの名前（アカウントを消したら null）
+        updated_at:
+          type: string
+          format: date-time
+          description: その版を保存した日時
+
+    AnnouncementSummary:
+      type: object
+      description: 公開中のお知らせ（本文を除く）
+      required:
+        - id
+        - title
+        - publish_start_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: お知らせ ID
+        title:
+          type: string
+          description: タイトル
+        publish_start_at:
+          type: string
+          format: date-time
+          description: 公開開始日時
+
+    Announcement:
+      description: 公開中のお知らせ
+      allOf:
+        - $ref: '#/components/schemas/AnnouncementSummary'
+        - type: object
+          required:
+            - body
+          properties:
+            body:
+              $ref: '#/components/schemas/RichText'
+
+    PolicyKind:
+      type: string
+      description: 利用規約（terms）・プライバシーポリシー（privacy）
+      enum: [terms, privacy]
+
+    PolicyVersionStatus:
+      type: string
+      description: 版の状態（下書き・適用予定・適用中・過去の版）
+      enum: [draft, scheduled, published, archived]
+
+    PolicyVersionInput:
+      type: object
+      description: 利用規約・プライバシーポリシーの下書きの内容
+      required:
+        - summary
+        - body
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 変更の概要
+        body:
+          $ref: '#/components/schemas/RichText'
+
+    PolicyVersionSummary:
+      type: object
+      description: 利用規約・プライバシーポリシーの版（本文を除く）
+      required:
+        - number
+        - status
+        - effective_on
+        - summary
+        - updated_by
+        - updated_at
+        - version
+      properties:
+        number:
+          type: integer
+          description: 版の番号（1 から始まる連番）
+        status:
+          $ref: '#/components/schemas/PolicyVersionStatus'
+        effective_on:
+          type: string
+          format: date
+          nullable: true
+          description: 適用開始日（下書きは null）
+        summary:
+          type: string
+          description: 変更の概要
+        updated_by:
+          type: string
+          nullable: true
+          description: 最後に更新したアカウントの名前（アカウントを消したら null）
+        updated_at:
+          type: string
+          format: date-time
+          description: 最後に更新した日時
+        version:
+          type: integer
+          format: int64
+          description: 楽観排他ロック用バージョン番号
+
+    PolicyVersion:
+      description: 利用規約・プライバシーポリシーの版
+      allOf:
+        - $ref: '#/components/schemas/PolicyVersionSummary'
+        - type: object
+          required:
+            - body
+          properties:
+            body:
+              $ref: '#/components/schemas/RichText'
+
+    Policy:
+      type: object
+      description: 適用中の利用規約・プライバシーポリシー
+      required:
+        - kind
+        - number
+        - effective_on
+        - body
+      properties:
+        kind:
+          $ref: '#/components/schemas/PolicyKind'
+        number:
+          type: integer
+          description: 版の番号
+        effective_on:
+          type: string
+          format: date
+          description: 適用開始日
+        body:
+          $ref: '#/components/schemas/RichText'
+
+    #
+    # メンテナンス
+    #
+    MaintenanceStatus:
+      type: string
+      description: メンテナンスの状態（開始前・メンテナンス中・終了・取り消し）
+      enum: [scheduled, running, finished, cancelled]
+
+    Maintenance:
+      type: object
+      description: メンテナンス
+      required:
+        - id
+        - status
+        - start_at
+        - end_at
+        - ended_at
+        - message
+        - created_by
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: メンテナンス ID
+        status:
+          $ref: '#/components/schemas/MaintenanceStatus'
+        start_at:
+          type: string
+          format: date-time
+          description: 開始日時
+        end_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 終了の予定の日時（解除するまで続けるときは null）
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 実際に終わった日時（終わっていなければ null）
+        message:
+          type: string
+          description: スマホアプリに出す文言
+        created_by:
+          type: string
+          nullable: true
+          description: 開始・予約したアカウントの名前（アカウントを消したら null）
+        created_at:
+          type: string
+          format: date-time
+          description: 開始・予約した日時
+
+    MaintenanceNotice:
+      type: object
+      description: メンテナンス中の知らせ（スマホアプリに出す）
+      required:
+        - message
+        - end_at
+      properties:
+        message:
+          type: string
+          description: スマホアプリに出す文言
+        end_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 終了の予定の日時（決まっていなければ null）
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -2748,8 +4746,16 @@ tags:
     description: 着用履歴 API
   - name: admin-auth
     description: 管理サイトの認証 API
+  - name: contents
+    description: 公開中のコンテンツ API（お知らせ・利用規約・プライバシーポリシー）
+  - name: admin-users
+    description: 管理サイトのユーザー管理 API
+  - name: admin-contents
+    description: 管理サイトのコンテンツ管理 API（お知らせ・利用規約・プライバシーポリシー）
   - name: admin-accounts
-    description: 管理サイトのアカウント API（利用承認）
+    description: 管理サイトのアカウント管理 API（利用承認・権限・利用停止・操作の履歴）
+  - name: admin-maintenance
+    description: 管理サイトのメンテナンス管理 API
   - name: admin-slack
     description: 管理サイトの Slack 連携 API
   - name: admin-debug

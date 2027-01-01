@@ -23,7 +23,7 @@ export const MOCK_MAINTENANCES: readonly MaintenanceWindow[] = [
     startAt: '2026/12/03 17:05',
     endAt: '2026/12/03 18:20',
     message: '不具合の調査のため、一時的にご利用いただけません。',
-    status: 'done',
+    status: 'finished',
     createdBy: '管理 太郎',
   },
   {
@@ -41,7 +41,7 @@ export const MOCK_MAINTENANCES: readonly MaintenanceWindow[] = [
     startAt: '2026/10/25 02:00',
     endAt: '2026/10/25 03:30',
     message: 'サーバーの更新のため、2:00〜3:30 はご利用いただけません。',
-    status: 'done',
+    status: 'finished',
     createdBy: '管理 太郎',
   },
 ];

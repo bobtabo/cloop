@@ -4,7 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AnnouncementRow, PolicyKind, PolicyVersion } from '../types/content';
+import type { PolicyKind } from '@cloop/shared';
+
+import type { AnnouncementRow, PolicyVersion } from '../types/content';
 
 /** 一覧に出す、仮のお知らせ。 */
 export const MOCK_ANNOUNCEMENTS: readonly AnnouncementRow[] = [

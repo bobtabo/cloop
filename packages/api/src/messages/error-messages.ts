@@ -29,6 +29,7 @@ export const errorMessages = {
   image_not_found: '画像の有効期限が切れました。画像をもう一度選んでください。',
   invalid_authorization: 'ログインできませんでした。もう一度お試しください。',
   account_not_active: 'このアカウントは利用できません。',
+  account_suspended: 'このアカウントは利用停止中です。',
   unauthenticated: 'ログインの有効期限が切れました。もう一度ログインしてください。',
   forbidden: 'この操作は行えません。画面を読み込み直してから、もう一度お試しください。',
   insufficient_role: 'この操作を行う権限がありません。',
@@ -40,9 +41,14 @@ export const errorMessages = {
   provider_already_linked: '同じ種類のログイン方法は、すでに追加されています。',
   duplicated_request: '同じ操作を処理しています。しばらく待ってから、結果を確認してください。',
   already_decided: 'この利用申請は、すでに承認または拒否されています。画面を読み込み直してください。',
+  invalid_status: 'いまの状態では、この操作はできません。画面を読み込み直してください。',
+  self_operation: '自分自身の権限・利用状態は変えられません。',
+  last_administrator: '最後の管理者の権限は下げられません。また、利用停止にできません。',
+  maintenance_overlap: 'ほかのメンテナンスと期間が重なっています。',
   too_many_requests: '操作が集中しています。しばらく待ってから、もう一度お試しください。',
   internal_server_error: 'エラーが発生しました。しばらく待ってから、もう一度お試しください。',
   service_unavailable: '外部のサービスに接続できませんでした。しばらく待ってから、もう一度お試しください。',
+  under_maintenance: 'ただいまメンテナンス中です。しばらくしてから、もう一度お試しください。',
 } as const satisfies Record<ErrorCode, string>;
 
 /** 非同期ジョブの失敗の文言。 */
