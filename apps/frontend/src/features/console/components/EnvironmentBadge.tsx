@@ -8,7 +8,7 @@ import { cx } from '@/shared/lib/cx';
 
 /** 環境ごとの名前と色（本番は出さない）。 */
 const ENVIRONMENTS = [
-  { label: 'Staging', className: 'bg-red-600' },
+  { label: 'Staging', className: 'bg-blue-600' },
   { label: 'Develop', className: 'bg-violet-600' },
   { label: 'Local', className: 'bg-emerald-600' },
 ] as const;
