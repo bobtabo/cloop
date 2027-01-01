@@ -29,7 +29,7 @@ describe('お知らせ（モック）', () => {
     render(<AnnouncementListScreen />);
     await user.click(screen.getByRole('button', { name: 'お知らせ登録' }));
     expect(screen.getByRole('heading', { name: 'お知らせ登録', level: 1 })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'お知らせの一覧へ戻る' }));
+    await user.click(screen.getByRole('button', { name: 'お知らせ一覧へ戻る' }));
     expect(screen.getByRole('heading', { name: 'お知らせ', level: 1 })).toBeInTheDocument();
   });
 });

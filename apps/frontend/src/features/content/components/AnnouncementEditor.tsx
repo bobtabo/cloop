@@ -48,7 +48,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
         className="flex items-center gap-2 text-base text-text-muted hover:text-text"
       >
         <ArrowLeft className="size-5" aria-hidden />
-        お知らせの一覧へ戻る
+        お知らせ一覧へ戻る
       </button>
       <h1 className="mt-6 text-[34px] leading-none font-bold tracking-wide">
         {isNew ? 'お知らせ登録' : 'お知らせ編集'}
