@@ -6,7 +6,7 @@
 
 'use client';
 
-import { FilterTabs, MockNotice, PageHeader, SearchField } from '@/shared/components';
+import { type FilterOption, FilterTabs, MockNotice, PageHeader, SearchField } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useUserList } from '../hooks/useUserList';
@@ -25,10 +25,10 @@ const COLUMNS = ['ID', 'ニックネーム', 'ログイン', '地域', '登録�
  */
 export function UserListScreen() {
   const list = useUserList();
-  const options: { value: UserFilter; label: string; count: number }[] = [
+  const options: FilterOption<UserFilter>[] = [
     { value: 'all', label: 'すべて', count: list.counts.all },
-    { value: 'active', label: '利用中', count: list.counts.active },
-    { value: 'suspended', label: '利用停止', count: list.counts.suspended },
+    { value: 'active', label: '利用中', count: list.counts.active, tone: 'green' },
+    { value: 'suspended', label: '利用停止', count: list.counts.suspended, tone: 'red' },
   ];
   return (
     <>

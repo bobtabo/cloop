@@ -8,7 +8,7 @@
 
 import { ApprovalChannel, ApprovalResult } from '@cloop/shared';
 
-import { FilterTabs, MockNotice, PageHeader, StatusBadge } from '@/shared/components';
+import { type FilterOption, FilterTabs, MockNotice, PageHeader, StatusBadge } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TD, TH, TR } from '@/shared/lib/ui-styles';
 
 import { useApprovalHistory } from '../hooks/useApprovalHistory';
@@ -25,9 +25,13 @@ const COLUMNS = ['承認日時', 'アカウント', '結果', '承認者', '操�
  */
 export function ApprovalHistoryScreen() {
   const state = useApprovalHistory();
-  const options: { value: ApprovalHistoryFilter; label: string }[] = [
+  const options: FilterOption<ApprovalHistoryFilter>[] = [
     { value: 'all', label: 'すべて' },
-    ...ApprovalResult.items.map((item) => ({ value: item.code, label: item.label })),
+    ...ApprovalResult.items.map((item) => ({
+      value: item.code,
+      label: item.label,
+      tone: item.code === 'approved' ? ('green' as const) : ('gray' as const),
+    })),
   ];
   return (
     <>
