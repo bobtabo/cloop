@@ -13,7 +13,7 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
   blue: 'bg-primary-soft text-primary',
   amber: 'bg-amber-50 text-amber-800',
   red: 'bg-red-50 text-red-700',
-  gray: 'bg-stone-100 text-text-muted',
+  gray: 'bg-stone-200 text-stone-700',
 };
 
 /** 色ごとの、はっきりした見た目（絞り込みで選んだ状態に使い、選んでいることが分かるようにする）。 */
