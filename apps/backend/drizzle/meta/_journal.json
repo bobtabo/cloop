@@ -78,6 +78,13 @@
       "when": 1798831562764,
       "tag": "0010_user_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1798832490018,
+      "tag": "0011_maintenances",
+      "breakpoints": true
     }
   ]
 }

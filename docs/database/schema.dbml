@@ -214,12 +214,33 @@ Table staff_operations [note: '管理サイトのアカウントへの操作の�
 }
 
 //
+// メンテナンス管理（#256）
+//
+
+Table maintenances [note: 'メンテナンス（予約・履歴）。状態（開始前・メンテナンス中・終了・取り消し）は列に持たず、今の時刻と日時の列から決める。予約の時刻になれば、そのまま開始・終了する'] {
+  id bigint [pk, increment, note: 'メンテナンスID']
+  start_at datetime [not null, note: '開始日時（すぐに開始したときは、開始した日時）']
+  end_at datetime [note: '終了の予定の日時（解除するまで続けるときは null）']
+  ended_at datetime [note: '解除した日時（管理サイトで解除したときだけ。終了の予定の日時を過ぎて終わったときは null）']
+  cancelled_at datetime [note: '予約を取り消した日時（取り消していなければ null）']
+  message varchar(200) [not null, note: 'スマホアプリに出す文言']
+  created_staff_id bigint [not null, note: '開始・予約した管理サイトのアカウントのID（アカウントは論理削除のため、消えない）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '開始・予約した日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    start_at [name: 'ix_maintenances_start', note: '一覧（開始の新しい順）と、メンテナンス中かの確認']
+    created_staff_id [name: 'ix_maintenances_created_staff']
+  }
+}
+
 // リレーション（退会時はユーザーから順に物理削除する）
 //
 
 Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
 Ref fk_user_operations_user: user_operations.user_id > users.id [delete: cascade]
 Ref fk_user_operations_operator: user_operations.operator_staff_id > staffs.id
+Ref fk_maintenances_created_staff: maintenances.created_staff_id > staffs.id
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
