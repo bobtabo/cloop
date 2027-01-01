@@ -139,6 +139,7 @@ describe('createSqsJobHandler', () => {
       result: 'approved',
       chatUserId: 'U1',
       responseUrl: 'https://hooks.slack.com/actions/1',
+      pressedAt: null,
     });
     expect(ok.processJob).not.toHaveBeenCalled();
     const failed = setup(

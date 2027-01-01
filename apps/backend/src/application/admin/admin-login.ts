@@ -54,12 +54,13 @@ export class AdminLogin {
       throw error;
     });
     if (!login.account.canLogin) throw new AccountNotActiveError();
-    if (login.isNew) await this.notify(login.account, dto.requestId);
+    if (login.applied) await this.notify(login.account, dto.requestId);
     return login;
   }
 
   /**
    * 登録済みのアカウントはログインを記録し、初めてのアカウントは登録します。
+   * 再申請を許可した拒否のアカウントは、利用申請中に戻します。
    *
    * @param dto - 入力の DTO
    * @param email - Google が確かめたメールアドレス
@@ -72,13 +73,17 @@ export class AdminLogin {
       if (account === null) {
         const created = await this.service.register(Staff.register(dto.identity, email, now));
         this.service.logger.info('staff_registered', { account_id: created.requiredId });
-        return new AdminLoginVo({ account: created, isNew: true });
+        return new AdminLoginVo({ account: created, isNew: true, applied: true });
       }
-      // 拒否されたアカウントは、ログインを記録しない
-      if (!account.canLogin) return new AdminLoginVo({ account, isNew: false });
+      // 再申請を許可したアカウントは、利用申請中に戻してもう一度通知する
+      const applied = account.canReapply;
+      if (applied) account.reapply(now);
+      // 拒否・削除されたアカウントは、ログインを記録しない
+      if (!account.canLogin) return new AdminLoginVo({ account, isNew: false, applied: false });
       account.recordLogin(dto.identity, email, now);
       await this.service.save(account);
-      return new AdminLoginVo({ account, isNew: false });
+      if (applied) this.service.logger.info('staff_reapplied', { account_id: account.requiredId });
+      return new AdminLoginVo({ account, isNew: false, applied });
     });
   }
 

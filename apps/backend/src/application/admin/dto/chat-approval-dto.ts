@@ -19,4 +19,6 @@ export class ChatApprovalDto {
   chatUserId = '';
   /** 結果を返信する URL。 */
   responseUrl = '';
+  /** ボタンを押した日時（UNIX 時間の秒、分からなければ null）。 */
+  pressedAt: number | null = null;
 }

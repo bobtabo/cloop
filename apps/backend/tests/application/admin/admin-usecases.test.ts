@@ -17,7 +17,7 @@ import { ConflictError } from '../../../src/errors/conflict-error';
 import { ExternalServiceError } from '../../../src/errors/external-service-error';
 import { NotFoundError } from '../../../src/errors/not-found-error';
 import { assign } from '../../../src/support/mappers/assign';
-import { MemoryChatNotifier, MemoryStaffApprovalRepository, MemoryStaffRepository } from '../../helpers/admin-fakes';
+import { MemoryChatNotifier, MemoryStaffOperationRepository, MemoryStaffRepository } from '../../helpers/admin-fakes';
 import { immediateTransactions } from '../../helpers/auth-fakes';
 import { captureLogger } from '../../helpers/test-helpers';
 
@@ -26,10 +26,10 @@ const RESPONSE_URL = 'https://hooks.slack.com/actions/1';
 
 function setup() {
   const accounts = new MemoryStaffRepository();
-  const approvals = new MemoryStaffApprovalRepository();
+  const operations = new MemoryStaffOperationRepository();
   const notifier = new MemoryChatNotifier();
-  const service = new AdminService({ accounts, approvals, now: () => NOW, logger: captureLogger().logger });
-  return { accounts, approvals, notifier, service };
+  const service = new AdminService({ accounts, operations, now: () => NOW, logger: captureLogger().logger });
+  return { accounts, operations, notifier, service };
 }
 
 const chatDto = (accountId: number, result: 'approved' | 'rejected' = 'approved', chatUserId = 'U1') =>
@@ -61,14 +61,14 @@ describe('ApprovalRequestNotify', () => {
 
 describe('ChatApproval', () => {
   it('押した人の Slack のメールアドレスが利用中の Administrator なら、承認して記録し、結果を返信する', async () => {
-    const { accounts, approvals, notifier, service } = setup();
+    const { accounts, operations, notifier, service } = setup();
     accounts.add('boss@example.test', 'administrator', 'active');
     const pending = accounts.add('new@example.test');
     notifier.emails.set('U1', 'boss@example.test');
     await new ChatApproval(service, immediateTransactions, notifier).execute(chatDto(pending.requiredId));
     expect(accounts.byId(pending.requiredId)).toMatchObject({ role: 'operator', status: 'active' });
-    expect(approvals.rows).toEqual([
-      expect.objectContaining({ result: 'approved', approverStaffId: 1, channel: 'slack', decidedAt: NOW }),
+    expect(operations.rows).toEqual([
+      expect.objectContaining({ operation: 'approved', operatorStaffId: 1, channel: 'slack', operatedAt: NOW }),
     ]);
     expect(notifier.replies).toEqual([
       {
@@ -85,7 +85,7 @@ describe('ChatApproval', () => {
   });
 
   it('Administrator でない・利用中でない・メールアドレスが分からない人は、承認せずに知らせる', async () => {
-    const { accounts, approvals, notifier, service } = setup();
+    const { accounts, operations, notifier, service } = setup();
     accounts.add('ope@example.test', 'operator', 'active');
     accounts.add('boss@example.test', 'administrator', 'rejected');
     const pending = accounts.add('new@example.test');
@@ -94,7 +94,7 @@ describe('ChatApproval', () => {
     const usecase = new ChatApproval(service, immediateTransactions, notifier);
     for (const user of ['U1', 'U2', 'U3']) await usecase.execute(chatDto(pending.requiredId, 'approved', user));
     expect(accounts.byId(pending.requiredId)!.status).toBe('pending');
-    expect(approvals.rows).toEqual([]);
+    expect(operations.rows).toEqual([]);
     expect(notifier.replies.map((entry) => entry.reply)).toEqual(Array(3).fill({ kind: 'insufficient_role' }));
   });
 
@@ -112,7 +112,7 @@ describe('ChatApproval', () => {
 
 describe('ChatApproval（再配信）', () => {
   it('決めたあとに返信できず再配信されたときは、記録を増やさずに結果の返信をもう一度送る', async () => {
-    const { accounts, approvals, notifier, service } = setup();
+    const { accounts, operations, notifier, service } = setup();
     accounts.add('boss@example.test', 'administrator', 'active');
     const pending = accounts.add('new@example.test');
     notifier.emails.set('U1', 'boss@example.test');
@@ -121,22 +121,42 @@ describe('ChatApproval（再配信）', () => {
     await usecase.execute(chatDto(pending.requiredId));
     await usecase.execute(chatDto(pending.requiredId));
     await usecase.execute(chatDto(pending.requiredId, 'rejected'));
-    expect(approvals.rows).toHaveLength(1);
+    expect(operations.rows).toHaveLength(1);
     expect(notifier.replies.map((entry) => entry.reply.kind)).toEqual(['decided', 'decided', 'already_decided']);
+  });
+
+  it('ボタンを押したあとに再申請を許可していれば、前の申請への再配信として、新しい申請を決めない', async () => {
+    const { accounts, operations, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const pending = accounts.add('new@example.test');
+    notifier.emails.set('U1', 'boss@example.test');
+    const usecase = new ChatApproval(service, immediateTransactions, notifier);
+    const pressedAt = NOW.getTime() / 1000 - 60;
+    await usecase.execute(assign(chatDto(pending.requiredId, 'rejected'), { pressedAt }));
+    const account = accounts.byId(pending.requiredId)!;
+    account.allowReapply(NOW);
+    await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    account.reapply(NOW);
+    await usecase.execute(assign(chatDto(pending.requiredId, 'rejected'), { pressedAt }));
+    expect(account.status).toBe('pending');
+    expect(operations.rows.map((row) => row.operation)).toEqual(['rejected', 'reapply_allowed']);
+    expect(notifier.replies.map((entry) => entry.reply.kind)).toEqual(['decided', 'decided']);
+    await usecase.execute(assign(chatDto(pending.requiredId, 'approved'), { pressedAt: NOW.getTime() / 1000 + 60 }));
+    expect(accounts.byId(pending.requiredId)!.status).toBe('active');
   });
 });
 
 describe('AdminBootstrap', () => {
   it('Administrator がいなければ、1 回ログインしたアカウントを Administrator・利用中にし、記録する', async () => {
-    const { accounts, approvals, service } = setup();
+    const { accounts, operations, service } = setup();
     accounts.add('boss@example.test');
     const account = await new AdminBootstrap(service, immediateTransactions).execute(
       new AdminBootstrapDto('boss@example.test'),
     );
     expect(account).toMatchObject({ role: 'administrator', status: 'active' });
     expect(accounts.byId(1)).toMatchObject({ role: 'administrator', status: 'active' });
-    expect(approvals.rows).toEqual([
-      expect.objectContaining({ result: 'approved', approverStaffId: null, channel: 'bootstrap' }),
+    expect(operations.rows).toEqual([
+      expect.objectContaining({ operation: 'approved', operatorStaffId: null, channel: 'bootstrap' }),
     ]);
   });
 

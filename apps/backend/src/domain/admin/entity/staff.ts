@@ -22,6 +22,10 @@ export type StaffFields = {
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  /** 拒否したアカウントに、再申請を許可したか。 */
+  reapplyAllowed: boolean;
+  /** 論理削除した日時（削除していなければ null）。 */
+  deletedAt: Date | null;
 };
 
 /** 権限の強さ（大きいほど強い）。 */
@@ -43,6 +47,8 @@ export class Staff {
   lastLoginAt!: Date | null;
   createdAt!: Date;
   updatedAt!: Date;
+  reapplyAllowed!: boolean;
+  deletedAt!: Date | null;
 
   /**
    * コンストラクタです。
@@ -73,6 +79,8 @@ export class Staff {
       lastLoginAt: now,
       createdAt: now,
       updatedAt: now,
+      reapplyAllowed: false,
+      deletedAt: null,
     });
   }
 
@@ -125,12 +133,66 @@ export class Staff {
   }
 
   /**
-   * 管理サイトにログインできるか（利用申請中・利用中）を返します。
+   * 権限を変えます（利用中のアカウントだけ）。
+   *
+   * @param role - 変えたあとの権限
+   * @param now - 現在の日時
+   */
+  changeRole(role: StaffRole, now: Date): void {
+    this.role = role;
+    this.updatedAt = now;
+  }
+
+  /**
+   * アカウントを論理削除します（退職したメンバーなど）。
+   * 削除したアカウントは、ログインできません。
+   *
+   * @param now - 現在の日時
+   */
+  delete(now: Date): void {
+    this.deletedAt = now;
+    this.updatedAt = now;
+  }
+
+  /**
+   * 拒否したアカウントに、再申請を許可します。
+   * 利用状態は変えず、次のログインで利用申請中に戻します。
+   *
+   * @param now - 現在の日時
+   */
+  allowReapply(now: Date): void {
+    this.reapplyAllowed = true;
+    this.updatedAt = now;
+  }
+
+  /**
+   * 再申請を許可したアカウントが、もう一度利用申請できるかを返します。
+   *
+   * @returns 再申請できれば true
+   */
+  get canReapply(): boolean {
+    return this.deletedAt === null && this.status === 'rejected' && this.reapplyAllowed;
+  }
+
+  /**
+   * 利用申請中に戻します（権限 guest、再申請の許可は使ったので戻す）。
+   *
+   * @param now - 現在の日時
+   */
+  reapply(now: Date): void {
+    this.role = 'guest';
+    this.status = 'pending';
+    this.reapplyAllowed = false;
+    this.updatedAt = now;
+  }
+
+  /**
+   * 管理サイトにログインできるか（削除していない、利用申請中・利用中）を返します。
    *
    * @returns ログインできれば true
    */
   get canLogin(): boolean {
-    return this.status === 'pending' || this.status === 'active';
+    return this.deletedAt === null && (this.status === 'pending' || this.status === 'active');
   }
 
   /**

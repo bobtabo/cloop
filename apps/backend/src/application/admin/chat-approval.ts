@@ -58,6 +58,13 @@ export class ChatApproval {
    * @returns 返信の内容
    */
   private async decide(dto: ChatApprovalDto, approver: Staff): Promise<ApprovalReply> {
+    // ボタンを押したあとに再申請を許可していれば、前の申請への操作（再配信）なので、新しい申請には使わない
+    if (
+      dto.pressedAt !== null &&
+      (await this.service.reapplyAllowedAfter(dto.accountId, new Date(dto.pressedAt * 1000)))
+    ) {
+      return this.alreadyDecided(dto, approver);
+    }
     try {
       const account = await this.transactions.run(() =>
         this.service.decide(dto.accountId, dto.result, approver, 'slack'),
@@ -90,14 +97,14 @@ export class ChatApproval {
       this.service.findById(dto.accountId),
     ]);
     const retried =
-      last?.channel === 'slack' && last.approverStaffId === approver.requiredId && last.result === dto.result;
+      last?.channel === 'slack' && last.operatorStaffId === approver.requiredId && last.operation === dto.result;
     if (!retried || account === null) return { kind: 'already_decided' };
     return {
       kind: 'decided',
       result: dto.result,
       accountName: account.displayName,
       approverName: approver.displayName,
-      decidedAt: last.decidedAt,
+      decidedAt: last.operatedAt,
     };
   }
 }

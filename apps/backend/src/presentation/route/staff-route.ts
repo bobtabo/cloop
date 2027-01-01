@@ -24,5 +24,13 @@ export function staffRoute(deps: StaffControllerDeps & { authenticateAdmin: Auth
     .get('/admin/staffs', deps.authenticateAdmin, validate('listStaffs'), (c) => controller.list(c))
     .post('/admin/staffs/:id/approvals/store', deps.authenticateAdmin, validate('storeStaffApproval'), (c) =>
       controller.approve(c),
+    )
+    .put('/admin/staffs/:id/update', deps.authenticateAdmin, validate('updateStaff'), (c) => controller.update(c))
+    .delete('/admin/staffs/:id/delete', deps.authenticateAdmin, validate('deleteStaff'), (c) => controller.delete(c))
+    .post('/admin/staffs/:id/reapplication/store', deps.authenticateAdmin, validate('storeStaffReapplication'), (c) =>
+      controller.allowReapplication(c),
+    )
+    .get('/admin/staff-operations', deps.authenticateAdmin, validate('listStaffOperations'), (c) =>
+      controller.operations(c),
     );
 }

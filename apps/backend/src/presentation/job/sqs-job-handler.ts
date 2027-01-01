@@ -96,7 +96,8 @@ export function parseApprovalMessage(body: string): ApprovalRequestMessage | App
       value.kind === 'approval_interaction' &&
       (value.result === 'approved' || value.result === 'rejected') &&
       typeof value.chatUserId === 'string' &&
-      typeof value.responseUrl === 'string'
+      typeof value.responseUrl === 'string' &&
+      (value.pressedAt === undefined || Number.isSafeInteger(value.pressedAt))
     ) {
       return value as ApprovalInteractionMessage;
     }

@@ -6,7 +6,7 @@
 
 // このファイルは schema.dbml から生成しています。直接編集しないでください
 import { sql } from 'drizzle-orm';
-import { bigint, index, mysqlTable, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
+import { bigint, boolean, index, mysqlTable, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 
 import { jstDatetime } from './types';
 
@@ -38,6 +38,8 @@ export const staffs = mysqlTable(
     updatedAt: jstDatetime('updated_at')
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
+    /** 拒否したアカウントに、再申請を許可したか（次のログインで利用申請中に戻し、false にする） */
+    reapplyAllowed: boolean('reapply_allowed').notNull().default(false),
     /** 削除日時（論理削除。退職したメンバーなど。削除したアカウントは一覧に出さず、ログインさせない） */
     deletedAt: jstDatetime('deleted_at'),
   },

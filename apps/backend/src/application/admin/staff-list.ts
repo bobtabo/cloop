@@ -34,6 +34,7 @@ export class StaffList {
     await this.service.requireRole(dto.accountId, 'administrator');
     const condition = new StaffCondition({
       ...(dto.status === null ? {} : { status: dto.status }),
+      excludeDeleted: true,
       limit: dto.limit,
       page: dto.page,
     });

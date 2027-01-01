@@ -58,6 +58,7 @@ describe('POST /api/admin/slack/interactions', () => {
         result: 'approved',
         chatUserId: 'U1',
         responseUrl: RESPONSE_URL,
+        pressedAt: expect.any(Number) as number,
       }),
       expect.objectContaining({ kind: 'approval_interaction', result: 'rejected' }),
     ]);

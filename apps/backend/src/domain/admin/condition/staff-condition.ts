@@ -27,6 +27,12 @@ export class StaffCondition {
   readonly lastLoginAt: Date | null = null;
   readonly createdAt: Date | null = null;
   readonly updatedAt: Date | null = null;
+  readonly reapplyAllowed: boolean | null = null;
+  readonly deletedAt: Date | null = null;
+  /** 複数の ID のどれか。 */
+  readonly ids: readonly number[] | null = null;
+  /** 論理削除したアカウントを除くか。 */
+  readonly excludeDeleted: boolean = false;
   /** 1 ページの件数（null はすべて）。 */
   readonly limit: number | null = null;
   /** ページ番号（1 から）。 */
@@ -39,7 +45,17 @@ export class StaffCondition {
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<StaffFields & { limit: number; page: number; forUpdate: boolean }> = {}) {
+  constructor(
+    fields: Partial<
+      StaffFields & {
+        ids: readonly number[];
+        excludeDeleted: boolean;
+        limit: number;
+        page: number;
+        forUpdate: boolean;
+      }
+    > = {},
+  ) {
     assign(this, fields);
   }
 }

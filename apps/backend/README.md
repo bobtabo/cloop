@@ -89,7 +89,7 @@ apps/backend/src/
 │   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付け・利用申請の通知・Slack からの承認に振り分け、失敗したメッセージだけを返す）
 ├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
-│   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
+│   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
@@ -105,7 +105,7 @@ apps/backend/src/
 │   ├── errors/                 # エラーの基底クラス（AppError）と、エラーの種類・値の型（error-types.ts）
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
-│   ├── admin/                  # 管理サイトのアカウント・利用承認の記録（entity/・condition/・valueobject/・repository/）・Google のログインの検証（gateway/）
+│   ├── admin/                  # 管理サイトのアカウント・操作の記録（entity/・condition/・valueobject/・repository/）・Google のログインの検証（gateway/）
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
@@ -258,16 +258,23 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 | --------------- | -------------------------------------------------------------------------- |
 | `guest`         | ホームの表示・ログアウトだけ（業務の API は `403`（`insufficient_role`）） |
 | `operator`      | 通常の運用業務                                                             |
-| `administrator` | 運用業務と、アカウントの管理（利用申請の一覧・承認・拒否）                 |
+| `administrator` | 運用業務と、アカウントの管理（利用申請の承認・拒否、権限の変更、削除、再申請の許可、操作の履歴） |
 
 - ログイン（`POST /admin/auth/login`）は、管理サイト専用の Google のクライアント（`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。利用者のログインのクライアント（スマホを含む）の ID トークンは受け付けません
   - アカウントは Google の利用者 ID（`sub`）で見分けます。メールアドレスの事前登録は要りません
   - 初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を Slack に通知します（非同期のジョブ。キューに送れなくてもログインは続けます）
-  - Google が確かめたメールアドレス（`email_verified`）が無いアカウントは `400`（`invalid_authorization`）、拒否されたアカウントは `403`（`account_not_active`）です
+  - Google が確かめたメールアドレス（`email_verified`）が無いアカウントは `400`（`invalid_authorization`）、拒否・削除されたアカウントは `403`（`account_not_active`）です
+  - 再申請を許可した拒否のアカウントは、次のログインで権限 `guest`・利用状態 `pending` に戻し、初めてのときと同じく利用申請を Slack に通知します。再申請を許可する前に押された Slack のボタンの操作（返信できずに再配信されたもの）は、新しい申請には使いません
 - 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、アカウント ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `management-session:{アカウント ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます（以前の `admins` のログイン状態のキーは、ID が別のアカウントを指すため使いません）
 - 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）
-- 権限・利用状態は、リクエストごとに DB から読みます（承認・拒否をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否されていたら `401` にしてログイン状態も消します
-- 利用承認（`POST /admin/staffs/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、承認者・承認日時・結果・操作した場所を `staff_approvals` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
+- 権限・利用状態は、リクエストごとに DB から読みます（承認・拒否をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否・削除されていたら `401` にしてログイン状態も消します
+- 利用承認（`POST /admin/staffs/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、操作した人・日時・操作・操作した場所を `staff_operations` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
+- アカウントの管理（Administrator だけ）は、どれも `staff_operations` に記録します。自分自身への操作は `409`（`self_operation`）です
+  - 権限の変更（`PUT /admin/staffs/{id}/update`）は、利用中のアカウントだけです（それ以外は `409`（`invalid_status`））。変える前と後の権限も記録します
+  - 削除（`DELETE /admin/staffs/{id}/delete`）は論理削除（`deleted_at`）で、一覧から除き、ログイン中でもすぐに使えなくします（退職したメンバーなど）
+  - 最後の利用中の Administrator の権限を下げる・削除するときは `409`（`last_administrator`）です
+  - 再申請の許可（`POST /admin/staffs/{id}/reapplication/store`）は、拒否したアカウントだけです（それ以外・許可済みは `409`（`invalid_status`））
+  - 操作の履歴（`GET /admin/staff-operations`）は、操作の新しい順に、操作で絞ってページで返します（削除したアカウントの記録も含む）
 - 最初の Administrator だけは、DB に接続できる人がコマンドで登録します（下の「セットアップ」）
 
 ### Slack 連携（運用の通知）

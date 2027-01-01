@@ -64,6 +64,13 @@
       "when": 1798822558289,
       "tag": "0008_staffs_deleted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1798822559289,
+      "tag": "0009_staff_operations",
+      "breakpoints": true
     }
   ]
 }

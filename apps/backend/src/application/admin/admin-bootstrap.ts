@@ -43,7 +43,7 @@ export class AdminBootstrap {
       const now = this.service.now();
       target.promoteToAdministrator(now);
       await this.service.save(target);
-      await this.service.recordApproval(target, 'approved', null, 'bootstrap', now);
+      await this.service.recordOperation(target, 'approved', null, 'bootstrap', now);
       return target;
     });
   }

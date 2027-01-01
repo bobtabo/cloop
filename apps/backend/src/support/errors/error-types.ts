@@ -46,4 +46,8 @@ export type ConflictCode =
   | 'provider_linked_to_another_user'
   | 'provider_already_linked'
   | 'duplicated_request'
-  | 'already_decided';
+  | 'already_decided'
+  | 'invalid_status'
+  | 'self_operation'
+  | 'last_administrator'
+  | 'maintenance_overlap';
