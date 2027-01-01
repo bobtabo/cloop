@@ -19,7 +19,7 @@ type PolicyPageProps = {
 export function PolicyPage({ title }: PolicyPageProps) {
   return (
     <main className="mx-auto w-full max-w-120 px-4 py-6">
-      <h1 className="mb-4 text-2xl font-extrabold">{title}</h1>
+      <h1 className="mb-4 text-xl font-extrabold">{title}</h1>
       <p>{title}は、サービスの公開の前に掲載します。</p>
     </main>
   );

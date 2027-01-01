@@ -45,8 +45,8 @@ export function AccountMenu({ name, avatarUrl, onLogout }: AccountMenuProps) {
           open && 'bg-primary-soft/60',
         )}
       >
-        <Avatar size={60} url={avatarUrl} />
-        <span className="text-[22px] font-medium whitespace-nowrap">{name}</span>
+        <Avatar size={44} url={avatarUrl} />
+        <span className="text-lg font-medium whitespace-nowrap">{name}</span>
         <ChevronDown
           className={cx('size-6 shrink-0 transition-transform duration-200', open && 'rotate-180')}
           strokeWidth={2.5}
@@ -59,8 +59,8 @@ export function AccountMenu({ name, avatarUrl, onLogout }: AccountMenuProps) {
           className="absolute top-full right-0 z-50 mt-2.5 w-72 rounded-2xl border border-border bg-surface p-2.5 shadow-soft"
         >
           <div className="flex flex-col items-center gap-4 px-3 pt-6 pb-5">
-            <Avatar size={80} url={avatarUrl} />
-            <p className="text-lg font-bold">{name}</p>
+            <Avatar size={64} url={avatarUrl} />
+            <p className="text-base font-bold">{name}</p>
           </div>
           <div className="-mx-2.5 my-1 h-px bg-border" />
           <button
@@ -70,7 +70,7 @@ export function AccountMenu({ name, avatarUrl, onLogout }: AccountMenuProps) {
               close();
               onLogout();
             }}
-            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl text-[17px] font-medium transition-colors hover:bg-primary-soft"
+            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-primary-soft"
           >
             <LogOut className="size-5" />
             ログアウト

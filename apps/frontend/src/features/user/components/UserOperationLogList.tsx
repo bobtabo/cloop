@@ -16,17 +16,17 @@ import type { UserOperationLog } from '../types/user-row';
 export function UserOperationLogList({ logs }: { logs: readonly UserOperationLog[] }) {
   return (
     <section className="mt-10 border-t border-border pt-8">
-      <h3 className="text-xl font-bold">操作の記録</h3>
+      <h3 className="text-lg font-bold">操作の記録</h3>
       {logs.length === 0 ? (
-        <p className="mt-4 text-lg text-text-muted">操作の記録はありません。</p>
+        <p className="mt-4 text-base text-text-muted">操作の記録はありません。</p>
       ) : (
         <ol className="mt-4 flex flex-col gap-4">
           {logs.map((log) => (
             <li key={`${log.at}-${log.action}`} className="border-l-2 border-primary-soft pl-4">
-              <p className="text-base text-text-muted">
+              <p className="text-sm text-text-muted">
                 {log.at}・{log.staff}
               </p>
-              <p className="mt-1 text-lg">
+              <p className="mt-1 text-base">
                 <span className="font-bold">{log.action}</span>：{log.detail}
               </p>
             </li>

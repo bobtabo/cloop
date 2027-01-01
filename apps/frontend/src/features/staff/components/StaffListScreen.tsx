@@ -8,10 +8,11 @@
 
 import { StaffStatus } from '@cloop/shared';
 
-import { FilterTabs, MockNotice, PageHeader } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useStaffList } from '../hooks/useStaffList';
+import { STAFF_STATUS_TONE } from '../lib/staff-status';
 import type { StaffFilter } from '../types/staff-row';
 import { StaffTableRow } from './StaffTableRow';
 
@@ -26,9 +27,9 @@ const COLUMNS = ['名前', '権限', '利用状態', '最終ログイン'];
  */
 export function StaffListScreen() {
   const state = useStaffList();
-  const options: { value: StaffFilter; label: string }[] = [
+  const options: FilterOption<StaffFilter>[] = [
     { value: 'all', label: 'すべて' },
-    ...StaffStatus.items.map((item) => ({ value: item.code, label: item.label })),
+    ...StaffStatus.items.map((item) => ({ value: item.code, label: item.label, tone: STAFF_STATUS_TONE[item.code] })),
   ];
   return (
     <>
@@ -37,9 +38,8 @@ export function StaffListScreen() {
         title="アカウント一覧"
         description="管理サイトのアカウントの権限と利用状態を変えます。自分自身と、最後の管理者は変えられません。"
       />
-      <MockNotice />
       {state.notice && (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-base">
           {state.notice}
         </p>
       )}

@@ -52,7 +52,7 @@ export function SidebarGroup({ group, collapsed, open, holdsActive, pathname, on
         className={cx(MENU_ROW, menuRowLayout(collapsed), highlighted && MENU_ROW_ACTIVE)}
       >
         {highlighted && <ActiveBar />}
-        <Icon className="size-[30px] shrink-0" strokeWidth={2} />
+        <Icon className="size-6 shrink-0" strokeWidth={2} />
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
@@ -72,7 +72,7 @@ export function SidebarGroup({ group, collapsed, open, holdsActive, pathname, on
         )}
       >
         <div className="overflow-hidden">
-          <ul className="my-1 ml-[41px] flex flex-col gap-1 border-l-2 border-border pl-4">
+          <ul className="my-1 ml-[34px] flex flex-col gap-1 border-l-2 border-border pl-4">
             {group.children.map((child) => {
               const active = pathname === `/${child.slug}`;
               return (
@@ -81,7 +81,7 @@ export function SidebarGroup({ group, collapsed, open, holdsActive, pathname, on
                     href={`/${child.slug}`}
                     aria-current={active ? 'page' : undefined}
                     className={cx(
-                      'flex h-[43px] items-center truncate rounded-lg px-5 text-lg font-medium transition-colors hover:bg-primary-soft/60',
+                      'flex h-9 items-center truncate rounded-lg px-4 text-sm font-medium transition-colors hover:bg-primary-soft/60',
                       active && 'bg-primary-soft font-bold text-primary hover:bg-primary-soft',
                     )}
                   >

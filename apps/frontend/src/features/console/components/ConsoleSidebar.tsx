@@ -37,11 +37,11 @@ export function ConsoleSidebar({ groups, collapsed, onExpand }: ConsoleSidebarPr
     <aside
       className={cx(
         'flex shrink-0 flex-col border-r border-border bg-background transition-[width] duration-200 ease-out',
-        collapsed ? 'w-[86px]' : 'w-[293px]',
+        collapsed ? 'w-[72px]' : 'w-[256px]',
       )}
     >
-      <nav aria-label="メインメニュー" className="flex-1 overflow-x-hidden overflow-y-auto px-[13px] pt-[42px]">
-        <ul className="flex flex-col gap-[11px]">
+      <nav aria-label="メインメニュー" className="flex-1 overflow-x-hidden overflow-y-auto px-[13px] pt-8">
+        <ul className="flex flex-col gap-2">
           <SidebarLink
             href={HOME_PATH}
             label={HOME_ITEM.label}
@@ -75,7 +75,7 @@ export function ConsoleSidebar({ groups, collapsed, onExpand }: ConsoleSidebarPr
           })}
         </ul>
       </nav>
-      <footer className={cx('pb-9 text-[17px] whitespace-nowrap text-text-muted', collapsed ? 'text-center' : 'px-9')}>
+      <footer className={cx('pb-9 text-sm whitespace-nowrap text-text-muted', collapsed ? 'text-center' : 'px-9')}>
         {collapsed ? <span title="© 2026 cloop">©</span> : '© 2026 cloop'}
       </footer>
     </aside>

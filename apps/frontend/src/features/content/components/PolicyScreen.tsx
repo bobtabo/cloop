@@ -9,7 +9,7 @@
 import { Plus } from 'lucide-react';
 
 import { hasRole, useAdminAccount } from '@/features/console';
-import { MockNotice, PageHeader } from '@/shared/components';
+import { PageHeader } from '@/shared/components';
 import { BUTTON_PRIMARY } from '@/shared/lib/ui-styles';
 
 import { usePolicyVersions } from '../hooks/usePolicyVersions';
@@ -44,9 +44,8 @@ export function PolicyScreen({ kind }: { kind: PolicyKind }) {
           )
         }
       />
-      <MockNotice />
       {state.notice && (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-base">
           {state.notice}
         </p>
       )}

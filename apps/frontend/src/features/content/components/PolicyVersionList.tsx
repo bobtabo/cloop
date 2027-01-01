@@ -43,11 +43,11 @@ export function PolicyVersionList({ versions, selected, onSelect }: PolicyVersio
               )}
             >
               <span className="flex items-center justify-between">
-                <span className="text-lg font-bold">第 {v.version} 版</span>
+                <span className="text-base font-bold">第 {v.version} 版</span>
                 <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
               </span>
-              <span className="mt-2 block text-base">{v.summary || '（変更の概要は未入力）'}</span>
-              <span className="mt-1 block text-sm text-text-muted">
+              <span className="mt-2 block text-sm">{v.summary || '（変更の概要は未入力）'}</span>
+              <span className="mt-1 block text-xs text-text-muted">
                 {v.effectiveAt ? `施行日 ${v.effectiveAt}` : `更新 ${v.updatedAt}・${v.updatedBy}`}
               </span>
             </button>

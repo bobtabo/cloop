@@ -37,9 +37,9 @@ export function AnnouncementTableRow({ announcement, onEdit }: AnnouncementTable
           {announcement.title}
         </button>
       </td>
-      <td className={`${TD} text-base whitespace-nowrap`}>{period}</td>
-      <td className={`${TD} text-base whitespace-nowrap text-text-muted`}>第 {announcement.version} 版</td>
-      <td className={`${TD} text-base whitespace-nowrap text-text-muted`}>
+      <td className={`${TD} text-sm whitespace-nowrap`}>{period}</td>
+      <td className={`${TD} text-sm whitespace-nowrap text-text-muted`}>第 {announcement.version} 版</td>
+      <td className={`${TD} text-sm whitespace-nowrap text-text-muted`}>
         {announcement.updatedAt}
         <br />
         {announcement.updatedBy}

@@ -6,7 +6,7 @@
 
 'use client';
 
-import { FilterTabs, MockNotice, PageHeader, SearchField } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader, SearchField } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useUserList } from '../hooks/useUserList';
@@ -25,15 +25,14 @@ const COLUMNS = ['ID', 'ニックネーム', 'ログイン', '地域', '登録�
  */
 export function UserListScreen() {
   const list = useUserList();
-  const options: { value: UserFilter; label: string; count: number }[] = [
+  const options: FilterOption<UserFilter>[] = [
     { value: 'all', label: 'すべて', count: list.counts.all },
-    { value: 'active', label: '利用中', count: list.counts.active },
-    { value: 'suspended', label: '利用停止', count: list.counts.suspended },
+    { value: 'active', label: '利用中', count: list.counts.active, tone: 'green' },
+    { value: 'suspended', label: '利用停止', count: list.counts.suspended, tone: 'red' },
   ];
   return (
     <>
       <PageHeader title="ユーザー管理" description="スマホアプリの利用者を探して、利用の停止・解除をします。" />
-      <MockNotice />
       <div className="mt-8 flex items-center justify-between gap-6">
         <SearchField
           label="利用者を探す"
@@ -44,7 +43,7 @@ export function UserListScreen() {
         <FilterTabs label="利用状態" options={options} value={list.filter} onChange={list.setFilter} />
       </div>
       {list.users.length === 0 ? (
-        <p className="mt-8 text-lg text-text-muted">条件に合う利用者はいません。</p>
+        <p className="mt-8 text-base text-text-muted">条件に合う利用者はいません。</p>
       ) : (
         <table className={`${TABLE} mt-6`}>
           <thead className={TABLE_HEAD}>

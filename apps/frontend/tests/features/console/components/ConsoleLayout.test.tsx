@@ -42,9 +42,15 @@ describe('管理サイトの枠', () => {
     navigation.replace.mockReset();
     me = OPERATOR;
     fetchMock.mockReset();
-    fetchMock.mockImplementation((request) =>
-      Promise.resolve(request.url.endsWith('/admin/auth/me') ? json(200, me) : json(200, { message: 'SUCCESS' })),
-    );
+    fetchMock.mockImplementation((request) => {
+      if (request.url.endsWith('/admin/auth/me')) return Promise.resolve(json(200, me));
+      if (request.url.includes('/admin/staffs?')) {
+        return Promise.resolve(
+          json(200, { data: [], pager: { current_page: 1, last_page: 1, per_page: 1, total: 3 } }),
+        );
+      }
+      return Promise.resolve(json(200, { message: 'SUCCESS' }));
+    });
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -57,6 +63,7 @@ describe('管理サイトの枠', () => {
     expect(screen.getByText('中身')).toBeInTheDocument();
     expect(within(menu()).getByRole('link', { name: 'ホーム' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'cloop' })).toHaveAttribute('href', '/home');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('利用申請が');
   });
 
   it('親のメニューは 1 つだけ開き、子が 1 つのメニューは直接その画面へ移る', async () => {
@@ -156,6 +163,25 @@ describe('管理サイトの枠', () => {
     );
     expect(await screen.findByText('この画面を使う権限がありません。')).toBeInTheDocument();
     expect(screen.queryByText('業務の中身')).not.toBeInTheDocument();
+  });
+
+  it('ヘッダーに、いまの環境のバッジを出す（本番と、設定が無いときは出さない）', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'staging');
+    await renderLayout();
+    expect(within(screen.getByRole('banner')).getByText('Staging')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByText('Local')).not.toBeInTheDocument();
+    cleanup();
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+    await renderLayout();
+    expect(within(screen.getByRole('banner')).queryByText('Staging')).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
+  it('Administrator には、ヘッダーに利用申請の件数を出し、利用申請の画面へ移れるようにする', async () => {
+    me = { ...OPERATOR, role: 'administrator' };
+    await renderLayout();
+    const link = await within(screen.getByRole('banner')).findByRole('link', { name: /利用申請が 2 件あります/ });
+    expect(link).toHaveAttribute('href', '/approvals');
   });
 
   it('Administrator にだけ、アカウント管理・メンテナンス管理のメニューを出す', async () => {

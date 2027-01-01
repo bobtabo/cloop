@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import { type BadgeTone, SOLID_TONES } from '../lib/badge-tones';
 import { cx } from '../lib/cx';
 
 /** 絞り込みの選択肢。 */
@@ -14,6 +15,8 @@ export type FilterOption<Value extends string> = {
   label: string;
   /** 件数 */
   count?: number;
+  /** 選んだときの色（状態のバッジと同じ色の系統にする、無ければ紺） */
+  tone?: BadgeTone;
 };
 
 type FilterTabsProps<Value extends string> = {
@@ -44,12 +47,13 @@ export function FilterTabs<Value extends string>({ label, options, value, onChan
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cx(
-            'rounded-lg px-4 py-1.5 text-base font-medium transition-colors',
-            option.value === value ? 'bg-surface font-bold text-primary shadow-control' : 'text-text-muted',
+            'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
+            option.value !== value && 'text-text-muted',
+            option.value === value && cx('font-bold shadow-control', SOLID_TONES[option.tone ?? 'blue']),
           )}
         >
           {option.label}
-          {option.count !== undefined && <span className="ml-2 text-sm">{option.count}</span>}
+          {option.count !== undefined && <span className="ml-2 text-xs">{option.count}</span>}
         </button>
       ))}
     </div>

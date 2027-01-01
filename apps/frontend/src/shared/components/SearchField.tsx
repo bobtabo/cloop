@@ -34,7 +34,7 @@ export function SearchField({ label, placeholder, value, onChange }: SearchField
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-border-control bg-surface py-2.5 pr-4 pl-11 text-lg shadow-control placeholder:text-text-muted/70"
+        className="w-full rounded-xl border border-border-control bg-surface py-2.5 pr-4 pl-11 text-base shadow-control placeholder:text-text-muted/70"
       />
     </label>
   );

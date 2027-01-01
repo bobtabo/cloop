@@ -13,6 +13,6 @@
 export function Logo() {
   return (
     // 静的エクスポートのため、Next.js の画像の最適化は使わない
-    <img src="/brand/logo.png" alt="cloop" height={50} draggable={false} className="h-[50px] w-auto select-none" />
+    <img src="/brand/logo.png" alt="cloop" height={40} draggable={false} className="h-[40px] w-auto select-none" />
   );
 }

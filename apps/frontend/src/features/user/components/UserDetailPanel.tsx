@@ -54,19 +54,19 @@ export function UserDetailPanel({ user, notice, onClose, onSuspend, onResume }: 
       >
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-base text-text-muted">利用者の詳細</p>
-            <h2 className="mt-2 text-3xl font-bold">{user.nickname}</h2>
+            <p className="text-sm text-text-muted">利用者の詳細</p>
+            <h2 className="mt-2 text-2xl font-bold">{user.nickname}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="閉じる" className="rounded-lg p-2 hover:bg-primary-soft">
             <X className="size-6" />
           </button>
         </div>
         {notice && (
-          <p role="status" className="mt-6 text-lg">
+          <p role="status" className="mt-6 text-base">
             {notice}
           </p>
         )}
-        <dl className="mt-8 grid grid-cols-[160px_1fr] gap-y-3 text-lg">
+        <dl className="mt-8 grid grid-cols-[160px_1fr] gap-y-3 text-base">
           {fields.map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-text-muted">{label}</dt>
@@ -79,11 +79,11 @@ export function UserDetailPanel({ user, notice, onClose, onSuspend, onResume }: 
           </dd>
         </dl>
         <section className="mt-10 border-t border-border pt-8">
-          <h3 className="text-xl font-bold">利用停止</h3>
+          <h3 className="text-lg font-bold">利用停止</h3>
           {user.suspension ? (
-            <div className="mt-4 rounded-xl bg-red-50 p-5 text-lg">
+            <div className="mt-4 rounded-xl bg-red-50 p-5 text-base">
               <p>{user.suspension.reason}</p>
-              <p className="mt-2 text-base text-text-muted">
+              <p className="mt-2 text-sm text-text-muted">
                 {user.suspension.at}・{user.suspension.by}
               </p>
               <button type="button" onClick={onResume} className={`${BUTTON_SECONDARY} mt-4`}>

@@ -28,7 +28,7 @@ type StaffActionsProps = {
  * @author satoshi.nagashiba@gmail.com
  */
 export function StaffActions({ staff, lockReason, onChangeStatus }: StaffActionsProps) {
-  if (lockReason) return <span className="text-base text-text-muted">{lockReason}</span>;
+  if (lockReason) return <span className="text-sm text-text-muted">{lockReason}</span>;
   switch (staff.status) {
     case 'active':
       return (
@@ -54,7 +54,7 @@ export function StaffActions({ staff, lockReason, onChangeStatus }: StaffActions
       );
     default:
       return (
-        <Link href="/approvals" className="text-base font-bold text-primary hover:underline">
+        <Link href="/approvals" className="text-sm font-bold text-primary hover:underline">
           利用申請の画面で承認する
         </Link>
       );

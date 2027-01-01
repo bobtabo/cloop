@@ -56,13 +56,13 @@ export function MaintenanceTable({ windows, onCancel }: MaintenanceTableProps) {
             <td className={TD}>
               <StatusBadge tone={STATUS[w.status].tone}>{STATUS[w.status].label}</StatusBadge>
             </td>
-            <td className={`${TD} text-base whitespace-nowrap`}>
+            <td className={`${TD} text-sm whitespace-nowrap`}>
               {w.startAt}
               <br />〜 {w.endAt ?? '解除するまで'}
             </td>
-            <td className={`${TD} text-base whitespace-nowrap`}>{w.scheduled ? '予約' : 'すぐに開始'}</td>
-            <td className={`${TD} text-base`}>{w.message}</td>
-            <td className={`${TD} text-base whitespace-nowrap text-text-muted`}>{w.createdBy}</td>
+            <td className={`${TD} text-sm whitespace-nowrap`}>{w.scheduled ? '予約' : 'すぐに開始'}</td>
+            <td className={`${TD} text-sm`}>{w.message}</td>
+            <td className={`${TD} text-sm whitespace-nowrap text-text-muted`}>{w.createdBy}</td>
             <td className={TD}>
               {w.status === 'scheduled' && (
                 <button type="button" onClick={() => onCancel(w.id)} className={BUTTON_SECONDARY}>

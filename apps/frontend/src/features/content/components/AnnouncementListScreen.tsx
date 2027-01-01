@@ -8,7 +8,7 @@
 
 import { Plus } from 'lucide-react';
 
-import { FilterTabs, MockNotice, PageHeader } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader } from '@/shared/components';
 import { BUTTON_PRIMARY, TABLE, TABLE_HEAD, TH } from '@/shared/lib/ui-styles';
 
 import { useAnnouncements } from '../hooks/useAnnouncements';
@@ -32,9 +32,14 @@ export function AnnouncementListScreen() {
     return <AnnouncementEditor target={state.editing} onBack={state.close} onSave={state.save} />;
   }
   const statuses = ['draft', 'scheduled', 'published', 'ended'] as const;
-  const options: { value: AnnouncementFilter; label: string; count: number }[] = [
+  const options: FilterOption<AnnouncementFilter>[] = [
     { value: 'all', label: 'すべて', count: state.counts.all },
-    ...statuses.map((s) => ({ value: s, label: ANNOUNCEMENT_STATUS[s].label, count: state.counts[s] })),
+    ...statuses.map((s) => ({
+      value: s,
+      label: ANNOUNCEMENT_STATUS[s].label,
+      count: state.counts[s],
+      tone: ANNOUNCEMENT_STATUS[s].tone,
+    })),
   ];
   return (
     <>
@@ -45,13 +50,12 @@ export function AnnouncementListScreen() {
         actions={
           <button type="button" onClick={() => state.edit('new')} className={BUTTON_PRIMARY}>
             <Plus className="size-5" aria-hidden />
-            お知らせを作る
+            お知らせ登録
           </button>
         }
       />
-      <MockNotice />
       {state.notice && (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-base">
           {state.notice}
         </p>
       )}

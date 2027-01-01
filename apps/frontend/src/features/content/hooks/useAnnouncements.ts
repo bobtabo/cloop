@@ -34,7 +34,7 @@ export type AnnouncementsState = {
 };
 
 /**
- * お知らせの一覧と編集の画面の状態を、仮のデータで持ちます（モック）。
+ * お知らせの一覧と編集の画面の状態を、仮のデータで持ちます。
  *
  * @returns お知らせの一覧の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -65,7 +65,7 @@ export function useAnnouncements(): AnnouncementsState {
     close: () => setEditing(null),
     save: (publish) => {
       setEditing(null);
-      setNotice(publish ? 'お知らせを公開しました（モック）。' : '下書きを保存しました（モック）。');
+      setNotice(publish ? 'お知らせを公開しました。' : '下書きを保存しました。');
     },
   };
 }

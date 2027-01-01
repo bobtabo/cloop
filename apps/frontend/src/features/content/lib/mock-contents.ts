@@ -108,8 +108,11 @@ export const MOCK_POLICY_VERSIONS: Readonly<Record<PolicyKind, readonly PolicyVe
   ],
 };
 
-/** 編集の画面に出す、仮の本文（見出しと段落）。 */
-export const MOCK_BODY: readonly { heading: string; text: string }[] = [
+/** 本文の、見出しと段落のまとまり（見出しは無くてもよい）。 */
+export type MockBodyBlock = { heading?: string; text: string };
+
+/** 利用規約・プライバシーポリシーの編集の画面に出す、仮の本文。 */
+export const MOCK_POLICY_BODY: readonly MockBodyBlock[] = [
   { heading: '第 1 条（適用）', text: 'この規約は、cloop（以下「本サービス」）の利用に関する条件を定めるものです。' },
   {
     heading: '第 2 条（アカウント）',
@@ -120,3 +123,40 @@ export const MOCK_BODY: readonly { heading: string; text: string }[] = [
     text: '運営者は、利用者が次のいずれかに当たるときは、事前に知らせることなく、利用を停止できます。',
   },
 ];
+
+/** お知らせの編集の画面に出す、仮の本文（お知らせの ID ごと）。 */
+export const MOCK_ANNOUNCEMENT_BODY: Readonly<Record<number, readonly MockBodyBlock[]>> = {
+  12: [
+    { text: 'いつも cloop をご利用いただき、ありがとうございます。' },
+    { text: 'サーバーの更新のため、次の日時にメンテナンスを行います。' },
+    { heading: '日時', text: '2027 年 1 月 10 日（日）2:00〜4:00（終わりしだい、使えるようになります）' },
+    {
+      heading: '影響',
+      text: 'メンテナンス中は、アプリを開くとメンテナンス中の画面が出て、コーディネートの提案・クローゼットの登録ができません。',
+    },
+    { text: 'ご不便をおかけしますが、よろしくお願いいたします。' },
+  ],
+  11: [
+    { text: 'あけましておめでとうございます。今年も cloop をよろしくお願いいたします。' },
+    {
+      heading: '冬のコーディネートの提案',
+      text: '寒い日が続くため、重ね着のコーディネートを多めに提案するようにしました。',
+    },
+    { text: '天気と合わせて、毎朝の服選びにお役立てください。' },
+  ],
+  10: [
+    { text: '2027 年 2 月 1 日から、利用規約を改定します。' },
+    { heading: '主な変更', text: '利用停止の条件を、分かりやすく書き直しました。' },
+    { heading: '改定後の規約', text: '2 月 1 日以降にアプリを開くと、改定後の規約への同意の画面が出ます。' },
+  ],
+  9: [
+    { text: 'LINE のアカウントでも、cloop にログインできるようになりました。' },
+    { heading: '使い方', text: 'ログインの画面で「LINE でログイン」を押します。' },
+    { text: 'いままでのアカウントは、そのまま使えます。' },
+  ],
+  8: [
+    { text: '12 月 3 日 17:05〜18:20 に、ログインできない不具合が起きていました。' },
+    { heading: '原因', text: 'ログインの処理の設定の誤りです。いまは直っています。' },
+    { text: 'ご迷惑をおかけし、申し訳ございませんでした。' },
+  ],
+};

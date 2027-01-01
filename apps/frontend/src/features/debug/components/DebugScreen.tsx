@@ -38,8 +38,8 @@ export function DebugScreen() {
         description="ローカルで、Slack の利用承認を試します。ボタンを押すたびに、ダミーの Google アカウントで利用申請し、Slack に通知します。"
       />
       <section className="mt-10 max-w-[760px] rounded-2xl border border-border bg-surface p-10 shadow-soft">
-        <h2 className="text-2xl font-bold">ダミーのアカウントで利用申請</h2>
-        <p className="mt-4 text-lg text-text-muted">
+        <h2 className="text-xl font-bold">ダミーのアカウントで利用申請</h2>
+        <p className="mt-4 text-base text-text-muted">
           Google の認証結果をダミーにして、Guest（利用申請中）としてアカウントを登録します。 承認・拒否は、Slack
           の通知か
           <Link href="/approvals" className="mx-1 font-bold text-primary hover:underline">
@@ -51,7 +51,7 @@ export function DebugScreen() {
           <Send className="size-5" aria-hidden />
           利用申請する
         </button>
-        <div aria-live="polite" className="mt-4 min-h-7 text-lg">
+        <div aria-live="polite" className="mt-4 min-h-7 text-base">
           {error && (
             <p role="alert" className="text-red-700">
               {error}
@@ -61,7 +61,7 @@ export function DebugScreen() {
       </section>
       {accounts.length > 0 && (
         <table className={`${TABLE} mt-8 max-w-[1100px]`}>
-          <caption className="mb-3 text-left text-xl font-bold">この画面で登録したアカウント</caption>
+          <caption className="mb-3 text-left text-lg font-bold">この画面で登録したアカウント</caption>
           <thead className={TABLE_HEAD}>
             <tr>
               <th className={TH}>名前</th>

@@ -8,7 +8,7 @@
 
 import { ApprovalChannel, ApprovalResult } from '@cloop/shared';
 
-import { FilterTabs, MockNotice, PageHeader, StatusBadge } from '@/shared/components';
+import { type FilterOption, FilterTabs, PageHeader, StatusBadge } from '@/shared/components';
 import { TABLE, TABLE_HEAD, TD, TH, TR } from '@/shared/lib/ui-styles';
 
 import { useApprovalHistory } from '../hooks/useApprovalHistory';
@@ -25,9 +25,13 @@ const COLUMNS = ['承認日時', 'アカウント', '結果', '承認者', '操�
  */
 export function ApprovalHistoryScreen() {
   const state = useApprovalHistory();
-  const options: { value: ApprovalHistoryFilter; label: string }[] = [
+  const options: FilterOption<ApprovalHistoryFilter>[] = [
     { value: 'all', label: 'すべて' },
-    ...ApprovalResult.items.map((item) => ({ value: item.code, label: item.label })),
+    ...ApprovalResult.items.map((item) => ({
+      value: item.code,
+      label: item.label,
+      tone: item.code === 'approved' ? ('green' as const) : ('gray' as const),
+    })),
   ];
   return (
     <>
@@ -36,7 +40,6 @@ export function ApprovalHistoryScreen() {
         title="承認履歴"
         description="利用申請を、だれが・いつ・どこで承認・拒否したかを確かめます。"
       />
-      <MockNotice />
       <div className="mt-8">
         <FilterTabs label="結果" options={options} value={state.filter} onChange={state.setFilter} />
       </div>
@@ -53,10 +56,10 @@ export function ApprovalHistoryScreen() {
         <tbody>
           {state.rows.map((row) => (
             <tr key={row.id} className={TR}>
-              <td className={`${TD} text-base`}>{row.decidedAt}</td>
+              <td className={`${TD} text-sm`}>{row.decidedAt}</td>
               <td className={TD}>
                 <p className="font-bold">{row.staffName}</p>
-                <p className="text-base text-text-muted">{row.staffEmail}</p>
+                <p className="text-sm text-text-muted">{row.staffEmail}</p>
               </td>
               <td className={TD}>
                 <StatusBadge tone={row.result === 'approved' ? 'green' : 'gray'}>

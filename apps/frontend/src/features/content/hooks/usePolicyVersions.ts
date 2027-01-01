@@ -30,7 +30,7 @@ export type PolicyVersionsState = {
 };
 
 /**
- * 規約の版の一覧と編集の状態を、仮のデータで持ちます（モック）。
+ * 規約の版の一覧と編集の状態を、仮のデータで持ちます。
  *
  * @param kind - 規約の種類
  * @returns 規約の版の状態と操作
@@ -60,9 +60,9 @@ export function usePolicyVersions(kind: PolicyKind): PolicyVersionsState {
       };
       setVersions([draft, ...versions]);
       setSelectedVersion(draft.version);
-      setNotice(`第 ${draft.version} 版の下書きを作りました（モック）。`);
+      setNotice(`第 ${draft.version} 版の下書きを作りました。`);
     },
-    saveDraft: () => setNotice('下書きを保存しました（モック）。'),
+    saveDraft: () => setNotice('下書きを保存しました。'),
     publish: () => {
       setVersions(
         versions.map((v) =>
@@ -73,7 +73,7 @@ export function usePolicyVersions(kind: PolicyKind): PolicyVersionsState {
               : v,
         ),
       );
-      setNotice('公開しました（モック）。利用者には、次に開いたときに新しい版を出します。');
+      setNotice('公開しました。利用者には、次に開いたときに新しい版を出します。');
     },
   };
 }
