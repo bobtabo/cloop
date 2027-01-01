@@ -137,12 +137,6 @@ export class MemoryUserRepository implements UserRepository {
     return this.findById(condition);
   }
 
-  /**
-   * 条件に合うユーザーを、登録の新しい順に返します（キーワードは ID と連携のメールアドレス）。
-   *
-   * @param condition - 検索条件
-   * @returns ユーザーの一覧
-   */
   private search(condition: UserCondition): User[] {
     const { keyword, limit: _limit, page: _page, ...columns } = condition;
     return [...this.store.users.values()]
@@ -158,9 +152,6 @@ export class MemoryUserRepository implements UserRepository {
       .map(copy);
   }
 
-  /**
-   * {@inheritDoc UserRepository.findByCondition}
-   */
   findByCondition(condition: UserCondition): Promise<User[]> {
     const rows = this.search(condition);
     if (condition.limit === null) return Promise.resolve(rows);
@@ -168,9 +159,6 @@ export class MemoryUserRepository implements UserRepository {
     return Promise.resolve(rows.slice(start, start + condition.limit));
   }
 
-  /**
-   * {@inheritDoc UserRepository.countByCondition}
-   */
   countByCondition(condition: UserCondition): Promise<number> {
     return Promise.resolve(this.search(condition).length);
   }
@@ -182,9 +170,6 @@ export class MemoryUserRepository implements UserRepository {
     return Promise.resolve(this.store.createUser(user));
   }
 
-  /**
-   * {@inheritDoc UserRepository.update}
-   */
   update(user: User): Promise<void> {
     if (this.store.users.has(user.requiredId)) this.store.users.set(user.requiredId, copy(user));
     return Promise.resolve();
@@ -277,9 +262,6 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
     const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
   }
-  /**
-   * {@inheritDoc UserSettingRepository.findByCondition}
-   */
   findByCondition(condition: UserSettingCondition): Promise<UserSetting[]> {
     return Promise.resolve([...this.store.settings.values()].filter((s) => matches(s, condition)).map(copy));
   }

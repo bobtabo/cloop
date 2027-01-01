@@ -152,11 +152,10 @@ export class AdminUserService {
       const links = providers.filter((link) => link.userId === user.requiredId);
       const lastLogins = links.flatMap((link) => (link.lastLoginAt === null ? [] : [link.lastLoginAt.getTime()]));
       return new AdminUserVo({
+        ...user,
         id: user.requiredId,
         providers: links.map((link) => ({ provider: link.provider, email: link.email, lastLoginAt: link.lastLoginAt })),
         region: settings.find((setting) => setting.userId === user.requiredId)?.region ?? null,
-        status: user.status,
-        createdAt: user.createdAt,
         lastLoginAt: lastLogins.length === 0 ? null : new Date(Math.max(...lastLogins)),
       });
     });
