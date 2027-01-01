@@ -50,7 +50,7 @@ export function AnnouncementListScreen() {
         actions={
           <button type="button" onClick={() => state.edit('new')} className={BUTTON_PRIMARY}>
             <Plus className="size-5" aria-hidden />
-            お知らせを作る
+            お知らせ登録
           </button>
         }
       />

@@ -51,7 +51,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
         お知らせの一覧へ戻る
       </button>
       <h1 className="mt-6 text-[34px] leading-none font-bold tracking-wide">
-        {isNew ? 'お知らせを作る' : 'お知らせを編集'}
+        {isNew ? 'お知らせ登録' : 'お知らせ編集'}
       </h1>
       <section className={`${PANEL} mt-8 px-8 py-6`}>
         <h2 className="text-lg font-bold">公開の設定</h2>
