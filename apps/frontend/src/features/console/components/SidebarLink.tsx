@@ -43,7 +43,7 @@ export function SidebarLink({ href, label, icon: Icon, collapsed, active }: Side
         className={cx(MENU_ROW, menuRowLayout(collapsed), active && MENU_ROW_ACTIVE)}
       >
         {active && <ActiveBar />}
-        <Icon className="size-[30px] shrink-0" strokeWidth={2} />
+        <Icon className="size-6 shrink-0" strokeWidth={2} />
         {!collapsed && <span className="truncate">{label}</span>}
       </Link>
     </li>

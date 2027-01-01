@@ -49,7 +49,7 @@ export function PolicyEditor({ version, canPublish, onSave, onPublish }: PolicyE
           <button type="button" onClick={onSave} className={BUTTON_SECONDARY}>
             下書きを保存
           </button>
-          {!canPublish && <p className="text-base text-text-muted">公開は管理者（Administrator）だけができます。</p>}
+          {!canPublish && <p className="text-sm text-text-muted">公開は管理者（Administrator）だけができます。</p>}
         </div>
       )}
     </div>

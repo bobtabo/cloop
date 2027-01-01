@@ -14,7 +14,7 @@ import { FlaskConical } from 'lucide-react';
  */
 export function MockNotice() {
   return (
-    <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1.5 text-base text-amber-800">
+    <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1.5 text-sm text-amber-800">
       <FlaskConical className="size-5" aria-hidden />
       表示の確認用のモックです。データは仮のもので、操作は保存しません。
     </p>

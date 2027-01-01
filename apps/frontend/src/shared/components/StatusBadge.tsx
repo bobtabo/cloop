@@ -37,7 +37,7 @@ type StatusBadgeProps = {
 export function StatusBadge({ tone, children }: StatusBadgeProps) {
   return (
     <span
-      className={cx('inline-flex items-center rounded-full px-3 py-1 text-sm font-bold whitespace-nowrap', TONES[tone])}
+      className={cx('inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap', TONES[tone])}
     >
       {children}
     </span>

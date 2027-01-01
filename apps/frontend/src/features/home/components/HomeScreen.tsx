@@ -19,17 +19,17 @@ export function HomeScreen() {
   const account = useAdminAccount();
   return (
     <>
-      <h1 className="text-[44px] leading-none font-bold tracking-wide">ホーム</h1>
+      <h1 className="text-[34px] leading-none font-bold tracking-wide">ホーム</h1>
       {account.status === 'pending' ? (
-        <section className="mt-[70px] max-w-[760px] rounded-2xl border border-border bg-surface p-10 shadow-soft">
-          <p className="text-[30px] leading-none font-medium">利用申請中です。</p>
-          <p className="mt-6 text-xl leading-relaxed text-text-muted">
+        <section className="mt-12 max-w-[760px] rounded-2xl border border-border bg-surface p-10 shadow-soft">
+          <p className="text-2xl leading-none font-medium">利用申請中です。</p>
+          <p className="mt-6 text-lg leading-relaxed text-text-muted">
             管理者（Administrator）が利用を承認すると、業務のメニューが使えるようになります。
             承認されたら、画面を読み込み直してください。
           </p>
         </section>
       ) : (
-        <p className="mt-[70px] text-[30px] leading-none font-medium">おかえりなさい。</p>
+        <p className="mt-12 text-2xl leading-none font-medium">おかえりなさい。</p>
       )}
     </>
   );

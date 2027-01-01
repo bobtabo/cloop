@@ -27,12 +27,12 @@ type PageHeaderProps = {
 export function PageHeader({ group, title, description, actions }: PageHeaderProps) {
   return (
     <header>
-      {group && <p className="text-base font-medium text-text-muted">{group}</p>}
+      {group && <p className="text-sm font-medium text-text-muted">{group}</p>}
       <div className="mt-3 flex items-end justify-between gap-6">
-        <h1 className="text-[44px] leading-none font-bold tracking-wide">{title}</h1>
+        <h1 className="text-[34px] leading-none font-bold tracking-wide">{title}</h1>
         {actions && <div className="flex shrink-0 gap-3">{actions}</div>}
       </div>
-      {description && <p className="mt-8 text-lg text-text-muted">{description}</p>}
+      {description && <p className="mt-8 text-base text-text-muted">{description}</p>}
     </header>
   );
 }

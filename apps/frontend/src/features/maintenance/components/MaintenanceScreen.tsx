@@ -29,7 +29,7 @@ export function MaintenanceScreen() {
       />
       <MockNotice />
       {state.notice && (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-base">
           {state.notice}
         </p>
       )}
@@ -37,7 +37,7 @@ export function MaintenanceScreen() {
         <MaintenanceStatusCard running={state.running} onStart={state.startNow} onStop={state.stop} />
         <MaintenanceScheduleForm onSchedule={state.schedule} />
       </div>
-      <h2 className="mt-12 text-2xl font-bold">予約と履歴</h2>
+      <h2 className="mt-12 text-xl font-bold">予約と履歴</h2>
       <div className="mt-4">
         <MaintenanceTable windows={state.windows} onCancel={state.cancel} />
       </div>

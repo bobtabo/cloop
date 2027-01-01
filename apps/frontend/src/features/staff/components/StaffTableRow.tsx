@@ -39,9 +39,9 @@ export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus 
       <td className={TD}>
         <p className="font-bold">
           {staff.name}
-          {staff.self && <span className="ml-2 text-sm font-medium text-text-muted">（あなた）</span>}
+          {staff.self && <span className="ml-2 text-xs font-medium text-text-muted">（あなた）</span>}
         </p>
-        <p className="text-base text-text-muted">{staff.email}</p>
+        <p className="text-sm text-text-muted">{staff.email}</p>
       </td>
       <td className={TD}>
         {roleEditable ? (
@@ -49,7 +49,7 @@ export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus 
             aria-label={`${staff.name} さんの権限`}
             value={staff.role}
             onChange={(event) => onChangeRole(event.target.value as typeof staff.role)}
-            className="rounded-lg border border-border-control bg-surface px-3 py-1.5 text-lg"
+            className="rounded-lg border border-border-control bg-surface px-3 py-1.5 text-base"
           >
             <option value="operator">{StaffRole.label('operator')}</option>
             <option value="administrator">{StaffRole.label('administrator')}</option>
@@ -61,7 +61,7 @@ export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus 
       <td className={TD}>
         <StatusBadge tone={STAFF_STATUS_TONE[staff.status]}>{StaffStatus.label(staff.status)}</StatusBadge>
       </td>
-      <td className={`${TD} text-base whitespace-nowrap`}>{staff.lastLoginAt}</td>
+      <td className={`${TD} text-sm whitespace-nowrap`}>{staff.lastLoginAt}</td>
       <td className={TD}>
         <div className="flex justify-end">
           <StaffActions staff={staff} lockReason={lockReason} onChangeStatus={onChangeStatus} />

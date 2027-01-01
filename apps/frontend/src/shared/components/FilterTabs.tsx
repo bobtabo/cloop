@@ -44,12 +44,12 @@ export function FilterTabs<Value extends string>({ label, options, value, onChan
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cx(
-            'rounded-lg px-4 py-1.5 text-base font-medium transition-colors',
+            'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
             option.value === value ? 'bg-surface font-bold text-primary shadow-control' : 'text-text-muted',
           )}
         >
           {option.label}
-          {option.count !== undefined && <span className="ml-2 text-sm">{option.count}</span>}
+          {option.count !== undefined && <span className="ml-2 text-xs">{option.count}</span>}
         </button>
       ))}
     </div>

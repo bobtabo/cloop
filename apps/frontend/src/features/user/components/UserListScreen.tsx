@@ -44,7 +44,7 @@ export function UserListScreen() {
         <FilterTabs label="利用状態" options={options} value={list.filter} onChange={list.setFilter} />
       </div>
       {list.users.length === 0 ? (
-        <p className="mt-8 text-lg text-text-muted">条件に合う利用者はいません。</p>
+        <p className="mt-8 text-base text-text-muted">条件に合う利用者はいません。</p>
       ) : (
         <table className={`${TABLE} mt-6`}>
           <thead className={TABLE_HEAD}>

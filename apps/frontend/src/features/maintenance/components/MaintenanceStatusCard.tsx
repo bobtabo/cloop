@@ -38,14 +38,14 @@ export function MaintenanceStatusCard({ running, onStart, onStop }: MaintenanceS
       <div className="flex items-center gap-4">
         <Icon className={cx('size-10', running ? 'text-amber-600' : 'text-emerald-600')} aria-hidden />
         <div>
-          <p className="text-base text-text-muted">いまの状態</p>
-          <p className="text-[30px] leading-tight font-bold">{running ? 'メンテナンス中' : '通常どおり利用できます'}</p>
+          <p className="text-sm text-text-muted">いまの状態</p>
+          <p className="text-2xl leading-tight font-bold">{running ? 'メンテナンス中' : '通常どおり利用できます'}</p>
         </div>
       </div>
       {running ? (
         <div className="mt-6">
-          <p className="text-lg">{running.message}</p>
-          <p className="mt-2 text-base text-text-muted">
+          <p className="text-base">{running.message}</p>
+          <p className="mt-2 text-sm text-text-muted">
             {running.startAt} から・{running.createdBy}（管理サイトは、メンテナンス中も使えます）
           </p>
           <button type="button" onClick={onStop} className={`${BUTTON_PRIMARY} mt-6`}>

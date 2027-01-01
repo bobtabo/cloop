@@ -39,7 +39,7 @@ export function StaffListScreen() {
       />
       <MockNotice />
       {state.notice && (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-base">
           {state.notice}
         </p>
       )}

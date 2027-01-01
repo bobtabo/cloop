@@ -34,12 +34,12 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-2 text-lg text-text-muted hover:text-text"
+        className="flex items-center gap-2 text-base text-text-muted hover:text-text"
       >
         <ArrowLeft className="size-5" aria-hidden />
         お知らせの一覧へ戻る
       </button>
-      <h1 className="mt-6 text-[44px] leading-none font-bold tracking-wide">
+      <h1 className="mt-6 text-[34px] leading-none font-bold tracking-wide">
         {isNew ? 'お知らせを作る' : 'お知らせを編集'}
       </h1>
       <div className="mt-10 grid grid-cols-[1fr_340px] items-start gap-8">
@@ -53,7 +53,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
           <RichTextEditor label="本文" editable />
         </div>
         <aside className={`${PANEL} flex flex-col gap-5 p-6`}>
-          <h2 className="text-xl font-bold">公開の設定</h2>
+          <h2 className="text-lg font-bold">公開の設定</h2>
           <div>
             <label className={LABEL} htmlFor="announcement-start">
               公開の開始
@@ -66,7 +66,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
             </label>
             <input id="announcement-end" type="datetime-local" className={INPUT} />
           </div>
-          {!isNew && <p className="text-base text-text-muted">保存すると、第 {target.version + 1} 版になります。</p>}
+          {!isNew && <p className="text-sm text-text-muted">保存すると、第 {target.version + 1} 版になります。</p>}
           <div className="flex flex-col gap-3">
             <button type="button" onClick={() => onSave(true)} className={BUTTON_PRIMARY}>
               公開する

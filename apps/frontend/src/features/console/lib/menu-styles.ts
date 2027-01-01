@@ -6,7 +6,7 @@
 
 /** サイドバーの行（ホーム・親のメニュー）の見た目。 */
 export const MENU_ROW =
-  'relative flex h-[60px] w-full items-center gap-4 rounded-xl text-xl font-medium transition-colors hover:bg-primary-soft/60';
+  'relative flex h-12 w-full items-center gap-4 rounded-xl text-base font-medium transition-colors hover:bg-primary-soft/60';
 
 /** 選んでいる行の見た目。 */
 export const MENU_ROW_ACTIVE = 'bg-primary-soft hover:bg-primary-soft';
@@ -19,5 +19,5 @@ export const MENU_ROW_ACTIVE = 'bg-primary-soft hover:bg-primary-soft';
  * @author satoshi.nagashiba@gmail.com
  */
 export function menuRowLayout(collapsed: boolean): string {
-  return collapsed ? 'justify-center px-0' : 'pr-3 pl-[26px]';
+  return collapsed ? 'justify-center px-0' : 'pr-3 pl-[22px]';
 }

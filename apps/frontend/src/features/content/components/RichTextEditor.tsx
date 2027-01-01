@@ -36,11 +36,11 @@ export function RichTextEditor({ label, editable }: RichTextEditorProps) {
         aria-readonly={!editable}
         contentEditable={editable}
         suppressContentEditableWarning
-        className="min-h-[360px] px-8 py-6 text-lg leading-relaxed outline-none"
+        className="min-h-[360px] px-8 py-6 text-base leading-relaxed outline-none"
       >
         {MOCK_BODY.map((block) => (
           <section key={block.heading} className="mb-6">
-            <h3 className="mb-2 text-xl font-bold">{block.heading}</h3>
+            <h3 className="mb-2 text-lg font-bold">{block.heading}</h3>
             <p>{block.text}</p>
           </section>
         ))}

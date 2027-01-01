@@ -57,6 +57,7 @@ describe('管理サイトの枠', () => {
     expect(screen.getByText('中身')).toBeInTheDocument();
     expect(within(menu()).getByRole('link', { name: 'ホーム' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'cloop' })).toHaveAttribute('href', '/home');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('利用申請中');
   });
 
   it('親のメニューは 1 つだけ開き、子が 1 つのメニューは直接その画面へ移る', async () => {
@@ -148,6 +149,7 @@ describe('管理サイトの枠', () => {
     await renderLayout();
     expect(within(menu()).getByRole('link', { name: 'ホーム' })).toBeInTheDocument();
     expect(within(menu()).queryByRole('link', { name: 'ユーザー管理' })).not.toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('利用申請中');
     navigation.pathname = '/users';
     render(
       <ConsoleLayout>

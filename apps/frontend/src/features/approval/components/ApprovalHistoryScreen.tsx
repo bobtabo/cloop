@@ -53,10 +53,10 @@ export function ApprovalHistoryScreen() {
         <tbody>
           {state.rows.map((row) => (
             <tr key={row.id} className={TR}>
-              <td className={`${TD} text-base`}>{row.decidedAt}</td>
+              <td className={`${TD} text-sm`}>{row.decidedAt}</td>
               <td className={TD}>
                 <p className="font-bold">{row.staffName}</p>
-                <p className="text-base text-text-muted">{row.staffEmail}</p>
+                <p className="text-sm text-text-muted">{row.staffEmail}</p>
               </td>
               <td className={TD}>
                 <StatusBadge tone={row.result === 'approved' ? 'green' : 'gray'}>

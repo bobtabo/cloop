@@ -30,7 +30,7 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
         form.submit();
       }}
     >
-      <h2 className="text-xl font-bold">メンテナンスを予約する</h2>
+      <h2 className="text-lg font-bold">メンテナンスを予約する</h2>
       <div className="mt-6 grid grid-cols-2 gap-4">
         <div>
           <label className={LABEL} htmlFor="maintenance-start">
@@ -69,7 +69,7 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
           className={INPUT}
         />
       </div>
-      <p className="mt-3 text-base text-text-muted">前もって知らせるときは、お知らせを別に作ります。</p>
+      <p className="mt-3 text-sm text-text-muted">前もって知らせるときは、お知らせを別に作ります。</p>
       <button type="submit" disabled={!form.ready} className={`${BUTTON_PRIMARY} mt-4`}>
         予約する
       </button>
