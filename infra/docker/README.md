@@ -111,6 +111,7 @@ pnpm local status  # コンテナの状態と API の URL
 ```
 
 LocalStack は再起動するとリソースが消えるため、`start` のたびに Terraform で作り直します。S3 の画像・SQS のメッセージも消えます。
+LocalStack が動いたままで `up`・`start` を実行したときは、作り直さずに今あるリソースを更新します。
 
 ### 破棄する
 
