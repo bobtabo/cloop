@@ -55,10 +55,10 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
       </h1>
       <section className={`${PANEL} mt-8 px-8 py-6`}>
         <h2 className="text-lg font-bold">公開の設定</h2>
-        <div className="mt-4 grid grid-cols-[240px_240px_1fr_auto] items-end gap-4">
+        <div className="mt-4 grid grid-cols-[280px_280px_1fr_auto] items-end gap-4">
           <div>
             <label className={LABEL} htmlFor="announcement-start">
-              公開の開始
+              公開の開始（空なら、公開するとすぐに出す）
             </label>
             <input
               id="announcement-start"
