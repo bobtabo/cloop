@@ -33,6 +33,11 @@ export function useDebugStaffRegister(): DebugStaffRegisterState {
   const [accounts, setAccounts] = useState<components['schemas']['Staff'][]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * ダミーのアカウントで利用申請し、登録したアカウントを一覧の先頭に足します。
+   *
+   * @returns 終わったら解決する Promise
+   */
   const register = async () => {
     setBusy(true);
     setError(null);
