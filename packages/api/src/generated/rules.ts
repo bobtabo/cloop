@@ -127,13 +127,18 @@ export const schemas: Record<string, SchemaRule> = {
       access_token: { type: 'string' },
       user_id: { type: 'integer', format: 'int64' },
       is_new_user: { type: 'boolean' },
+      status: { $ref: 'UserStatus' },
     },
-    required: ['is_new_user'],
+    required: ['is_new_user', 'status'],
   },
   AuthMe: {
     type: 'object',
-    properties: { login_provider: { $ref: 'Provider' }, avatar_url: { type: 'string', nullable: true } },
-    required: ['login_provider', 'avatar_url'],
+    properties: {
+      status: { $ref: 'UserStatus' },
+      login_provider: { $ref: 'Provider' },
+      avatar_url: { type: 'string', nullable: true },
+    },
+    required: ['login_provider', 'avatar_url', 'status'],
   },
   ProviderLink: {
     type: 'object',

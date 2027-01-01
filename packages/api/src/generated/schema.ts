@@ -53,7 +53,7 @@ export interface paths {
     };
     /**
      * ログイン中のユーザー（マイページ上部）
-     * @description ログイン中のプロバイダーとアバターの URL を返します。
+     * @description ログイン中のプロバイダーとアバターの URL・利用状態を返します（利用停止中も使えます）。
      */
     get: operations['getMe'];
     put?: never;
@@ -927,7 +927,8 @@ export interface paths {
     /**
      * 利用者の利用停止
      * @description 利用者を利用停止にし、理由を記録します。
-     *     今のログイン状態はすぐに破棄し、以降のログインと API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
+     *     今のログイン状態はすぐに破棄します。
+     *     利用者はまたログインできますが、利用状態 `suspended` を返し、ログイン・ログアウト・`/auth/me`・退会のほかの API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
      *     利用停止中でも、退会はできます。
      *     権限 `operator` 以上が使えます。
      *     利用停止中の利用者は `409`（`invalid_status`）を返します。
@@ -1663,9 +1664,11 @@ export interface components {
       user_id?: number;
       /** @description 初回登録のときは true（利用設定への案内に使う） */
       is_new_user: boolean;
+      status: components['schemas']['UserStatus'];
     };
     /** @description ログイン中のユーザー（マイページ上部） */
     AuthMe: {
+      status: components['schemas']['UserStatus'];
       login_provider: components['schemas']['Provider'];
       /** @description ログイン中のプロバイダーのアバター URL（Amazon・取得できないときは null） */
       avatar_url: string | null;
@@ -3007,23 +3010,14 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
-    /** @description メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す） */
+    /** @description メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す）、または認可サーバー・外部 API・キャッシュに接続できない */
     UnderMaintenance: {
       headers: {
         [name: string]: unknown;
       };
       content: {
-        /**
-         * @example {
-         *       "message": "under_maintenance",
-         *       "maintenance": {
-         *         "message": "ただいまメンテナンス中です。しばらくしてから、もう一度お試しください。",
-         *         "end_at": "2027-01-10T04:00:00+09:00"
-         *       }
-         *     }
-         */
         'application/json': components['schemas']['Error'] & {
-          maintenance: components['schemas']['MaintenanceNotice'];
+          maintenance?: components['schemas']['MaintenanceNotice'];
         };
       };
     };
@@ -3088,10 +3082,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['AccountSuspended'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   logout: {
@@ -3116,6 +3109,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getMe: {
@@ -3138,6 +3132,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteMe: {
@@ -3167,7 +3162,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getSettings: {
@@ -3189,7 +3184,9 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateSettings: {
@@ -3208,8 +3205,10 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listProviders: {
@@ -3233,7 +3232,9 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createProvider: {
@@ -3260,9 +3261,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteProvider: {
@@ -3278,9 +3280,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createUploads: {
@@ -3318,7 +3322,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItemAnalysis: {
@@ -3340,9 +3346,10 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getJob: {
@@ -3367,9 +3374,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItems: {
@@ -3404,8 +3412,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listItems: {
@@ -3446,7 +3456,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getItem: {
@@ -3471,8 +3483,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateItem: {
@@ -3494,9 +3508,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   favoriteItem: {
@@ -3520,8 +3536,10 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteItem: {
@@ -3542,9 +3560,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createItemProduct: {
@@ -3573,11 +3593,12 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteItemProduct: {
@@ -3598,9 +3619,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getWeatherForecast: {
@@ -3675,8 +3698,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createSuggestion: {
@@ -3695,9 +3719,10 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createSuggestionRegeneration: {
@@ -3716,10 +3741,11 @@ export interface operations {
       202: components['responses']['JobAccepted'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       429: components['responses']['TooManyRequests'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   revertSuggestion: {
@@ -3733,9 +3759,10 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getCurrentSuggestion: {
@@ -3757,9 +3784,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
-      503: components['responses']['ServiceUnavailable'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   createWearRecord: {
@@ -3789,8 +3817,10 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listWearRecords: {
@@ -3833,7 +3863,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listWearRecordCalendar: {
@@ -3861,7 +3893,9 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   getWearRecord: {
@@ -3886,8 +3920,10 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateWearRecord: {
@@ -3909,9 +3945,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   updateWearRecordEvaluation: {
@@ -3933,9 +3971,11 @@ export interface operations {
       200: components['responses']['Success'];
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   deleteWearRecord: {
@@ -3956,9 +3996,11 @@ export interface operations {
     responses: {
       200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AccountSuspended'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
+      503: components['responses']['UnderMaintenance'];
     };
   };
   listAnnouncements: {

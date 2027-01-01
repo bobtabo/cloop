@@ -4,6 +4,7 @@ info:
   description: |
     cloop（クロープ）の API です。
     利用者の API は、利用停止中の利用者には `403`（`account_suspended`）、メンテナンス中は `503`（`under_maintenance`）を返します。
+    ただし、利用停止中でも、ログイン・ログアウト・ログイン中のユーザー（`/auth/me`）・退会（`/auth/me/delete`）は使えます（スマホアプリで利用停止中であることを見せ、退会できるようにするため）。
     管理サイトの API（`/admin`）と、公開中のコンテンツの API（`/announcements`・`/policies`）は、メンテナンス中も使えます。
   version: 0.1.0
   license:
@@ -67,14 +68,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/AccountSuspended'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/logout:
     post:
@@ -99,12 +98,14 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/me:
     get:
       operationId: getMe
       summary: ログイン中のユーザー（マイページ上部）
-      description: ログイン中のプロバイダーとアバターの URL を返します。
+      description: ログイン中のプロバイダーとアバターの URL・利用状態を返します（利用停止中も使えます）。
       tags:
         - auth
       responses:
@@ -118,6 +119,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /auth/me/delete:
     delete:
@@ -153,7 +156,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /settings:
     get:
@@ -170,8 +173,12 @@ paths:
                 $ref: '#/components/schemas/Settings'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /settings/update:
     put:
@@ -194,8 +201,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers:
     get:
@@ -219,8 +230,12 @@ paths:
                       $ref: '#/components/schemas/ProviderLink'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers/store:
     post:
@@ -250,10 +265,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /providers/{provider}/delete:
     delete:
@@ -277,8 +294,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # クローゼット管理
@@ -332,8 +353,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /item-analyses/store:
     post:
@@ -369,10 +394,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /jobs/{job_id}:
     get:
@@ -401,10 +428,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/store:
     post:
@@ -453,8 +482,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items:
     get:
@@ -519,8 +552,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}:
     get:
@@ -542,8 +579,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/update:
     put:
@@ -573,8 +614,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/favorite:
     patch:
@@ -606,8 +651,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/delete:
     delete:
@@ -633,8 +682,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # ファッション情報連携
@@ -672,10 +725,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /items/{id}/product/delete:
     delete:
@@ -701,8 +756,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # コーディネート提案
@@ -743,10 +802,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/store:
     post:
@@ -772,10 +833,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestion-regenerations/store:
     post:
@@ -803,10 +866,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/revert:
     patch:
@@ -822,10 +887,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   /suggestions/current:
     get:
@@ -845,10 +912,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # 着用履歴管理
@@ -883,8 +952,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records:
     get:
@@ -961,8 +1034,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/calendar:
     get:
@@ -998,8 +1075,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}:
     get:
@@ -1020,8 +1101,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/update:
     put:
@@ -1049,8 +1134,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/evaluation/update:
     put:
@@ -1080,8 +1169,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   /wear-records/{id}/delete:
     delete:
@@ -1107,8 +1200,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/AccountSuspended'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/UnderMaintenance'
 
   #
   # 公開中のコンテンツ
@@ -1553,7 +1650,8 @@ paths:
       summary: 利用者の利用停止
       description: |
         利用者を利用停止にし、理由を記録します。
-        今のログイン状態はすぐに破棄し、以降のログインと API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
+        今のログイン状態はすぐに破棄します。
+        利用者はまたログインできますが、利用状態 `suspended` を返し、ログイン・ログアウト・`/auth/me`・退会のほかの API は `403`（`account_suspended`）を返します（理由は利用者には返しません）。
         利用停止中でも、退会はできます。
         権限 `operator` 以上が使えます。
         利用停止中の利用者は `409`（`invalid_status`）を返します。
@@ -2808,23 +2906,28 @@ components:
           example:
             message: account_suspended
     UnderMaintenance:
-      description: メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す）
+      description: メンテナンス中（スマホアプリに出す文言と、終了の予定の日時を返す）、または認可サーバー・外部 API・キャッシュに接続できない
       content:
         application/json:
           schema:
             allOf:
               - $ref: '#/components/schemas/Error'
               - type: object
-                required:
-                  - maintenance
                 properties:
                   maintenance:
                     $ref: '#/components/schemas/MaintenanceNotice'
-          example:
-            message: under_maintenance
-            maintenance:
-              message: ただいまメンテナンス中です。しばらくしてから、もう一度お試しください。
-              end_at: '2027-01-10T04:00:00+09:00'
+          examples:
+            under_maintenance:
+              summary: メンテナンス中（maintenance 付き）
+              value:
+                message: under_maintenance
+                maintenance:
+                  message: ただいまメンテナンス中です。しばらくしてから、もう一度お試しください。
+                  end_at: '2027-01-10T04:00:00+09:00'
+            service_unavailable:
+              summary: 外部サービスに接続できない
+              value:
+                message: service_unavailable
 
   schemas:
     #
@@ -3116,6 +3219,7 @@ components:
       type: object
       required:
         - is_new_user
+        - status
       properties:
         access_token:
           type: string
@@ -3127,6 +3231,8 @@ components:
         is_new_user:
           type: boolean
           description: 初回登録のときは true（利用設定への案内に使う）
+        status:
+          $ref: '#/components/schemas/UserStatus'
 
     AuthMe:
       type: object
@@ -3134,7 +3240,10 @@ components:
       required:
         - login_provider
         - avatar_url
+        - status
       properties:
+        status:
+          $ref: '#/components/schemas/UserStatus'
         login_provider:
           $ref: '#/components/schemas/Provider'
         avatar_url:
