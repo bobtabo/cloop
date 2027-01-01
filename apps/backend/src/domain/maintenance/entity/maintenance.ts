@@ -89,9 +89,10 @@ export class Maintenance {
    * 終わった日時を返します（解除した日時、または過ぎた終了の予定の日時）。
    *
    * @param now - 現在の日時
-   * @returns 終わった日時（終わっていなければ null）
+   * @returns 終わった日時（終わっていない、または取り消したときは null）
    */
   endedAtOf(now: Date): Date | null {
+    if (this.cancelledAt !== null) return null;
     if (this.endedAt !== null) return this.endedAt;
     return this.endAt !== null && this.endAt.getTime() <= now.getTime() ? this.endAt : null;
   }

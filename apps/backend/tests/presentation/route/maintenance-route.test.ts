@@ -160,12 +160,20 @@ describe('PATCH /api/admin/maintenances/{id}/finish・cancel', () => {
   it('開始前の予約を取り消すと、その時刻になっても開始せず、解除は 409・無い ID は 404 を返す', async () => {
     const { app, clock, adminLogin, send } = setup();
     const cookie = await adminLogin('adm@example.test');
-    await send(cookie, 'POST', '/admin/maintenances/store', { start_at: '2026-06-01T01:00:00Z', message: '予約' });
+    await send(cookie, 'POST', '/admin/maintenances/store', {
+      start_at: '2026-06-01T01:00:00Z',
+      end_at: '2026-06-01T02:00:00Z',
+      message: '予約',
+    });
     expect((await send(cookie, 'PATCH', '/admin/maintenances/1/finish')).status).toBe(409);
     const cancelled = await send(cookie, 'PATCH', '/admin/maintenances/1/cancel');
     expect(await cancelled.json()).toMatchObject({ status: 'cancelled', ended_at: null });
     clock.now = new Date('2026-06-01T01:00:00Z');
     expect((await app.request('/api/items')).status).not.toBe(503);
     expect((await send(cookie, 'PATCH', '/admin/maintenances/9/cancel')).status).toBe(404);
+    // 終了の予定の日時を過ぎても、取り消したものは終わった日時を返さない
+    clock.now = new Date('2026-06-01T03:00:00Z');
+    const list = await app.request('/api/admin/maintenances', { headers: cookie });
+    expect(await list.json()).toMatchObject({ data: [{ status: 'cancelled', ended_at: null }] });
   });
 });
