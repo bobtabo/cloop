@@ -29,3 +29,18 @@ export const Provider = defineEnum([
   { code: 'amazon', label: 'Amazon' },
 ]);
 export type Provider = CodeOf<typeof Provider>;
+
+/** 利用者の利用状態。 */
+export const UserStatus = defineEnum([
+  { code: 'active', label: '利用中' },
+  { code: 'suspended', label: '利用停止' },
+]);
+export type UserStatus = CodeOf<typeof UserStatus>;
+
+/** 利用者への、管理サイトからの操作。 */
+export const UserOperationType = defineEnum([
+  { code: 'suspended', label: '利用停止' },
+  { code: 'unsuspended', label: '停止解除' },
+  { code: 'sessions_deleted', label: '強制ログアウト' },
+]);
+export type UserOperationType = CodeOf<typeof UserOperationType>;

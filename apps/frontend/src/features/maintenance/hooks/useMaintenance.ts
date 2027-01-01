@@ -87,7 +87,7 @@ export function useMaintenance(): MaintenanceState {
     stop: () =>
       patch(
         (w) => w.status === 'running',
-        { status: 'done', endAt: '2027/01/01 10:30' },
+        { status: 'finished', endAt: '2027/01/01 10:30' },
         'メンテナンスを解除しました。',
       ),
     schedule: ({ startAt, endAt, message }) => {

@@ -6,7 +6,7 @@
 
 import type { BadgeTone } from '@/shared/components';
 
-import type { AnnouncementStatus, PolicyVersionStatus } from '../types/content';
+import type { AnnouncementStatus, PolicyVersionStatus } from '@cloop/shared';
 
 /** お知らせの公開の状態の名前と色。 */
 export const ANNOUNCEMENT_STATUS: Record<AnnouncementStatus, { label: string; tone: BadgeTone }> = {
@@ -19,6 +19,7 @@ export const ANNOUNCEMENT_STATUS: Record<AnnouncementStatus, { label: string; to
 /** 規約の版の状態の名前と色。 */
 export const POLICY_STATUS: Record<PolicyVersionStatus, { label: string; tone: BadgeTone }> = {
   draft: { label: '下書き', tone: 'amber' },
+  scheduled: { label: '適用予定', tone: 'blue' },
   published: { label: '公開中', tone: 'green' },
   archived: { label: '過去の版', tone: 'gray' },
 };

@@ -80,7 +80,14 @@ formatJapaneseDate('2026-12-24', { weekday: true }); // '2026年12月24日（木
 | `StaffRole` | 管理サイトのアカウントの権限 | |
 | `StaffStatus` | 管理サイトのアカウントの利用状態 | |
 | `ApprovalResult` | 管理サイトの利用承認の結果 | |
-| `ApprovalChannel` | 管理サイトの利用承認を操作した場所 | |
+| `ApprovalChannel` | 管理サイトのアカウントへの操作をした場所 | |
+| `StaffOperationType` | 管理サイトのアカウントへの操作 | |
+| `UserStatus` | 利用者の利用状態 | |
+| `UserOperationType` | 利用者への、管理サイトからの操作 | |
+| `AnnouncementStatus` | お知らせの公開の状態 | |
+| `PolicyKind` | 利用規約・プライバシーポリシーの種類 | |
+| `PolicyVersionStatus` | 利用規約・プライバシーポリシーの版の状態 | |
+| `MaintenanceStatus` | メンテナンスの状態 | |
 
 - コードは英小文字の snake_case とし、一度使ったコードは変えません（DB に保存されるため）。表示名は変えてかまいません。
 - 区分値を足す・変えるときは、OpenAPI の `enum` も合わせます。照合は `pnpm --filter @cloop/shared check:enums` で行い、CI でも確かめます。

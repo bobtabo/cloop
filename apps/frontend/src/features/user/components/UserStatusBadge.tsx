@@ -6,7 +6,7 @@
 
 import { StatusBadge } from '@/shared/components';
 
-import type { UserStatus } from '../types/user-row';
+import type { UserStatus } from '@cloop/shared';
 
 /**
  * 利用者の利用状態のバッジのコンポーネントです。

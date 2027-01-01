@@ -9,7 +9,9 @@
 import { useState } from 'react';
 
 import { MOCK_POLICY_VERSIONS } from '../lib/mock-contents';
-import type { PolicyKind, PolicyVersion } from '../types/content';
+import type { PolicyKind } from '@cloop/shared';
+
+import type { PolicyVersion } from '../types/content';
 
 /** 規約の版の状態と操作。 */
 export type PolicyVersionsState = {

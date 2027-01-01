@@ -4,10 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-// API ができるまでの、モックの画面で使う型
+import type { AnnouncementStatus, PolicyVersionStatus } from '@cloop/shared';
 
-/** お知らせの公開の状態。 */
-export type AnnouncementStatus = 'draft' | 'scheduled' | 'published' | 'ended';
+// API ができるまでの、モックの画面で使う型
 
 /** お知らせの一覧の絞り込み。 */
 export type AnnouncementFilter = 'all' | AnnouncementStatus;
@@ -31,12 +30,6 @@ export type AnnouncementRow = {
   /** 最後に更新した日時 */
   updatedAt: string;
 };
-
-/** 規約の種類。 */
-export type PolicyKind = 'terms' | 'privacy';
-
-/** 規約の版の状態。 */
-export type PolicyVersionStatus = 'draft' | 'published' | 'archived';
 
 /** 規約の 1 つの版。 */
 export type PolicyVersion = {

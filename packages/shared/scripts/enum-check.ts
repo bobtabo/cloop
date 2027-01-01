@@ -5,12 +5,18 @@
  */
 
 import {
+  AnnouncementStatus,
+  ApprovalChannel,
   ApprovalResult,
   Category,
   Color,
   ExternalService,
   Feeling,
   Lifestyle,
+  MaintenanceStatus,
+  PolicyKind,
+  PolicyVersionStatus,
+  StaffOperationType,
   StaffStatus,
   StaffRole,
   Provider,
@@ -18,6 +24,8 @@ import {
   Scene,
   TemperatureTendency,
   Thickness,
+  UserOperationType,
+  UserStatus,
   WeatherCondition,
 } from '../src';
 
@@ -49,6 +57,14 @@ export const enumByName: Record<string, { readonly codes: readonly string[] }> =
   StaffRole: StaffRole,
   StaffStatus: StaffStatus,
   ApprovalResult: ApprovalResult,
+  ApprovalChannel: ApprovalChannel,
+  StaffOperationType: StaffOperationType,
+  UserStatus: UserStatus,
+  UserOperationType: UserOperationType,
+  AnnouncementStatus: AnnouncementStatus,
+  PolicyKind: PolicyKind,
+  PolicyVersionStatus: PolicyVersionStatus,
+  MaintenanceStatus: MaintenanceStatus,
 };
 
 /** OpenAPI のドキュメントから集めた結果。 */

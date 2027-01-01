@@ -8,13 +8,15 @@ import { StatusBadge } from '@/shared/components';
 import type { BadgeTone } from '@/shared/components';
 import { BUTTON_SECONDARY, TABLE, TABLE_HEAD, TD, TH, TR } from '@/shared/lib/ui-styles';
 
-import type { MaintenanceStatus, MaintenanceWindow } from '../types/maintenance-window';
+import type { MaintenanceStatus } from '@cloop/shared';
+
+import type { MaintenanceWindow } from '../types/maintenance-window';
 
 /** 状態ごとの名前と色。 */
 const STATUS: Record<MaintenanceStatus, { label: string; tone: BadgeTone }> = {
   scheduled: { label: '予約', tone: 'blue' },
   running: { label: 'メンテナンス中', tone: 'amber' },
-  done: { label: '終了', tone: 'gray' },
+  finished: { label: '終了', tone: 'gray' },
   cancelled: { label: '取り消し', tone: 'gray' },
 };
 

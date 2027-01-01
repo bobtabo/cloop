@@ -14,7 +14,8 @@ import { BUTTON_PRIMARY } from '@/shared/lib/ui-styles';
 
 import { usePolicyVersions } from '../hooks/usePolicyVersions';
 import { POLICY_TITLE } from '../lib/content-status';
-import type { PolicyKind } from '../types/content';
+import type { PolicyKind } from '@cloop/shared';
+
 import { PolicyEditor } from './PolicyEditor';
 import { PolicyVersionList } from './PolicyVersionList';
 
