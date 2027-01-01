@@ -98,7 +98,7 @@ export class AdminAuthController {
       const vo = await new AdminMe(this.service(c)).execute(new AdminMeDto(session.adminId));
       return c.json(AdminAuthResponse.me(vo));
     } catch (error) {
-      // アカウントが無い・拒否・停止されたときだけ、ログイン状態も消す（DB の一時的な失敗では消さない）
+      // アカウントが無い・拒否されたときだけ、ログイン状態も消す（DB の一時的な失敗では消さない）
       if (error instanceof UnauthenticatedError) {
         await this.deps.sessions.end(session);
         clearAdminSessionCookie(c);

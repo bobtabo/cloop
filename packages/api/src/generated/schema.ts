@@ -726,7 +726,7 @@ export interface paths {
      * 管理サイトのログイン
      * @description 管理サイト専用の Google のクライアントの認可コードを受け取り、ID トークンを確かめます。
      *     初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を通知します。
-     *     Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected`・`suspended` のアカウントは `403`（`account_not_active`）を返します。
+     *     Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected` のアカウントと、削除したアカウントは `403`（`account_not_active`）を返します。
      *     ただし、再申請を許可した `rejected` のアカウントは、利用申請中（権限 `guest`・利用状態 `pending`）に戻し、利用申請を通知します。
      *     ログイン状態はバックエンドが発行するセッションのトークンで持ち、HttpOnly のクッキーで返します（JWT は発行しません。利用者のログイン状態とは別です）。
      */
@@ -768,7 +768,7 @@ export interface paths {
      * ログイン中のアカウント
      * @description ログイン中のアカウントの名前・アバターの URL・権限・利用状態を返します（アカウントのメニューと、出すメニューの判定に使う）。
      *     すべての権限で使えます。
-     *     利用状態が `rejected`・`suspended` になったアカウントは `401` を返し、ログイン状態を削除します。
+     *     利用状態が `rejected` になったアカウントと、削除したアカウントは `401` を返し、ログイン状態を削除します。
      */
     get: operations['getAdminMe'];
     put?: never;
@@ -1271,31 +1271,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/admin/staffs/{id}/suspension/store': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 管理サイトのアカウントの利用停止
-     * @description 利用中（`active`）のアカウントを利用停止（`suspended`）にし、今のログイン状態をすぐに破棄します。
-     *     権限は変えません（停止を解除すると、停止する前の権限で使えます）。
-     *     操作の履歴に記録します。
-     *     権限 `administrator` だけが使えます。
-     *     自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
-     */
-    post: operations['storeStaffSuspension'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/admin/staffs/{id}/suspension/delete': {
+  '/admin/staffs/{id}/delete': {
     parameters: {
       query?: never;
       header?: never;
@@ -1306,13 +1282,14 @@ export interface paths {
     put?: never;
     post?: never;
     /**
-     * 管理サイトのアカウントの停止解除
-     * @description 利用停止（`suspended`）を解除し、利用中（`active`）に戻します（権限は停止する前のまま）。
-     *     操作の履歴に記録します。
+     * 管理サイトのアカウントの削除
+     * @description アカウントを削除し（論理削除）、今のログイン状態をすぐに破棄します（退職したメンバーなど）。
+     *     削除したアカウントは一覧に出さず、ログインは `403`（`account_not_active`）を返します。
+     *     操作の履歴には、削除したアカウントも名前・メールアドレスで残します。
      *     権限 `administrator` だけが使えます。
-     *     利用停止でないアカウントは `409`（`invalid_status`）を返します。
+     *     自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）を返します。
      */
-    delete: operations['deleteStaffSuspension'];
+    delete: operations['deleteStaff'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1351,7 +1328,7 @@ export interface paths {
     };
     /**
      * 管理サイトのアカウントへの操作の履歴（承認履歴）
-     * @description アカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）を、新しい順に返します。
+     * @description アカウントへの操作（承認・拒否・権限の変更・削除・再申請の許可）を、新しい順に返します。
      *     権限 `administrator` だけが使えます。
      *     ページ番号の方式です。
      */
@@ -1473,7 +1450,7 @@ export interface components {
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
        *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-       *     - account_not_active: 管理サイトのアカウントの利用状態が、拒否・停止
+       *     - account_not_active: 管理サイトのアカウントの利用状態が拒否、またはアカウントを削除した
        *     - account_suspended: 利用者が利用停止中
        *     - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
        *     - forbidden: CSRF 対策の不合格
@@ -1487,8 +1464,8 @@ export interface components {
        *     - duplicated_request: 同じ冪等キーのリクエストが処理中
        *     - already_decided: 利用申請中でないアカウントの承認・拒否
        *     - invalid_status: 今の状態ではできない操作（停止中でない利用停止の解除、下書きでない版の更新など）
-       *     - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・利用停止をしようとした
-       *     - last_administrator: 最後の利用中の Administrator の権限を下げる・利用停止する
+       *     - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・削除をしようとした
+       *     - last_administrator: 最後の利用中の Administrator の権限を下げる・削除する
        *     - maintenance_overlap: メンテナンスの期間が、ほかのメンテナンスと重なる
        *     - too_many_requests: 回数制限の超過
        *     - internal_server_error: 想定外のエラー
@@ -1600,7 +1577,7 @@ export interface components {
      * @description 管理サイトのアカウントの利用状態（pending は利用申請中）
      * @enum {string}
      */
-    StaffStatus: 'pending' | 'active' | 'rejected' | 'suspended';
+    StaffStatus: 'pending' | 'active' | 'rejected';
     /**
      * @description 利用承認の結果
      * @enum {string}
@@ -2531,8 +2508,8 @@ export interface components {
        * @description 利用停止した日時
        */
       suspended_at: string;
-      /** @description 利用停止した管理サイトのアカウントの名前（アカウントを消したら null） */
-      staff_name: string | null;
+      /** @description 利用停止した管理サイトのアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      staff_name: string;
     };
     /** @description 管理サイトで見る利用者の詳細 */
     AdminUserDetail: components['schemas']['AdminUser'] & {
@@ -2559,8 +2536,8 @@ export interface components {
       operation: components['schemas']['UserOperationType'];
       /** @description 利用停止の理由（利用停止のときだけ） */
       reason: string | null;
-      /** @description 操作した管理サイトのアカウントの名前（アカウントを消したら null） */
-      staff_name: string | null;
+      /** @description 操作した管理サイトのアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      staff_name: string;
       /**
        * Format: date-time
        * @description 操作日時
@@ -2568,10 +2545,10 @@ export interface components {
       operated_at: string;
     };
     /**
-     * @description 管理サイトのアカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）
+     * @description 管理サイトのアカウントへの操作（承認・拒否・権限の変更・削除・再申請の許可）
      * @enum {string}
      */
-    StaffOperationType: 'approved' | 'rejected' | 'role_changed' | 'suspended' | 'unsuspended' | 'reapply_allowed';
+    StaffOperationType: 'approved' | 'rejected' | 'role_changed' | 'deleted' | 'reapply_allowed';
     /**
      * @description 操作した場所（管理サイト・Slack・最初の Administrator の登録）
      * @enum {string}
@@ -2601,7 +2578,7 @@ export interface components {
       from_role: components['schemas']['StaffRole'] | null;
       /** @description 変えたあとの権限（権限の変更のときだけ） */
       to_role: components['schemas']['StaffRole'] | null;
-      /** @description 操作したアカウントの名前（最初の Administrator の登録・アカウントを消したときは null） */
+      /** @description 操作したアカウントの名前（最初の Administrator の登録のときは null、削除したアカウントも返す） */
       operator_name: string | null;
       channel: components['schemas']['ApprovalChannel'];
       /**
@@ -2672,8 +2649,8 @@ export interface components {
       publish_end_at: string | null;
       /** @description 版（1 から始まる連番） */
       revision: number;
-      /** @description 最後に更新したアカウントの名前（アカウントを消したら null） */
-      updated_by: string | null;
+      /** @description 最後に更新したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      updated_by: string;
       /**
        * Format: date-time
        * @description 最後に更新した日時
@@ -2708,8 +2685,8 @@ export interface components {
       revision: number;
       /** @description その版のタイトル */
       title: string;
-      /** @description その版を保存したアカウントの名前（アカウントを消したら null） */
-      updated_by: string | null;
+      /** @description その版を保存したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      updated_by: string;
       /**
        * Format: date-time
        * @description その版を保存した日時
@@ -2763,8 +2740,8 @@ export interface components {
       effective_on: string | null;
       /** @description 変更の概要 */
       summary: string;
-      /** @description 最後に更新したアカウントの名前（アカウントを消したら null） */
-      updated_by: string | null;
+      /** @description 最後に更新したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      updated_by: string;
       /**
        * Format: date-time
        * @description 最後に更新した日時
@@ -2822,8 +2799,8 @@ export interface components {
       ended_at: string | null;
       /** @description スマホアプリに出す文言 */
       message: string;
-      /** @description 開始・予約したアカウントの名前（アカウントを消したら null） */
-      created_by: string | null;
+      /** @description 開始・予約したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す） */
+      created_by: string;
       /**
        * Format: date-time
        * @description 開始・予約した日時
@@ -2917,7 +2894,7 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
-    /** @description 管理サイトのアカウントの利用状態が、拒否・停止 */
+    /** @description 管理サイトのアカウントの利用状態が拒否、またはアカウントを削除した */
     AccountNotActive: {
       headers: {
         [name: string]: unknown;
@@ -4862,7 +4839,7 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  storeStaffSuspension: {
+  deleteStaff: {
     parameters: {
       query?: never;
       header?: never;
@@ -4874,43 +4851,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 正常応答（停止したあとのアカウント） */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Staff'];
-        };
-      };
-      401: components['responses']['Unauthenticated'];
-      403: components['responses']['InsufficientRole'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['InternalServerError'];
-    };
-  };
-  deleteStaffSuspension: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description 管理サイトのアカウント ID */
-        id: components['parameters']['StaffId'];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 正常応答（解除したあとのアカウント） */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Staff'];
-        };
-      };
+      200: components['responses']['Success'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['InsufficientRole'];
       404: components['responses']['NotFound'];

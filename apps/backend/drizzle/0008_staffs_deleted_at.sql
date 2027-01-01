@@ -1,0 +1,1 @@
+ALTER TABLE `staffs` ADD `deleted_at` datetime;

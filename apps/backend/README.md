@@ -263,10 +263,10 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - ログイン（`POST /admin/auth/login`）は、管理サイト専用の Google のクライアント（`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。利用者のログインのクライアント（スマホを含む）の ID トークンは受け付けません
   - アカウントは Google の利用者 ID（`sub`）で見分けます。メールアドレスの事前登録は要りません
   - 初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を Slack に通知します（非同期のジョブ。キューに送れなくてもログインは続けます）
-  - Google が確かめたメールアドレス（`email_verified`）が無いアカウントは `400`（`invalid_authorization`）、拒否・停止されたアカウントは `403`（`account_not_active`）です
+  - Google が確かめたメールアドレス（`email_verified`）が無いアカウントは `400`（`invalid_authorization`）、拒否されたアカウントは `403`（`account_not_active`）です
 - 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、アカウント ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `management-session:{アカウント ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます（以前の `admins` のログイン状態のキーは、ID が別のアカウントを指すため使いません）
 - 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）
-- 権限・利用状態は、リクエストごとに DB から読みます（承認・停止をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否・停止されていたら `401` にしてログイン状態も消します
+- 権限・利用状態は、リクエストごとに DB から読みます（承認・拒否をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否されていたら `401` にしてログイン状態も消します
 - 利用承認（`POST /admin/staffs/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、承認者・承認日時・結果・操作した場所を `staff_approvals` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
 - 最初の Administrator だけは、DB に接続できる人がコマンドで登録します（下の「セットアップ」）
 

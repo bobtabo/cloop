@@ -18,28 +18,24 @@ type StaffActionsProps = {
   lockReason: string | null;
   /** 利用状態を変えるときの処理 */
   onChangeStatus: (status: StaffStatus, message: string) => void;
+  /** 削除するときの処理 */
+  onDelete: () => void;
 };
 
 /**
  * アカウントの利用状態を変える操作のコンポーネントです。
  *
- * @param props - アカウント・操作できない理由・利用状態を変えるときの処理
+ * @param props - アカウント・操作できない理由・利用状態を変えるとき・削除するときの処理
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function StaffActions({ staff, lockReason, onChangeStatus }: StaffActionsProps) {
+export function StaffActions({ staff, lockReason, onChangeStatus, onDelete }: StaffActionsProps) {
   if (lockReason) return <span className="text-sm text-text-muted">{lockReason}</span>;
   switch (staff.status) {
     case 'active':
       return (
-        <button type="button" onClick={() => onChangeStatus('suspended', '停止しました')} className={BUTTON_DANGER}>
-          停止する
-        </button>
-      );
-    case 'suspended':
-      return (
-        <button type="button" onClick={() => onChangeStatus('active', '再開しました')} className={BUTTON_SECONDARY}>
-          停止を解除する
+        <button type="button" onClick={onDelete} className={BUTTON_DANGER}>
+          削除する
         </button>
       );
     case 'rejected':

@@ -84,7 +84,7 @@ export const schemas: Record<string, SchemaRule> = {
     required: ['code', 'code_verifier', 'redirect_uri', 'nonce'],
   },
   StaffRole: { type: 'string', enum: ['guest', 'operator', 'administrator'] },
-  StaffStatus: { type: 'string', enum: ['pending', 'active', 'rejected', 'suspended'] },
+  StaffStatus: { type: 'string', enum: ['pending', 'active', 'rejected'] },
   ApprovalResult: { type: 'string', enum: ['approved', 'rejected'] },
   StaffMe: {
     type: 'object',
@@ -978,7 +978,7 @@ export const schemas: Record<string, SchemaRule> = {
     properties: {
       reason: { type: 'string' },
       suspended_at: { type: 'string', format: 'date-time' },
-      staff_name: { type: 'string', nullable: true },
+      staff_name: { type: 'string' },
     },
     required: ['reason', 'suspended_at', 'staff_name'],
   },
@@ -1002,15 +1002,12 @@ export const schemas: Record<string, SchemaRule> = {
       id: { type: 'integer', format: 'int64' },
       operation: { $ref: 'UserOperationType' },
       reason: { type: 'string', nullable: true },
-      staff_name: { type: 'string', nullable: true },
+      staff_name: { type: 'string' },
       operated_at: { type: 'string', format: 'date-time' },
     },
     required: ['id', 'operation', 'reason', 'staff_name', 'operated_at'],
   },
-  StaffOperationType: {
-    type: 'string',
-    enum: ['approved', 'rejected', 'role_changed', 'suspended', 'unsuspended', 'reapply_allowed'],
-  },
+  StaffOperationType: { type: 'string', enum: ['approved', 'rejected', 'role_changed', 'deleted', 'reapply_allowed'] },
   ApprovalChannel: { type: 'string', enum: ['admin_site', 'slack', 'bootstrap'] },
   StaffOperation: {
     type: 'object',
@@ -1063,7 +1060,7 @@ export const schemas: Record<string, SchemaRule> = {
       publish_start_at: { type: 'string', nullable: true, format: 'date-time' },
       publish_end_at: { type: 'string', nullable: true, format: 'date-time' },
       revision: { type: 'integer' },
-      updated_by: { type: 'string', nullable: true },
+      updated_by: { type: 'string' },
       updated_at: { type: 'string', format: 'date-time' },
       version: { type: 'integer', format: 'int64' },
     },
@@ -1101,7 +1098,7 @@ export const schemas: Record<string, SchemaRule> = {
     properties: {
       revision: { type: 'integer' },
       title: { type: 'string' },
-      updated_by: { type: 'string', nullable: true },
+      updated_by: { type: 'string' },
       updated_at: { type: 'string', format: 'date-time' },
     },
     required: ['revision', 'title', 'updated_by', 'updated_at'],
@@ -1135,7 +1132,7 @@ export const schemas: Record<string, SchemaRule> = {
       status: { $ref: 'PolicyVersionStatus' },
       effective_on: { type: 'string', nullable: true, format: 'date' },
       summary: { type: 'string' },
-      updated_by: { type: 'string', nullable: true },
+      updated_by: { type: 'string' },
       updated_at: { type: 'string', format: 'date-time' },
       version: { type: 'integer', format: 'int64' },
     },
@@ -1167,7 +1164,7 @@ export const schemas: Record<string, SchemaRule> = {
       end_at: { type: 'string', nullable: true, format: 'date-time' },
       ended_at: { type: 'string', nullable: true, format: 'date-time' },
       message: { type: 'string' },
-      created_by: { type: 'string', nullable: true },
+      created_by: { type: 'string' },
       created_at: { type: 'string', format: 'date-time' },
     },
     required: ['id', 'status', 'start_at', 'end_at', 'ended_at', 'message', 'created_by', 'created_at'],
@@ -1547,10 +1544,7 @@ export const operations = {
       schema: { type: 'object', properties: { role: { $ref: 'StaffRole' } }, required: ['role'] },
     },
   },
-  storeStaffSuspension: {
-    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
-  },
-  deleteStaffSuspension: {
+  deleteStaff: {
     parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
   },
   storeStaffReapplication: {

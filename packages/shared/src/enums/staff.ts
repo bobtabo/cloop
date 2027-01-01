@@ -19,7 +19,6 @@ export const StaffStatus = defineEnum([
   { code: 'pending', label: '利用申請中' },
   { code: 'active', label: '利用中' },
   { code: 'rejected', label: '拒否' },
-  { code: 'suspended', label: '停止' },
 ]);
 export type StaffStatus = CodeOf<typeof StaffStatus>;
 
@@ -43,8 +42,7 @@ export const StaffOperationType = defineEnum([
   { code: 'approved', label: '承認' },
   { code: 'rejected', label: '拒否' },
   { code: 'role_changed', label: '権限の変更' },
-  { code: 'suspended', label: '利用停止' },
-  { code: 'unsuspended', label: '停止解除' },
+  { code: 'deleted', label: '削除' },
   { code: 'reapply_allowed', label: '再申請の許可' },
 ]);
 export type StaffOperationType = CodeOf<typeof StaffOperationType>;

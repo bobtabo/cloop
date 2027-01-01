@@ -36,7 +36,7 @@ export function StaffListScreen() {
       <PageHeader
         group="アカウント管理"
         title="アカウント一覧"
-        description="管理サイトのアカウントの権限と利用状態を変えます。自分自身と、最後の管理者は変えられません。"
+        description="管理サイトのアカウントの権限を変え、退職したメンバーなどのアカウントを削除します。自分自身と、最後の管理者は変えられません。"
       />
       {state.notice && (
         <p role="status" className="mt-6 text-base">
@@ -67,6 +67,7 @@ export function StaffListScreen() {
               lockReason={state.lockReason(staff)}
               onChangeRole={(role) => state.changeRole(staff, role)}
               onChangeStatus={(status, message) => state.changeStatus(staff, status, message)}
+              onDelete={() => state.remove(staff)}
             />
           ))}
         </tbody>

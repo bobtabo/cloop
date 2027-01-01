@@ -7,7 +7,7 @@
 import { AppError } from '../support/errors/app-error';
 
 /**
- * 管理サイトのアカウントが利用できない（拒否・停止）ときのログインのエラークラスです。
+ * 管理サイトのアカウントが利用できない（拒否）ときのログインのエラークラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */

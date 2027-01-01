@@ -26,7 +26,7 @@ export const staffs = mysqlTable(
     avatarUrl: varchar('avatar_url', { length: 2048 }),
     /** 権限。区分値（guest・operator・administrator、値は共通パッケージの区分値の定義で定める） */
     role: varchar('role', { length: 20 }).notNull().default('guest'),
-    /** 利用状態。区分値（pending・active・rejected・suspended、値は共通パッケージの区分値の定義で定める） */
+    /** 利用状態。区分値（pending・active・rejected、値は共通パッケージの区分値の定義で定める） */
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     /** 最終ログイン日時 */
     lastLoginAt: jstDatetime('last_login_at'),
@@ -38,6 +38,8 @@ export const staffs = mysqlTable(
     updatedAt: jstDatetime('updated_at')
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
+    /** 削除日時（論理削除。退職したメンバーなど。削除したアカウントは一覧に出さず、ログインさせない） */
+    deletedAt: jstDatetime('deleted_at'),
   },
   (t) => [
     uniqueIndex('uq_staffs_google_user').on(t.googleUserId),

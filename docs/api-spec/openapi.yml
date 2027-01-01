@@ -1309,7 +1309,7 @@ paths:
       description: |
         管理サイト専用の Google のクライアントの認可コードを受け取り、ID トークンを確かめます。
         初めてのアカウントは、権限 `guest`・利用状態 `pending`（利用申請中）で登録し、利用申請を通知します。
-        Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected`・`suspended` のアカウントは `403`（`account_not_active`）を返します。
+        Google が確かめたメールアドレスが無いアカウントは `400`（`invalid_authorization`）、利用状態が `rejected` のアカウントと、削除したアカウントは `403`（`account_not_active`）を返します。
         ただし、再申請を許可した `rejected` のアカウントは、利用申請中（権限 `guest`・利用状態 `pending`）に戻し、利用申請を通知します。
         ログイン状態はバックエンドが発行するセッションのトークンで持ち、HttpOnly のクッキーで返します（JWT は発行しません。利用者のログイン状態とは別です）。
       tags:
@@ -1380,7 +1380,7 @@ paths:
       description: |
         ログイン中のアカウントの名前・アバターの URL・権限・利用状態を返します（アカウントのメニューと、出すメニューの判定に使う）。
         すべての権限で使えます。
-        利用状態が `rejected`・`suspended` になったアカウントは `401` を返し、ログイン状態を削除します。
+        利用状態が `rejected` になったアカウントと、削除したアカウントは `401` を返し、ログイン状態を削除します。
       tags:
         - admin-auth
       security:
@@ -2313,50 +2313,16 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /admin/staffs/{id}/suspension/store:
-    post:
-      operationId: storeStaffSuspension
-      summary: 管理サイトのアカウントの利用停止
-      description: |
-        利用中（`active`）のアカウントを利用停止（`suspended`）にし、今のログイン状態をすぐに破棄します。
-        権限は変えません（停止を解除すると、停止する前の権限で使えます）。
-        操作の履歴に記録します。
-        権限 `administrator` だけが使えます。
-        自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）、利用中でないアカウントは `409`（`invalid_status`）を返します。
-      tags:
-        - admin-accounts
-      security:
-        - adminCookieAuth: []
-          adminIdCookie: []
-      parameters:
-        - $ref: '#/components/parameters/StaffId'
-      responses:
-        '200':
-          description: 正常応答（停止したあとのアカウント）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Staff'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/InsufficientRole'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /admin/staffs/{id}/suspension/delete:
+  /admin/staffs/{id}/delete:
     delete:
-      operationId: deleteStaffSuspension
-      summary: 管理サイトのアカウントの停止解除
+      operationId: deleteStaff
+      summary: 管理サイトのアカウントの削除
       description: |
-        利用停止（`suspended`）を解除し、利用中（`active`）に戻します（権限は停止する前のまま）。
-        操作の履歴に記録します。
+        アカウントを削除し（論理削除）、今のログイン状態をすぐに破棄します（退職したメンバーなど）。
+        削除したアカウントは一覧に出さず、ログインは `403`（`account_not_active`）を返します。
+        操作の履歴には、削除したアカウントも名前・メールアドレスで残します。
         権限 `administrator` だけが使えます。
-        利用停止でないアカウントは `409`（`invalid_status`）を返します。
+        自分自身は `409`（`self_operation`）、最後の利用中の `administrator` は `409`（`last_administrator`）を返します。
       tags:
         - admin-accounts
       security:
@@ -2366,11 +2332,7 @@ paths:
         - $ref: '#/components/parameters/StaffId'
       responses:
         '200':
-          description: 正常応答（解除したあとのアカウント）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Staff'
+          $ref: '#/components/responses/Success'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -2422,7 +2384,7 @@ paths:
       operationId: listStaffOperations
       summary: 管理サイトのアカウントへの操作の履歴（承認履歴）
       description: |
-        アカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）を、新しい順に返します。
+        アカウントへの操作（承認・拒否・権限の変更・削除・再申請の許可）を、新しい順に返します。
         権限 `administrator` だけが使えます。
         ページ番号の方式です。
       tags:
@@ -2810,7 +2772,7 @@ components:
               value:
                 message: forbidden
     AccountNotActive:
-      description: 管理サイトのアカウントの利用状態が、拒否・停止
+      description: 管理サイトのアカウントの利用状態が拒否、またはアカウントを削除した
       content:
         application/json:
           schema:
@@ -2861,11 +2823,11 @@ components:
               value:
                 message: invalid_status
             self_operation:
-              summary: 自分自身の権限の変更・利用停止
+              summary: 自分自身の権限の変更・削除
               value:
                 message: self_operation
             last_administrator:
-              summary: 最後の利用中の Administrator の権限を下げる・利用停止する
+              summary: 最後の利用中の Administrator の権限を下げる・削除する
               value:
                 message: last_administrator
             maintenance_overlap:
@@ -2952,7 +2914,7 @@ components:
             - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
             - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
             - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
-            - account_not_active: 管理サイトのアカウントの利用状態が、拒否・停止
+            - account_not_active: 管理サイトのアカウントの利用状態が拒否、またはアカウントを削除した
             - account_suspended: 利用者が利用停止中
             - unauthenticated: ユーザー ID・JWT がない・その組のログイン状態がない（ログアウト・退会・期限切れ）
             - forbidden: CSRF 対策の不合格
@@ -2966,8 +2928,8 @@ components:
             - duplicated_request: 同じ冪等キーのリクエストが処理中
             - already_decided: 利用申請中でないアカウントの承認・拒否
             - invalid_status: 今の状態ではできない操作（停止中でない利用停止の解除、下書きでない版の更新など）
-            - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・利用停止をしようとした
-            - last_administrator: 最後の利用中の Administrator の権限を下げる・利用停止する
+            - self_operation: 管理サイトのアカウントが、自分自身の権限の変更・削除をしようとした
+            - last_administrator: 最後の利用中の Administrator の権限を下げる・削除する
             - maintenance_overlap: メンテナンスの期間が、ほかのメンテナンスと重なる
             - too_many_requests: 回数制限の超過
             - internal_server_error: 想定外のエラー
@@ -3119,7 +3081,7 @@ components:
     StaffStatus:
       type: string
       description: 管理サイトのアカウントの利用状態（pending は利用申請中）
-      enum: [pending, active, rejected, suspended]
+      enum: [pending, active, rejected]
 
     ApprovalResult:
       type: string
@@ -4183,8 +4145,7 @@ components:
           description: 利用停止した日時
         staff_name:
           type: string
-          nullable: true
-          description: 利用停止した管理サイトのアカウントの名前（アカウントを消したら null）
+          description: 利用停止した管理サイトのアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
 
     AdminUserDetail:
       description: 管理サイトで見る利用者の詳細
@@ -4233,8 +4194,7 @@ components:
           description: 利用停止の理由（利用停止のときだけ）
         staff_name:
           type: string
-          nullable: true
-          description: 操作した管理サイトのアカウントの名前（アカウントを消したら null）
+          description: 操作した管理サイトのアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
         operated_at:
           type: string
           format: date-time
@@ -4245,8 +4205,8 @@ components:
     #
     StaffOperationType:
       type: string
-      description: 管理サイトのアカウントへの操作（承認・拒否・権限の変更・利用停止・停止解除・再申請の許可）
-      enum: [approved, rejected, role_changed, suspended, unsuspended, reapply_allowed]
+      description: 管理サイトのアカウントへの操作（承認・拒否・権限の変更・削除・再申請の許可）
+      enum: [approved, rejected, role_changed, deleted, reapply_allowed]
 
     ApprovalChannel:
       type: string
@@ -4304,7 +4264,7 @@ components:
         operator_name:
           type: string
           nullable: true
-          description: 操作したアカウントの名前（最初の Administrator の登録・アカウントを消したときは null）
+          description: 操作したアカウントの名前（最初の Administrator の登録のときは null、削除したアカウントも返す）
         channel:
           $ref: '#/components/schemas/ApprovalChannel'
         operated_at:
@@ -4409,8 +4369,7 @@ components:
           description: 版（1 から始まる連番）
         updated_by:
           type: string
-          nullable: true
-          description: 最後に更新したアカウントの名前（アカウントを消したら null）
+          description: 最後に更新したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
         updated_at:
           type: string
           format: date-time
@@ -4474,8 +4433,7 @@ components:
           description: その版のタイトル
         updated_by:
           type: string
-          nullable: true
-          description: その版を保存したアカウントの名前（アカウントを消したら null）
+          description: その版を保存したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
         updated_at:
           type: string
           format: date-time
@@ -4564,8 +4522,7 @@ components:
           description: 変更の概要
         updated_by:
           type: string
-          nullable: true
-          description: 最後に更新したアカウントの名前（アカウントを消したら null）
+          description: 最後に更新したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
         updated_at:
           type: string
           format: date-time
@@ -4653,8 +4610,7 @@ components:
           description: スマホアプリに出す文言
         created_by:
           type: string
-          nullable: true
-          description: 開始・予約したアカウントの名前（アカウントを消したら null）
+          description: 開始・予約したアカウントの名前（名前が無いアカウントはメールアドレス、削除したアカウントも返す）
         created_at:
           type: string
           format: date-time
@@ -4753,7 +4709,7 @@ tags:
   - name: admin-contents
     description: 管理サイトのコンテンツ管理 API（お知らせ・利用規約・プライバシーポリシー）
   - name: admin-accounts
-    description: 管理サイトのアカウント管理 API（利用承認・権限・利用停止・操作の履歴）
+    description: 管理サイトのアカウント管理 API（利用承認・権限・削除・操作の履歴）
   - name: admin-maintenance
     description: 管理サイトのメンテナンス管理 API
   - name: admin-slack

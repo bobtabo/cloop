@@ -106,11 +106,10 @@ describe('POST /api/admin/auth/login', () => {
     expect(response.status).toBe(200);
   });
 
-  it('拒否・停止されたアカウントは 403（account_not_active）', async () => {
+  it('拒否されたアカウントは 403（account_not_active）', async () => {
     const { app, admin } = setup();
     admin.accounts.add('rejected@example.test', 'guest', 'rejected');
-    admin.accounts.add('suspended@example.test', 'operator', 'suspended');
-    for (const email of ['rejected@example.test', 'suspended@example.test']) {
+    for (const email of ['rejected@example.test']) {
       const response = await app.request('/api/admin/auth/login', post(loginBody(`code-${email}`)));
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({ message: 'account_not_active' });
@@ -170,7 +169,7 @@ describe('GET /api/admin/auth/me', () => {
     expect((await app.request('/api/admin/auth/me', { headers: cookie })).status).toBe(401);
   });
 
-  it('拒否・停止されたら 401 にし、ログイン状態を消す', async () => {
+  it('拒否されたら 401 にし、ログイン状態を消す', async () => {
     const { app, admin, login } = setup();
     const { cookie } = await login();
     admin.accounts.byId(1)!.reject(new Date());

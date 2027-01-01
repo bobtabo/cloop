@@ -134,7 +134,7 @@ export class AdminService {
    *
    * @param accountId - ログイン状態のアカウントの ID
    * @returns アカウント
-   * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
+   * @throws UnauthenticatedError アカウントが無い・拒否されたとき
    */
   async findLoginAccount(accountId: number): Promise<Staff> {
     const account = await this.findById(accountId);
@@ -149,7 +149,7 @@ export class AdminService {
    * @param accountId - ログイン状態のアカウントの ID
    * @param role - 操作に要る権限
    * @returns アカウント
-   * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
+   * @throws UnauthenticatedError アカウントが無い・拒否されたとき
    * @throws InsufficientRoleError 権限が足りないとき
    */
   async requireRole(accountId: number, role: StaffRole): Promise<Staff> {

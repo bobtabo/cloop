@@ -41,7 +41,7 @@ export class AdminLogin {
    * @param dto - 入力の DTO
    * @returns ログインしたアカウント
    * @throws BusinessRuleError Google が確かめたメールアドレスが無いとき（invalid_authorization）
-   * @throws AccountNotActiveError 拒否・停止されたアカウントのとき
+   * @throws AccountNotActiveError 拒否されたアカウントのとき
    */
   async execute(dto: AdminLoginDto): Promise<AdminLoginVo> {
     const { email } = dto.identity;
@@ -74,7 +74,7 @@ export class AdminLogin {
         this.service.logger.info('staff_registered', { account_id: created.requiredId });
         return new AdminLoginVo({ account: created, isNew: true });
       }
-      // 拒否・停止されたアカウントは、ログインを記録しない
+      // 拒否されたアカウントは、ログインを記録しない
       if (!account.canLogin) return new AdminLoginVo({ account, isNew: false });
       account.recordLogin(dto.identity, email, now);
       await this.service.save(account);

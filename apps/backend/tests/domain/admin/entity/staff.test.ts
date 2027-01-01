@@ -14,10 +14,10 @@ describe('Staff', () => {
     const guest = accounts.add('guest@example.test');
     const operator = accounts.add('ope@example.test', 'operator', 'active');
     const administrator = accounts.add('boss@example.test', 'administrator', 'active');
-    const suspended = accounts.add('stop@example.test', 'administrator', 'suspended');
+    const rejected = accounts.add('stop@example.test', 'administrator', 'rejected');
     expect([guest.can('guest'), guest.can('operator')]).toEqual([true, false]);
     expect([operator.can('operator'), operator.can('administrator')]).toEqual([true, false]);
     expect(administrator.can('administrator')).toBe(true);
-    expect([suspended.canLogin, suspended.can('guest')]).toEqual([false, false]);
+    expect([rejected.canLogin, rejected.can('guest')]).toEqual([false, false]);
   });
 });
