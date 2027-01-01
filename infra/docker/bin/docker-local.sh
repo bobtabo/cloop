@@ -122,6 +122,21 @@ reset_state() {
     rm -f "${TF_DIR}/terraform.tfstate" "${TF_DIR}/terraform.tfstate.backup"
 }
 
+# LocalStack のコンテナが動いているか（動いていればリソースが残っている）
+localstack_running() {
+    [ "$(docker inspect -f '{{.State.Running}}' "$(read_env "${DOCKER_DIR}/.env" LOCALSTACK_CONTAINER)" 2> /dev/null)" = "true" ]
+}
+
+# LocalStack を新しく起動したときだけ、古い Terraform の状態を捨てる
+# 動いたままのときは状態を残し、今あるリソースを更新する（捨てると、残っているリソースの作成がぶつかる）
+reset_state_unless() {
+    if [ "$1" = "true" ]; then
+        echo "♻️  LocalStack が動いたままのため、今あるリソースを更新します。"
+    else
+        reset_state
+    fi
+}
+
 case "${1:-}" in
     env)
         for pair in "${DOCKER_DIR}/.env.example:${DOCKER_DIR}/.env" "${BACKEND_DIR}/.env.example:${BACKEND_DIR}/.env"; do
@@ -137,9 +152,11 @@ case "${1:-}" in
     up)
         check_tools
         require_env
+        running=false
+        if localstack_running; then running=true; fi
         compose up -d --wait
         wait_localstack
-        reset_state
+        reset_state_unless "${running}"
         deploy
         ;;
     deploy)
@@ -151,9 +168,11 @@ case "${1:-}" in
     start)
         check_tools
         require_env
+        running=false
+        if localstack_running; then running=true; fi
         compose start
         wait_localstack
-        reset_state
+        reset_state_unless "${running}"
         deploy
         ;;
     stop)
