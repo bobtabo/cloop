@@ -85,7 +85,7 @@ apps/frontend/
 │   │   ├── staff/              # アカウント一覧（モック）
 │   │   ├── approval/           # 利用申請（アカウントの承認・拒否）・承認履歴（モック）
 │   │   ├── maintenance/        # メンテナンス管理（モック）
-│   │   ├── debug/              # デバッグ（ダミーのアカウントで利用申請し、Slack の利用承認を試す）
+│   │   ├── debug/              # デバッグ（Slack 通知：ダミーのアカウントで利用申請し、Slack の利用承認を試す）
 │   │   └── policy/             # 利用規約・プライバシーポリシー（スマホアプリが開くページ）
 │   └── shared/                 # どの機能にも属さない共通処理
 │       ├── api/                # API の URL と API クライアント
@@ -97,37 +97,37 @@ apps/frontend/
     └── serve-static.mjs        # 静的エクスポートの配信（E2E 用）
 ```
 
-| ディレクトリ | 責務 |
-|---|---|
-| `src/app`・`features/*/components` | 画面（Presentation） |
-| `features/*/hooks` | 状態管理・画面のロジック（Application） |
-| `features/*/types` | 型（Domain） |
+| ディレクトリ                       | 責務                                    |
+| ---------------------------------- | --------------------------------------- |
+| `src/app`・`features/*/components` | 画面（Presentation）                    |
+| `features/*/hooks`                 | 状態管理・画面のロジック（Application） |
+| `features/*/types`                 | 型（Domain）                            |
 
 ### デザイン
 
 色・文字は `src/app/globals.css` の `@theme` に置いています。<br/>
 背景・文字・ブランドの色は、スマホアプリのテーマ（`apps/mobile/src/shared/theme`）と同じ値です。
 
-| トークン | Tailwind のクラスの例 |
-|---|---|
-| 色 | `bg-background`・`bg-surface`・`text-text-muted`・`text-primary`・`bg-primary-soft`・`border-border` |
-| 影 | `shadow-soft`・`shadow-control` |
-| 文字 | Noto Sans JP（`next/font` で取り込み、自前で配信する） |
+| トークン | Tailwind のクラスの例                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| 色       | `bg-background`・`bg-surface`・`text-text-muted`・`text-primary`・`bg-primary-soft`・`border-border` |
+| 影       | `shadow-soft`・`shadow-control`                                                                      |
+| 文字     | Noto Sans JP（`next/font` で取り込み、自前で配信する）                                               |
 
 ### メニュー
 
 サイドバーのメニューは `features/console/lib/menu.ts` の 1 か所で決め、メニュー・画面のパス・権限に使います。
 
-| 親のメニュー | 子のメニュー（パス） | 使える権限 |
-|---|---|---|
-| ユーザー管理（`/users`） | （無し） | Operator 以上 |
-| コンテンツ管理 | お知らせ（`/announcements`）・利用規約（`/policy-terms`）・プライバシーポリシー（`/policy-privacy`） | Operator 以上 |
-| アカウント管理 | アカウント一覧（`/staffs`）・利用申請（`/approvals`）・承認履歴（`/approval-history`） | Administrator |
-| メンテナンス管理（`/maintenance`） | （無し） | Administrator |
-| デバッグ（`/debug`） | （無し） | Administrator（`NEXT_PUBLIC_ADMIN_DEBUG=true` のときだけ出す） |
+| 親のメニュー                            | 子のメニュー（パス）                                                                                 | 使える権限                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ユーザー管理（`/users`）                | （無し）                                                                                             | Operator 以上                                                  |
+| コンテンツ管理                          | お知らせ（`/announcements`）・利用規約（`/policy-terms`）・プライバシーポリシー（`/policy-privacy`） | Operator 以上                                                  |
+| アカウント管理                          | アカウント一覧（`/staffs`）・利用申請（`/approvals`）・承認履歴（`/approval-history`）               | Administrator                                                  |
+| メンテナンス管理（`/maintenance`）      | （無し）                                                                                             | Administrator                                                  |
+| デバッグ > Slack 通知（`/debug-slack`） | （無し）                                                                                             | Administrator（`NEXT_PUBLIC_ADMIN_DEBUG=true` のときだけ出す） |
 
 - 利用申請・デバッグのほかの画面はモックです（仮のデータで、操作は保存しません）。
-- デバッグの画面では、ダミーのアカウントで利用申請し、Slack の利用承認を試せます（バックエンドの `ADMIN_DEBUG=true` も要ります）。
+- デバッグのメニューは、子のメニューに分けます。Slack 通知の画面では、ダミーのアカウントで利用申請し、Slack の利用承認を試せます（バックエンドの `ADMIN_DEBUG=true` も要ります）。
 
 - 子が 1 つのメニューは、親を開かずに、その画面へ直接移ります。
 - 親のメニューは、1 つだけ開くアコーディオンです。最初は、いまの画面を持つ親のメニューを開きます。
@@ -138,15 +138,15 @@ apps/frontend/
 
 ## :package: 主要パッケージ
 
-| パッケージ | 用途 |
-|---|---|
-| `next` | フレームワーク（App Router・静的エクスポート） |
-| `react` | UI ライブラリ |
-| `tailwindcss` | ユーティリティファースト CSS |
-| `lucide-react` | アイコン |
-| `@cloop/api` | API の型・API クライアント・エラーの文言（共通パッケージ） |
-| `vitest`・`@testing-library/react` | 単体テスト |
-| `@playwright/test` | E2E テスト |
+| パッケージ                         | 用途                                                       |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `next`                             | フレームワーク（App Router・静的エクスポート）             |
+| `react`                            | UI ライブラリ                                              |
+| `tailwindcss`                      | ユーティリティファースト CSS                               |
+| `lucide-react`                     | アイコン                                                   |
+| `@cloop/api`                       | API の型・API クライアント・エラーの文言（共通パッケージ） |
+| `vitest`・`@testing-library/react` | 単体テスト                                                 |
+| `@playwright/test`                 | E2E テスト                                                 |
 
 ## :rocket: セットアップ
 

@@ -17,18 +17,19 @@ export const HOME_PATH = '/home';
 /** サイドバーのホームの項目。 */
 export const HOME_ITEM = { label: 'ホーム', icon: Home } as const;
 
-/** デバッグのメニュー（Slack の利用承認を試す）。 */
+/** デバッグのメニュー（デバッグが増えていくため、子が 1 つでも開いて出す）。 */
 const DEBUG_GROUP: MenuGroup = {
   id: 'debug',
   label: 'デバッグ',
   icon: Bug,
   role: 'administrator',
-  children: [{ slug: 'debug', label: 'デバッグ' }],
+  children: [{ slug: 'debug-slack', label: 'Slack 通知' }],
+  submenu: true,
 };
 
 /**
  * サイドバーの親のメニューと、その子のメニュー（メニュー・画面のパスのもとにする）。
- * 子が 1 つのメニューは、親を開かずに、その画面へ直接移ります。
+ * 子が 1 つのメニューは、親を開かずに、その画面へ直接移ります（`submenu` のメニューを除く）。
  */
 export const MENU_GROUPS: readonly MenuGroup[] = [
   {
@@ -100,12 +101,12 @@ export function requiredRoleForPath(pathname: string): StaffRole {
  * 子が 1 つのメニューの、移る先のパスを返します。
  *
  * @param group - 親のメニュー
- * @returns 移る先のパス（子が 2 つ以上なら null）
+ * @returns 移る先のパス（子が 2 つ以上・サブメニューなら null）
  * @author satoshi.nagashiba@gmail.com
  */
 export function directPathOf(group: MenuGroup): string | null {
   const [only, ...rest] = group.children;
-  return only && rest.length === 0 ? `/${only.slug}` : null;
+  return only && rest.length === 0 && group.submenu !== true ? `/${only.slug}` : null;
 }
 
 /**

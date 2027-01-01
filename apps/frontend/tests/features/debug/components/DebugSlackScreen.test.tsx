@@ -8,7 +8,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DebugScreen } from '@/features/debug';
+import { DebugSlackScreen } from '@/features/debug';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -24,7 +24,7 @@ const staff = (id: number) => ({
   created_at: `2027-01-01T10:00:0${id}+09:00`,
 });
 
-describe('デバッグ', () => {
+describe('デバッグ（Slack 通知）', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -34,7 +34,7 @@ describe('デバッグ', () => {
     const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
     fetchMock.mockResolvedValueOnce(json(200, staff(1))).mockResolvedValueOnce(json(200, staff(2)));
     vi.stubGlobal('fetch', fetchMock);
-    render(<DebugScreen />);
+    render(<DebugSlackScreen />);
     await user.click(screen.getByRole('button', { name: '利用申請する' }));
     await user.click(await screen.findByRole('button', { name: '利用申請する' }));
     const rows = await screen.findAllByRole('row');
@@ -51,7 +51,7 @@ describe('デバッグ', () => {
       'fetch',
       vi.fn(() => Promise.resolve(json(404, { message: 'not_found' }))),
     );
-    render(<DebugScreen />);
+    render(<DebugSlackScreen />);
     await user.click(screen.getByRole('button', { name: '利用申請する' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });

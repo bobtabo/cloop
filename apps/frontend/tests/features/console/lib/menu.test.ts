@@ -13,6 +13,9 @@ describe('メニュー', () => {
     const [users, contents] = MENU_GROUPS;
     expect(users && directPathOf(users)).toBe('/users');
     expect(contents && directPathOf(contents)).toBeNull();
+    expect(
+      directPathOf({ ...contents!, children: [{ slug: 'debug-slack', label: 'Slack 通知' }], submenu: true }),
+    ).toBeNull();
   });
 
   it('パスの画面を持つ親のメニューを返す', () => {
@@ -23,6 +26,6 @@ describe('メニュー', () => {
 
   it('デバッグの画面は、メニューに出さないときも Administrator だけにする', () => {
     expect(MENU_GROUPS.some((group) => group.id === 'debug')).toBe(false);
-    expect(requiredRoleForPath('/debug')).toBe('administrator');
+    expect(requiredRoleForPath('/debug-slack')).toBe('administrator');
   });
 });

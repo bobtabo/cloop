@@ -23,18 +23,18 @@ import { useDebugStaffRegister } from '../hooks/useDebugStaffRegister';
 const timeOf = (value: string): string => value.slice(11, 19);
 
 /**
- * 管理サイトのデバッグの画面のコンポーネントです。
+ * 管理サイトのデバッグの、Slack の利用承認を試す画面のコンポーネントです。
  * ダミーのアカウントで利用申請し、Slack の利用承認を試します。
  *
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function DebugScreen() {
+export function DebugSlackScreen() {
   const { accounts, busy, error, register } = useDebugStaffRegister();
   return (
     <>
       <PageHeader
-        title="デバッグ"
+        title="Slack 通知"
         description="ローカルで、Slack の利用承認を試します。ボタンを押すたびに、ダミーの Google アカウントで利用申請し、Slack に通知します。"
       />
       <section className="mt-10 max-w-[760px] rounded-2xl border border-border bg-surface p-10 shadow-soft">
