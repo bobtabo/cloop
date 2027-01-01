@@ -4,4 +4,4 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-export { DebugScreen } from './components/DebugScreen';
+export { DebugSlackScreen } from './components/DebugSlackScreen';

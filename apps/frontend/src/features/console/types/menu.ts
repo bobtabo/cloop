@@ -27,4 +27,6 @@ export type MenuGroup = {
   role: StaffRole;
   /** 子のメニュー */
   children: readonly MenuLeaf[];
+  /** 子が 1 つでも、親を開いて子を出すか（これから子が増えるメニュー） */
+  submenu?: boolean;
 };
