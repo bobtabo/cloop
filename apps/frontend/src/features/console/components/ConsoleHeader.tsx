@@ -12,6 +12,7 @@ import { cx } from '@/shared/lib/cx';
 
 import { HOME_PATH } from '../lib/menu';
 import { AccountMenu, type AccountMenuProps } from './AccountMenu';
+import { EnvironmentBadge } from './EnvironmentBadge';
 
 type ConsoleHeaderProps = {
   /** サイドバーを折りたたんでいるか */
@@ -25,7 +26,7 @@ type ConsoleHeaderProps = {
 };
 
 /**
- * 管理サイトの上部（横長のロゴ・サイドバーの開閉・アカウントのメニュー）のコンポーネントです。
+ * 管理サイトの上部（横長のロゴ・サイドバーの開閉・環境・アカウントのメニュー）のコンポーネントです。
  *
  * @param props - サイドバーを折りたたんでいるか・開閉の処理・ログイン中の管理者・利用申請の件数
  * @returns 描画する要素
@@ -52,6 +53,9 @@ export function ConsoleHeader({ collapsed, onToggle, account, pendingCount }: Co
         >
           <PanelLeft className="size-8" strokeWidth={1.5} />
         </button>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center pl-6">
+        <EnvironmentBadge />
       </div>
       <div className="flex items-center gap-4 pr-6">
         {pendingCount > 0 && (
