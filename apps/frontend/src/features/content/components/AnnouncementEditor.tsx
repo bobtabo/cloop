@@ -53,18 +53,9 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
       <h1 className="mt-6 text-[34px] leading-none font-bold tracking-wide">
         {isNew ? 'お知らせを作る' : 'お知らせを編集'}
       </h1>
-      <div className="mt-10 grid grid-cols-[1fr_340px] items-start gap-8">
-        <div className="flex flex-col gap-6">
-          <div>
-            <label className={LABEL} htmlFor="announcement-title">
-              タイトル
-            </label>
-            <input id="announcement-title" defaultValue={isNew ? '' : target.title} className={INPUT} />
-          </div>
-          <RichTextEditor label="本文" editable body={isNew ? [] : (MOCK_ANNOUNCEMENT_BODY[target.id] ?? [])} />
-        </div>
-        <aside className={`${PANEL} flex flex-col gap-5 p-6`}>
-          <h2 className="text-lg font-bold">公開の設定</h2>
+      <section className={`${PANEL} mt-8 px-8 py-6`}>
+        <h2 className="text-lg font-bold">公開の設定</h2>
+        <div className="mt-4 grid grid-cols-[240px_240px_1fr_auto] items-end gap-4">
           <div>
             <label className={LABEL} htmlFor="announcement-start">
               公開の開始
@@ -87,16 +78,27 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
               className={INPUT}
             />
           </div>
-          {!isNew && <p className="text-sm text-text-muted">保存すると、第 {target.version + 1} 版になります。</p>}
-          <div className="flex flex-col gap-3">
-            <button type="button" onClick={() => onSave(true)} className={BUTTON_PRIMARY}>
-              公開する
-            </button>
+          <p className="pb-2.5 text-sm text-text-muted">
+            {!isNew && `保存すると、第 ${target.version + 1} 版になります。`}
+          </p>
+          <div className="flex gap-3">
             <button type="button" onClick={() => onSave(false)} className={BUTTON_SECONDARY}>
               下書きを保存
             </button>
+            <button type="button" onClick={() => onSave(true)} className={BUTTON_PRIMARY}>
+              公開する
+            </button>
           </div>
-        </aside>
+        </div>
+      </section>
+      <div className="mt-6 flex flex-col gap-6">
+        <div>
+          <label className={LABEL} htmlFor="announcement-title">
+            タイトル
+          </label>
+          <input id="announcement-title" defaultValue={isNew ? '' : target.title} className={INPUT} />
+        </div>
+        <RichTextEditor label="本文" editable body={isNew ? [] : (MOCK_ANNOUNCEMENT_BODY[target.id] ?? [])} />
       </div>
     </>
   );
