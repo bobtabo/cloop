@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { BADGE_TONES, type BadgeTone } from '../lib/badge-tones';
+import { type BadgeTone, SOLID_TONES } from '../lib/badge-tones';
 import { cx } from '../lib/cx';
 
 /** 絞り込みの選択肢。 */
@@ -15,7 +15,7 @@ export type FilterOption<Value extends string> = {
   label: string;
   /** 件数 */
   count?: number;
-  /** 選んだときの色（状態のバッジと同じ色にする、無ければ白） */
+  /** 選んだときの色（状態のバッジと同じ色の系統にする、無ければ紺） */
   tone?: BadgeTone;
 };
 
@@ -49,8 +49,7 @@ export function FilterTabs<Value extends string>({ label, options, value, onChan
           className={cx(
             'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
             option.value !== value && 'text-text-muted',
-            option.value === value &&
-              cx('font-bold shadow-control', option.tone ? BADGE_TONES[option.tone] : 'bg-surface text-primary'),
+            option.value === value && cx('font-bold shadow-control', SOLID_TONES[option.tone ?? 'blue']),
           )}
         >
           {option.label}
