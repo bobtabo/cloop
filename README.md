@@ -25,7 +25,7 @@
 - [アーキテクチャと開発方針](#-アーキテクチャと開発方針)
 - [プロジェクト構成](#-プロジェクト構成)
 - [ドキュメント・開発状況](#-ドキュメント開発状況)
-- [開発環境](#-開発環境)
+- [開発環境構築手順](#-開発環境構築手順)
 - [ライセンス](#-ライセンス)
 
 ## ✨ 主な機能（構想）
@@ -81,44 +81,6 @@ cloop は、自作の[認可サーバー](https://github.com/bobtabo/authorizati
 - 本番デプロイ用の Terraform や CD の実装は対象外です。
 - 生成 AI を開発に活用し、採用技術や設計判断、試行錯誤も記録します。
 - ソースコードは MIT ライセンスで公開しますが、第三者向けの運用環境やサポートは提供しません。
-
-### コーディング規約
-
-バックエンド・Web・スマホ・共通パッケージで共通の決まりです。
-
-#### ファイルの分け方
-
-- **`index.ts` はエクスポート専用**にします。実装・型定義は書かず、ほかのファイルを再エクスポートするだけにします（例：`packages/shared/src/date/index.ts` は `jst-date.ts` を再エクスポートするだけ）
-- **実装・型定義は、責務が分かる名前のファイル**に置きます（例：`error-messages.ts`・`validate-request.ts`・`wear-record.ts`）
-- **関連する型定義は、無理に 1 つずつのファイルに分けなくてよい**です（例：着用履歴の型をまとめた `wear-record.ts`）
-- 自動生成のファイル（`packages/api/src/generated`・`apps/backend/src/infrastructure/model`）は対象外です。ルーティングの画面のファイル（Expo Router の `apps/mobile/src/app/**`、Next.js の `apps/frontend/src/app/**`）は、ファイルの名前が画面のパス・役割を表す決まりのため対象外です
-
-#### テストの置き場所
-
-- **テストのコードは、`src/` と同じ階層の `tests/` に置きます**。`src/` には実装のコードだけを置きます
-- `tests/` の下は、原則としてテストの対象のディレクトリ構成に合わせます（例：`apps/backend/src/support/cache/keys.ts` のテストは `apps/backend/tests/support/cache/keys.test.ts`）
-- テスト専用の偽物・ヘルパー・セットアップも `tests/` に置きます（例：`apps/backend/tests/helpers/`・`apps/backend/tests/integration/`・`apps/mobile/tests/setup.ts`）
-- 開発用のスクリプト（`scripts/`）のテストは `tests/scripts/` に置きます
-- E2E テストは `apps/frontend/e2e/` に置きます
-
-#### コメントの書き方
-
-TypeScript のファイルは、すべて次の形でコメントを書きます（OpenAPI から生成する `packages/api/src/generated` は除きます）。
-
-- **ファイルコメント**：ファイルの先頭に、次のブロックコメントを置きます（DBML から生成するモデルも、生成スクリプトが付けます）
-
-  ```ts
-  /**
-   * This is a program developed by BobTabo.
-   *
-   * Copyright (c) 2026 BobTabo. All Rights Reserved.
-   */
-  ```
-
-- **クラス・インタフェース**：TSDoc で「○○クラスです。」「○○インターフェースです。」と書き、`@author` を付けます
-- **メソッド・関数**：TSDoc で「○○します。」「○○を返します。」と書き、引数は `@param 名前 - 説明`、戻り値は `@returns`、投げる例外は `@throws` に書きます。コンストラクターは「コンストラクタです。」と書きます
-- **インタフェース・親クラスのメソッドの実装**：説明を繰り返さず、`{@inheritDoc UserRepository.findById}` で元の説明を引き継ぎます
-- テストのファイルは、ファイルコメントだけを書きます
 
 ## 📁 プロジェクト構成
 
@@ -180,21 +142,161 @@ cloop/
 | [note（開発記録）](https://note.com/_bobtabo_/m/m701ac19e7dee) | 企画から開発までの試行錯誤を記事で公開。 |
 | [認可サーバー](https://github.com/bobtabo/authorization) | 本プロダクトが利用する独立した認証・認可基盤。 |
 
-## 🚀 開発環境
+## 🚀 開発環境構築手順
 
-Node.js 24（`.nvmrc`）・pnpm・Docker・Terraform を使います。コマンドはリポジトリのルートで実行します。
+> [!NOTE]
+> コマンドは、特に指定がない限り、リポジトリのルートで実行します。
+
+### 前提
+
+次のツールを入れておきます。
+
+| ツール | 用途 |
+|:---|:---|
+| Node.js 24（`.nvmrc`）・pnpm | アプリのビルド・実行 |
+| Docker（Docker Desktop） | MySQL・Valkey・LocalStack のコンテナ |
+| Terraform | LocalStack に API Gateway・Lambda・S3・SQS を作る |
+| AWS CLI | 認可サーバーの API Gateway の ID を取る |
+| Xcode・Android Studio | スマホアプリのシミュレーター・エミュレーター |
+| ngrok | Slack・スマホの実機から LocalStack に接続する |
+
+ホストのポート 3001（管理サイト）・3307（MySQL）・6380（Valkey）・4567（LocalStack）・8787（バックエンド）を使います。
+
+外部のサービスは、試す機能に合わせて用意します。<br/>
+無いものは、ログインできない・偽物（スタブ）で動くなど、その機能だけが使えません。
+
+| サービス | 使う機能 | 詳しい手順 |
+|:---|:---|:---|
+| Google Cloud Console（管理サイト用の「ウェブ アプリケーション」のクライアント） | 管理サイトのログイン | [`apps/frontend/`](./apps/frontend/README.md) |
+| 認可サーバー（[authorization](https://github.com/bobtabo/authorization)） | スマホアプリのログイン（JWT の発行・検証） | [`infra/docker/`](./infra/docker/README.md) |
+| Google・LINE・Amazon のローカル用のアプリ | スマホアプリのソーシャルログイン | [#152](https://github.com/bobtabo/cloop/issues/152) |
+| Slack App | 管理サイトの利用申請の通知・Slack からの承認 | [`apps/backend/`](./apps/backend/README.md) |
+| Gemini API | AI 画像解析・コーディネート提案 | [`apps/backend/`](./apps/backend/README.md) |
+| 楽天市場・Yahoo!ショッピング | 商品検索 | [`apps/backend/`](./apps/backend/README.md) |
+
+### 1. リポジトリのクローン
+
+```bash
+git clone https://github.com/bobtabo/cloop.git
+cd cloop
+```
+
+### 2. 依存パッケージのインストール
 
 ```bash
 pnpm install
-pnpm local env     # .env を作る
-pnpm local up      # MySQL・Valkey・LocalStack を起動し、API Gateway・Lambda・S3・SQS を作る
-pnpm local check   # API の動作を確かめる
 ```
 
-詳しい手順（停止・破棄、認可サーバーとの接続、スマホの実機からの接続）は [`infra/docker/`](./infra/docker/README.md) を参照してください。<br/>
-各アプリの起動は、それぞれの README を参照してください。
+### 3. 環境変数の設定
 
-現時点では雛形だけで、業務機能はまだ実装していません。
+`infra/docker/local/.env` と `apps/backend/.env` を作り、管理サイト・スマホアプリの `.env.local` をコピーします（どれもコミットしません）。
+
+```bash
+pnpm local env
+cp apps/frontend/.env.example apps/frontend/.env.local
+cp apps/mobile/.env.example apps/mobile/.env.local
+```
+
+用意した外部のサービスの値を書きます。
+
+- `apps/backend/.env`：`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`（管理サイトのログイン）、`SLACK_*`・`GEMINI_*`・`RAKUTEN_*`・`YAHOO_CLIENT_ID`・ソーシャルログインの値
+- `apps/frontend/.env.local`：`NEXT_PUBLIC_GOOGLE_CLIENT_ID`（`GOOGLE_ADMIN_CLIENT_ID` と同じ値）
+- `apps/mobile/.env.local`：接続先の URL・ソーシャルログインのクライアント ID
+
+> 各値の意味は、[`apps/backend/`](./apps/backend/README.md)・[`apps/frontend/`](./apps/frontend/README.md)・[`apps/mobile/`](./apps/mobile/README.md) の「環境変数」を参照してください。
+
+### 4. コンテナの起動
+
+MySQL・Valkey・LocalStack を起動し、LocalStack に API Gateway・Lambda（API・ワーカー）・S3・SQS を作ります。
+
+```bash
+pnpm local up
+pnpm local check   # API Gateway → Lambda を通してヘルスチェックを呼ぶ
+```
+
+> 停止・再開・破棄は [`infra/docker/`](./infra/docker/README.md) を参照してください。
+
+### 5. 認可サーバーとの接続
+
+認可サーバーを起動してから、その API Gateway の URL を `apps/backend/.env` に書き込みます。<br/>
+認可サーバーに cloop をクライアントとして登録して得た `AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` も書き、Lambda に反映します。
+
+```bash
+pnpm local:auth
+pnpm local deploy
+```
+
+> 詳しくは [`infra/docker/`](./infra/docker/README.md) の「認可サーバーとの接続」を参照してください。
+
+### 6. データベースの準備
+
+マイグレーションでテーブルを作り、開発用のデータ（スマホアプリの利用者 1 人と、そのクローゼット・着用履歴）を入れます。
+
+```bash
+pnpm --filter @cloop/backend db:migrate
+pnpm --filter @cloop/backend db:seed
+```
+
+> 詳しくは [`apps/backend/`](./apps/backend/README.md) の「データベースの準備」を参照してください。
+
+### 7. LocalStack の公開
+
+別のターミナルで、LocalStack の API Gateway（4567）を ngrok で公開します。<br/>
+Slack のボタンの操作と、スマホの実機からの接続は、この URL を通ります。
+
+```bash
+ngrok http 4567
+```
+
+表示された ngrok の URL を使って、Slack App の「Interactivity & Shortcuts」の Request URL に次の URL を入れて保存します。
+
+```text
+https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api/admin/slack/interactions
+```
+
+> Slack App の作り方は [`apps/backend/`](./apps/backend/README.md) の「Slack 連携（運用の通知）」、ngrok の詳しい使い方は [`infra/docker/`](./infra/docker/README.md) の「スマホの実機から接続する」を参照してください。
+
+### 8. バックエンドの起動
+
+別のターミナルで、ホストで API を動かします（`http://localhost:8787/api/health` で確かめられます）。<br/>
+`.env` を変えたときは、起動し直します。
+
+```bash
+pnpm backend
+```
+
+非同期のジョブ（画像解析・提案・Slack への通知）は、LocalStack のワーカーの Lambda が処理します。<br/>
+`.env` やワーカーのコードを変えたときは、`pnpm local deploy` で反映します。
+
+### 9. 管理サイトの起動と、管理者（1人目）の承認
+
+別のターミナルで管理サイトを起動し、`http://localhost:3001` を開きます。
+
+```bash
+pnpm frontend
+```
+
+管理サイトに Google でログインすると、アカウントが利用申請中（Guest）で登録されます。<br/>
+ログインしたあとに、そのアカウントのメールアドレスを指定して、次のコマンドで 1人目の管理者にします（2 人目からは、管理サイト・Slack で利用承認します）。
+
+```bash
+pnpm --filter @cloop/backend admin:bootstrap --email <管理サイトにログインした Google アカウントのメールアドレス>
+```
+
+管理サイトを読み込み直すと、業務のメニューと「アカウント管理」が出ます。
+
+> 詳しくは [`apps/frontend/`](./apps/frontend/README.md) を参照してください。
+
+### 10. スマホアプリの起動
+
+別のターミナルで Expo の開発サーバーを起動し、`i`（iOS のシミュレーター）・`a`（Android のエミュレーター）で開きます。<br/>
+iOS のシミュレーターはホストのバックエンド（`http://localhost:8787/api`）に、実機・Android のエミュレーターは手順 7 の ngrok の URL につなぎます。
+
+```bash
+pnpm mobile
+```
+
+> 接続先の設定（`EXPO_PUBLIC_API_BASE_URL`）と、ソーシャルログインの設定は [`apps/mobile/`](./apps/mobile/README.md) を参照してください。
 
 ## 📄 ライセンス
 
