@@ -14,7 +14,12 @@ import { BUTTON_PRIMARY, TABLE, TABLE_HEAD, TD, TH, TR } from '@/shared/lib/ui-s
 
 import { useDebugStaffRegister } from '../hooks/useDebugStaffRegister';
 
-/** 日時を、表示の形（HH:mm:ss）にします。 */
+/**
+ * 日時を、表示の形（HH:mm:ss）にします。
+ *
+ * @param value - API の日時（ISO 8601）
+ * @returns 表示の形の時刻
+ */
 const timeOf = (value: string): string => value.slice(11, 19);
 
 /**
