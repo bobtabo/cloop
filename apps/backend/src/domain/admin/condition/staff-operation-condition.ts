@@ -4,32 +4,37 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ApprovalChannel, ApprovalResult } from '@cloop/shared';
+import type { ApprovalChannel, StaffOperationType, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
-import type { StaffApprovalFields } from '../entity/staff-approval';
+import type { StaffOperationFields } from '../entity/staff-operation';
 
 /**
- * 利用承認の記録（staff_approvals）の検索条件クラスです。
- * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
+ * アカウントへの操作の記録（staff_operations）の検索条件クラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class StaffApprovalCondition {
+export class StaffOperationCondition {
   readonly id: number | null = null;
   readonly staffId: number | null = null;
-  readonly result: ApprovalResult | null = null;
-  readonly approverStaffId: number | null = null;
+  readonly operation: StaffOperationType | null = null;
+  readonly fromRole: StaffRole | null = null;
+  readonly toRole: StaffRole | null = null;
+  readonly operatorStaffId: number | null = null;
   readonly channel: ApprovalChannel | null = null;
-  readonly decidedAt: Date | null = null;
+  readonly operatedAt: Date | null = null;
   readonly createdAt: Date | null = null;
+  /** 1 ページの件数（null はすべて）。 */
+  readonly limit: number | null = null;
+  /** ページ番号（1 から）。 */
+  readonly page: number | null = null;
 
   /**
    * コンストラクタです。
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<StaffApprovalFields> = {}) {
+  constructor(fields: Partial<StaffOperationFields & { limit: number; page: number }> = {}) {
     assign(this, fields);
   }
 }

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { StaffCondition } from '../../../domain/admin/condition/staff-condition';
 import { Staff, type StaffFields } from '../../../domain/admin/entity/staff';
@@ -17,13 +17,17 @@ import type { DrizzleTransactionRunner } from '../drizzle-transaction-runner';
 import { isDuplicateEntry } from '../errors';
 
 /**
- * 条件の WHERE 句を作ります（列の条件が無ければ、すべて）。
+ * 条件の WHERE を返します（条件が無ければ undefined）。
  *
  * @param condition - 検索条件
- * @returns WHERE 句（すべてのときは undefined）
+ * @returns WHERE の式
  */
 const whereOf = (condition: StaffCondition) =>
-  hasColumnConditions(staffs, condition) ? conditionWhere(staffs, condition) : undefined;
+  and(
+    hasColumnConditions(staffs, condition) ? conditionWhere(staffs, condition) : undefined,
+    condition.ids === null ? undefined : inArray(staffs.id, [...condition.ids]),
+    condition.excludeDeleted ? isNull(staffs.deletedAt) : undefined,
+  );
 
 /**
  * 行からエンティティを作ります（権限・利用状態の列は、区分値の値だけを書き込む）。
@@ -59,7 +63,7 @@ export class DrizzleStaffRepository implements StaffRepository {
    * {@inheritDoc StaffRepository.findById}
    */
   async findById(condition: StaffCondition): Promise<Staff | null> {
-    const [row] = await this.db.select().from(staffs).where(conditionWhere(staffs, condition)).limit(1);
+    const [row] = await this.db.select().from(staffs).where(whereOf(condition)).limit(1);
     return row ? toEntity(row) : null;
   }
 
@@ -67,7 +71,7 @@ export class DrizzleStaffRepository implements StaffRepository {
    * {@inheritDoc StaffRepository.lockById}
    */
   async lockById(condition: StaffCondition): Promise<Staff | null> {
-    const [row] = await this.db.select().from(staffs).where(conditionWhere(staffs, condition)).for('update');
+    const [row] = await this.db.select().from(staffs).where(whereOf(condition)).for('update');
     return row ? toEntity(row) : null;
   }
 

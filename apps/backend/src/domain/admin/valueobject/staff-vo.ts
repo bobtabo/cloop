@@ -24,6 +24,8 @@ export class StaffVo {
   /** 登録日時（利用申請の日時）。 */
   readonly createdAt!: Date;
   readonly lastLoginAt!: Date | null;
+  /** 拒否したアカウントに、再申請を許可したか。 */
+  readonly reapplyAllowed!: boolean;
 
   /**
    * コンストラクタです。

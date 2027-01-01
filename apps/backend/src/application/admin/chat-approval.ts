@@ -90,14 +90,14 @@ export class ChatApproval {
       this.service.findById(dto.accountId),
     ]);
     const retried =
-      last?.channel === 'slack' && last.approverStaffId === approver.requiredId && last.result === dto.result;
+      last?.channel === 'slack' && last.operatorStaffId === approver.requiredId && last.operation === dto.result;
     if (!retried || account === null) return { kind: 'already_decided' };
     return {
       kind: 'decided',
       result: dto.result,
       accountName: account.displayName,
       approverName: approver.displayName,
-      decidedAt: last.decidedAt,
+      decidedAt: last.operatedAt,
     };
   }
 }

@@ -14,7 +14,7 @@ import { AccountCleanup } from './application/job/account-cleanup';
 import type { ChatNotifier } from './domain/notification/gateway/chat-notifier';
 import { SlackChatNotifier } from './infrastructure/gateway/slack/slack-chat-notifier';
 import { StubChatNotifier } from './infrastructure/gateway/stub/stub-chat-notifier';
-import { DrizzleStaffApprovalRepository } from './infrastructure/persistence/repository/drizzle-staff-approval-repository';
+import { DrizzleStaffOperationRepository } from './infrastructure/persistence/repository/drizzle-staff-operation-repository';
 import { DrizzleStaffRepository } from './infrastructure/persistence/repository/drizzle-staff-repository';
 import { AccountCleanupService } from './application/job/account-cleanup-service';
 import { ItemAnalysisRunDto } from './application/item-analysis/dto/item-analysis-run-dto';
@@ -81,7 +81,7 @@ const chatNotifier: ChatNotifier = infra.config.slack
   : new StubChatNotifier(infra.logger);
 const adminService = new AdminService({
   accounts: new DrizzleStaffRepository(infra.transactions),
-  approvals: new DrizzleStaffApprovalRepository(infra.transactions),
+  operations: new DrizzleStaffOperationRepository(infra.transactions),
   now: () => new Date(),
   logger: infra.logger,
 });

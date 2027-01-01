@@ -4,13 +4,13 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ApprovalChannel, ApprovalResult, StaffRole } from '@cloop/shared';
+import type { ApprovalChannel, ApprovalResult, StaffOperationType, StaffRole } from '@cloop/shared';
 
-import { StaffApprovalCondition } from '../../domain/admin/condition/staff-approval-condition';
 import { StaffCondition } from '../../domain/admin/condition/staff-condition';
+import { StaffOperationCondition } from '../../domain/admin/condition/staff-operation-condition';
 import type { Staff } from '../../domain/admin/entity/staff';
-import { StaffApproval } from '../../domain/admin/entity/staff-approval';
-import type { StaffApprovalRepository } from '../../domain/admin/repository/staff-approval-repository';
+import { StaffOperation } from '../../domain/admin/entity/staff-operation';
+import type { StaffOperationRepository } from '../../domain/admin/repository/staff-operation-repository';
 import type { StaffRepository } from '../../domain/admin/repository/staff-repository';
 import { ConflictError } from '../../errors/conflict-error';
 import { InsufficientRoleError } from '../../errors/insufficient-role-error';
@@ -21,7 +21,7 @@ import type { Logger } from '../../support/logging/logger';
 /** Service の依存。 */
 export type AdminServiceDeps = {
   accounts: StaffRepository;
-  approvals: StaffApprovalRepository;
+  operations: StaffOperationRepository;
   now: () => Date;
   logger: Logger;
 };
@@ -167,7 +167,7 @@ export class AdminService {
    */
   async findAdministratorByEmail(email: string): Promise<Staff | null> {
     const accounts = await this.deps.accounts.findByCondition(
-      new StaffCondition({ email, role: 'administrator', status: 'active' }),
+      new StaffCondition({ email, role: 'administrator', status: 'active', excludeDeleted: true }),
     );
     return accounts[0] ?? null;
   }
@@ -211,55 +211,115 @@ export class AdminService {
     if (result === 'approved') target.approve(now);
     else target.reject(now);
     await this.deps.accounts.update(target);
-    await this.recordApproval(target, result, approver, channel, now);
+    await this.recordOperation(target, result, approver, channel, now);
     return target;
   }
 
   /**
-   * 承認の記録を残します。
+   * アカウントへの操作の記録を残します。
    *
-   * @param target - 承認・拒否したアカウント
-   * @param result - 承認・拒否
-   * @param approver - 承認者（最初の Administrator の登録のコマンドは null）
+   * @param target - 操作されたアカウント
+   * @param operation - 操作
+   * @param operator - 操作したアカウント（最初の Administrator の登録のコマンドは null）
    * @param channel - 操作した場所
-   * @param now - 承認日時
+   * @param now - 操作日時
+   * @param roles - 権限の変更のときの、変える前と変えたあとの権限
    */
-  async recordApproval(
+  async recordOperation(
     target: Staff,
-    result: ApprovalResult,
-    approver: Staff | null,
+    operation: StaffOperationType,
+    operator: Staff | null,
     channel: ApprovalChannel,
     now: Date,
+    roles: { fromRole: StaffRole; toRole: StaffRole } | null = null,
   ): Promise<void> {
-    await this.deps.approvals.create(
-      new StaffApproval({
+    await this.deps.operations.create(
+      new StaffOperation({
         id: null,
         staffId: target.requiredId,
-        result,
-        approverStaffId: approver?.requiredId ?? null,
+        operation,
+        fromRole: roles?.fromRole ?? null,
+        toRole: roles?.toRole ?? null,
+        operatorStaffId: operator?.requiredId ?? null,
         channel,
-        decidedAt: now,
+        operatedAt: now,
         createdAt: now,
       }),
     );
-    this.logger.info('staff_decided', {
+    this.logger.info('staff_operated', {
       account_id: target.requiredId,
-      result,
-      approver_id: approver?.requiredId ?? null,
+      operation,
+      operator_id: operator?.requiredId ?? null,
       channel,
     });
   }
 
   /**
-   * アカウントの最後の利用承認の記録を返します。
+   * アカウントの最後の利用承認（承認・拒否）の記録を返します。
    *
    * @param accountId - アカウントの ID
    * @returns 最後の記録。
    * 無ければ null
    */
-  async findLastApproval(accountId: number): Promise<StaffApproval | null> {
-    const approvals = await this.deps.approvals.findByCondition(new StaffApprovalCondition({ staffId: accountId }));
-    return approvals.at(-1) ?? null;
+  async findLastApproval(accountId: number): Promise<StaffOperation | null> {
+    const operations = await this.deps.operations.findByCondition(new StaffOperationCondition({ staffId: accountId }));
+    return operations.find((row) => row.operation === 'approved' || row.operation === 'rejected') ?? null;
+  }
+
+  /**
+   * 操作の記録の 1 ページと全件数を返します。
+   *
+   * @param condition - 検索条件（`limit`・`page` を含む）
+   * @returns そのページの記録と全件数
+   */
+  async listOperations(condition: StaffOperationCondition): Promise<{ operations: StaffOperation[]; total: number }> {
+    const [operations, total] = await Promise.all([
+      this.deps.operations.findByCondition(condition),
+      this.deps.operations.countByCondition(condition),
+    ]);
+    return { operations, total };
+  }
+
+  /**
+   * ID のアカウントを返します（論理削除したアカウントも含む、操作の記録の名前に使う）。
+   *
+   * @param ids - アカウントの ID
+   * @returns アカウントの一覧
+   */
+  findByIds(ids: readonly number[]): Promise<Staff[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.deps.accounts.findByCondition(new StaffCondition({ ids }));
+  }
+
+  /**
+   * 操作する相手のアカウントをロックして返します（削除したアカウントは無いものとする、トランザクションの中で呼びます）。
+   *
+   * @param targetId - 相手のアカウントの ID
+   * @param operator - 操作するアカウント
+   * @returns 相手のアカウント
+   * @throws NotFoundError アカウントが無い・削除したとき
+   * @throws ConflictError 自分自身のとき（self_operation）
+   */
+  async lockTarget(targetId: number, operator: Staff): Promise<Staff> {
+    const target = await this.deps.accounts.lockById(new StaffCondition({ id: targetId, excludeDeleted: true }));
+    if (target === null) throw new NotFoundError();
+    if (target.requiredId === operator.requiredId) throw new ConflictError('self_operation');
+    return target;
+  }
+
+  /**
+   * 相手が最後の利用中の Administrator なら、権限を下げる・削除する操作を止めます（トランザクションの中で呼びます）。
+   * 利用中の Administrator の範囲をロックし、2 人を同時に下げて 0 人にならないようにします。
+   *
+   * @param target - 相手のアカウント
+   * @throws ConflictError 最後の利用中の Administrator のとき（last_administrator）
+   */
+  async keepLastAdministrator(target: Staff): Promise<void> {
+    if (target.role !== 'administrator' || target.status !== 'active') return;
+    const administrators = await this.deps.accounts.findByCondition(
+      new StaffCondition({ role: 'administrator', status: 'active', excludeDeleted: true, forUpdate: true }),
+    );
+    if (administrators.length <= 1) throw new ConflictError('last_administrator');
   }
 
   /**
@@ -270,7 +330,7 @@ export class AdminService {
    */
   async hasAdministrator(): Promise<boolean> {
     const accounts = await this.deps.accounts.findByCondition(
-      new StaffCondition({ role: 'administrator', status: 'active', forUpdate: true }),
+      new StaffCondition({ role: 'administrator', status: 'active', excludeDeleted: true, forUpdate: true }),
     );
     return accounts.length > 0;
   }

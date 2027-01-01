@@ -18,7 +18,7 @@ import { createLogger } from '../src/infrastructure/logging/logger';
 import { connectionConfigFromEnv } from '../src/infrastructure/persistence/connection';
 import { createDatabase } from '../src/infrastructure/persistence/database';
 import { DrizzleTransactionRunner } from '../src/infrastructure/persistence/drizzle-transaction-runner';
-import { DrizzleStaffApprovalRepository } from '../src/infrastructure/persistence/repository/drizzle-staff-approval-repository';
+import { DrizzleStaffOperationRepository } from '../src/infrastructure/persistence/repository/drizzle-staff-operation-repository';
 import { DrizzleStaffRepository } from '../src/infrastructure/persistence/repository/drizzle-staff-repository';
 
 const { values } = parseArgs({ options: { email: { type: 'string' } } });
@@ -32,7 +32,7 @@ const database = createDatabase(connectionConfigFromEnv(process.env), { connecti
 const transactions = new DrizzleTransactionRunner(database.db);
 const service = new AdminService({
   accounts: new DrizzleStaffRepository(transactions),
-  approvals: new DrizzleStaffApprovalRepository(transactions),
+  operations: new DrizzleStaffOperationRepository(transactions),
   now: () => new Date(),
   logger: createLogger({ level: 'warn', env: process.env.APP_ENV ?? 'local' }),
 });

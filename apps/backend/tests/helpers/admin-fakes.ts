@@ -6,12 +6,12 @@
 
 import type { StaffStatus, StaffRole } from '@cloop/shared';
 
-import type { StaffApprovalCondition } from '../../src/domain/admin/condition/staff-approval-condition';
 import type { StaffCondition } from '../../src/domain/admin/condition/staff-condition';
+import type { StaffOperationCondition } from '../../src/domain/admin/condition/staff-operation-condition';
 import { Staff } from '../../src/domain/admin/entity/staff';
-import { StaffApproval } from '../../src/domain/admin/entity/staff-approval';
+import { StaffOperation } from '../../src/domain/admin/entity/staff-operation';
 import type { AdminAuthVerifier } from '../../src/domain/admin/gateway/admin-auth-verifier';
-import type { StaffApprovalRepository } from '../../src/domain/admin/repository/staff-approval-repository';
+import type { StaffOperationRepository } from '../../src/domain/admin/repository/staff-operation-repository';
 import type { StaffRepository } from '../../src/domain/admin/repository/staff-repository';
 import type { ChatNotifier } from '../../src/domain/notification/gateway/chat-notifier';
 import type { ChatRequestVerifier } from '../../src/domain/notification/gateway/chat-request-verifier';
@@ -39,15 +39,19 @@ export class MemoryStaffRepository implements StaffRepository {
       lastLoginAt: null,
       createdAt: now,
       updatedAt: now,
+      reapplyAllowed: false,
+      deletedAt: null,
     });
     this.rows.push(account);
     return account;
   }
 
   private matches(condition: StaffCondition): Staff[] {
-    const keys = ['id', 'googleUserId', 'email', 'role', 'status'] as const;
+    const keys = ['id', 'googleUserId', 'email', 'role', 'status', 'reapplyAllowed'] as const;
     return this.rows
       .filter((row) => keys.every((key) => condition[key] === null || row[key] === condition[key]))
+      .filter((row) => condition.ids === null || condition.ids.includes(row.requiredId))
+      .filter((row) => !condition.excludeDeleted || row.deletedAt === null)
       .map((row) => new Staff({ ...row }));
   }
 
@@ -97,15 +101,29 @@ export class MemoryStaffRepository implements StaffRepository {
   }
 }
 
-export class MemoryStaffApprovalRepository implements StaffApprovalRepository {
-  readonly rows: StaffApproval[] = [];
+export class MemoryStaffOperationRepository implements StaffOperationRepository {
+  readonly rows: StaffOperation[] = [];
 
-  findByCondition(condition: StaffApprovalCondition): Promise<StaffApproval[]> {
-    return Promise.resolve(this.rows.filter((row) => condition.staffId === null || row.staffId === condition.staffId));
+  private matches(condition: StaffOperationCondition): StaffOperation[] {
+    const keys = ['staffId', 'operation'] as const;
+    return this.rows
+      .filter((row) => keys.every((key) => condition[key] === null || row[key] === condition[key]))
+      .sort((a, b) => b.operatedAt.getTime() - a.operatedAt.getTime() || (b.id ?? 0) - (a.id ?? 0));
   }
 
-  create(approval: StaffApproval): Promise<StaffApproval> {
-    const created = new StaffApproval({ ...approval, id: this.rows.length + 1 });
+  findByCondition(condition: StaffOperationCondition): Promise<StaffOperation[]> {
+    const rows = this.matches(condition);
+    if (condition.limit === null) return Promise.resolve(rows);
+    const start = ((condition.page ?? 1) - 1) * condition.limit;
+    return Promise.resolve(rows.slice(start, start + condition.limit));
+  }
+
+  countByCondition(condition: StaffOperationCondition): Promise<number> {
+    return Promise.resolve(this.matches(condition).length);
+  }
+
+  create(operation: StaffOperation): Promise<StaffOperation> {
+    const created = new StaffOperation({ ...operation, id: this.rows.length + 1 });
     this.rows.push(created);
     return Promise.resolve(created);
   }
@@ -159,7 +177,7 @@ export function fakeAdminDeps() {
   return {
     verifier: fakeAdminAuthVerifier,
     accounts: new MemoryStaffRepository(),
-    approvals: new MemoryStaffApprovalRepository(),
+    operations: new MemoryStaffOperationRepository(),
     chatVerifier: fakeChatVerifier,
     jobQueue: new MemoryJobQueue(),
   };

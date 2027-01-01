@@ -10,7 +10,7 @@ import type { ProductSearcher } from './domain/product/gateway/product-searcher'
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
-import type { StaffApprovalRepository } from './domain/admin/repository/staff-approval-repository';
+import type { StaffOperationRepository } from './domain/admin/repository/staff-operation-repository';
 import type { StaffRepository } from './domain/admin/repository/staff-repository';
 import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
@@ -92,7 +92,7 @@ export type AppDependencies = {
     /** 管理サイトの Google のログインの検証。 */
     verifier: AdminAuthVerifier;
     accounts: StaffRepository;
-    approvals: StaffApprovalRepository;
+    operations: StaffOperationRepository;
     /** Slack の署名の確認（Slack App の設定が無ければ null）。 */
     chatVerifier: ChatRequestVerifier | null;
     /** 利用申請の通知・Slack の操作のキュー。 */

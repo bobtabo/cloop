@@ -17,6 +17,8 @@ export class AdminLoginVo {
   readonly account!: Staff;
   /** 初回ログインで登録したか。 */
   readonly isNew!: boolean;
+  /** 利用申請したか（初回ログイン・再申請の許可のあとのログイン、利用申請を通知する）。 */
+  readonly applied!: boolean;
 
   /**
    * コンストラクタです。

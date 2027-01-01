@@ -4,35 +4,41 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ApprovalChannel, ApprovalResult } from '@cloop/shared';
+import type { ApprovalChannel, StaffOperationType, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
 
-/** 利用承認の記録の列（staff_approvals）。 */
-export type StaffApprovalFields = {
+/** アカウントへの操作の記録の列（staff_operations）。 */
+export type StaffOperationFields = {
   /** 未登録は null。 */
   id: number | null;
   staffId: number;
-  result: ApprovalResult;
+  operation: StaffOperationType;
+  /** 権限の変更のときだけ。 */
+  fromRole: StaffRole | null;
+  /** 権限の変更のときだけ。 */
+  toRole: StaffRole | null;
   /** 最初の Administrator の登録のコマンドは null。 */
-  approverStaffId: number | null;
+  operatorStaffId: number | null;
   channel: ApprovalChannel;
-  decidedAt: Date;
+  operatedAt: Date;
   createdAt: Date;
 };
 
 /**
- * 利用承認の記録（staff_approvals の 1 行）のエンティティクラスです。
+ * アカウントへの操作の記録（staff_operations の 1 行）のエンティティクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class StaffApproval {
+export class StaffOperation {
   id!: number | null;
   staffId!: number;
-  result!: ApprovalResult;
-  approverStaffId!: number | null;
+  operation!: StaffOperationType;
+  fromRole!: StaffRole | null;
+  toRole!: StaffRole | null;
+  operatorStaffId!: number | null;
   channel!: ApprovalChannel;
-  decidedAt!: Date;
+  operatedAt!: Date;
   createdAt!: Date;
 
   /**
@@ -40,7 +46,18 @@ export class StaffApproval {
    *
    * @param fields - 列の値
    */
-  constructor(fields: StaffApprovalFields) {
+  constructor(fields: StaffOperationFields) {
     assign(this, fields);
+  }
+
+  /**
+   * 登録済みの ID を返します。
+   *
+   * @returns 記録の ID
+   * @throws Error 未登録のとき（呼び出しの誤り）
+   */
+  get requiredId(): number {
+    if (this.id === null) throw new Error('未登録の記録です');
+    return this.id;
   }
 }
