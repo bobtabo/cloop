@@ -16,3 +16,4 @@ export * from './wear-records';
 export * from './wear-record-items';
 export * from './staffs';
 export * from './staff-operations';
+export * from './maintenances';
