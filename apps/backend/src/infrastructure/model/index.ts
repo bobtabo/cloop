@@ -13,5 +13,5 @@ export * from './item-images';
 export * from './item-products';
 export * from './wear-records';
 export * from './wear-record-items';
-export * from './management-accounts';
-export * from './management-account-approvals';
+export * from './staffs';
+export * from './staff-approvals';

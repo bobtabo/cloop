@@ -5,16 +5,16 @@
  */
 
 import { assign } from '../../../support/mappers/assign';
-import type { ManagementAccount } from '../entity/management-account';
+import type { Staff } from '../entity/staff';
 
 /**
  * 管理サイトのアカウントの一覧（1 ページ）の値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountListVo {
+export class StaffListVo {
   /** そのページのアカウント。 */
-  readonly accounts!: readonly ManagementAccount[];
+  readonly accounts!: readonly Staff[];
   /** 全件数。 */
   readonly total!: number;
   /** ページ番号。 */
@@ -27,7 +27,7 @@ export class ManagementAccountListVo {
    *
    * @param fields - 項目の値
    */
-  constructor(fields: Omit<ManagementAccountListVo, never>) {
+  constructor(fields: Omit<StaffListVo, never>) {
     assign(this, fields);
   }
 }

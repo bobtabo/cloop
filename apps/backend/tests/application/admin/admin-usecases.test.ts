@@ -17,11 +17,7 @@ import { ConflictError } from '../../../src/errors/conflict-error';
 import { ExternalServiceError } from '../../../src/errors/external-service-error';
 import { NotFoundError } from '../../../src/errors/not-found-error';
 import { assign } from '../../../src/support/mappers/assign';
-import {
-  MemoryChatNotifier,
-  MemoryManagementAccountApprovalRepository,
-  MemoryManagementAccountRepository,
-} from '../../helpers/admin-fakes';
+import { MemoryChatNotifier, MemoryStaffApprovalRepository, MemoryStaffRepository } from '../../helpers/admin-fakes';
 import { immediateTransactions } from '../../helpers/auth-fakes';
 import { captureLogger } from '../../helpers/test-helpers';
 
@@ -29,8 +25,8 @@ const NOW = new Date('2026-06-01T00:00:00Z');
 const RESPONSE_URL = 'https://hooks.slack.com/actions/1';
 
 function setup() {
-  const accounts = new MemoryManagementAccountRepository();
-  const approvals = new MemoryManagementAccountApprovalRepository();
+  const accounts = new MemoryStaffRepository();
+  const approvals = new MemoryStaffApprovalRepository();
   const notifier = new MemoryChatNotifier();
   const service = new AdminService({ accounts, approvals, now: () => NOW, logger: captureLogger().logger });
   return { accounts, approvals, notifier, service };
@@ -72,7 +68,7 @@ describe('ChatApproval', () => {
     await new ChatApproval(service, immediateTransactions, notifier).execute(chatDto(pending.requiredId));
     expect(accounts.byId(pending.requiredId)).toMatchObject({ role: 'operator', status: 'active' });
     expect(approvals.rows).toEqual([
-      expect.objectContaining({ result: 'approved', approverAccountId: 1, channel: 'slack', decidedAt: NOW }),
+      expect.objectContaining({ result: 'approved', approverStaffId: 1, channel: 'slack', decidedAt: NOW }),
     ]);
     expect(notifier.replies).toEqual([
       {
@@ -140,7 +136,7 @@ describe('AdminBootstrap', () => {
     expect(account).toMatchObject({ role: 'administrator', status: 'active' });
     expect(accounts.byId(1)).toMatchObject({ role: 'administrator', status: 'active' });
     expect(approvals.rows).toEqual([
-      expect.objectContaining({ result: 'approved', approverAccountId: null, channel: 'bootstrap' }),
+      expect.objectContaining({ result: 'approved', approverStaffId: null, channel: 'bootstrap' }),
     ]);
   });
 

@@ -5,10 +5,10 @@
  */
 
 import type { components } from '@cloop/api';
-import type { ManagementRole } from '@cloop/shared';
+import type { StaffRole } from '@cloop/shared';
 
 /** 権限の強さ（大きいほど強い）。 */
-const ROLE_LEVEL: Record<ManagementRole, number> = { guest: 0, operator: 1, administrator: 2 };
+const ROLE_LEVEL: Record<StaffRole, number> = { guest: 0, operator: 1, administrator: 2 };
 
 /**
  * アカウントが、指定した権限以上の操作をできるかを返します。
@@ -19,7 +19,7 @@ const ROLE_LEVEL: Record<ManagementRole, number> = { guest: 0, operator: 1, admi
  * @returns できれば true
  * @author satoshi.nagashiba@gmail.com
  */
-export function hasRole(account: components['schemas']['ManagementAccountMe'], role: ManagementRole): boolean {
+export function hasRole(account: components['schemas']['StaffMe'], role: StaffRole): boolean {
   if (role !== 'guest' && account.status !== 'active') return false;
   return ROLE_LEVEL[account.role] >= ROLE_LEVEL[role];
 }

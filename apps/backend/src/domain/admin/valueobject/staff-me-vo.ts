@@ -4,29 +4,29 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
+import type { StaffStatus, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
-import type { ManagementAccount } from '../entity/management-account';
+import type { Staff } from '../entity/staff';
 
 /**
  * ログイン中の管理サイトのアカウントの値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountMeVo {
+export class StaffMeVo {
   /** 画面に出す名前（無ければメールアドレス）。 */
   readonly name!: string;
   readonly avatarUrl!: string | null;
-  readonly role!: ManagementRole;
-  readonly status!: ManagementAccountStatus;
+  readonly role!: StaffRole;
+  readonly status!: StaffStatus;
 
   /**
    * コンストラクタです。
    *
    * @param fields - 項目の値
    */
-  constructor(fields: Omit<ManagementAccountMeVo, never>) {
+  constructor(fields: Omit<StaffMeVo, never>) {
     assign(this, fields);
   }
 
@@ -36,7 +36,7 @@ export class ManagementAccountMeVo {
    * @param account - アカウント
    * @returns ログイン中のアカウント
    */
-  static of(account: ManagementAccount): ManagementAccountMeVo {
-    return new ManagementAccountMeVo({ ...account, name: account.displayName });
+  static of(account: Staff): StaffMeVo {
+    return new StaffMeVo({ ...account, name: account.displayName });
   }
 }

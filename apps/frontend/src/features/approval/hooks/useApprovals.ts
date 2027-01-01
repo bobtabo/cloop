@@ -18,7 +18,7 @@ const PAGE_SIZE = 20;
 /** 利用申請の一覧の状態と操作。 */
 export type ApprovalsState = {
   /** 利用申請中のアカウント（読み込む前は null） */
-  accounts: components['schemas']['ManagementAccount'][] | null;
+  accounts: components['schemas']['Staff'][] | null;
   pager: components['schemas']['Pager'] | null;
   /** 読み込み・承認に失敗したときの文言 */
   error: string | null;
@@ -29,7 +29,7 @@ export type ApprovalsState = {
   /** ページを移ります。 */
   goTo: (page: number) => void;
   /** 利用申請を承認・拒否します。 */
-  decide: (account: components['schemas']['ManagementAccount'], result: ApprovalResult) => Promise<void>;
+  decide: (account: components['schemas']['Staff'], result: ApprovalResult) => Promise<void>;
 };
 
 /**
@@ -42,7 +42,7 @@ export function useApprovals(): ApprovalsState {
   const [page, setPage] = useState(1);
   // 承認・拒否したあとに読み込み直すための番号
   const [version, setVersion] = useState(0);
-  const [accounts, setAccounts] = useState<components['schemas']['ManagementAccount'][] | null>(null);
+  const [accounts, setAccounts] = useState<components['schemas']['Staff'][] | null>(null);
   const [pager, setPager] = useState<components['schemas']['Pager'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export function useApprovals(): ApprovalsState {
 
   useEffect(() => {
     let active = true;
-    api.GET('/admin/accounts', { params: { query: { status: 'pending', page, limit: PAGE_SIZE } } }).then(
+    api.GET('/admin/staffs', { params: { query: { status: 'pending', page, limit: PAGE_SIZE } } }).then(
       (response) => {
         if (!active) return;
         if (response.data) {
@@ -71,12 +71,12 @@ export function useApprovals(): ApprovalsState {
     };
   }, [page, version]);
 
-  const decide = useCallback(async (account: components['schemas']['ManagementAccount'], result: ApprovalResult) => {
+  const decide = useCallback(async (account: components['schemas']['Staff'], result: ApprovalResult) => {
     setBusyId(account.id);
     setError(null);
     setNotice(null);
     try {
-      const response = await api.POST('/admin/accounts/{id}/approvals/store', {
+      const response = await api.POST('/admin/staffs/{id}/approvals/store', {
         params: { path: { id: account.id } },
         body: { result },
       });

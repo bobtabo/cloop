@@ -62,7 +62,7 @@ describe('利用申請', () => {
     await user.click(screen.getByRole('button', { name: '新人 花子 さんを承認' }));
     expect(await screen.findByText('新人 花子 さんの利用申請を承認しました。')).toBeInTheDocument();
     const store = fetchMock.mock.calls.map(([request]) => request).find((request) => request.method === 'POST')!;
-    expect(new URL(store.url).pathname).toBe('/api/admin/accounts/3/approvals/store');
+    expect(new URL(store.url).pathname).toBe('/api/admin/staffs/3/approvals/store');
     expect(await store.json()).toEqual({ result: 'approved' });
     await vi.waitFor(() => expect(screen.queryByText('新人 花子')).not.toBeInTheDocument());
   });

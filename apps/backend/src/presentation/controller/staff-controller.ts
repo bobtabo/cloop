@@ -7,18 +7,18 @@
 import type { Context } from 'hono';
 
 import { AdminService, type AdminServiceDeps } from '../../application/admin/admin-service';
-import { ManagementAccountApproveDto } from '../../application/admin/dto/management-account-approve-dto';
-import { ManagementAccountListDto } from '../../application/admin/dto/management-account-list-dto';
-import { ManagementAccountApprove } from '../../application/admin/management-account-approve';
-import { ManagementAccountList } from '../../application/admin/management-account-list';
+import { StaffApproveDto } from '../../application/admin/dto/staff-approve-dto';
+import { StaffListDto } from '../../application/admin/dto/staff-list-dto';
+import { StaffApprove } from '../../application/admin/staff-approve';
+import { StaffList } from '../../application/admin/staff-list';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { assign } from '../../support/mappers/assign';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireAdminSession } from '../middleware/admin-authenticate';
-import { ManagementAccountResponse } from '../response/management-account-response';
+import { StaffResponse } from '../response/staff-response';
 
 /** Controller の依存。 */
-export type ManagementAccountControllerDeps = Omit<AdminServiceDeps, 'logger'> & {
+export type StaffControllerDeps = Omit<AdminServiceDeps, 'logger'> & {
   transactions: TransactionRunner;
 };
 
@@ -27,13 +27,13 @@ export type ManagementAccountControllerDeps = Omit<AdminServiceDeps, 'logger'> &
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountController {
+export class StaffController {
   /**
    * コンストラクタです。
    *
    * @param deps - 依存
    */
-  constructor(private readonly deps: ManagementAccountControllerDeps) {}
+  constructor(private readonly deps: StaffControllerDeps) {}
 
   /**
    * リクエストのロガーを使う Service を作ります。
@@ -52,11 +52,11 @@ export class ManagementAccountController {
    * @returns 一覧の応答
    */
   async list(c: Context<AppEnv>) {
-    const dto = assign(new ManagementAccountListDto(), {
+    const dto = assign(new StaffListDto(), {
       ...c.get('input').query,
       accountId: requireAdminSession(c).adminId,
     });
-    return c.json(ManagementAccountResponse.list(await new ManagementAccountList(this.service(c)).execute(dto)));
+    return c.json(StaffResponse.list(await new StaffList(this.service(c)).execute(dto)));
   }
 
   /**
@@ -66,13 +66,13 @@ export class ManagementAccountController {
    * @returns 承認・拒否したあとのアカウントの応答
    */
   async approve(c: Context<AppEnv>) {
-    const body = c.get('input').body as BodyOf<'storeManagementAccountApproval'>;
-    const dto = assign(new ManagementAccountApproveDto(), {
+    const body = c.get('input').body as BodyOf<'storeStaffApproval'>;
+    const dto = assign(new StaffApproveDto(), {
       ...body,
       ...c.get('input').path,
       accountId: requireAdminSession(c).adminId,
     });
-    const account = await new ManagementAccountApprove(this.service(c), this.deps.transactions).execute(dto);
-    return c.json(ManagementAccountResponse.account(account));
+    const account = await new StaffApprove(this.service(c), this.deps.transactions).execute(dto);
+    return c.json(StaffResponse.account(account));
   }
 }

@@ -13,7 +13,7 @@ import { AdminLoginDto } from '../../application/admin/dto/admin-login-dto';
 import { AdminMeDto } from '../../application/admin/dto/admin-me-dto';
 import type { AdminAuthVerifier } from '../../domain/admin/gateway/admin-auth-verifier';
 import { AdminAuthorization } from '../../domain/admin/valueobject/admin-authorization';
-import { ManagementAccountMeVo } from '../../domain/admin/valueobject/management-account-me-vo';
+import { StaffMeVo } from '../../domain/admin/valueobject/staff-me-vo';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
@@ -71,7 +71,7 @@ export class AdminAuthController {
     const session = await this.deps.sessions.start(login.account.requiredId);
     setAdminSessionCookie(c, session);
     c.get('logger').info('admin_login', { account_id: login.account.requiredId, is_new: login.isNew });
-    return c.json(AdminAuthResponse.me(ManagementAccountMeVo.of(login.account)));
+    return c.json(AdminAuthResponse.me(StaffMeVo.of(login.account)));
   }
 
   /**

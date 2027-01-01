@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccount } from '../../domain/admin/entity/management-account';
+import type { Staff } from '../../domain/admin/entity/staff';
 import type { ChatNotifier } from '../../domain/notification/gateway/chat-notifier';
 import type { ApprovalReply } from '../../domain/notification/valueobject/approval-reply';
 import { ConflictError } from '../../errors/conflict-error';
@@ -57,7 +57,7 @@ export class ChatApproval {
    * @param approver - 承認者
    * @returns 返信の内容
    */
-  private async decide(dto: ChatApprovalDto, approver: ManagementAccount): Promise<ApprovalReply> {
+  private async decide(dto: ChatApprovalDto, approver: Staff): Promise<ApprovalReply> {
     try {
       const account = await this.transactions.run(() =>
         this.service.decide(dto.accountId, dto.result, approver, 'slack'),
@@ -84,13 +84,13 @@ export class ChatApproval {
    * @param approver - 承認者
    * @returns 返信の内容
    */
-  private async alreadyDecided(dto: ChatApprovalDto, approver: ManagementAccount): Promise<ApprovalReply> {
+  private async alreadyDecided(dto: ChatApprovalDto, approver: Staff): Promise<ApprovalReply> {
     const [last, account] = await Promise.all([
       this.service.findLastApproval(dto.accountId),
       this.service.findById(dto.accountId),
     ]);
     const retried =
-      last?.channel === 'slack' && last.approverAccountId === approver.requiredId && last.result === dto.result;
+      last?.channel === 'slack' && last.approverStaffId === approver.requiredId && last.result === dto.result;
     if (!retried || account === null) return { kind: 'already_decided' };
     return {
       kind: 'decided',

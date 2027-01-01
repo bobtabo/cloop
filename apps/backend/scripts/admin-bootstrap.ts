@@ -18,8 +18,8 @@ import { createLogger } from '../src/infrastructure/logging/logger';
 import { connectionConfigFromEnv } from '../src/infrastructure/persistence/connection';
 import { createDatabase } from '../src/infrastructure/persistence/database';
 import { DrizzleTransactionRunner } from '../src/infrastructure/persistence/drizzle-transaction-runner';
-import { DrizzleManagementAccountApprovalRepository } from '../src/infrastructure/persistence/repository/drizzle-management-account-approval-repository';
-import { DrizzleManagementAccountRepository } from '../src/infrastructure/persistence/repository/drizzle-management-account-repository';
+import { DrizzleStaffApprovalRepository } from '../src/infrastructure/persistence/repository/drizzle-staff-approval-repository';
+import { DrizzleStaffRepository } from '../src/infrastructure/persistence/repository/drizzle-staff-repository';
 
 const { values } = parseArgs({ options: { email: { type: 'string' } } });
 const email = values.email?.trim();
@@ -31,8 +31,8 @@ if (!email) {
 const database = createDatabase(connectionConfigFromEnv(process.env), { connectionLimit: 1 });
 const transactions = new DrizzleTransactionRunner(database.db);
 const service = new AdminService({
-  accounts: new DrizzleManagementAccountRepository(transactions),
-  approvals: new DrizzleManagementAccountApprovalRepository(transactions),
+  accounts: new DrizzleStaffRepository(transactions),
+  approvals: new DrizzleStaffApprovalRepository(transactions),
   now: () => new Date(),
   logger: createLogger({ level: 'warn', env: process.env.APP_ENV ?? 'local' }),
 });

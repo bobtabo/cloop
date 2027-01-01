@@ -8,4 +8,4 @@ import type { components } from '@cloop/api';
 import { createContext } from 'react';
 
 /** ログイン中のアカウント（管理サイトの枠の中だけで使う）。 */
-export const AdminAccountContext = createContext<components['schemas']['ManagementAccountMe'] | null>(null);
+export const AdminAccountContext = createContext<components['schemas']['StaffMe'] | null>(null);

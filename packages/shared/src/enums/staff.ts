@@ -7,21 +7,21 @@
 import { type CodeOf, defineEnum } from './define';
 
 /** 管理サイトのアカウントの権限。 */
-export const ManagementRole = defineEnum([
+export const StaffRole = defineEnum([
   { code: 'guest', label: 'ゲスト' },
   { code: 'operator', label: 'オペレーター' },
   { code: 'administrator', label: '管理者' },
 ]);
-export type ManagementRole = CodeOf<typeof ManagementRole>;
+export type StaffRole = CodeOf<typeof StaffRole>;
 
 /** 管理サイトのアカウントの利用状態。 */
-export const ManagementAccountStatus = defineEnum([
+export const StaffStatus = defineEnum([
   { code: 'pending', label: '利用申請中' },
   { code: 'active', label: '利用中' },
   { code: 'rejected', label: '拒否' },
   { code: 'suspended', label: '停止' },
 ]);
-export type ManagementAccountStatus = CodeOf<typeof ManagementAccountStatus>;
+export type StaffStatus = CodeOf<typeof StaffStatus>;
 
 /** 利用承認の結果。 */
 export const ApprovalResult = defineEnum([

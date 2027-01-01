@@ -11,7 +11,7 @@ import type { ApprovalResult } from '@cloop/shared';
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountApproveDto {
+export class StaffApproveDto {
   /** ログイン状態のアカウント（承認者）の ID。 */
   accountId = 0;
   /** 承認・拒否するアカウントの ID。 */

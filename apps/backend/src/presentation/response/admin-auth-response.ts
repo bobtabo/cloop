@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountMeVo } from '../../domain/admin/valueobject/management-account-me-vo';
+import type { StaffMeVo } from '../../domain/admin/valueobject/staff-me-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 
 /**
@@ -19,7 +19,7 @@ export class AdminAuthResponse {
    * @param vo - ログイン中のアカウント
    * @returns 応答の本文
    */
-  static me(vo: ManagementAccountMeVo) {
+  static me(vo: StaffMeVo) {
     return toSnakeCase(vo);
   }
 }

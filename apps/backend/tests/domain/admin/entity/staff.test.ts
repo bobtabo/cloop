@@ -6,11 +6,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { MemoryManagementAccountRepository } from '../../../helpers/admin-fakes';
+import { MemoryStaffRepository } from '../../../helpers/admin-fakes';
 
-describe('ManagementAccount', () => {
+describe('Staff', () => {
   it('権限は guest < operator < administrator で、guest より上の操作は利用中のアカウントだけ', () => {
-    const accounts = new MemoryManagementAccountRepository();
+    const accounts = new MemoryStaffRepository();
     const guest = accounts.add('guest@example.test');
     const operator = accounts.add('ope@example.test', 'operator', 'active');
     const administrator = accounts.add('boss@example.test', 'administrator', 'active');

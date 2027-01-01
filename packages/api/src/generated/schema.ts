@@ -711,7 +711,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/admin/accounts': {
+  '/admin/staffs': {
     parameters: {
       query?: never;
       header?: never;
@@ -724,7 +724,7 @@ export interface paths {
      *     権限 `administrator` だけが使えます。
      *     ページ番号の方式です。
      */
-    get: operations['listManagementAccounts'];
+    get: operations['listStaffs'];
     put?: never;
     post?: never;
     delete?: never;
@@ -733,7 +733,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/admin/accounts/{id}/approvals/store': {
+  '/admin/staffs/{id}/approvals/store': {
     parameters: {
       query?: never;
       header?: never;
@@ -749,7 +749,7 @@ export interface paths {
      *     権限 `administrator` だけが使えます。
      *     利用申請中でないアカウントは `409`（`already_decided`）を返します。
      */
-    post: operations['storeManagementAccountApproval'];
+    post: operations['storeStaffApproval'];
     delete?: never;
     options?: never;
     head?: never;
@@ -906,28 +906,28 @@ export interface components {
      * @description 管理サイトのアカウントの権限
      * @enum {string}
      */
-    ManagementRole: 'guest' | 'operator' | 'administrator';
+    StaffRole: 'guest' | 'operator' | 'administrator';
     /**
      * @description 管理サイトのアカウントの利用状態（pending は利用申請中）
      * @enum {string}
      */
-    ManagementAccountStatus: 'pending' | 'active' | 'rejected' | 'suspended';
+    StaffStatus: 'pending' | 'active' | 'rejected' | 'suspended';
     /**
      * @description 利用承認の結果
      * @enum {string}
      */
     ApprovalResult: 'approved' | 'rejected';
     /** @description ログイン中の管理サイトのアカウント */
-    ManagementAccountMe: {
+    StaffMe: {
       /** @description 名前（Google のプロフィールの名前。無ければメールアドレス） */
       name: string;
       /** @description Google のプロフィールのアバター URL（取得できないときは null） */
       avatar_url: string | null;
-      role: components['schemas']['ManagementRole'];
-      status: components['schemas']['ManagementAccountStatus'];
+      role: components['schemas']['StaffRole'];
+      status: components['schemas']['StaffStatus'];
     };
     /** @description 管理サイトのアカウント */
-    ManagementAccount: {
+    Staff: {
       /**
        * Format: int64
        * @description アカウント ID
@@ -939,8 +939,8 @@ export interface components {
       name: string | null;
       /** @description Google のプロフィールのアバター URL */
       avatar_url: string | null;
-      role: components['schemas']['ManagementRole'];
-      status: components['schemas']['ManagementAccountStatus'];
+      role: components['schemas']['StaffRole'];
+      status: components['schemas']['StaffStatus'];
       /**
        * Format: date-time
        * @description 登録日時（利用申請の日時）
@@ -1884,7 +1884,7 @@ export interface components {
   };
   parameters: {
     /** @description 管理サイトのアカウント ID */
-    ManagementAccountId: number;
+    StaffId: number;
     /** @description ページ番号 */
     Page: number;
     /** @description アイテム ID */
@@ -2825,7 +2825,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ManagementAccountMe'];
+          'application/json': components['schemas']['StaffMe'];
         };
       };
       400: components['responses']['BadRequest'];
@@ -2875,18 +2875,18 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ManagementAccountMe'];
+          'application/json': components['schemas']['StaffMe'];
         };
       };
       401: components['responses']['Unauthenticated'];
       500: components['responses']['InternalServerError'];
     };
   };
-  listManagementAccounts: {
+  listStaffs: {
     parameters: {
       query?: {
         /** @description 利用状態で絞る（省略するとすべて） */
-        status?: components['schemas']['ManagementAccountStatus'];
+        status?: components['schemas']['StaffStatus'];
         /** @description 1 ページあたりの件数 */
         limit?: components['parameters']['Limit'];
         /** @description ページ番号 */
@@ -2905,7 +2905,7 @@ export interface operations {
         };
         content: {
           'application/json': {
-            data: components['schemas']['ManagementAccount'][];
+            data: components['schemas']['Staff'][];
             pager: components['schemas']['Pager'];
           };
         };
@@ -2916,13 +2916,13 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  storeManagementAccountApproval: {
+  storeStaffApproval: {
     parameters: {
       query?: never;
       header?: never;
       path: {
         /** @description 管理サイトのアカウント ID */
-        id: components['parameters']['ManagementAccountId'];
+        id: components['parameters']['StaffId'];
       };
       cookie?: never;
     };
@@ -2940,7 +2940,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ManagementAccount'];
+          'application/json': components['schemas']['Staff'];
         };
       };
       400: components['responses']['BadRequest'];

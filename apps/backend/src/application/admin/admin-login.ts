@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ManagementAccount } from '../../domain/admin/entity/management-account';
+import { Staff } from '../../domain/admin/entity/staff';
 import { AdminLoginVo } from '../../domain/admin/valueobject/admin-login-vo';
 import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import { AccountNotActiveError } from '../../errors/account-not-active-error';
@@ -70,8 +70,8 @@ export class AdminLogin {
       const now = this.service.now();
       const account = await this.service.lockByGoogleUserId(dto.identity.googleUserId);
       if (account === null) {
-        const created = await this.service.register(ManagementAccount.register(dto.identity, email, now));
-        this.service.logger.info('management_account_registered', { account_id: created.requiredId });
+        const created = await this.service.register(Staff.register(dto.identity, email, now));
+        this.service.logger.info('staff_registered', { account_id: created.requiredId });
         return new AdminLoginVo({ account: created, isNew: true });
       }
       // 拒否・停止されたアカウントは、ログインを記録しない
@@ -88,7 +88,7 @@ export class AdminLogin {
    * @param account - 登録したアカウント
    * @param requestId - リクエスト ID
    */
-  private async notify(account: ManagementAccount, requestId: string | undefined): Promise<void> {
+  private async notify(account: Staff, requestId: string | undefined): Promise<void> {
     try {
       await this.jobQueue.sendApprovalRequest({ kind: 'approval_request', accountId: account.requiredId, requestId });
     } catch (error) {

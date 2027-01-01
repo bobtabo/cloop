@@ -5,7 +5,7 @@
  */
 
 import type { components } from '@cloop/api';
-import type { ManagementRole } from '@cloop/shared';
+import type { StaffRole } from '@cloop/shared';
 import { Home, Layers, Settings, ShieldCheck, Users } from 'lucide-react';
 
 import type { MenuGroup, MenuPage } from '../types/menu';
@@ -71,7 +71,7 @@ const ALL_GROUPS: readonly MenuGroup[] = [...MENU_GROUPS, ACCOUNT_GROUP];
  * @returns 使える親のメニュー
  * @author satoshi.nagashiba@gmail.com
  */
-export function menuGroupsFor(account: components['schemas']['ManagementAccountMe']): MenuGroup[] {
+export function menuGroupsFor(account: components['schemas']['StaffMe']): MenuGroup[] {
   return ALL_GROUPS.filter((group) => hasRole(account, group.role));
 }
 
@@ -82,7 +82,7 @@ export function menuGroupsFor(account: components['schemas']['ManagementAccountM
  * @returns 要る権限（ホームなど、すべての権限で使える画面は guest）
  * @author satoshi.nagashiba@gmail.com
  */
-export function requiredRoleForPath(pathname: string): ManagementRole {
+export function requiredRoleForPath(pathname: string): StaffRole {
   const groupId = groupIdForPath(pathname);
   return ALL_GROUPS.find((group) => group.id === groupId)?.role ?? 'guest';
 }

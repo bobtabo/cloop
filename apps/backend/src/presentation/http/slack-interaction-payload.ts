@@ -9,8 +9,8 @@ import { assign } from '../../support/mappers/assign';
 
 /** 承認・拒否のボタンの action_id と結果の対応（Slack のメッセージの作りと合わせる）。 */
 const RESULTS = {
-  management_account_approve: 'approved',
-  management_account_reject: 'rejected',
+  staff_approve: 'approved',
+  staff_reject: 'rejected',
 } as const;
 
 /** Slack が発行する、操作への返信の URL の始まり。 */

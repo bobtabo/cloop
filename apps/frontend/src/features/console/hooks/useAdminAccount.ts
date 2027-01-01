@@ -18,7 +18,7 @@ import { AdminAccountContext } from '../lib/admin-account-context';
  * @throws Error 管理サイトの枠の外で使ったとき
  * @author satoshi.nagashiba@gmail.com
  */
-export function useAdminAccount(): components['schemas']['ManagementAccountMe'] {
+export function useAdminAccount(): components['schemas']['StaffMe'] {
   const account = useContext(AdminAccountContext);
   if (account === null) throw new Error('useAdminAccount は ConsoleLayout の中で使ってください');
   return account;
