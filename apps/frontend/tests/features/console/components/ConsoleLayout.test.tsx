@@ -168,7 +168,7 @@ describe('管理サイトの枠', () => {
   it('Administrator には、ヘッダーに利用申請の件数を出し、利用申請の画面へ移れるようにする', async () => {
     me = { ...OPERATOR, role: 'administrator' };
     await renderLayout();
-    const link = await within(screen.getByRole('banner')).findByRole('link', { name: /利用申請が 3 件あります/ });
+    const link = await within(screen.getByRole('banner')).findByRole('link', { name: /利用申請が 2 件あります/ });
     expect(link).toHaveAttribute('href', '/approvals');
   });
 

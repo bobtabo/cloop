@@ -32,7 +32,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebar();
   const pathname = usePathname();
   const { me, error, logout } = useAdminSession();
-  const pendingCount = usePendingApprovalCount(me !== null && hasRole(me, 'administrator'), pathname);
+  const pendingCount = usePendingApprovalCount(me !== null && hasRole(me, 'administrator'));
   if (me === null) {
     return (
       <div className="flex h-dvh min-w-[1024px] items-center justify-center text-lg text-text-muted">

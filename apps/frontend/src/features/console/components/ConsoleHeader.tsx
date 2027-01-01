@@ -60,7 +60,7 @@ export function ConsoleHeader({ collapsed, onToggle, account, pendingCount }: Co
             className="flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1.5 text-sm font-bold text-amber-800 transition-colors hover:bg-amber-100"
           >
             <BellRing className="size-4" aria-hidden />
-            利用申請が {pendingCount} 件あります
+            利用申請が {pendingCount} 件あります（モック）
           </Link>
         )}
         <AccountMenu {...account} />
