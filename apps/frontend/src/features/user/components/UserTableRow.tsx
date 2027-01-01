@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Provider } from '@cloop/shared';
+import { Provider, Region } from '@cloop/shared';
 import { ChevronRight } from 'lucide-react';
 
 import { TD, TR } from '@/shared/lib/ui-styles';
@@ -36,7 +36,7 @@ export function UserTableRow({ user, onOpen }: UserTableRowProps) {
         </button>
       </td>
       <td className={`${TD} whitespace-nowrap`}>{Provider.label(user.provider)}</td>
-      <td className={`${TD} whitespace-nowrap`}>{user.region}</td>
+      <td className={`${TD} whitespace-nowrap`}>{Region.label(user.region)}</td>
       <td className={`${TD} whitespace-nowrap`}>{user.registeredAt}</td>
       <td className={`${TD} whitespace-nowrap`}>{user.lastActiveAt}</td>
       <td className={TD}>

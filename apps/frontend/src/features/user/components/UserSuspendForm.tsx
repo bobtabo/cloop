@@ -6,9 +6,9 @@
 
 'use client';
 
-import { useState } from 'react';
-
 import { BUTTON_DANGER, INPUT, LABEL } from '@/shared/lib/ui-styles';
+
+import { useUserSuspendForm } from '../hooks/useUserSuspendForm';
 
 /**
  * 利用停止の理由を入れて、利用を停止するフォームのコンポーネントです。
@@ -18,14 +18,13 @@ import { BUTTON_DANGER, INPUT, LABEL } from '@/shared/lib/ui-styles';
  * @author satoshi.nagashiba@gmail.com
  */
 export function UserSuspendForm({ onSuspend }: { onSuspend: (reason: string) => void }) {
-  const [reason, setReason] = useState('');
+  const form = useUserSuspendForm(onSuspend);
   return (
     <form
       className="mt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        onSuspend(reason.trim());
-        setReason('');
+        form.submit();
       }}
     >
       <label className={LABEL} htmlFor="suspend-reason">
@@ -34,12 +33,12 @@ export function UserSuspendForm({ onSuspend }: { onSuspend: (reason: string) => 
       <textarea
         id="suspend-reason"
         rows={3}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
+        value={form.reason}
+        onChange={(event) => form.setReason(event.target.value)}
         placeholder="例：同じ内容の登録をくり返し、ほかの利用者の迷惑になっているため。"
         className={INPUT}
       />
-      <button type="submit" disabled={reason.trim() === ''} className={`${BUTTON_DANGER} mt-3`}>
+      <button type="submit" disabled={!form.ready} className={`${BUTTON_DANGER} mt-3`}>
         利用を停止する
       </button>
     </form>

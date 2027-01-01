@@ -7,12 +7,11 @@
 'use client';
 
 import { CircleCheck, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
 
 import { cx } from '@/shared/lib/cx';
 import { BUTTON_DANGER, BUTTON_PRIMARY, INPUT, LABEL, PANEL } from '@/shared/lib/ui-styles';
 
-import { DEFAULT_MESSAGE } from '../lib/mock-maintenances';
+import { useMaintenanceMessage } from '../hooks/useMaintenanceMessage';
 import type { MaintenanceWindow } from '../types/maintenance-window';
 
 type MaintenanceStatusCardProps = {
@@ -32,7 +31,7 @@ type MaintenanceStatusCardProps = {
  * @author satoshi.nagashiba@gmail.com
  */
 export function MaintenanceStatusCard({ running, onStart, onStop }: MaintenanceStatusCardProps) {
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
+  const { message, setMessage } = useMaintenanceMessage();
   const Icon = running ? TriangleAlert : CircleCheck;
   return (
     <section className={cx(PANEL, 'p-8', running && 'border-amber-300 bg-amber-50/60')}>

@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { Provider } from '@cloop/shared';
+import { Provider, Region } from '@cloop/shared';
 import { X } from 'lucide-react';
 
 import { BUTTON_SECONDARY } from '@/shared/lib/ui-styles';
@@ -40,7 +40,7 @@ export function UserDetailPanel({ user, notice, onClose, onSuspend, onResume }: 
   const fields: [string, string][] = [
     ['利用者 ID', String(user.id)],
     ['ログイン', Provider.label(user.provider)],
-    ['地域', user.region],
+    ['地域', Region.label(user.region)],
     ['登録日時', user.registeredAt],
     ['最後に使った日時', user.lastActiveAt],
   ];

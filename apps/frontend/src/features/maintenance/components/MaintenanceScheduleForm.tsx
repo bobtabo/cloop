@@ -6,14 +6,10 @@
 
 'use client';
 
-import { useState } from 'react';
-
 import { BUTTON_PRIMARY, INPUT, LABEL, PANEL } from '@/shared/lib/ui-styles';
 
 import type { MaintenanceScheduleInput } from '../hooks/useMaintenance';
-
-/** 入力の初めの値。 */
-const EMPTY: MaintenanceScheduleInput = { startAt: '', endAt: '', message: '' };
+import { useMaintenanceScheduleForm } from '../hooks/useMaintenanceScheduleForm';
 
 /**
  * メンテナンスを予約するフォームのコンポーネントです。
@@ -23,17 +19,15 @@ const EMPTY: MaintenanceScheduleInput = { startAt: '', endAt: '', message: '' };
  * @author satoshi.nagashiba@gmail.com
  */
 export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: MaintenanceScheduleInput) => void }) {
-  const [input, setInput] = useState(EMPTY);
+  const form = useMaintenanceScheduleForm(onSchedule);
   const set = (key: keyof MaintenanceScheduleInput) => (event: { target: { value: string } }) =>
-    setInput({ ...input, [key]: event.target.value });
-  const ready = input.startAt !== '' && input.endAt !== '' && input.message.trim() !== '';
+    form.change(key, event.target.value);
   return (
     <form
       className={`${PANEL} p-8`}
       onSubmit={(event) => {
         event.preventDefault();
-        onSchedule(input);
-        setInput(EMPTY);
+        form.submit();
       }}
     >
       <h2 className="text-xl font-bold">メンテナンスを予約する</h2>
@@ -45,7 +39,7 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
           <input
             id="maintenance-start"
             type="datetime-local"
-            value={input.startAt}
+            value={form.input.startAt}
             onChange={set('startAt')}
             className={INPUT}
           />
@@ -57,7 +51,7 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
           <input
             id="maintenance-end"
             type="datetime-local"
-            value={input.endAt}
+            value={form.input.endAt}
             onChange={set('endAt')}
             className={INPUT}
           />
@@ -67,10 +61,16 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
         <label className={LABEL} htmlFor="maintenance-message">
           スマホアプリに出す文言
         </label>
-        <textarea id="maintenance-message" rows={2} value={input.message} onChange={set('message')} className={INPUT} />
+        <textarea
+          id="maintenance-message"
+          rows={2}
+          value={form.input.message}
+          onChange={set('message')}
+          className={INPUT}
+        />
       </div>
       <p className="mt-3 text-base text-text-muted">前もって知らせるときは、お知らせを別に作ります。</p>
-      <button type="submit" disabled={!ready} className={`${BUTTON_PRIMARY} mt-4`}>
+      <button type="submit" disabled={!form.ready} className={`${BUTTON_PRIMARY} mt-4`}>
         予約する
       </button>
     </form>

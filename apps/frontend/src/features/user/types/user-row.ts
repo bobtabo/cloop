@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { Provider } from '@cloop/shared';
+import type { Provider, Region } from '@cloop/shared';
 
 // API ができるまでの、モックの画面で使う型
 
@@ -33,7 +33,7 @@ export type UserRow = {
   /** ログインに使ったサービス */
   provider: Provider;
   /** 地域 */
-  region: string;
+  region: Region;
   /** 利用状態 */
   status: UserStatus;
   /** 登録日時 */
