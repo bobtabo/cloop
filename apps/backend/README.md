@@ -55,43 +55,6 @@ Infrastructure
 MySQL / Valkey / S3 / Gemini API / 外部 API
 ```
 
-### コードの決まり
-
-いまはアイテム（クローゼット）・着用履歴のアイテムとユーザー（認証・利用設定・プロバイダー）がこの形です。ほかの機能も順に揃えます（[#171](https://github.com/bobtabo/cloop/issues/171)）。
-
-1. **1 テーブル = 1 モデル・1 エンティティ・1 リポジトリ・1 コンディション**
-   - モデル：`infrastructure/model/{テーブル}.ts`（DBML から生成。例：`item-images.ts`）
-   - エンティティ：`domain/{業務}/entity/`（例：`ItemImage`）
-   - リポジトリ：インタフェースは `domain/{業務}/repository/`（例：`ItemImageRepository`）、実装は `infrastructure/persistence/repository/`（例：`DrizzleItemImageRepository`）
-   - コンディション：`domain/{業務}/condition/`（検索条件。例：`ItemCondition`・`UserProviderCondition`）
-   - リポジトリの検索・削除は、コンディションを 1 つ受け取ります（項目がバラバラの引数にしないため、条件が増えてもインタフェースが変わりません）
-   - コンディションはエンティティと同じ項目を持ち、リポジトリは指定した項目（null 以外）すべてで絞ります。テーブルの列にない条件（キーワード・並び替え・「いずれかの ID」など）も持てます
-   - メソッド名は処理の目的にし、条件の項目を名前に入れません（1 件を特定して取る `findById`、一覧の `findByCondition` など）
-   - リポジトリが書き込むのは、自分のテーブルだけです。絞り込み・並び替えに必要なときだけ、ほかのテーブルを副問い合わせで読みます（例：最終着用日の並び替え）
-2. **UseCase は処理ごとのクラス**（`application/{業務}/`。処理ごとに分けるのは UseCase だけです）
-   - 例：`item-add.ts`（`ItemAdd`）・`item-list.ts`・`item-detail.ts`・`item-update.ts`・`item-favorite.ts`・`item-delete.ts`
-   - 入力は DTO（`dto/`）。`execute(dto)` を 1 つ持ちます
-   - トランザクションは UseCase が囲みます
-3. **業務ごとの共通の処理は Service**（業務に 1 つ。例：`item-service.ts` の `ItemService`・`user-service.ts` の `UserService`）
-   - 行き：DTO → Condition（検索）・Entity（登録・更新）→ Repository
-   - 戻り：Entity・コレクション → 値オブジェクト（`domain/{業務}/valueobject/`。例：`ItemDetailVo`・`ItemListVo`）
-   - リポジトリを使うのは Service です
-4. **Presentation は Route・Controller・Response**
-   - Route（`presentation/route/`）は URL・ミドルウェアと Controller のメソッドの対応付けだけです
-   - Controller（`presentation/controller/`）は機能ごとのクラスです。入力を DTO にして UseCase を呼び、Response（`presentation/response/`）で値オブジェクトを API の形（スネークケース）にします
-   - ログイン状態（`presentation/http/login-session.ts`）は、リクエストの処理の仕組みのため Presentation に置きます。業務のデータではないので、ドメイン・リポジトリにしません
-5. **外部への接続は、接続先ごとのクラス**にします（例：`GoogleAuthVerifier`・`GeminiClient`・`S3ImageStorage`・`ValkeyCache`）。Controller・Service に URL や HTTP の処理を書きません
-6. **レイヤー間の詰め替えは、項目を並べて書かずに一発で行う**（`support/mappers/`・`infrastructure/persistence/` の `columnValues`・`conditionWhere`）
-   - 流れ：Request → DTO → Entity・Condition → Model →（DB）→ Model・行の一覧 → Entity・一覧 → 値オブジェクト → Response
-   - Request → DTO：`assign(new ItemListDto(), query)`（スネークケースの項目は、キャメルケースのプロパティに写す。クラスが持たない項目は写さない）
-   - エンティティ・コンディション・値オブジェクトのコンストラクターは `assign(this, fields)`（宣言したプロパティだけを写す）
-   - Entity・Condition → Model：`columnValues(テーブル, エンティティ)`・`conditionWhere(テーブル, コンディション)`（テーブルの列と同じ名前の項目を使う）
-   - 値オブジェクト → Response：`toSnakeCase(vo)`（項目名をスネークケースに、日時を文字列にする）
-7. **1 ファイル 1 クラスにし、ファイル名は定義するクラス・インタフェースの名前**（ケバブケース）にします（例：`not-found-error.ts` の `NotFoundError`）。テストの偽物の詰め合わせ（`tests/helpers/fakes.ts`・`tests/helpers/*-fakes.ts`）だけは除きます
-8. **Support と Infrastructure の分け方**：Support には特定の実装技術（Drizzle・Valkey・AWS など）に依存しない共通処理と横断的なインタフェースを、Infrastructure には特定の実装技術に依存する処理を置きます。依存の向きは Presentation → Application → Domain で、Infrastructure は Domain・Support のインタフェースを実装します。Support・Domain・Application・Presentation から Infrastructure は参照しません（組み立ては `bootstrap.ts`・`worker.ts`。`app.ts` は設定の型 `Config` だけを受け取ります）
-9. **`index.ts` はエクスポート専用**にし、実装は責務ごとのファイルに分けます（例：`domain/job/index.ts` は `job.ts`・`job-message.ts` を再エクスポートするだけ。プロジェクト共通の決まりは、ルートの README の「コーディング規約」）
-10. **コメントは TSDoc で書く**（バックエンドだけでなく、フロントエンド・スマホアプリ・共通パッケージも同じです。決まりはルートの README の「コーディング規約」）
-
 ### ドメイン一覧
 
 要件定義で整理した業務をもとにした候補です。ドメイン境界は検討中です。
@@ -315,8 +278,27 @@ Slack App（Bot のトークン・Block Kit）で通知します。Slack の無�
 - 利用申請の通知は、ワーカーが `chat.postMessage` で `SLACK_APPROVAL_CHANNEL_ID` のチャンネルに、承認・拒否のボタン付きで送ります
 - ボタンの操作は `POST /admin/slack/interactions` で受けます。管理サイトのログイン状態ではなく、Slack の署名（`SLACK_SIGNING_SECRET` の HMAC-SHA256。送った日時が 5 分より前なら受け付けない）で確かめ、すぐに `200` を返してワーカーに渡します（Slack は 3 秒以内の応答を求めるため）。本番でも、この受け口は IP 制限から外し、署名で守る想定です
 - ワーカーは、押した人のメールアドレス（`users.info`）が、利用中の Administrator のものかを確かめてから承認・拒否し、通知のメッセージを結果に書き換えます。権限が無い・すでに決まっているときは、押した人にだけ知らせます
-- Slack App には、Bot のスコープ `chat:write`・`users:read`・`users:read.email` と、Interactivity の Request URL（`https://<API のドメイン>/api/admin/slack/interactions`）を設定します
+- Slack App には、Bot のスコープ `chat:write`・`users:read`・`users:read.email` と、Interactivity の Request URL（`https://<API のドメイン>/api/admin/slack/interactions`）を設定します。<br/>
+  Socket Mode は使いません（オンのままだと、Request URL を設定できません）。<br/>
+  通知するチャンネルには、Bot を招待します（`/invite @アプリ名`）
 - `SLACK_BOT_TOKEN`・`SLACK_SIGNING_SECRET`・`SLACK_APPROVAL_CHANNEL_ID` が無いとき（ローカル）は、通知を送らずにログ（`chat_notification_skipped`）に出し、Slack からの操作は `401` にします
+
+#### Slack App の作り方
+
+[Slack API](https://api.slack.com/apps) で、次の順に設定します。
+
+1. 「Create New App」→「From scratch」で、アプリ名（例：`cloop`）とワークスペースを選んで作ります
+2. 「OAuth & Permissions」の「Bot Token Scopes」に、`chat:write`・`users:read`・`users:read.email` を足します
+3. 「Install to Workspace」でワークスペースにインストールし、「Bot User OAuth Token」（`xoxb-`）を `SLACK_BOT_TOKEN` に書きます
+4. 「Basic Information」の「App Credentials」の「Signing Secret」を、`SLACK_SIGNING_SECRET` に書きます
+5. 「Socket Mode」の「Enable Socket Mode」をオフにします（App-Level Token（`xapp-`）は使いません）
+6. 「Interactivity & Shortcuts」の「Interactivity」をオンにし、Request URL に `https://<API のドメイン>/api/admin/slack/interactions` を入れて保存します。<br/>
+   ローカルでは、ngrok で公開した LocalStack の URL（`https://<ngrok のドメイン>/restapis/cloop/local/_user_request_/api/admin/slack/interactions`）を入れます
+7. 通知するチャンネル（プライベートでもよい）を作り、チャンネルで `/invite @アプリ名` を実行して Bot を招待します
+8. チャンネルの詳細のいちばん下にあるチャンネル ID（`C` で始まる）を、`SLACK_APPROVAL_CHANNEL_ID` に書きます
+9. `pnpm local deploy` で Lambda に反映し、`pnpm backend` を起動し直します
+
+スコープを後から足したときは、「OAuth & Permissions」の「Reinstall to Workspace」でインストールし直します。
 
 ### キャッシュ（Valkey）
 
