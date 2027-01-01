@@ -6,3 +6,4 @@
 
 export { ApprovalHistoryScreen } from './components/ApprovalHistoryScreen';
 export { ApprovalScreen } from './components/ApprovalScreen';
+export { usePendingApprovalCount } from './hooks/usePendingApprovalCount';

@@ -17,7 +17,13 @@ const renderPolicy = async (role: string, kind: 'terms' | 'privacy') => {
   const me = { name: '管理 太郎', avatar_url: null, role, status: 'active' };
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.resolve(new Response(JSON.stringify(me), { status: 200 }))),
+    vi.fn((request: Request) => {
+      // ヘッダーの利用申請の件数は 0 件にする
+      const body = request.url.includes('/admin/staffs?')
+        ? { data: [], pager: { current_page: 1, last_page: 1, per_page: 1, total: 0 } }
+        : me;
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    }),
   );
   render(
     <ConsoleLayout>

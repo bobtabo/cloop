@@ -9,6 +9,8 @@
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { usePendingApprovalCount } from '@/features/approval';
+
 import { useAdminSession } from '../hooks/useAdminSession';
 import { useSidebar } from '../hooks/useSidebar';
 import { AdminAccountContext } from '../lib/admin-account-context';
@@ -30,6 +32,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebar();
   const pathname = usePathname();
   const { me, error, logout } = useAdminSession();
+  const pendingCount = usePendingApprovalCount(me !== null && hasRole(me, 'administrator'), pathname);
   if (me === null) {
     return (
       <div className="flex h-dvh min-w-[1024px] items-center justify-center text-lg text-text-muted">
@@ -43,7 +46,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
         collapsed={sidebar.collapsed}
         onToggle={sidebar.toggle}
         account={{ name: me.name, avatarUrl: me.avatar_url, onLogout: logout }}
-        pending={me.status === 'pending'}
+        pendingCount={pendingCount}
       />
       <div className="flex min-h-0 flex-1">
         <ConsoleSidebar groups={menuGroupsFor(me)} collapsed={sidebar.collapsed} onExpand={sidebar.expand} />
