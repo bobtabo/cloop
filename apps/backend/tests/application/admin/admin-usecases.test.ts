@@ -87,7 +87,7 @@ describe('ChatApproval', () => {
   it('Administrator でない・利用中でない・メールアドレスが分からない人は、承認せずに知らせる', async () => {
     const { accounts, approvals, notifier, service } = setup();
     accounts.add('ope@example.test', 'operator', 'active');
-    accounts.add('boss@example.test', 'administrator', 'suspended');
+    accounts.add('boss@example.test', 'administrator', 'rejected');
     const pending = accounts.add('new@example.test');
     notifier.emails.set('U1', 'ope@example.test');
     notifier.emails.set('U2', 'boss@example.test');

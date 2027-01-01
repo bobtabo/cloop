@@ -26,7 +26,7 @@ export class AdminMe {
    *
    * @param dto - 入力の DTO
    * @returns ログイン中のアカウント
-   * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
+   * @throws UnauthenticatedError アカウントが無い・拒否されたとき
    */
   async execute(dto: AdminMeDto): Promise<StaffMeVo> {
     return StaffMeVo.of(await this.service.findLoginAccount(dto.accountId));

@@ -27,7 +27,7 @@ export class StaffList {
    *
    * @param dto - 入力の DTO
    * @returns アカウントの一覧
-   * @throws UnauthenticatedError ログイン中のアカウントが無い・拒否・停止されたとき
+   * @throws UnauthenticatedError ログイン中のアカウントが無い・拒否されたとき
    * @throws InsufficientRoleError Administrator でないとき
    */
   async execute(dto: StaffListDto): Promise<StaffListVo> {

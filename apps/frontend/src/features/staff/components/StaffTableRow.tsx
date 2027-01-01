@@ -22,16 +22,18 @@ type StaffTableRowProps = {
   onChangeRole: (role: StaffRow['role']) => void;
   /** 利用状態を変えるときの処理 */
   onChangeStatus: (status: StaffRow['status'], message: string) => void;
+  /** 削除するときの処理 */
+  onDelete: () => void;
 };
 
 /**
  * アカウントの一覧の 1 行のコンポーネントです。
  *
- * @param props - アカウント・操作できない理由・権限・利用状態を変えるときの処理
+ * @param props - アカウント・操作できない理由・権限・利用状態を変えるとき・削除するときの処理
  * @returns 描画する要素
  * @author satoshi.nagashiba@gmail.com
  */
-export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus }: StaffTableRowProps) {
+export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus, onDelete }: StaffTableRowProps) {
   // 権限を変えられるのは、利用中のアカウントだけ
   const roleEditable = staff.status === 'active' && lockReason === null;
   return (
@@ -64,7 +66,7 @@ export function StaffTableRow({ staff, lockReason, onChangeRole, onChangeStatus 
       <td className={`${TD} text-sm whitespace-nowrap`}>{staff.lastLoginAt}</td>
       <td className={TD}>
         <div className="flex justify-end">
-          <StaffActions staff={staff} lockReason={lockReason} onChangeStatus={onChangeStatus} />
+          <StaffActions staff={staff} lockReason={lockReason} onChangeStatus={onChangeStatus} onDelete={onDelete} />
         </div>
       </td>
     </tr>

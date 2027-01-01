@@ -31,7 +31,7 @@ export const MOCK_STAFFS: readonly StaffRow[] = [
     name: '保守 次郎',
     email: 'jiro@example.com',
     role: 'operator',
-    status: 'suspended',
+    status: 'active',
     lastLoginAt: '2026/11/20 10:05',
     self: false,
   },

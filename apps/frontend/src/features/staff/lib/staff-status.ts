@@ -13,5 +13,4 @@ export const STAFF_STATUS_TONE: Record<StaffStatus, BadgeTone> = {
   pending: 'amber',
   active: 'green',
   rejected: 'gray',
-  suspended: 'red',
 };

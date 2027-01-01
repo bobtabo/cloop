@@ -31,7 +31,7 @@ export class StaffApprove {
    *
    * @param dto - 入力の DTO
    * @returns 承認・拒否したあとのアカウント
-   * @throws UnauthenticatedError ログイン中のアカウントが無い・拒否・停止されたとき
+   * @throws UnauthenticatedError ログイン中のアカウントが無い・拒否されたとき
    * @throws InsufficientRoleError Administrator でないとき
    * @throws NotFoundError アカウントが無いとき
    * @throws ConflictError 利用申請中でないとき（already_decided）

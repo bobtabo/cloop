@@ -28,6 +28,8 @@ export type StaffListState = {
   changeRole: (staff: StaffRow, role: StaffRole) => void;
   /** 利用状態を変えます。 */
   changeStatus: (staff: StaffRow, status: StaffStatus, message: string) => void;
+  /** 確かめてから、アカウントを削除します（退職したメンバーなど）。 */
+  remove: (staff: StaffRow) => void;
 };
 
 /**
@@ -51,7 +53,7 @@ export function useStaffList(): StaffListState {
     notice,
     setFilter,
     lockReason: (staff) => {
-      if (staff.self) return '自分の権限・利用状態は変えられません。';
+      if (staff.self) return '自分の権限の変更・削除はできません。';
       if (staff.role === 'administrator' && staff.status === 'active' && activeAdmins <= 1) {
         return '最後の管理者のため、変えられません。';
       }
@@ -59,5 +61,15 @@ export function useStaffList(): StaffListState {
     },
     changeRole: (staff, role) => update(staff.id, { role }, `${staff.name} さんの権限を変えました。`),
     changeStatus: (staff, status, message) => update(staff.id, { status }, `${staff.name} さんを${message}。`),
+    remove: (staff) => {
+      if (
+        !window.confirm(
+          `${staff.name} さんのアカウントを削除しますか？\n削除したアカウントは、管理サイトにログインできなくなります。`,
+        )
+      )
+        return;
+      setRows((current) => current.filter((row) => row.id !== staff.id));
+      setNotice(`${staff.name} さんのアカウントを削除しました。`);
+    },
   };
 }
