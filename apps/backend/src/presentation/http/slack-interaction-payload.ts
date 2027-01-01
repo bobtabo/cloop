@@ -11,6 +11,9 @@ import { assign } from '../../support/mappers/assign';
 const RESULTS = {
   staff_approve: 'approved',
   staff_reject: 'rejected',
+  // 名前を変える前に送った通知のボタンも受け付ける
+  management_account_approve: 'approved',
+  management_account_reject: 'rejected',
 } as const;
 
 /** Slack が発行する、操作への返信の URL の始まり。 */

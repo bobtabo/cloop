@@ -63,6 +63,24 @@ describe('POST /api/admin/slack/interactions', () => {
     ]);
   });
 
+  it('名前を変える前の通知のボタン（management_account_reject）も受け付ける', async () => {
+    const { admin, send } = setup();
+    const approve = await send(form(payload()));
+    expect(approve.status).toBe(200);
+    expect(await approve.text()).toBe('');
+    await send(form(payload({ actions: [{ action_id: 'management_account_reject', value: '3' }] })));
+    expect(admin.jobQueue.approvalMessages).toEqual([
+      expect.objectContaining({
+        kind: 'approval_interaction',
+        accountId: 3,
+        result: 'approved',
+        chatUserId: 'U1',
+        responseUrl: RESPONSE_URL,
+      }),
+      expect.objectContaining({ kind: 'approval_interaction', result: 'rejected' }),
+    ]);
+  });
+
   it('署名が合わない・Slack App の設定が無ければ 401', async () => {
     const invalid = setup();
     expect((await invalid.send(form(payload()), 'v0=wrong')).status).toBe(401);
