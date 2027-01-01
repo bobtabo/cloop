@@ -34,36 +34,40 @@ export function MaintenanceStatusCard({ running, onStart, onStop }: MaintenanceS
   const { message, setMessage } = useMaintenanceMessage();
   const Icon = running ? TriangleAlert : CircleCheck;
   return (
-    <section className={cx(PANEL, 'p-8', running && 'border-amber-300 bg-amber-50/60')}>
-      <div className="flex items-center gap-4">
+    <section className={cx(PANEL, 'flex items-center gap-10 px-8 py-6', running && 'border-amber-300 bg-amber-50/60')}>
+      <div className="flex w-[300px] shrink-0 items-center gap-4">
         <Icon className={cx('size-10', running ? 'text-amber-600' : 'text-emerald-600')} aria-hidden />
         <div>
           <p className="text-sm text-text-muted">いまの状態</p>
-          <p className="text-2xl leading-tight font-bold">{running ? 'メンテナンス中' : '通常どおり利用できます'}</p>
+          <p className="text-xl leading-tight font-bold">{running ? 'メンテナンス中' : '通常どおり利用できます'}</p>
         </div>
       </div>
       {running ? (
-        <div className="mt-6">
-          <p className="text-base">{running.message}</p>
-          <p className="mt-2 text-sm text-text-muted">
-            {running.startAt} から・{running.createdBy}（管理サイトは、メンテナンス中も使えます）
-          </p>
-          <button type="button" onClick={onStop} className={`${BUTTON_PRIMARY} mt-6`}>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+          <div className="min-w-0">
+            <p className="text-base">{running.message}</p>
+            <p className="mt-1 text-sm text-text-muted">
+              {running.startAt} から・{running.createdBy}（管理サイトは、メンテナンス中も使えます）
+            </p>
+          </div>
+          <button type="button" onClick={onStop} className={BUTTON_PRIMARY}>
             メンテナンスを解除する
           </button>
         </div>
       ) : (
-        <div className="mt-6">
-          <label className={LABEL} htmlFor="maintenance-now-message">
-            スマホアプリに出す文言
-          </label>
-          <input
-            id="maintenance-now-message"
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            className={INPUT}
-          />
-          <button type="button" onClick={() => onStart(message)} className={`${BUTTON_DANGER} mt-4`}>
+        <div className="flex min-w-0 flex-1 items-end gap-4">
+          <div className="min-w-0 flex-1">
+            <label className={LABEL} htmlFor="maintenance-now-message">
+              スマホアプリに出す文言
+            </label>
+            <input
+              id="maintenance-now-message"
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              className={INPUT}
+            />
+          </div>
+          <button type="button" onClick={() => onStart(message)} className={BUTTON_DANGER}>
             すぐにメンテナンスを開始する
           </button>
         </div>

@@ -32,7 +32,7 @@ export function MaintenanceScreen() {
           {state.notice}
         </p>
       )}
-      <div className="mt-8 grid grid-cols-2 items-start gap-8">
+      <div className="mt-8 flex flex-col gap-6">
         <MaintenanceStatusCard running={state.running} onStart={state.startNow} onStop={state.stop} />
         <MaintenanceScheduleForm onSchedule={state.schedule} />
       </div>

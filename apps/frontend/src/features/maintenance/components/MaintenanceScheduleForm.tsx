@@ -24,14 +24,14 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
     form.change(key, event.target.value);
   return (
     <form
-      className={`${PANEL} p-8`}
+      className={`${PANEL} px-8 py-6`}
       onSubmit={(event) => {
         event.preventDefault();
         form.submit();
       }}
     >
       <h2 className="text-lg font-bold">メンテナンスを予約する</h2>
-      <div className="mt-6 grid grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-[240px_240px_1fr_auto] items-end gap-4">
         <div>
           <label className={LABEL} htmlFor="maintenance-start">
             開始
@@ -56,23 +56,17 @@ export function MaintenanceScheduleForm({ onSchedule }: { onSchedule: (input: Ma
             className={INPUT}
           />
         </div>
-      </div>
-      <div className="mt-4">
-        <label className={LABEL} htmlFor="maintenance-message">
-          スマホアプリに出す文言
-        </label>
-        <textarea
-          id="maintenance-message"
-          rows={2}
-          value={form.input.message}
-          onChange={set('message')}
-          className={INPUT}
-        />
+        <div>
+          <label className={LABEL} htmlFor="maintenance-message">
+            スマホアプリに出す文言
+          </label>
+          <input id="maintenance-message" value={form.input.message} onChange={set('message')} className={INPUT} />
+        </div>
+        <button type="submit" disabled={!form.ready} className={BUTTON_PRIMARY}>
+          予約する
+        </button>
       </div>
       <p className="mt-3 text-sm text-text-muted">前もって知らせるときは、お知らせを別に作ります。</p>
-      <button type="submit" disabled={!form.ready} className={`${BUTTON_PRIMARY} mt-4`}>
-        予約する
-      </button>
     </form>
   );
 }
