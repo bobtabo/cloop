@@ -22,6 +22,13 @@ export interface UserSettingRepository {
    */
   findById(condition: UserSettingCondition): Promise<UserSetting | null>;
   /**
+   * 条件に合う利用設定を取得します（管理サイトの一覧で、複数のユーザーの設定をまとめて読む）。
+   *
+   * @param condition - 検索条件
+   * @returns 利用設定の一覧
+   */
+  findByCondition(condition: UserSettingCondition): Promise<UserSetting[]>;
+  /**
    * 利用設定を登録します。
    *
    * @param setting - 登録する利用設定

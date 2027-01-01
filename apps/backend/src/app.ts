@@ -12,6 +12,7 @@ import type { WeatherProvider } from './domain/weather/gateway/weather-provider'
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
 import type { StaffOperationRepository } from './domain/admin/repository/staff-operation-repository';
+import type { UserOperationRepository } from './domain/user/repository/user-operation-repository';
 import type { StaffRepository } from './domain/admin/repository/staff-repository';
 import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
@@ -47,6 +48,7 @@ import { errorHandler, notFoundHandler } from './presentation/middleware/error-h
 import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
+import { adminUserRoute } from './presentation/route/admin-user-route';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
 import { debugRoute } from './presentation/route/debug-route';
 import { staffRoute } from './presentation/route/staff-route';
@@ -95,6 +97,8 @@ export type AppDependencies = {
     verifier: AdminAuthVerifier;
     accounts: StaffRepository;
     operations: StaffOperationRepository;
+    /** 管理サイトからの利用者への操作の記録（利用停止・停止解除・強制ログアウト）。 */
+    userOperations: UserOperationRepository;
     /** Slack の署名の確認（Slack App の設定が無ければ null）。 */
     chatVerifier: ChatRequestVerifier | null;
     /** 利用申請の通知・Slack の操作のキュー。 */
@@ -260,6 +264,16 @@ export function createApp(deps: AppDependencies) {
   };
   app.route('/', adminAuthRoute(admin));
   app.route('/', staffRoute(admin));
+  app.route(
+    '/',
+    adminUserRoute({
+      ...admin,
+      users: deps.auth.users,
+      userProviders: deps.auth.userProviders,
+      userSettings: deps.auth.userSettings,
+      sessionCache: deps.auth.sessionCache,
+    }),
+  );
   app.route('/', slackInteractionRoute(admin));
   // デバッグのメニューは、設定で有効にしたときだけつなぐ（ローカル・テストだけ）
   if (deps.config.adminDebug) app.route('/', debugRoute({ ...admin, createId: deps.createId }));

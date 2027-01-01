@@ -11,6 +11,7 @@ import type { StaffListVo } from '../../domain/admin/valueobject/staff-list-vo';
 import type { StaffOperationListVo } from '../../domain/admin/valueobject/staff-operation-list-vo';
 import { StaffVo } from '../../domain/admin/valueobject/staff-vo';
 import { toSnakeCase } from '../../support/mappers/case';
+import { PagerResponse } from './pager-response';
 
 /**
  * 管理サイトのアカウントの Response クラスです。
@@ -37,7 +38,7 @@ export class StaffResponse {
   static list(vo: StaffListVo) {
     return {
       data: vo.accounts.map((account) => StaffResponse.account(account)),
-      pager: StaffResponse.pager(vo),
+      pager: PagerResponse.of(vo),
     };
   }
 
@@ -50,22 +51,7 @@ export class StaffResponse {
   static operations(vo: StaffOperationListVo) {
     return {
       data: vo.operations.map((operation) => toSnakeCase(operation, { formatDate: toJstDateTime })),
-      pager: StaffResponse.pager(vo),
-    };
-  }
-
-  /**
-   * ページの情報を、API の形にします。
-   *
-   * @param vo - 件数・ページ番号・1 ページの件数
-   * @returns ページの情報
-   */
-  private static pager(vo: { total: number; page: number; limit: number }) {
-    return {
-      current_page: vo.page,
-      last_page: Math.max(Math.ceil(vo.total / vo.limit), 1),
-      per_page: vo.limit,
-      total: vo.total,
+      pager: PagerResponse.of(vo),
     };
   }
 }

@@ -23,12 +23,15 @@ export class UserSettingCondition {
   readonly version: number | null = null;
   readonly updatedAt: Date | null = null;
 
+  /** 複数のユーザー ID のどれか（管理サイトの一覧で、まとめて読む）。 */
+  readonly userIds: readonly number[] | null = null;
+
   /**
    * コンストラクタです。
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<UserSettingFields> = {}) {
+  constructor(fields: Partial<UserSettingFields & { userIds: readonly number[] }> = {}) {
     assign(this, fields);
   }
 }

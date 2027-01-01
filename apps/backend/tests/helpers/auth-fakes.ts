@@ -102,6 +102,8 @@ const copy = <T extends object>(value: T): T =>
 function matches(row: object, condition: object): boolean {
   return Object.entries(condition).every(([field, value]) => {
     if (value === null) return true;
+    // 複数のユーザー ID のどれか
+    if (field === 'userIds') return (value as number[]).includes((row as { userId: number }).userId);
     const actual = (row as Record<string, unknown>)[field];
     return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
   });
@@ -274,6 +276,12 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
   findById(condition: UserSettingCondition): Promise<UserSetting | null> {
     const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
+  }
+  /**
+   * {@inheritDoc UserSettingRepository.findByCondition}
+   */
+  findByCondition(condition: UserSettingCondition): Promise<UserSetting[]> {
+    return Promise.resolve([...this.store.settings.values()].filter((s) => matches(s, condition)).map(copy));
   }
 
   /**
