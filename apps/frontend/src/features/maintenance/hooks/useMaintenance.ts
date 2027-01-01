@@ -6,10 +6,22 @@
 
 'use client';
 
+import { formatSlashDate } from '@cloop/shared';
 import { useState } from 'react';
 
 import { MOCK_MAINTENANCES } from '../lib/mock-maintenances';
 import type { MaintenanceWindow } from '../types/maintenance-window';
+
+/**
+ * 日時の入力欄の値（YYYY-MM-DDTHH:mm）を、表示の形（YYYY/MM/DD HH:mm）にします。
+ *
+ * @param value - 日時の入力欄の値
+ * @returns 表示の形の日時
+ */
+function formatDateTime(value: string): string {
+  const [date = '', time = ''] = value.split('T');
+  return `${formatSlashDate(date)} ${time}`;
+}
 
 /** 予約の入力。 */
 export type MaintenanceScheduleInput = {
@@ -75,8 +87,8 @@ export function useMaintenance(): MaintenanceState {
       add(
         {
           scheduled: true,
-          startAt: startAt.replace('T', ' ').replaceAll('-', '/'),
-          endAt: endAt.replace('T', ' ').replaceAll('-', '/'),
+          startAt: formatDateTime(startAt),
+          endAt: formatDateTime(endAt),
           message,
           status: 'scheduled',
         },
