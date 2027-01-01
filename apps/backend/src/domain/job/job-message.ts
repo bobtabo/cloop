@@ -45,5 +45,7 @@ export type ApprovalInteractionMessage = {
   chatUserId: string;
   /** 結果を返信する URL（操作ごとにチャットが発行する）。 */
   responseUrl: string;
+  /** ボタンを押した日時（UNIX 時間の秒、署名を確かめたリクエストの日時）。 */
+  pressedAt?: number;
   requestId?: string;
 };

@@ -267,6 +267,20 @@ export class AdminService {
   }
 
   /**
+   * 日時よりあとに、アカウントに再申請を許可したかを返します（前の申請への操作の再配信を見分ける）。
+   *
+   * @param accountId - アカウントの ID
+   * @param at - 日時
+   * @returns 許可していれば true
+   */
+  async reapplyAllowedAfter(accountId: number, at: Date): Promise<boolean> {
+    const [last] = await this.deps.operations.findByCondition(
+      new StaffOperationCondition({ staffId: accountId, operation: 'reapply_allowed', limit: 1 }),
+    );
+    return last !== undefined && last.operatedAt.getTime() > at.getTime();
+  }
+
+  /**
    * 操作の記録の 1 ページと全件数を返します。
    *
    * @param condition - 検索条件（`limit`・`page` を含む）

@@ -6,6 +6,7 @@
 
 import { StaffOperationCondition } from '../../domain/admin/condition/staff-operation-condition';
 import { StaffOperationListVo } from '../../domain/admin/valueobject/staff-operation-list-vo';
+import { StaffOperationVo } from '../../domain/admin/valueobject/staff-operation-vo';
 import type { AdminService } from './admin-service';
 import type { StaffOperationListDto } from './dto/staff-operation-list-dto';
 
@@ -23,7 +24,7 @@ export class StaffOperationList {
   constructor(private readonly service: AdminService) {}
 
   /**
-   * 操作の記録の 1 ページと、記録に出てくるアカウントを返します。
+   * 操作の記録の 1 ページを、操作された人・操作した人の名前つきで返します。
    *
    * @param dto - 入力の DTO
    * @returns 操作の履歴の 1 ページ
@@ -42,7 +43,12 @@ export class StaffOperationList {
     const ids = new Set(
       operations.flatMap((row) => [row.staffId, ...(row.operatorStaffId === null ? [] : [row.operatorStaffId])]),
     );
-    const accounts = await this.service.findByIds([...ids]);
-    return new StaffOperationListVo({ operations, accounts, total, page: dto.page, limit: dto.limit });
+    const accounts = new Map((await this.service.findByIds([...ids])).map((account) => [account.requiredId, account]));
+    return new StaffOperationListVo({
+      operations: operations.map((operation) => StaffOperationVo.of(operation, accounts)),
+      total,
+      page: dto.page,
+      limit: dto.limit,
+    });
   }
 }

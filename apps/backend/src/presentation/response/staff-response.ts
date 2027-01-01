@@ -48,25 +48,8 @@ export class StaffResponse {
    * @returns 応答の本文
    */
   static operations(vo: StaffOperationListVo) {
-    const accounts = new Map(vo.accounts.map((account) => [account.requiredId, account]));
     return {
-      data: vo.operations.map((row) => {
-        const staff = accounts.get(row.staffId);
-        const operator = row.operatorStaffId === null ? undefined : accounts.get(row.operatorStaffId);
-        return toSnakeCase(
-          {
-            id: row.requiredId,
-            staff: { id: row.staffId, name: staff?.name ?? null, email: staff?.email ?? '' },
-            operation: row.operation,
-            fromRole: row.fromRole,
-            toRole: row.toRole,
-            operatorName: operator?.displayName ?? null,
-            channel: row.channel,
-            operatedAt: row.operatedAt,
-          },
-          { formatDate: toJstDateTime },
-        );
-      }),
+      data: vo.operations.map((operation) => toSnakeCase(operation, { formatDate: toJstDateTime })),
       pager: StaffResponse.pager(vo),
     };
   }

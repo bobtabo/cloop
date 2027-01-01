@@ -41,6 +41,7 @@ export class ChatInteractionAccept {
     await this.jobQueue.sendApprovalInteraction({
       kind: 'approval_interaction',
       ...dto.approval,
+      pressedAt: Number(dto.request.timestamp),
       requestId: dto.requestId,
     });
   }

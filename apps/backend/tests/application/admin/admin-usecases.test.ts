@@ -124,6 +124,26 @@ describe('ChatApproval（再配信）', () => {
     expect(operations.rows).toHaveLength(1);
     expect(notifier.replies.map((entry) => entry.reply.kind)).toEqual(['decided', 'decided', 'already_decided']);
   });
+
+  it('ボタンを押したあとに再申請を許可していれば、前の申請への再配信として、新しい申請を決めない', async () => {
+    const { accounts, operations, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const pending = accounts.add('new@example.test');
+    notifier.emails.set('U1', 'boss@example.test');
+    const usecase = new ChatApproval(service, immediateTransactions, notifier);
+    const pressedAt = NOW.getTime() / 1000 - 60;
+    await usecase.execute(assign(chatDto(pending.requiredId, 'rejected'), { pressedAt }));
+    const account = accounts.byId(pending.requiredId)!;
+    account.allowReapply(NOW);
+    await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    account.reapply(NOW);
+    await usecase.execute(assign(chatDto(pending.requiredId, 'rejected'), { pressedAt }));
+    expect(account.status).toBe('pending');
+    expect(operations.rows.map((row) => row.operation)).toEqual(['rejected', 'reapply_allowed']);
+    expect(notifier.replies.map((entry) => entry.reply.kind)).toEqual(['decided', 'decided']);
+    await usecase.execute(assign(chatDto(pending.requiredId, 'approved'), { pressedAt: NOW.getTime() / 1000 + 60 }));
+    expect(accounts.byId(pending.requiredId)!.status).toBe('active');
+  });
 });
 
 describe('AdminBootstrap', () => {

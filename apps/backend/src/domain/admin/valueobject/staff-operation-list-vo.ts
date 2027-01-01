@@ -5,8 +5,7 @@
  */
 
 import { assign } from '../../../support/mappers/assign';
-import type { Staff } from '../entity/staff';
-import type { StaffOperation } from '../entity/staff-operation';
+import type { StaffOperationVo } from './staff-operation-vo';
 
 /**
  * アカウントへの操作の履歴の 1 ページの値オブジェクトクラスです。
@@ -14,10 +13,8 @@ import type { StaffOperation } from '../entity/staff-operation';
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class StaffOperationListVo {
-  /** そのページの記録（操作の新しい順）。 */
-  readonly operations!: readonly StaffOperation[];
-  /** 記録に出てくるアカウント（操作された人・操作した人、削除したアカウントも含む）。 */
-  readonly accounts!: readonly Staff[];
+  /** そのページの記録（操作の新しい順、削除したアカウントの記録も含む）。 */
+  readonly operations!: readonly StaffOperationVo[];
   /** 全件数。 */
   readonly total!: number;
   readonly page!: number;
