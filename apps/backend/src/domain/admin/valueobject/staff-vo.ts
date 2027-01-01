@@ -4,23 +4,23 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
+import type { StaffStatus, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
-import type { ManagementAccount } from '../entity/management-account';
+import type { Staff } from '../entity/staff';
 
 /**
  * 管理サイトのアカウント（一覧・利用承認の結果）の値オブジェクトクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountVo {
+export class StaffVo {
   readonly id!: number;
   readonly email!: string;
   readonly name!: string | null;
   readonly avatarUrl!: string | null;
-  readonly role!: ManagementRole;
-  readonly status!: ManagementAccountStatus;
+  readonly role!: StaffRole;
+  readonly status!: StaffStatus;
   /** 登録日時（利用申請の日時）。 */
   readonly createdAt!: Date;
   readonly lastLoginAt!: Date | null;
@@ -30,7 +30,7 @@ export class ManagementAccountVo {
    *
    * @param fields - 項目の値
    */
-  constructor(fields: Omit<ManagementAccountVo, never>) {
+  constructor(fields: Omit<StaffVo, never>) {
     assign(this, fields);
   }
 
@@ -40,7 +40,7 @@ export class ManagementAccountVo {
    * @param account - アカウント
    * @returns 値オブジェクト
    */
-  static of(account: ManagementAccount): ManagementAccountVo {
-    return new ManagementAccountVo({ ...account, id: account.requiredId });
+  static of(account: Staff): StaffVo {
+    return new StaffVo({ ...account, id: account.requiredId });
   }
 }

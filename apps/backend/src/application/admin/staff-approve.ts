@@ -4,17 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccount } from '../../domain/admin/entity/management-account';
+import type { Staff } from '../../domain/admin/entity/staff';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import type { AdminService } from './admin-service';
-import type { ManagementAccountApproveDto } from './dto/management-account-approve-dto';
+import type { StaffApproveDto } from './dto/staff-approve-dto';
 
 /**
  * 管理サイトからの利用承認の UseCase クラスです（Administrator だけ）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountApprove {
+export class StaffApprove {
   /**
    * コンストラクタです。
    *
@@ -36,7 +36,7 @@ export class ManagementAccountApprove {
    * @throws NotFoundError アカウントが無いとき
    * @throws ConflictError 利用申請中でないとき（already_decided）
    */
-  async execute(dto: ManagementAccountApproveDto): Promise<ManagementAccount> {
+  async execute(dto: StaffApproveDto): Promise<Staff> {
     return this.transactions.run(async () => {
       const approver = await this.service.requireRole(dto.accountId, 'administrator');
       return this.service.decide(dto.id, dto.result, approver, 'admin_site');

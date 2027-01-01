@@ -77,8 +77,8 @@ formatJapaneseDate('2026-12-24', { weekday: true }); // '2026年12月24日（木
 | `Lifestyle` | ライフスタイル | |
 | `Provider` | 認証プロバイダー | |
 | `ExternalService` | 外部サービス | |
-| `ManagementRole` | 管理サイトのアカウントの権限 | |
-| `ManagementAccountStatus` | 管理サイトのアカウントの利用状態 | |
+| `StaffRole` | 管理サイトのアカウントの権限 | |
+| `StaffStatus` | 管理サイトのアカウントの利用状態 | |
 | `ApprovalResult` | 管理サイトの利用承認の結果 | |
 | `ApprovalChannel` | 管理サイトの利用承認を操作した場所 | |
 

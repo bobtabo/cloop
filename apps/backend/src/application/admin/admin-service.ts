@@ -4,14 +4,14 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ApprovalChannel, ApprovalResult, ManagementRole } from '@cloop/shared';
+import type { ApprovalChannel, ApprovalResult, StaffRole } from '@cloop/shared';
 
-import { ManagementAccountApprovalCondition } from '../../domain/admin/condition/management-account-approval-condition';
-import { ManagementAccountCondition } from '../../domain/admin/condition/management-account-condition';
-import type { ManagementAccount } from '../../domain/admin/entity/management-account';
-import { ManagementAccountApproval } from '../../domain/admin/entity/management-account-approval';
-import type { ManagementAccountApprovalRepository } from '../../domain/admin/repository/management-account-approval-repository';
-import type { ManagementAccountRepository } from '../../domain/admin/repository/management-account-repository';
+import { StaffApprovalCondition } from '../../domain/admin/condition/staff-approval-condition';
+import { StaffCondition } from '../../domain/admin/condition/staff-condition';
+import type { Staff } from '../../domain/admin/entity/staff';
+import { StaffApproval } from '../../domain/admin/entity/staff-approval';
+import type { StaffApprovalRepository } from '../../domain/admin/repository/staff-approval-repository';
+import type { StaffRepository } from '../../domain/admin/repository/staff-repository';
 import { ConflictError } from '../../errors/conflict-error';
 import { InsufficientRoleError } from '../../errors/insufficient-role-error';
 import { NotFoundError } from '../../errors/not-found-error';
@@ -20,8 +20,8 @@ import type { Logger } from '../../support/logging/logger';
 
 /** Service の依存。 */
 export type AdminServiceDeps = {
-  accounts: ManagementAccountRepository;
-  approvals: ManagementAccountApprovalRepository;
+  accounts: StaffRepository;
+  approvals: StaffApprovalRepository;
   now: () => Date;
   logger: Logger;
 };
@@ -64,8 +64,8 @@ export class AdminService {
    * @returns アカウント。
    * 無ければ null
    */
-  findById(accountId: number): Promise<ManagementAccount | null> {
-    return this.deps.accounts.findById(new ManagementAccountCondition({ id: accountId }));
+  findById(accountId: number): Promise<Staff | null> {
+    return this.deps.accounts.findById(new StaffCondition({ id: accountId }));
   }
 
   /**
@@ -75,8 +75,8 @@ export class AdminService {
    * @returns アカウント。
    * 無ければ null
    */
-  async findByGoogleUserId(googleUserId: string): Promise<ManagementAccount | null> {
-    const [account] = await this.deps.accounts.findByCondition(new ManagementAccountCondition({ googleUserId }));
+  async findByGoogleUserId(googleUserId: string): Promise<Staff | null> {
+    const [account] = await this.deps.accounts.findByCondition(new StaffCondition({ googleUserId }));
     return account ?? null;
   }
 
@@ -88,10 +88,10 @@ export class AdminService {
    * @returns アカウント。
    * 無ければ null
    */
-  async lockByGoogleUserId(googleUserId: string): Promise<ManagementAccount | null> {
+  async lockByGoogleUserId(googleUserId: string): Promise<Staff | null> {
     const account = await this.findByGoogleUserId(googleUserId);
     if (account === null) return null;
-    return this.deps.accounts.lockById(new ManagementAccountCondition({ id: account.requiredId }));
+    return this.deps.accounts.lockById(new StaffCondition({ id: account.requiredId }));
   }
 
   /**
@@ -101,11 +101,11 @@ export class AdminService {
    * @returns アカウント
    * @throws NotFoundError アカウントが無い・1 つに決まらないとき
    */
-  async lockByEmail(email: string): Promise<ManagementAccount> {
-    const accounts = await this.deps.accounts.findByCondition(new ManagementAccountCondition({ email }));
+  async lockByEmail(email: string): Promise<Staff> {
+    const accounts = await this.deps.accounts.findByCondition(new StaffCondition({ email }));
     const [account] = accounts;
     if (account === undefined || accounts.length > 1) throw new NotFoundError('not_found', 'account_not_unique');
-    const locked = await this.deps.accounts.lockById(new ManagementAccountCondition({ id: account.requiredId }));
+    const locked = await this.deps.accounts.lockById(new StaffCondition({ id: account.requiredId }));
     if (locked === null) throw new NotFoundError();
     return locked;
   }
@@ -116,7 +116,7 @@ export class AdminService {
    * @param account - 登録するアカウント
    * @returns ID の入ったアカウント
    */
-  register(account: ManagementAccount): Promise<ManagementAccount> {
+  register(account: Staff): Promise<Staff> {
     return this.deps.accounts.create(account);
   }
 
@@ -125,7 +125,7 @@ export class AdminService {
    *
    * @param account - 更新するアカウント
    */
-  save(account: ManagementAccount): Promise<void> {
+  save(account: Staff): Promise<void> {
     return this.deps.accounts.update(account);
   }
 
@@ -136,10 +136,10 @@ export class AdminService {
    * @returns アカウント
    * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
    */
-  async findLoginAccount(accountId: number): Promise<ManagementAccount> {
+  async findLoginAccount(accountId: number): Promise<Staff> {
     const account = await this.findById(accountId);
-    if (account === null) throw new UnauthenticatedError('management_account_not_found');
-    if (!account.canLogin) throw new UnauthenticatedError('management_account_not_active');
+    if (account === null) throw new UnauthenticatedError('staff_not_found');
+    if (!account.canLogin) throw new UnauthenticatedError('staff_not_active');
     return account;
   }
 
@@ -152,7 +152,7 @@ export class AdminService {
    * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
    * @throws InsufficientRoleError 権限が足りないとき
    */
-  async requireRole(accountId: number, role: ManagementRole): Promise<ManagementAccount> {
+  async requireRole(accountId: number, role: StaffRole): Promise<Staff> {
     const account = await this.findLoginAccount(accountId);
     if (!account.can(role)) throw new InsufficientRoleError(role);
     return account;
@@ -165,9 +165,9 @@ export class AdminService {
    * @returns 利用中の Administrator。
    * 無ければ null
    */
-  async findAdministratorByEmail(email: string): Promise<ManagementAccount | null> {
+  async findAdministratorByEmail(email: string): Promise<Staff | null> {
     const accounts = await this.deps.accounts.findByCondition(
-      new ManagementAccountCondition({ email, role: 'administrator', status: 'active' }),
+      new StaffCondition({ email, role: 'administrator', status: 'active' }),
     );
     return accounts[0] ?? null;
   }
@@ -178,7 +178,7 @@ export class AdminService {
    * @param condition - 検索条件（`limit`・`page` を含む）
    * @returns そのページのアカウントと全件数
    */
-  async list(condition: ManagementAccountCondition): Promise<{ accounts: ManagementAccount[]; total: number }> {
+  async list(condition: StaffCondition): Promise<{ accounts: Staff[]; total: number }> {
     const [accounts, total] = await Promise.all([
       this.deps.accounts.findByCondition(condition),
       this.deps.accounts.countByCondition(condition),
@@ -200,10 +200,10 @@ export class AdminService {
   async decide(
     targetId: number,
     result: ApprovalResult,
-    approver: ManagementAccount | null,
+    approver: Staff | null,
     channel: ApprovalChannel,
-  ): Promise<ManagementAccount> {
-    const target = await this.deps.accounts.lockById(new ManagementAccountCondition({ id: targetId }));
+  ): Promise<Staff> {
+    const target = await this.deps.accounts.lockById(new StaffCondition({ id: targetId }));
     if (target === null) throw new NotFoundError();
     // 管理サイトと Slack で同時に押しても、先に決めた方だけを残す
     if (target.status !== 'pending') throw new ConflictError('already_decided');
@@ -225,24 +225,24 @@ export class AdminService {
    * @param now - 承認日時
    */
   async recordApproval(
-    target: ManagementAccount,
+    target: Staff,
     result: ApprovalResult,
-    approver: ManagementAccount | null,
+    approver: Staff | null,
     channel: ApprovalChannel,
     now: Date,
   ): Promise<void> {
     await this.deps.approvals.create(
-      new ManagementAccountApproval({
+      new StaffApproval({
         id: null,
-        managementAccountId: target.requiredId,
+        staffId: target.requiredId,
         result,
-        approverAccountId: approver?.requiredId ?? null,
+        approverStaffId: approver?.requiredId ?? null,
         channel,
         decidedAt: now,
         createdAt: now,
       }),
     );
-    this.logger.info('management_account_decided', {
+    this.logger.info('staff_decided', {
       account_id: target.requiredId,
       result,
       approver_id: approver?.requiredId ?? null,
@@ -257,10 +257,8 @@ export class AdminService {
    * @returns 最後の記録。
    * 無ければ null
    */
-  async findLastApproval(accountId: number): Promise<ManagementAccountApproval | null> {
-    const approvals = await this.deps.approvals.findByCondition(
-      new ManagementAccountApprovalCondition({ managementAccountId: accountId }),
-    );
+  async findLastApproval(accountId: number): Promise<StaffApproval | null> {
+    const approvals = await this.deps.approvals.findByCondition(new StaffApprovalCondition({ staffId: accountId }));
     return approvals.at(-1) ?? null;
   }
 
@@ -272,7 +270,7 @@ export class AdminService {
    */
   async hasAdministrator(): Promise<boolean> {
     const accounts = await this.deps.accounts.findByCondition(
-      new ManagementAccountCondition({ role: 'administrator', status: 'active', forUpdate: true }),
+      new StaffCondition({ role: 'administrator', status: 'active', forUpdate: true }),
     );
     return accounts.length > 0;
   }

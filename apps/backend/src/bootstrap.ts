@@ -13,8 +13,8 @@ import { AuthorizationServerClient } from './infrastructure/gateway/authorizatio
 import { SocialLoginVerifier } from './infrastructure/gateway/common/social-login-verifier';
 import { GoogleAdminAuthVerifier } from './infrastructure/gateway/google/google-admin-auth-verifier';
 import { SlackRequestVerifier } from './infrastructure/gateway/slack/slack-request-verifier';
-import { DrizzleManagementAccountApprovalRepository } from './infrastructure/persistence/repository/drizzle-management-account-approval-repository';
-import { DrizzleManagementAccountRepository } from './infrastructure/persistence/repository/drizzle-management-account-repository';
+import { DrizzleStaffApprovalRepository } from './infrastructure/persistence/repository/drizzle-staff-approval-repository';
+import { DrizzleStaffRepository } from './infrastructure/persistence/repository/drizzle-staff-repository';
 import { createS3Clients } from './infrastructure/storage/s3/s3-clients';
 import { createSqsClient } from './infrastructure/queue/sqs/sqs-client';
 import { CloudFrontImageUrlSigner } from './infrastructure/storage/cloudfront/cloud-front-image-url-signer';
@@ -179,8 +179,8 @@ export async function bootstrap() {
     },
     admin: {
       verifier: new GoogleAdminAuthVerifier({ fetch: externalFetch, logger: infra.logger }, infra.config.adminGoogle),
-      accounts: new DrizzleManagementAccountRepository(transactions),
-      approvals: new DrizzleManagementAccountApprovalRepository(transactions),
+      accounts: new DrizzleStaffRepository(transactions),
+      approvals: new DrizzleStaffApprovalRepository(transactions),
       chatVerifier: infra.config.slack ? new SlackRequestVerifier(infra.config.slack.signingSecret) : null,
       jobQueue: infra.jobQueue,
     },

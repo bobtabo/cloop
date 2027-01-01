@@ -31,7 +31,7 @@ const formatDateTime = (value: string): string => `${formatSlashDate(value.slice
  */
 export function ApprovalScreen() {
   const { accounts, pager, error, notice, busyId, goTo, decide } = useApprovals();
-  const reject = (account: components['schemas']['ManagementAccount']) => {
+  const reject = (account: components['schemas']['Staff']) => {
     // 拒否したアカウントはログインできなくなるため、確かめてから拒否する
     if (window.confirm(`${account.name ?? account.email} さんの利用申請を拒否しますか？`)) {
       void decide(account, 'rejected');

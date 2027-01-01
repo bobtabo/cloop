@@ -252,7 +252,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 管理サイトはサービス提供者のためのもので、アカウント・認証・認可を利用者（スマホアプリ）とは分けます（[#230](https://github.com/bobtabo/cloop/issues/230)）。<br/>
 本番では、管理サイトと Admin API を Client VPN・IP 制限で絞る想定です（本番へのデプロイは、開発の範囲の外です）。
 
-- アカウントは、利用者（`users`）とは別の `management_accounts` に持ちます。権限（`role`）と利用状態（`status`）は別の列で、値は `@cloop/shared` の区分値（`ManagementRole`・`ManagementAccountStatus`）です
+- アカウントは、利用者（`users`）とは別の `staffs` に持ちます。権限（`role`）と利用状態（`status`）は別の列で、値は `@cloop/shared` の区分値（`StaffRole`・`StaffStatus`）です
 
 | 権限            | できること                                                                 |
 | --------------- | -------------------------------------------------------------------------- |
@@ -267,7 +267,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 認可サーバーは使わず、JWT も発行しません。バックエンドがランダムなトークンを作り、アカウント ID と組にしてログイン状態として Valkey に保存し、HttpOnly のクッキー（Path=`/api/admin`）で返します。キーは `management-session:{アカウント ID}:{トークンのハッシュ}` で、利用者のログイン状態とは分けます（以前の `admins` のログイン状態のキーは、ID が別のアカウントを指すため使いません）
 - 保持期間は 12 時間で、使うたびに延ばします（前に延ばしてから 1 時間たったら）
 - 権限・利用状態は、リクエストごとに DB から読みます（承認・停止をすぐに反映する）。ログイン中のアカウント（`GET /admin/auth/me`）は、名前（無ければメールアドレス）・アバターの URL・権限・利用状態を返し、拒否・停止されていたら `401` にしてログイン状態も消します
-- 利用承認（`POST /admin/accounts/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、承認者・承認日時・結果・操作した場所を `management_account_approvals` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
+- 利用承認（`POST /admin/staffs/{id}/approvals/store`、Administrator だけ）は、承認すると `operator`・`active`、拒否すると `rejected` にし、承認者・承認日時・結果・操作した場所を `staff_approvals` に記録します。利用申請中でなければ `409`（`already_decided`）です（管理サイトと Slack で同時に押しても、先に決めた方だけを残す）
 - 最初の Administrator だけは、DB に接続できる人がコマンドで登録します（下の「セットアップ」）
 
 ### Slack 連携（運用の通知）

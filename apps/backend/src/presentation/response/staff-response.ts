@@ -6,9 +6,9 @@
 
 import { toJstDateTime } from '@cloop/shared';
 
-import type { ManagementAccount } from '../../domain/admin/entity/management-account';
-import type { ManagementAccountListVo } from '../../domain/admin/valueobject/management-account-list-vo';
-import { ManagementAccountVo } from '../../domain/admin/valueobject/management-account-vo';
+import type { Staff } from '../../domain/admin/entity/staff';
+import type { StaffListVo } from '../../domain/admin/valueobject/staff-list-vo';
+import { StaffVo } from '../../domain/admin/valueobject/staff-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 
 /**
@@ -16,15 +16,15 @@ import { toSnakeCase } from '../../support/mappers/case';
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountResponse {
+export class StaffResponse {
   /**
    * アカウントの応答を作ります。
    *
    * @param account - アカウント
    * @returns 応答の本文
    */
-  static account(account: ManagementAccount) {
-    return toSnakeCase(ManagementAccountVo.of(account), { formatDate: toJstDateTime });
+  static account(account: Staff) {
+    return toSnakeCase(StaffVo.of(account), { formatDate: toJstDateTime });
   }
 
   /**
@@ -33,9 +33,9 @@ export class ManagementAccountResponse {
    * @param vo - アカウントの一覧
    * @returns 応答の本文
    */
-  static list(vo: ManagementAccountListVo) {
+  static list(vo: StaffListVo) {
     return {
-      data: vo.accounts.map((account) => ManagementAccountResponse.account(account)),
+      data: vo.accounts.map((account) => StaffResponse.account(account)),
       pager: {
         current_page: vo.page,
         last_page: Math.max(Math.ceil(vo.total / vo.limit), 1),

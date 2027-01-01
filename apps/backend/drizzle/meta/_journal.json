@@ -50,6 +50,13 @@
       "when": 1798558248842,
       "tag": "0006_add_management_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1798786715919,
+      "tag": "0007_rename_staffs",
+      "breakpoints": true
     }
   ]
 }

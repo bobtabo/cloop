@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccount } from '../../domain/admin/entity/management-account';
+import type { Staff } from '../../domain/admin/entity/staff';
 import { ConflictError } from '../../errors/conflict-error';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import type { AdminService } from './admin-service';
@@ -36,7 +36,7 @@ export class AdminBootstrap {
    * @throws ConflictError 利用中の Administrator がすでにいるとき（administrator_exists）
    * @throws NotFoundError メールアドレスのアカウントが無い・1 つに決まらないとき
    */
-  async execute(dto: AdminBootstrapDto): Promise<ManagementAccount> {
+  async execute(dto: AdminBootstrapDto): Promise<Staff> {
     return this.transactions.run(async () => {
       if (await this.service.hasAdministrator()) throw new ConflictError('already_decided', 'administrator_exists');
       const target = await this.service.lockByEmail(dto.email);

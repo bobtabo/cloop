@@ -10,8 +10,8 @@ import type { ProductSearcher } from './domain/product/gateway/product-searcher'
 import type { WeatherProvider } from './domain/weather/gateway/weather-provider';
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
-import type { ManagementAccountApprovalRepository } from './domain/admin/repository/management-account-approval-repository';
-import type { ManagementAccountRepository } from './domain/admin/repository/management-account-repository';
+import type { StaffApprovalRepository } from './domain/admin/repository/staff-approval-repository';
+import type { StaffRepository } from './domain/admin/repository/staff-repository';
 import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { SocialAuthVerifier } from './domain/user/gateway/social-auth-verifier';
@@ -46,7 +46,7 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
-import { managementAccountRoute } from './presentation/route/management-account-route';
+import { staffRoute } from './presentation/route/staff-route';
 import { slackInteractionRoute } from './presentation/route/slack-interaction-route';
 import { authRoute } from './presentation/route/auth-route';
 import { healthRoute } from './presentation/route/health-route';
@@ -90,8 +90,8 @@ export type AppDependencies = {
   admin: {
     /** 管理サイトの Google のログインの検証。 */
     verifier: AdminAuthVerifier;
-    accounts: ManagementAccountRepository;
-    approvals: ManagementAccountApprovalRepository;
+    accounts: StaffRepository;
+    approvals: StaffApprovalRepository;
     /** Slack の署名の確認（Slack App の設定が無ければ null）。 */
     chatVerifier: ChatRequestVerifier | null;
     /** 利用申請の通知・Slack の操作のキュー。 */
@@ -256,7 +256,7 @@ export function createApp(deps: AppDependencies) {
     now,
   };
   app.route('/', adminAuthRoute(admin));
-  app.route('/', managementAccountRoute(admin));
+  app.route('/', staffRoute(admin));
   app.route('/', slackInteractionRoute(admin));
   app.route('/', settingRoute({ ...deps.auth, authenticate, now }));
   app.route('/', providerRoute({ ...deps.auth, authenticate, now }));

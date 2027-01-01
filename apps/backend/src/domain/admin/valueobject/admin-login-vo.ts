@@ -5,7 +5,7 @@
  */
 
 import { assign } from '../../../support/mappers/assign';
-import type { ManagementAccount } from '../entity/management-account';
+import type { Staff } from '../entity/staff';
 
 /**
  * 管理サイトのログインの結果の値オブジェクトクラスです。
@@ -14,7 +14,7 @@ import type { ManagementAccount } from '../entity/management-account';
  */
 export class AdminLoginVo {
   /** ログインしたアカウント。 */
-  readonly account!: ManagementAccount;
+  readonly account!: Staff;
   /** 初回ログインで登録したか。 */
   readonly isNew!: boolean;
 

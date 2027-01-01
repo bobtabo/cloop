@@ -4,17 +4,17 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ManagementAccountCondition } from '../../domain/admin/condition/management-account-condition';
-import { ManagementAccountListVo } from '../../domain/admin/valueobject/management-account-list-vo';
+import { StaffCondition } from '../../domain/admin/condition/staff-condition';
+import { StaffListVo } from '../../domain/admin/valueobject/staff-list-vo';
 import type { AdminService } from './admin-service';
-import type { ManagementAccountListDto } from './dto/management-account-list-dto';
+import type { StaffListDto } from './dto/staff-list-dto';
 
 /**
  * 管理サイトのアカウントの一覧の UseCase クラスです（Administrator だけ）。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountList {
+export class StaffList {
   /**
    * コンストラクタです。
    *
@@ -30,14 +30,14 @@ export class ManagementAccountList {
    * @throws UnauthenticatedError ログイン中のアカウントが無い・拒否・停止されたとき
    * @throws InsufficientRoleError Administrator でないとき
    */
-  async execute(dto: ManagementAccountListDto): Promise<ManagementAccountListVo> {
+  async execute(dto: StaffListDto): Promise<StaffListVo> {
     await this.service.requireRole(dto.accountId, 'administrator');
-    const condition = new ManagementAccountCondition({
+    const condition = new StaffCondition({
       ...(dto.status === null ? {} : { status: dto.status }),
       limit: dto.limit,
       page: dto.page,
     });
     const { accounts, total } = await this.service.list(condition);
-    return new ManagementAccountListVo({ accounts, total, page: dto.page, limit: dto.limit });
+    return new StaffListVo({ accounts, total, page: dto.page, limit: dto.limit });
   }
 }

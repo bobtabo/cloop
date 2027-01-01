@@ -1137,7 +1137,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ManagementAccountMe'
+                $ref: '#/components/schemas/StaffMe'
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -1197,15 +1197,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ManagementAccountMe'
+                $ref: '#/components/schemas/StaffMe'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /admin/accounts:
+  /admin/staffs:
     get:
-      operationId: listManagementAccounts
+      operationId: listStaffs
       summary: 管理サイトのアカウントの一覧
       description: |
         管理サイトのアカウントを、登録の新しい順に返します（利用申請の一覧は `status=pending`）。
@@ -1222,7 +1222,7 @@ paths:
           required: false
           description: 利用状態で絞る（省略するとすべて）
           schema:
-            $ref: '#/components/schemas/ManagementAccountStatus'
+            $ref: '#/components/schemas/StaffStatus'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Page'
       responses:
@@ -1239,7 +1239,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/ManagementAccount'
+                      $ref: '#/components/schemas/Staff'
                   pager:
                     $ref: '#/components/schemas/Pager'
         '400':
@@ -1251,9 +1251,9 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /admin/accounts/{id}/approvals/store:
+  /admin/staffs/{id}/approvals/store:
     post:
-      operationId: storeManagementAccountApproval
+      operationId: storeStaffApproval
       summary: 利用承認
       description: |
         利用申請中（`pending`）のアカウントを承認・拒否し、承認者・承認日時・結果を記録します。
@@ -1266,7 +1266,7 @@ paths:
         - adminCookieAuth: []
           adminIdCookie: []
       parameters:
-        - $ref: '#/components/parameters/ManagementAccountId'
+        - $ref: '#/components/parameters/StaffId'
       requestBody:
         required: true
         content:
@@ -1284,7 +1284,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ManagementAccount'
+                $ref: '#/components/schemas/Staff'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1334,7 +1334,7 @@ paths:
 
 components:
   parameters:
-    ManagementAccountId:
+    StaffId:
       name: id
       in: path
       required: true
@@ -1694,12 +1694,12 @@ components:
           type: string
           description: ID トークンの検証に使う値
 
-    ManagementRole:
+    StaffRole:
       type: string
       description: 管理サイトのアカウントの権限
       enum: [guest, operator, administrator]
 
-    ManagementAccountStatus:
+    StaffStatus:
       type: string
       description: 管理サイトのアカウントの利用状態（pending は利用申請中）
       enum: [pending, active, rejected, suspended]
@@ -1709,7 +1709,7 @@ components:
       description: 利用承認の結果
       enum: [approved, rejected]
 
-    ManagementAccountMe:
+    StaffMe:
       type: object
       description: ログイン中の管理サイトのアカウント
       required:
@@ -1726,11 +1726,11 @@ components:
           nullable: true
           description: Google のプロフィールのアバター URL（取得できないときは null）
         role:
-          $ref: '#/components/schemas/ManagementRole'
+          $ref: '#/components/schemas/StaffRole'
         status:
-          $ref: '#/components/schemas/ManagementAccountStatus'
+          $ref: '#/components/schemas/StaffStatus'
 
-    ManagementAccount:
+    Staff:
       type: object
       description: 管理サイトのアカウント
       required:
@@ -1759,9 +1759,9 @@ components:
           nullable: true
           description: Google のプロフィールのアバター URL
         role:
-          $ref: '#/components/schemas/ManagementRole'
+          $ref: '#/components/schemas/StaffRole'
         status:
-          $ref: '#/components/schemas/ManagementAccountStatus'
+          $ref: '#/components/schemas/StaffStatus'
         created_at:
           type: string
           format: date-time

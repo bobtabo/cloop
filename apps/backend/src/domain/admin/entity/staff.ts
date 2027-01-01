@@ -4,42 +4,42 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
+import type { StaffStatus, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
 import type { AdminIdentity } from '../valueobject/admin-identity';
 
-/** 管理サイトのアカウントの列（management_accounts）。 */
-export type ManagementAccountFields = {
+/** 管理サイトのアカウントの列（staffs）。 */
+export type StaffFields = {
   /** 未登録は null。 */
   id: number | null;
   googleUserId: string;
   email: string;
   name: string | null;
   avatarUrl: string | null;
-  role: ManagementRole;
-  status: ManagementAccountStatus;
+  role: StaffRole;
+  status: StaffStatus;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
 /** 権限の強さ（大きいほど強い）。 */
-const ROLE_LEVEL: Record<ManagementRole, number> = { guest: 0, operator: 1, administrator: 2 };
+const ROLE_LEVEL: Record<StaffRole, number> = { guest: 0, operator: 1, administrator: 2 };
 
 /**
- * 管理サイトのアカウント（management_accounts の 1 行）のエンティティクラスです。
+ * 管理サイトのアカウント（staffs の 1 行）のエンティティクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccount {
+export class Staff {
   id!: number | null;
   googleUserId!: string;
   email!: string;
   name!: string | null;
   avatarUrl!: string | null;
-  role!: ManagementRole;
-  status!: ManagementAccountStatus;
+  role!: StaffRole;
+  status!: StaffStatus;
   lastLoginAt!: Date | null;
   createdAt!: Date;
   updatedAt!: Date;
@@ -49,7 +49,7 @@ export class ManagementAccount {
    *
    * @param fields - 列の値
    */
-  constructor(fields: ManagementAccountFields) {
+  constructor(fields: StaffFields) {
     assign(this, fields);
   }
 
@@ -61,8 +61,8 @@ export class ManagementAccount {
    * @param now - 現在の日時
    * @returns 未登録のアカウント
    */
-  static register(identity: AdminIdentity, email: string, now: Date): ManagementAccount {
-    return new ManagementAccount({
+  static register(identity: AdminIdentity, email: string, now: Date): Staff {
+    return new Staff({
       id: null,
       googleUserId: identity.googleUserId,
       email,
@@ -140,7 +140,7 @@ export class ManagementAccount {
    * @param role - 操作に要る権限
    * @returns できれば true
    */
-  can(role: ManagementRole): boolean {
+  can(role: StaffRole): boolean {
     if (!this.canLogin) return false;
     if (role !== 'guest' && this.status !== 'active') return false;
     return ROLE_LEVEL[this.role] >= ROLE_LEVEL[role];

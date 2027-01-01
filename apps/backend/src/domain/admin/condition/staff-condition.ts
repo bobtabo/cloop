@@ -4,26 +4,26 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
+import type { StaffStatus, StaffRole } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
-import type { ManagementAccountFields } from '../entity/management-account';
+import type { StaffFields } from '../entity/staff';
 
 /**
- * 管理サイトのアカウント（management_accounts）の検索条件クラスです。
+ * 管理サイトのアカウント（staffs）の検索条件クラスです。
  * エンティティと同じ項目を持ち、指定した項目（null 以外）で絞ります。
  * 一覧のページ（`limit`・`page`）も持ちます。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountCondition {
+export class StaffCondition {
   readonly id: number | null = null;
   readonly googleUserId: string | null = null;
   readonly email: string | null = null;
   readonly name: string | null = null;
   readonly avatarUrl: string | null = null;
-  readonly role: ManagementRole | null = null;
-  readonly status: ManagementAccountStatus | null = null;
+  readonly role: StaffRole | null = null;
+  readonly status: StaffStatus | null = null;
   readonly lastLoginAt: Date | null = null;
   readonly createdAt: Date | null = null;
   readonly updatedAt: Date | null = null;
@@ -39,7 +39,7 @@ export class ManagementAccountCondition {
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<ManagementAccountFields & { limit: number; page: number; forUpdate: boolean }> = {}) {
+  constructor(fields: Partial<StaffFields & { limit: number; page: number; forUpdate: boolean }> = {}) {
     assign(this, fields);
   }
 }

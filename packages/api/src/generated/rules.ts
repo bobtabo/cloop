@@ -77,28 +77,28 @@ export const schemas: Record<string, SchemaRule> = {
     },
     required: ['code', 'code_verifier', 'redirect_uri', 'nonce'],
   },
-  ManagementRole: { type: 'string', enum: ['guest', 'operator', 'administrator'] },
-  ManagementAccountStatus: { type: 'string', enum: ['pending', 'active', 'rejected', 'suspended'] },
+  StaffRole: { type: 'string', enum: ['guest', 'operator', 'administrator'] },
+  StaffStatus: { type: 'string', enum: ['pending', 'active', 'rejected', 'suspended'] },
   ApprovalResult: { type: 'string', enum: ['approved', 'rejected'] },
-  ManagementAccountMe: {
+  StaffMe: {
     type: 'object',
     properties: {
       name: { type: 'string' },
       avatar_url: { type: 'string', nullable: true },
-      role: { $ref: 'ManagementRole' },
-      status: { $ref: 'ManagementAccountStatus' },
+      role: { $ref: 'StaffRole' },
+      status: { $ref: 'StaffStatus' },
     },
     required: ['name', 'avatar_url', 'role', 'status'],
   },
-  ManagementAccount: {
+  Staff: {
     type: 'object',
     properties: {
       id: { type: 'integer', format: 'int64' },
       email: { type: 'string' },
       name: { type: 'string', nullable: true },
       avatar_url: { type: 'string', nullable: true },
-      role: { $ref: 'ManagementRole' },
-      status: { $ref: 'ManagementAccountStatus' },
+      role: { $ref: 'StaffRole' },
+      status: { $ref: 'StaffStatus' },
       created_at: { type: 'string', format: 'date-time' },
       last_login_at: { type: 'string', nullable: true, format: 'date-time' },
     },
@@ -1115,14 +1115,14 @@ export const operations = {
   adminLogin: { parameters: [], body: { required: true, schema: { $ref: 'AdminAuthorization' } } },
   adminLogout: { parameters: [] },
   getAdminMe: { parameters: [] },
-  listManagementAccounts: {
+  listStaffs: {
     parameters: [
-      { name: 'status', in: 'query', required: false, schema: { $ref: 'ManagementAccountStatus' } },
+      { name: 'status', in: 'query', required: false, schema: { $ref: 'StaffStatus' } },
       { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
       { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
     ],
   },
-  storeManagementAccountApproval: {
+  storeStaffApproval: {
     parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64', minimum: 1 } }],
     body: {
       required: true,

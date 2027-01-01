@@ -37,7 +37,7 @@ function setup() {
     return { Cookie: cookies.join('; ') };
   };
   const approve = async (cookie: Record<string, string>, id: number, result: string, headers = CSRF) =>
-    app.request(`/api/admin/accounts/${id}/approvals/store`, {
+    app.request(`/api/admin/staffs/${id}/approvals/store`, {
       method: 'POST',
       headers: { ...cookie, ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ result }),
@@ -45,16 +45,16 @@ function setup() {
   return { app, admin, administrator, operator, pending, login, approve };
 }
 
-describe('GET /api/admin/accounts', () => {
+describe('GET /api/admin/staffs', () => {
   it('Administrator には、利用状態で絞ったアカウントを、登録の新しい順にページで返す', async () => {
     const { app, login } = setup();
     const cookie = await login('boss@example.test');
-    const all = await app.request('/api/admin/accounts?limit=2', { headers: cookie });
+    const all = await app.request('/api/admin/staffs?limit=2', { headers: cookie });
     expect(all.status).toBe(200);
     const body = (await all.json()) as { data: { email: string }[]; pager: unknown };
     expect(body.data.map((account) => account.email)).toEqual(['new@example.test', 'ope@example.test']);
     expect(body.pager).toEqual({ current_page: 1, last_page: 2, per_page: 2, total: 3 });
-    const pending = await app.request('/api/admin/accounts?status=pending', { headers: cookie });
+    const pending = await app.request('/api/admin/staffs?status=pending', { headers: cookie });
     expect(await pending.json()).toEqual({
       data: [
         {
@@ -75,12 +75,12 @@ describe('GET /api/admin/accounts', () => {
   it('Operator・Guest は 403（insufficient_role）、ログインしていなければ 401、誤った値は 400', async () => {
     const { app, login } = setup();
     for (const email of ['ope@example.test', 'new@example.test']) {
-      const response = await app.request('/api/admin/accounts', { headers: await login(email) });
+      const response = await app.request('/api/admin/staffs', { headers: await login(email) });
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({ message: 'insufficient_role' });
     }
-    expect((await app.request('/api/admin/accounts')).status).toBe(401);
-    const invalid = await app.request('/api/admin/accounts?status=unknown', {
+    expect((await app.request('/api/admin/staffs')).status).toBe(401);
+    const invalid = await app.request('/api/admin/staffs?status=unknown', {
       headers: await login('boss@example.test'),
     });
     expect(invalid.status).toBe(400);
@@ -90,11 +90,11 @@ describe('GET /api/admin/accounts', () => {
     const { app, admin, administrator, login } = setup();
     const cookie = await login('boss@example.test');
     admin.accounts.byId(administrator.requiredId)!.role = 'operator';
-    expect((await app.request('/api/admin/accounts', { headers: cookie })).status).toBe(403);
+    expect((await app.request('/api/admin/staffs', { headers: cookie })).status).toBe(403);
   });
 });
 
-describe('POST /api/admin/accounts/{id}/approvals/store', () => {
+describe('POST /api/admin/staffs/{id}/approvals/store', () => {
   it('承認すると operator・利用中にし、承認者・日時・結果・操作した場所を記録する', async () => {
     const { admin, pending, login, approve } = setup();
     const response = await approve(await login('boss@example.test'), pending.requiredId, 'approved');
@@ -102,9 +102,9 @@ describe('POST /api/admin/accounts/{id}/approvals/store', () => {
     expect(await response.json()).toMatchObject({ id: 3, role: 'operator', status: 'active' });
     expect(admin.approvals.rows).toEqual([
       expect.objectContaining({
-        managementAccountId: 3,
+        staffId: 3,
         result: 'approved',
-        approverAccountId: 1,
+        approverStaffId: 1,
         channel: 'admin_site',
         decidedAt: new Date('2026-06-01T00:00:00Z'),
       }),

@@ -8,8 +8,8 @@ import type { ApprovalReply } from '../../../domain/notification/valueobject/app
 import type { ApprovalRequestVo } from '../../../domain/notification/valueobject/approval-request-vo';
 
 /** 承認・拒否のボタンの action_id。 */
-export const APPROVE_ACTION_ID = 'management_account_approve';
-export const REJECT_ACTION_ID = 'management_account_reject';
+export const APPROVE_ACTION_ID = 'staff_approve';
+export const REJECT_ACTION_ID = 'staff_reject';
 
 /** Slack のメッセージ（Block Kit）。 */
 export type SlackMessage = { text: string; blocks?: unknown[] };

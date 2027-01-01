@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import { ManagementAccountMeVo } from '../../domain/admin/valueobject/management-account-me-vo';
+import { StaffMeVo } from '../../domain/admin/valueobject/staff-me-vo';
 import type { AdminService } from './admin-service';
 import type { AdminMeDto } from './dto/admin-me-dto';
 
@@ -28,7 +28,7 @@ export class AdminMe {
    * @returns ログイン中のアカウント
    * @throws UnauthenticatedError アカウントが無い・拒否・停止されたとき
    */
-  async execute(dto: AdminMeDto): Promise<ManagementAccountMeVo> {
-    return ManagementAccountMeVo.of(await this.service.findLoginAccount(dto.accountId));
+  async execute(dto: AdminMeDto): Promise<StaffMeVo> {
+    return StaffMeVo.of(await this.service.findLoginAccount(dto.accountId));
   }
 }

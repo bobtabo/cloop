@@ -1,0 +1,7 @@
+ALTER TABLE `management_account_approvals` DROP FOREIGN KEY `fk_management_account_approvals_account`;--> statement-breakpoint
+ALTER TABLE `management_account_approvals` DROP FOREIGN KEY `fk_management_account_approvals_approver`;--> statement-breakpoint
+RENAME TABLE `management_accounts` TO `staffs`, `management_account_approvals` TO `staff_approvals`;--> statement-breakpoint
+ALTER TABLE `staffs` RENAME INDEX `uq_management_accounts_google_user` TO `uq_staffs_google_user`, RENAME INDEX `ix_management_accounts_email` TO `ix_staffs_email`, RENAME INDEX `ix_management_accounts_status_created` TO `ix_staffs_status_created`;--> statement-breakpoint
+ALTER TABLE `staff_approvals` RENAME COLUMN `management_account_id` TO `staff_id`, RENAME COLUMN `approver_account_id` TO `approver_staff_id`, RENAME INDEX `ix_management_account_approvals_account` TO `ix_staff_approvals_staff`, RENAME INDEX `ix_management_account_approvals_approver` TO `ix_staff_approvals_approver`;--> statement-breakpoint
+ALTER TABLE `staff_approvals` ADD CONSTRAINT `fk_staff_approvals_staff` FOREIGN KEY (`staff_id`) REFERENCES `staffs`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `staff_approvals` ADD CONSTRAINT `fk_staff_approvals_approver` FOREIGN KEY (`approver_staff_id`) REFERENCES `staffs`(`id`) ON DELETE set null ON UPDATE no action;

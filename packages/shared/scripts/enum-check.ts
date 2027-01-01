@@ -11,8 +11,8 @@ import {
   ExternalService,
   Feeling,
   Lifestyle,
-  ManagementAccountStatus,
-  ManagementRole,
+  StaffStatus,
+  StaffRole,
   Provider,
   Region,
   Scene,
@@ -46,8 +46,8 @@ export const enumByName: Record<string, { readonly codes: readonly string[] }> =
   temperature_tendency: TemperatureTendency,
   lifestyle: Lifestyle,
   Provider: Provider,
-  ManagementRole: ManagementRole,
-  ManagementAccountStatus: ManagementAccountStatus,
+  StaffRole: StaffRole,
+  StaffStatus: StaffStatus,
   ApprovalResult: ApprovalResult,
 };
 

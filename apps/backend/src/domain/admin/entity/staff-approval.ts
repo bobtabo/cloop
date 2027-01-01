@@ -8,29 +8,29 @@ import type { ApprovalChannel, ApprovalResult } from '@cloop/shared';
 
 import { assign } from '../../../support/mappers/assign';
 
-/** 利用承認の記録の列（management_account_approvals）。 */
-export type ManagementAccountApprovalFields = {
+/** 利用承認の記録の列（staff_approvals）。 */
+export type StaffApprovalFields = {
   /** 未登録は null。 */
   id: number | null;
-  managementAccountId: number;
+  staffId: number;
   result: ApprovalResult;
   /** 最初の Administrator の登録のコマンドは null。 */
-  approverAccountId: number | null;
+  approverStaffId: number | null;
   channel: ApprovalChannel;
   decidedAt: Date;
   createdAt: Date;
 };
 
 /**
- * 利用承認の記録（management_account_approvals の 1 行）のエンティティクラスです。
+ * 利用承認の記録（staff_approvals の 1 行）のエンティティクラスです。
  *
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export class ManagementAccountApproval {
+export class StaffApproval {
   id!: number | null;
-  managementAccountId!: number;
+  staffId!: number;
   result!: ApprovalResult;
-  approverAccountId!: number | null;
+  approverStaffId!: number | null;
   channel!: ApprovalChannel;
   decidedAt!: Date;
   createdAt!: Date;
@@ -40,7 +40,7 @@ export class ManagementAccountApproval {
    *
    * @param fields - 列の値
    */
-  constructor(fields: ManagementAccountApprovalFields) {
+  constructor(fields: StaffApprovalFields) {
     assign(this, fields);
   }
 }

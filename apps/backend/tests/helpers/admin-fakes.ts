@@ -4,15 +4,15 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementAccountStatus, ManagementRole } from '@cloop/shared';
+import type { StaffStatus, StaffRole } from '@cloop/shared';
 
-import type { ManagementAccountApprovalCondition } from '../../src/domain/admin/condition/management-account-approval-condition';
-import type { ManagementAccountCondition } from '../../src/domain/admin/condition/management-account-condition';
-import { ManagementAccount } from '../../src/domain/admin/entity/management-account';
-import { ManagementAccountApproval } from '../../src/domain/admin/entity/management-account-approval';
+import type { StaffApprovalCondition } from '../../src/domain/admin/condition/staff-approval-condition';
+import type { StaffCondition } from '../../src/domain/admin/condition/staff-condition';
+import { Staff } from '../../src/domain/admin/entity/staff';
+import { StaffApproval } from '../../src/domain/admin/entity/staff-approval';
 import type { AdminAuthVerifier } from '../../src/domain/admin/gateway/admin-auth-verifier';
-import type { ManagementAccountApprovalRepository } from '../../src/domain/admin/repository/management-account-approval-repository';
-import type { ManagementAccountRepository } from '../../src/domain/admin/repository/management-account-repository';
+import type { StaffApprovalRepository } from '../../src/domain/admin/repository/staff-approval-repository';
+import type { StaffRepository } from '../../src/domain/admin/repository/staff-repository';
 import type { ChatNotifier } from '../../src/domain/notification/gateway/chat-notifier';
 import type { ChatRequestVerifier } from '../../src/domain/notification/gateway/chat-request-verifier';
 import type { ApprovalReply } from '../../src/domain/notification/valueobject/approval-reply';
@@ -23,12 +23,12 @@ import { MemoryJobQueue } from './fakes';
 
 // 管理サイトのアカウント・利用承認の偽物（テスト用）
 
-export class MemoryManagementAccountRepository implements ManagementAccountRepository {
-  readonly rows: ManagementAccount[] = [];
+export class MemoryStaffRepository implements StaffRepository {
+  readonly rows: Staff[] = [];
 
-  add(email: string, role: ManagementRole = 'guest', status: ManagementAccountStatus = 'pending'): ManagementAccount {
+  add(email: string, role: StaffRole = 'guest', status: StaffStatus = 'pending'): Staff {
     const now = new Date(Date.UTC(2026, 0, 1, 0, this.rows.length));
-    const account = new ManagementAccount({
+    const account = new Staff({
       id: this.rows.length + 1,
       googleUserId: `google-${email}`,
       email,
@@ -44,22 +44,22 @@ export class MemoryManagementAccountRepository implements ManagementAccountRepos
     return account;
   }
 
-  private matches(condition: ManagementAccountCondition): ManagementAccount[] {
+  private matches(condition: StaffCondition): Staff[] {
     const keys = ['id', 'googleUserId', 'email', 'role', 'status'] as const;
     return this.rows
       .filter((row) => keys.every((key) => condition[key] === null || row[key] === condition[key]))
-      .map((row) => new ManagementAccount({ ...row }));
+      .map((row) => new Staff({ ...row }));
   }
 
-  findById(condition: ManagementAccountCondition): Promise<ManagementAccount | null> {
+  findById(condition: StaffCondition): Promise<Staff | null> {
     return Promise.resolve(this.matches(condition)[0] ?? null);
   }
 
-  lockById(condition: ManagementAccountCondition): Promise<ManagementAccount | null> {
+  lockById(condition: StaffCondition): Promise<Staff | null> {
     return this.findById(condition);
   }
 
-  findByCondition(condition: ManagementAccountCondition): Promise<ManagementAccount[]> {
+  findByCondition(condition: StaffCondition): Promise<Staff[]> {
     const rows = this.matches(condition).sort(
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (b.id ?? 0) - (a.id ?? 0),
     );
@@ -68,22 +68,22 @@ export class MemoryManagementAccountRepository implements ManagementAccountRepos
     return Promise.resolve(rows.slice(start, start + condition.limit));
   }
 
-  countByCondition(condition: ManagementAccountCondition): Promise<number> {
+  countByCondition(condition: StaffCondition): Promise<number> {
     return Promise.resolve(this.matches(condition).length);
   }
 
-  create(account: ManagementAccount): Promise<ManagementAccount> {
+  create(account: Staff): Promise<Staff> {
     if (this.rows.some((row) => row.googleUserId === account.googleUserId)) {
       return Promise.reject(new ConflictError('duplicated_request'));
     }
-    const created = new ManagementAccount({ ...account, id: this.rows.length + 1 });
+    const created = new Staff({ ...account, id: this.rows.length + 1 });
     this.rows.push(created);
-    return Promise.resolve(new ManagementAccount({ ...created }));
+    return Promise.resolve(new Staff({ ...created }));
   }
 
-  update(account: ManagementAccount): Promise<void> {
+  update(account: Staff): Promise<void> {
     const index = this.rows.findIndex((row) => row.id === account.id);
-    if (index >= 0) this.rows[index] = new ManagementAccount({ ...account });
+    if (index >= 0) this.rows[index] = new Staff({ ...account });
     return Promise.resolve();
   }
 
@@ -92,24 +92,20 @@ export class MemoryManagementAccountRepository implements ManagementAccountRepos
     if (index >= 0) this.rows.splice(index, 1);
   }
 
-  byId(id: number): ManagementAccount | undefined {
+  byId(id: number): Staff | undefined {
     return this.rows.find((row) => row.id === id);
   }
 }
 
-export class MemoryManagementAccountApprovalRepository implements ManagementAccountApprovalRepository {
-  readonly rows: ManagementAccountApproval[] = [];
+export class MemoryStaffApprovalRepository implements StaffApprovalRepository {
+  readonly rows: StaffApproval[] = [];
 
-  findByCondition(condition: ManagementAccountApprovalCondition): Promise<ManagementAccountApproval[]> {
-    return Promise.resolve(
-      this.rows.filter(
-        (row) => condition.managementAccountId === null || row.managementAccountId === condition.managementAccountId,
-      ),
-    );
+  findByCondition(condition: StaffApprovalCondition): Promise<StaffApproval[]> {
+    return Promise.resolve(this.rows.filter((row) => condition.staffId === null || row.staffId === condition.staffId));
   }
 
-  create(approval: ManagementAccountApproval): Promise<ManagementAccountApproval> {
-    const created = new ManagementAccountApproval({ ...approval, id: this.rows.length + 1 });
+  create(approval: StaffApproval): Promise<StaffApproval> {
+    const created = new StaffApproval({ ...approval, id: this.rows.length + 1 });
     this.rows.push(created);
     return Promise.resolve(created);
   }
@@ -162,8 +158,8 @@ export class MemoryChatNotifier implements ChatNotifier {
 export function fakeAdminDeps() {
   return {
     verifier: fakeAdminAuthVerifier,
-    accounts: new MemoryManagementAccountRepository(),
-    approvals: new MemoryManagementAccountApprovalRepository(),
+    accounts: new MemoryStaffRepository(),
+    approvals: new MemoryStaffApprovalRepository(),
     chatVerifier: fakeChatVerifier,
     jobQueue: new MemoryJobQueue(),
   };

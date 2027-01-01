@@ -113,7 +113,7 @@ test('Administrator は、利用申請の画面で承認できる', async ({ pag
     },
   ];
   const decisions: unknown[] = [];
-  await page.route('**/api/admin/accounts**', (route) => {
+  await page.route('**/api/admin/staffs**', (route) => {
     const request = route.request();
     if (request.method() === 'POST') {
       decisions.push({ path: new URL(request.url()).pathname, body: request.postDataJSON() });
@@ -136,7 +136,7 @@ test('Administrator は、利用申請の画面で承認できる', async ({ pag
   await page.getByRole('button', { name: '新人 花子 さんを承認' }).click();
   await expect(page.getByText('新人 花子 さんの利用申請を承認しました。')).toBeVisible();
   await expect(page.getByText('利用申請はありません。')).toBeVisible();
-  expect(decisions).toEqual([{ path: '/api/admin/accounts/3/approvals/store', body: { result: 'approved' } }]);
+  expect(decisions).toEqual([{ path: '/api/admin/staffs/3/approvals/store', body: { result: 'approved' } }]);
 });
 
 test('メニューに無い画面は、見つからない', async ({ page }) => {

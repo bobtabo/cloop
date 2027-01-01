@@ -4,7 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { ManagementRole } from '@cloop/shared';
+import type { StaffRole } from '@cloop/shared';
 
 import { AppError } from '../support/errors/app-error';
 
@@ -21,7 +21,7 @@ export class InsufficientRoleError extends AppError {
    *
    * @param required - 操作に要る権限
    */
-  constructor(readonly required: ManagementRole) {
+  constructor(readonly required: StaffRole) {
     super('insufficient_role', `要る権限：${required}`);
   }
 }

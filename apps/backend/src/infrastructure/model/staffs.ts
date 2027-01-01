@@ -11,8 +11,8 @@ import { bigint, index, mysqlTable, uniqueIndex, varchar } from 'drizzle-orm/mys
 import { jstDatetime } from './types';
 
 /** 管理サイトのアカウント（サービス提供者）。利用者（users）とは別に持つ。初回ログインで権限 guest・利用状態 pending で登録する */
-export const managementAccounts = mysqlTable(
-  'management_accounts',
+export const staffs = mysqlTable(
+  'staffs',
   {
     /** アカウントID */
     id: bigint('id', { mode: 'number' }).notNull().autoincrement().primaryKey(),
@@ -40,8 +40,8 @@ export const managementAccounts = mysqlTable(
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
   (t) => [
-    uniqueIndex('uq_management_accounts_google_user').on(t.googleUserId),
-    index('ix_management_accounts_email').on(t.email),
-    index('ix_management_accounts_status_created').on(t.status, t.createdAt),
+    uniqueIndex('uq_staffs_google_user').on(t.googleUserId),
+    index('ix_staffs_email').on(t.email),
+    index('ix_staffs_status_created').on(t.status, t.createdAt),
   ],
 );

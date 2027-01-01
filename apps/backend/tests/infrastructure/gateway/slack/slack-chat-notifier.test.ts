@@ -40,8 +40,8 @@ describe('SlackChatNotifier', () => {
       channel: 'C1',
       text: '管理サイトの利用申請：&lt;b&gt;太郎&lt;/b&gt;（new@example.test）',
     });
-    expect(JSON.stringify(message.blocks)).toContain('"action_id":"management_account_approve"');
-    expect(JSON.stringify(message.blocks)).toContain('"action_id":"management_account_reject"');
+    expect(JSON.stringify(message.blocks)).toContain('"action_id":"staff_approve"');
+    expect(JSON.stringify(message.blocks)).toContain('"action_id":"staff_reject"');
     expect(JSON.stringify(message.blocks)).toContain('"value":"3"');
   });
 
