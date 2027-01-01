@@ -38,7 +38,7 @@ export type UserListState = {
 };
 
 /**
- * 利用者の一覧を、仮のデータで絞り込み・操作します（モック）。
+ * 利用者の一覧を、仮のデータで絞り込み・操作します。
  *
  * @returns 利用者の一覧の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -82,8 +82,8 @@ export function useUserList(): UserListState {
     suspend: (reason) =>
       update(
         { status: 'suspended', suspension: { reason, at: '2027/01/01 10:00', by: 'あなた' } },
-        '利用を停止しました（モック）。',
+        '利用を停止しました。',
       ),
-    resume: () => update({ status: 'active', suspension: null }, '利用の停止を解除しました（モック）。'),
+    resume: () => update({ status: 'active', suspension: null }, '利用の停止を解除しました。'),
   };
 }

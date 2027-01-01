@@ -31,7 +31,7 @@ export type StaffListState = {
 };
 
 /**
- * 管理サイトのアカウントの一覧を、仮のデータで絞り込み・操作します（モック）。
+ * 管理サイトのアカウントの一覧を、仮のデータで絞り込み・操作します。
  *
  * @returns アカウントの一覧の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -57,8 +57,7 @@ export function useStaffList(): StaffListState {
       }
       return null;
     },
-    changeRole: (staff, role) => update(staff.id, { role }, `${staff.name} さんの権限を変えました（モック）。`),
-    changeStatus: (staff, status, message) =>
-      update(staff.id, { status }, `${staff.name} さんを${message}（モック）。`),
+    changeRole: (staff, role) => update(staff.id, { role }, `${staff.name} さんの権限を変えました。`),
+    changeStatus: (staff, status, message) => update(staff.id, { status }, `${staff.name} さんを${message}。`),
   };
 }

@@ -22,7 +22,7 @@ export type ApprovalHistoryState = {
 };
 
 /**
- * 承認履歴を、仮のデータで絞り込みます（モック）。
+ * 承認履歴を、仮のデータで絞り込みます。
  *
  * @returns 承認履歴の状態と操作
  * @author satoshi.nagashiba@gmail.com
