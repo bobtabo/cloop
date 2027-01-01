@@ -31,12 +31,32 @@ export interface UserRepository {
    */
   lockById(condition: UserCondition): Promise<User | null>;
   /**
+   * 条件に合うユーザーを、登録の新しい順に取得します（管理サイトの一覧）。
+   *
+   * @param condition - 検索条件（`limit` を指定すれば、`page` のページだけ）
+   * @returns ユーザーの一覧
+   */
+  findByCondition(condition: UserCondition): Promise<User[]>;
+  /**
+   * 条件に合うユーザーの件数を返します（ページの指定は使わない）。
+   *
+   * @param condition - 検索条件
+   * @returns 件数
+   */
+  countByCondition(condition: UserCondition): Promise<number>;
+  /**
    * ユーザーを登録します。
    *
    * @param user - 登録するユーザー
    * @returns ID の入ったユーザー
    */
   create(user: User): Promise<User>;
+  /**
+   * ユーザーを更新します（利用状態）。
+   *
+   * @param user - 更新するユーザー
+   */
+  update(user: User): Promise<void>;
   /**
    * ユーザーを物理削除します（関連する行は ON DELETE CASCADE で消えます）。
    *

@@ -94,13 +94,18 @@ export class AuthController {
       await this.deps.sessions.end(session);
       throw error;
     }
-    c.get('logger').info('login', { user_id: login.userId, provider: identity.provider, is_new_user: login.isNewUser });
+    c.get('logger').info('login', {
+      user_id: login.userId,
+      provider: identity.provider,
+      is_new_user: login.isNewUser,
+      status: login.status,
+    });
 
     if (body.platform === 'web') {
       setSessionCookie(c, session);
-      return c.json(AuthResponse.login(null, login.isNewUser));
+      return c.json(AuthResponse.login(null, login));
     }
-    return c.json(AuthResponse.login(session, login.isNewUser));
+    return c.json(AuthResponse.login(session, login));
   }
 
   /**

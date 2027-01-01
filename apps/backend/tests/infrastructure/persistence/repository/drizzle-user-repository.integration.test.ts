@@ -43,13 +43,44 @@ const identity = (overrides: Partial<SocialIdentity> = {}): SocialIdentity => ({
 });
 
 const createUser = async () => (await users.create(User.create(now))).requiredId;
-const deleteUser = (id: number) => users.delete(new User({ id, createdAt: now, updatedAt: now }));
+const deleteUser = (id: number) => users.delete(new User({ id, status: 'active', createdAt: now, updatedAt: now }));
 const providersOf = (userId: number) => userProviders.findByCondition(new UserProviderCondition({ userId }));
 const account = async (provider: 'google' | 'line', providerUserId: string) =>
   userProviders.findById(new UserProviderCondition({ provider, providerUserId }));
 const settingOf = (userId: number) => userSettings.findById(new UserSettingCondition({ userId }));
 
 describe('ユーザーのリポジトリ（users）', () => {
+  it('利用状態を更新し、キーワード（ID・連携のメールアドレス）・利用状態で絞って、新しい順にページで返す', async () => {
+    const first = await createUser();
+    await userProviders.create(
+      UserProvider.create(first, identity({ email: 'alice_1@example.test' }), now, { login: true }),
+    );
+    const second = (await users.create(User.create(later))).requiredId;
+    await userProviders.create(
+      UserProvider.create(second, identity({ providerUserId: 'other', email: 'bob%@example.test' }), later, {
+        login: true,
+      }),
+    );
+    const user = (await users.findById(new UserCondition({ id: first })))!;
+    user.suspend(later);
+    await users.update(user);
+    const ids = async (condition: UserCondition) => (await users.findByCondition(condition)).map((row) => row.id);
+    expect(await ids(new UserCondition({}))).toEqual([second, first]);
+    expect(await ids(new UserCondition({ limit: 1, page: 2 }))).toEqual([first]);
+    expect(await ids(new UserCondition({ status: 'suspended' }))).toEqual([first]);
+    expect(await ids(new UserCondition({ keyword: 'alice' }))).toEqual([first]);
+    expect(await ids(new UserCondition({ keyword: String(second) }))).toEqual([second]);
+    // LIKE の特殊文字は、文字そのものとして探す
+    expect(await ids(new UserCondition({ keyword: '_1@' }))).toEqual([first]);
+    expect(await ids(new UserCondition({ keyword: '%' }))).toEqual([second]);
+    expect(await users.countByCondition(new UserCondition({ keyword: 'example', status: 'active', limit: 1 }))).toBe(1);
+    const settings = await userSettings.findByCondition(new UserSettingCondition({ userIds: [first, second] }));
+    expect(settings).toHaveLength(0);
+    expect(await userProviders.findByCondition(new UserProviderCondition({ userIds: [first, second] }))).toHaveLength(
+      2,
+    );
+  });
+
   it('登録して ID を返し、ID で探す・ロックする・消す', async () => {
     const userId = await createUser();
     const condition = new UserCondition({ id: userId });

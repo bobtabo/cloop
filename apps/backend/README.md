@@ -59,14 +59,14 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 
 要件定義で整理した業務をもとにした候補です。ドメイン境界は検討中です。
 
-| ドメイン                 | 責務                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| **クローゼット管理**     | アイテムの登録・編集・論理削除・検索、AI 画像解析                                                        |
-| **コーディネート提案**   | AI によるコーディネート提案・再提案                                                                      |
-| **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                   |
-| **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                 |
-| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                       |
-| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
+| ドメイン                 | 責務                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **クローゼット管理**     | アイテムの登録・編集・論理削除・検索、AI 画像解析                                                                                                |
+| **コーディネート提案**   | AI によるコーディネート提案・再提案                                                                                                              |
+| **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                                                           |
+| **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                                                         |
+| **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                                                               |
+| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -89,6 +89,7 @@ apps/backend/src/
 │   └── job/                    # SQS のジョブのイベントの受け取り（sqs-job-handler.ts。ジョブ・退会の後片付け・利用申請の通知・Slack からの承認に振り分け、失敗したメッセージだけを返す）
 ├── application/                # ユースケース（業務ごとのディレクトリに、処理ごとのクラス・業務ごとの Service・dto/）
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
+│   ├── admin-user/             # 管理サイトのユーザー管理（スマホアプリの利用者の一覧・詳細・利用停止・停止解除・強制ログアウト・操作の履歴。AdminUserService）
 │   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
@@ -113,7 +114,7 @@ apps/backend/src/
 │   ├── notification/           # 運用の通知（利用申請・承認の結果の返信）のチャットと、チャットからのリクエストの署名の確認（gateway/）
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── suggestion/             # コーディネート提案（提案結果の形・AI の応答の検証・再提案の指定・AI に渡す情報）・AI（gateway/）
-│   ├── user/                   # ユーザー・連携・利用設定（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
+│   ├── user/                   # ユーザー・連携・利用設定・管理サイトからの操作の記録（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
 │   ├── wear-record/            # 着用履歴・着用したアイテム（entity/・condition/・repository/）・一覧のカーソル・応答の形（valueobject/）
 │   └── weather/                # 天気予報・着用日の気象（valueobject/）と気象の取得（gateway/）
 └── infrastructure/             # 直下は技術的な責務、その下はサービス・実装技術で分ける
@@ -168,17 +169,18 @@ apps/backend/
 
 すべてのリクエストに付けるもの（`app.ts`）と、ルートごとに付けるものがあります。
 
-| ミドルウェア             | 付け方                   | 内容                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requestContext`         | すべて                   | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)）                                                                                                                                                                                        |
-| `accessLog`              | すべて                   | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間）                                                                                                                                                                                                                                                                           |
-| `securityHeaders`        | すべて                   | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                             |
-| `sessionAuthenticator`   | 認証が要る API           | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
-| `adminAuthenticator`     | Admin API                | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401`                                                                                                                  |
-| `corsPolicy`             | すべて                   | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                               |
-| `validate(operationId)`  | ルートごと               | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                             |
-| `rateLimit(store, rule)` | 費用のかかる API         | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                      |
-| `idempotency(store)`     | アイテム・着用履歴の登録 | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                                       |
+| ミドルウェア             | 付け方                                                         | 内容                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestContext`         | すべて                                                         | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)）                                                                                                                                                                                        |
+| `accessLog`              | すべて                                                         | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間）                                                                                                                                                                                                                                                                           |
+| `securityHeaders`        | すべて                                                         | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                             |
+| `sessionAuthenticator`   | 認証が要る API                                                 | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
+| `activeUserGuard`        | 認証が要る API（ログアウト・ログイン中のユーザー・退会を除く） | `sessionAuthenticator` のあとに、利用者が利用停止中なら `403`（`account_suspended`）にする。利用停止・停止解除をすぐに反映するため、リクエストごとに DB から読む                                                                                                                                                                                    |
+| `adminAuthenticator`     | Admin API                                                      | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401`                                                                                                                  |
+| `corsPolicy`             | すべて                                                         | `WEB_ORIGINS` のオリジンだけを受け付け、クッキーの送信を許可する（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                               |
+| `validate(operationId)`  | ルートごと                                                     | OpenAPI のルール（`@cloop/api`）で形式を確かめ、整えた値を `c.get('input')` に置く（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                             |
+| `rateLimit(store, rule)` | 費用のかかる API                                               | ユーザーごとの回数の制限。超えたら `429`。Valkey が使えなければ制限しない（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                      |
+| `idempotency(store)`     | アイテム・着用履歴の登録                                       | 同じ冪等キーには最初の結果を返す。処理中は `409`（`duplicated_request`）（[#33](https://github.com/bobtabo/cloop/issues/33)）                                                                                                                                                                                                                       |
 
 ルートの書き方の例です。認証が要るルートは `authenticate`（中身は `sessionAuthenticator`。テストでは `AppDependencies.authenticate` で差し替える）を付け、`requireUserId(c)` でユーザー ID を取ります。認可サーバーの設定が無いとき（ローカル）は、ログインが `503` になります。
 
@@ -235,6 +237,7 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - Web アプリには、JWT とユーザー ID を HttpOnly・Secure・SameSite=Strict のクッキー（`cloop_session`・`cloop_user`。`Path=/api`）で返し、本文には含めません。クッキーで送る GET 以外のリクエストは、`X-Requested-With` と Web アプリの `Origin` を確かめます（違えば `403`）。スマホアプリは本文で受け取り、`Authorization: Bearer` と `X-User-Id` で送ります（[#29](https://github.com/bobtabo/cloop/issues/29)）
 - ログアウトは、そのログイン状態を消します。以降、同じ JWT では API を呼べません
 - マイページの「ログイン中のプロバイダー」は、いまのログイン状態のプロバイダーです
+- ログイン・ログイン中のユーザー（`GET /auth/me`）は、利用状態（`status`）も返します。利用停止中でもログインでき、アプリは利用停止中と表示します
 
 ### アカウント（利用設定・プロバイダー・退会）
 
@@ -247,6 +250,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
   - 後片付けは成功するまで再試行し、`SQS_MAX_RECEIVE_COUNT` 回を超えたら、エラーのログ（`account_cleanup_failed`）を残してデッドレターキューに移します
 - 退会したら、すべての端末のログイン状態をその場で消します。消せなかったとき（Valkey が使えない）は、エラーのログ（`login_sessions_not_ended`）を残し、後片付け（`USER_KEY_PURPOSES` の `session`）で消します
 
+### 管理サイトのユーザー管理
+
+スマホアプリの利用者（`users`）を、管理サイトから一覧・検索し、利用停止・強制ログアウトできます。どの API も、権限 `operator` 以上が使えます。利用者のクローゼット・着用履歴の内容は返しません。
+
+- 一覧（`GET /admin/users`）は、登録の新しい順にページで返します。キーワードは、ユーザー ID（数字だけのとき）と、連携しているプロバイダーのメールアドレス（部分一致）で探します。キーワードで絞ったうえでの、利用状態ごとの件数も返します
+- 詳細（`GET /admin/users/{id}`）は、連携・利用設定と、利用停止中なら最後の利用停止の記録（理由・日時・操作した人）を返します
+- 利用停止（`POST /admin/users/{id}/suspension/store`）は、理由を必須にし、今のログイン状態をすぐに消します。利用者はまたログインできますが、ログアウト・ログイン中のユーザー・退会のほかの API は `403`（`account_suspended`）です。理由は利用者には返しません。利用停止中に重ねて停止すると `409`（`invalid_status`）です
+- 停止解除（`DELETE /admin/users/{id}/suspension/delete`）は、利用停止中でなければ `409`（`invalid_status`）です
+- 強制ログアウト（`DELETE /admin/users/{id}/sessions/delete`）は、すべての端末のログイン状態を消します。利用停止にはしません
+- 利用停止・停止解除・強制ログアウトは、操作した人・日時とともに `user_operations` に記録し、操作の履歴（`GET /admin/users/{id}/operations`）で新しい順に返します。退会したら、利用者と一緒に消えます
+
 ### 管理サイトの認証・利用承認
 
 管理サイトはサービス提供者のためのもので、アカウント・認証・認可を利用者（スマホアプリ）とは分けます（[#230](https://github.com/bobtabo/cloop/issues/230)）。<br/>
@@ -254,10 +268,10 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 
 - アカウントは、利用者（`users`）とは別の `staffs` に持ちます。権限（`role`）と利用状態（`status`）は別の列で、値は `@cloop/shared` の区分値（`StaffRole`・`StaffStatus`）です
 
-| 権限            | できること                                                                 |
-| --------------- | -------------------------------------------------------------------------- |
-| `guest`         | ホームの表示・ログアウトだけ（業務の API は `403`（`insufficient_role`）） |
-| `operator`      | 通常の運用業務                                                             |
+| 権限            | できること                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `guest`         | ホームの表示・ログアウトだけ（業務の API は `403`（`insufficient_role`））                       |
+| `operator`      | 通常の運用業務                                                                                   |
 | `administrator` | 運用業務と、アカウントの管理（利用申請の承認・拒否、権限の変更、削除、再申請の許可、操作の履歴） |
 
 - ログイン（`POST /admin/auth/login`）は、管理サイト専用の Google のクライアント（`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`）で認可コードを交換し、ID トークンを確かめます。利用者のログインのクライアント（スマホを含む）の ID トークンは受け付けません

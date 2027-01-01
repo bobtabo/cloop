@@ -13,6 +13,9 @@ import { StaffOperation } from '../../src/domain/admin/entity/staff-operation';
 import type { AdminAuthVerifier } from '../../src/domain/admin/gateway/admin-auth-verifier';
 import type { StaffOperationRepository } from '../../src/domain/admin/repository/staff-operation-repository';
 import type { StaffRepository } from '../../src/domain/admin/repository/staff-repository';
+import type { UserOperationCondition } from '../../src/domain/user/condition/user-operation-condition';
+import { UserOperation } from '../../src/domain/user/entity/user-operation';
+import type { UserOperationRepository } from '../../src/domain/user/repository/user-operation-repository';
 import type { ChatNotifier } from '../../src/domain/notification/gateway/chat-notifier';
 import type { ChatRequestVerifier } from '../../src/domain/notification/gateway/chat-request-verifier';
 import type { ApprovalReply } from '../../src/domain/notification/valueobject/approval-reply';
@@ -129,6 +132,34 @@ export class MemoryStaffOperationRepository implements StaffOperationRepository 
   }
 }
 
+export class MemoryUserOperationRepository implements UserOperationRepository {
+  readonly rows: UserOperation[] = [];
+
+  private matches(condition: UserOperationCondition): UserOperation[] {
+    const keys = ['userId', 'operation'] as const;
+    return this.rows
+      .filter((row) => keys.every((key) => condition[key] === null || row[key] === condition[key]))
+      .sort((a, b) => b.operatedAt.getTime() - a.operatedAt.getTime() || (b.id ?? 0) - (a.id ?? 0));
+  }
+
+  findByCondition(condition: UserOperationCondition): Promise<UserOperation[]> {
+    const rows = this.matches(condition);
+    if (condition.limit === null) return Promise.resolve(rows);
+    const start = ((condition.page ?? 1) - 1) * condition.limit;
+    return Promise.resolve(rows.slice(start, start + condition.limit));
+  }
+
+  countByCondition(condition: UserOperationCondition): Promise<number> {
+    return Promise.resolve(this.matches(condition).length);
+  }
+
+  create(operation: UserOperation): Promise<UserOperation> {
+    const created = new UserOperation({ ...operation, id: this.rows.length + 1 });
+    this.rows.push(created);
+    return Promise.resolve(created);
+  }
+}
+
 // 認可コード `code-{メールアドレス}` を、そのメールアドレスの Google のアカウント（sub は `google-{メールアドレス}`）として受け付ける
 // `code-unverified` はメールアドレスを確かめていないアカウント、それ以外は検証の失敗（invalid_authorization）
 export const fakeAdminAuthVerifier: AdminAuthVerifier = {
@@ -178,6 +209,7 @@ export function fakeAdminDeps() {
     verifier: fakeAdminAuthVerifier,
     accounts: new MemoryStaffRepository(),
     operations: new MemoryStaffOperationRepository(),
+    userOperations: new MemoryUserOperationRepository(),
     chatVerifier: fakeChatVerifier,
     jobQueue: new MemoryJobQueue(),
   };

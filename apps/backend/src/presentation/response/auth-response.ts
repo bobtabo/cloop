@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { LoginVo } from '../../domain/user/valueobject/login-vo';
 import type { UserMeVo } from '../../domain/user/valueobject/user-me-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 import type { LoginSession } from '../http/login-session';
@@ -18,13 +19,12 @@ export class AuthResponse {
    * ログインの応答を作ります（スマホアプリだけ、本文で JWT とユーザー ID を返します、Web アプリはクッキー）。
    *
    * @param session - スマホアプリのログイン状態（Web アプリは null）
-   * @param isNewUser - 新規登録したユーザーか
+   * @param login - ログインの結果
    * @returns ログインの応答の本文
    */
-  static login(session: LoginSession | null, isNewUser: boolean) {
-    return session === null
-      ? { is_new_user: isNewUser }
-      : { access_token: session.token, user_id: session.userId, is_new_user: isNewUser };
+  static login(session: LoginSession | null, login: LoginVo) {
+    const result = { is_new_user: login.isNewUser, status: login.status };
+    return session === null ? result : { access_token: session.token, user_id: session.userId, ...result };
   }
 
   /**

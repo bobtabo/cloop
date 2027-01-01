@@ -35,7 +35,8 @@ const toEntity = (row: Row) =>
  * @param condition - 検索条件
  * @returns WHERE の条件
  */
-const whereOf = (condition: UserProviderCondition) => conditionWhere(userProviders, condition);
+const whereOf = (condition: UserProviderCondition) =>
+  conditionWhere(userProviders, condition, { convert: { userIds: 'userId' } });
 
 /**
  * 認証プロバイダーの連携（user_providers）の DB の Repository クラスです。

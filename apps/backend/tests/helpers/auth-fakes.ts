@@ -102,6 +102,8 @@ const copy = <T extends object>(value: T): T =>
 function matches(row: object, condition: object): boolean {
   return Object.entries(condition).every(([field, value]) => {
     if (value === null) return true;
+    // 複数のユーザー ID のどれか
+    if (field === 'userIds') return (value as number[]).includes((row as { userId: number }).userId);
     const actual = (row as Record<string, unknown>)[field];
     return value instanceof Date && actual instanceof Date ? value.getTime() === actual.getTime() : actual === value;
   });
@@ -135,11 +137,42 @@ export class MemoryUserRepository implements UserRepository {
     return this.findById(condition);
   }
 
+  private search(condition: UserCondition): User[] {
+    const { keyword, limit: _limit, page: _page, ...columns } = condition;
+    return [...this.store.users.values()]
+      .filter((u) => matches(u, columns))
+      .filter(
+        (u) =>
+          keyword === null ||
+          keyword === '' ||
+          String(u.requiredId) === keyword ||
+          this.store.providers.some((p) => p.userId === u.requiredId && (p.email ?? '').includes(keyword)),
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.requiredId - a.requiredId)
+      .map(copy);
+  }
+
+  findByCondition(condition: UserCondition): Promise<User[]> {
+    const rows = this.search(condition);
+    if (condition.limit === null) return Promise.resolve(rows);
+    const start = ((condition.page ?? 1) - 1) * condition.limit;
+    return Promise.resolve(rows.slice(start, start + condition.limit));
+  }
+
+  countByCondition(condition: UserCondition): Promise<number> {
+    return Promise.resolve(this.search(condition).length);
+  }
+
   /**
    * {@inheritDoc UserRepository.create}
    */
   create(user: User): Promise<User> {
     return Promise.resolve(this.store.createUser(user));
+  }
+
+  update(user: User): Promise<void> {
+    if (this.store.users.has(user.requiredId)) this.store.users.set(user.requiredId, copy(user));
+    return Promise.resolve();
   }
 
   /**
@@ -228,6 +261,9 @@ export class MemoryUserSettingRepository implements UserSettingRepository {
   findById(condition: UserSettingCondition): Promise<UserSetting | null> {
     const setting = [...this.store.settings.values()].find((s) => matches(s, condition));
     return Promise.resolve(setting ? copy(setting) : null);
+  }
+  findByCondition(condition: UserSettingCondition): Promise<UserSetting[]> {
+    return Promise.resolve([...this.store.settings.values()].filter((s) => matches(s, condition)).map(copy));
   }
 
   /**

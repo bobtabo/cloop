@@ -30,8 +30,11 @@ export class UserMe {
    * @throws UnauthenticatedError ユーザーがいないとき
    */
   async execute(dto: UserMeDto): Promise<UserMeVo> {
-    const links = await this.service.findUserProviders(dto.userId);
+    const [links, user] = await Promise.all([
+      this.service.findUserProviders(dto.userId),
+      this.service.findUser(dto.userId),
+    ]);
     const link = links.find((l) => l.provider === dto.loginProvider);
-    return new UserMeVo(dto.loginProvider, link?.avatarUrl ?? null);
+    return new UserMeVo(dto.loginProvider, link?.avatarUrl ?? null, user.status);
   }
 }

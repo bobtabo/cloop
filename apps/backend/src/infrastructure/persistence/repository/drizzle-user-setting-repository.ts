@@ -64,6 +64,17 @@ export class DrizzleUserSettingRepository implements UserSettingRepository {
   }
 
   /**
+   * {@inheritDoc UserSettingRepository.findByCondition}
+   */
+  async findByCondition(condition: UserSettingCondition): Promise<UserSetting[]> {
+    const rows = await this.db
+      .select()
+      .from(userSettings)
+      .where(conditionWhere(userSettings, condition, { convert: { userIds: 'userId' } }));
+    return rows.map(toEntity);
+  }
+
+  /**
    * {@inheritDoc UserSettingRepository.create}
    */
   async create(setting: UserSetting): Promise<void> {

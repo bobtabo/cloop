@@ -22,8 +22,28 @@ Project cloop {
 
 Table users [note: 'ユーザー（アカウント）。メールアドレスはプロバイダーごとに user_providers に持つ'] {
   id bigint [pk, increment, note: 'ユーザーID']
+  status varchar(20) [not null, default: 'active', note: '利用状態。区分値（active・suspended、値は共通パッケージの区分値の定義で定める）。利用停止の理由・操作した人は user_operations に持つ']
   created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    (status, created_at) [name: 'ix_users_status_created', note: '管理サイトの、利用状態で絞った一覧（新しい順）']
+  }
+}
+
+Table user_operations [note: '管理サイトからの利用者への操作の記録（利用停止・停止解除・強制ログアウト）。退会したら利用者と一緒に物理削除する'] {
+  id bigint [pk, increment, note: '記録ID']
+  user_id bigint [not null, note: '操作された利用者のユーザーID']
+  operation varchar(20) [not null, note: '操作。区分値（suspended・unsuspended・sessions_deleted、値は共通パッケージの区分値の定義で定める）']
+  reason varchar(500) [note: '利用停止の理由（利用停止のときだけ。利用者には見せない）']
+  operator_staff_id bigint [not null, note: '操作した管理サイトのアカウントのID（アカウントは論理削除のため、消えない）']
+  operated_at datetime [not null, note: '操作日時']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+
+  indexes {
+    (user_id, operated_at) [name: 'ix_user_operations_user_operated', note: '利用者ごとの操作の履歴（新しい順）']
+    operator_staff_id [name: 'ix_user_operations_operator']
+  }
 }
 
 Table user_providers [note: '認証プロバイダーの連携。1 ユーザーに複数のプロバイダーを紐付ける'] {
@@ -198,6 +218,8 @@ Table staff_operations [note: '管理サイトのアカウントへの操作の�
 //
 
 Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
+Ref fk_user_operations_user: user_operations.user_id > users.id [delete: cascade]
+Ref fk_user_operations_operator: user_operations.operator_staff_id > staffs.id
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
