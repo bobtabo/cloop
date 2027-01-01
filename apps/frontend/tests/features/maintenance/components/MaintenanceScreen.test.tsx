@@ -24,6 +24,7 @@ describe('メンテナンス管理（モック）', () => {
   it('日時と文言を入れて予約し、予約を取り消す', async () => {
     const user = userEvent.setup();
     render(<MaintenanceScreen />);
+    await user.click(screen.getByRole('button', { name: '日時を決めて予約する' }));
     const submit = screen.getByRole('button', { name: '予約する' });
     expect(submit).toBeDisabled();
     await user.type(screen.getByLabelText('開始'), '2027-02-01T02:00');

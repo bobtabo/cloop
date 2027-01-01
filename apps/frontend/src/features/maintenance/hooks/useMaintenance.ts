@@ -41,6 +41,10 @@ export type MaintenanceState = {
   windows: MaintenanceWindow[];
   /** 操作したときの文言 */
   notice: string | null;
+  /** 予約のフォームを開いているか（予約はたまにしか使わないため、普段は閉じておく） */
+  scheduleOpen: boolean;
+  /** 予約のフォームを開く・閉じます。 */
+  toggleSchedule: () => void;
   /** すぐに開始します。 */
   startNow: (message: string) => void;
   /** メンテナンスを解除します。 */
@@ -52,7 +56,7 @@ export type MaintenanceState = {
 };
 
 /**
- * メンテナンスの開始・解除・予約を、仮のデータで行います（モック）。
+ * メンテナンスの開始・解除・予約を、仮のデータで行います。
  *
  * @returns メンテナンス管理の状態と操作
  * @author satoshi.nagashiba@gmail.com
@@ -60,6 +64,7 @@ export type MaintenanceState = {
 export function useMaintenance(): MaintenanceState {
   const [windows, setWindows] = useState<MaintenanceWindow[]>([...MOCK_MAINTENANCES]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const add = (window: Omit<MaintenanceWindow, 'id' | 'createdBy'>, message: string) => {
     setWindows((current) => [{ ...window, id: current.length + 1, createdBy: 'あなた' }, ...current]);
     setNotice(message);
@@ -72,18 +77,21 @@ export function useMaintenance(): MaintenanceState {
     running: windows.find((w) => w.status === 'running') ?? null,
     windows,
     notice,
+    scheduleOpen,
+    toggleSchedule: () => setScheduleOpen((open) => !open),
     startNow: (message) =>
       add(
         { scheduled: false, startAt: '2027/01/01 10:00', endAt: null, message, status: 'running' },
-        'メンテナンスを開始しました（モック）。',
+        'メンテナンスを開始しました。',
       ),
     stop: () =>
       patch(
         (w) => w.status === 'running',
         { status: 'done', endAt: '2027/01/01 10:30' },
-        'メンテナンスを解除しました（モック）。',
+        'メンテナンスを解除しました。',
       ),
-    schedule: ({ startAt, endAt, message }) =>
+    schedule: ({ startAt, endAt, message }) => {
+      setScheduleOpen(false);
       add(
         {
           scheduled: true,
@@ -92,8 +100,9 @@ export function useMaintenance(): MaintenanceState {
           message,
           status: 'scheduled',
         },
-        'メンテナンスを予約しました（モック）。',
-      ),
-    cancel: (id) => patch((w) => w.id === id, { status: 'cancelled' }, '予約を取り消しました（モック）。'),
+        'メンテナンスを予約しました。',
+      );
+    },
+    cancel: (id) => patch((w) => w.id === id, { status: 'cancelled' }, '予約を取り消しました。'),
   };
 }
