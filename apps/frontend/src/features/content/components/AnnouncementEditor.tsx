@@ -58,7 +58,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
         <div className="mt-4 grid grid-cols-[280px_280px_1fr_auto] items-end gap-4">
           <div>
             <label className={LABEL} htmlFor="announcement-start">
-              公開の開始（空なら、公開するとすぐに出す）
+              公開開始日時（未指定の場合は即時公開）
             </label>
             <input
               id="announcement-start"
@@ -69,7 +69,7 @@ export function AnnouncementEditor({ target, onBack, onSave }: AnnouncementEdito
           </div>
           <div>
             <label className={LABEL} htmlFor="announcement-end">
-              公開の終了（空ならずっと出す）
+              公開終了日時（未指定の場合は無期限）
             </label>
             <input
               id="announcement-end"
