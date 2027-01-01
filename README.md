@@ -25,7 +25,7 @@
 - [アーキテクチャと開発方針](#-アーキテクチャと開発方針)
 - [プロジェクト構成](#-プロジェクト構成)
 - [ドキュメント・開発状況](#-ドキュメント開発状況)
-- [開発環境](#-開発環境)
+- [開発環境構築手順](#-開発環境構築手順)
 - [ライセンス](#-ライセンス)
 
 ## ✨ 主な機能（構想）
@@ -180,21 +180,138 @@ cloop/
 | [note（開発記録）](https://note.com/_bobtabo_/m/m701ac19e7dee) | 企画から開発までの試行錯誤を記事で公開。 |
 | [認可サーバー](https://github.com/bobtabo/authorization) | 本プロダクトが利用する独立した認証・認可基盤。 |
 
-## 🚀 開発環境
+## 🚀 開発環境構築手順
 
-Node.js 24（`.nvmrc`）・pnpm・Docker・Terraform を使います。コマンドはリポジトリのルートで実行します。
+ルートの README には、通しの手順だけを書きます。各手順の詳しい説明は、リンク先の README を参照してください。<br/>
+コマンドは、特に書かない限りリポジトリのルートで実行します。
+
+### 前提
+
+次のツールを入れておきます。
+
+| ツール | 用途 |
+|:---|:---|
+| Node.js 24（`.nvmrc`）・pnpm | アプリのビルド・実行 |
+| Docker（Docker Desktop） | MySQL・Valkey・LocalStack のコンテナ |
+| Terraform | LocalStack に API Gateway・Lambda・S3・SQS を作る |
+| AWS CLI | 認可サーバーの API Gateway の ID を取る |
+| Xcode・Android Studio | スマホアプリのシミュレーター・エミュレーター（スマホアプリを動かすときだけ） |
+| ngrok | スマホの実機から接続する（実機で動かすときだけ） |
+
+ホストのポート 3001（管理サイト）・3307（MySQL）・6380（Valkey）・4567（LocalStack）・8787（バックエンド）を使います。
+
+外部のサービスは、試す機能に合わせて用意します。無いものは、ログインできない・偽物（スタブ）で動くなど、その機能だけが使えません。
+
+| サービス | 使う機能 | 詳しい手順 |
+|:---|:---|:---|
+| Google Cloud Console（管理サイト用の「ウェブ アプリケーション」のクライアント） | 管理サイトのログイン | [`apps/frontend/`](./apps/frontend/README.md) |
+| 認可サーバー（[authorization](https://github.com/bobtabo/authorization)） | スマホアプリのログイン（JWT の発行・検証） | [`infra/docker/`](./infra/docker/README.md) |
+| Google・LINE・Amazon のローカル用のアプリ | スマホアプリのソーシャルログイン | [#152](https://github.com/bobtabo/cloop/issues/152) |
+| Slack App | 管理サイトの利用申請の通知・Slack からの承認 | [`apps/backend/`](./apps/backend/README.md) |
+| Gemini API | AI 画像解析・コーディネート提案 | [`apps/backend/`](./apps/backend/README.md) |
+| 楽天市場・Yahoo!ショッピング | 商品検索 | [`apps/backend/`](./apps/backend/README.md) |
+
+### 1. リポジトリのクローン
+
+```bash
+git clone https://github.com/bobtabo/cloop.git
+cd cloop
+```
+
+### 2. 依存パッケージのインストール
 
 ```bash
 pnpm install
-pnpm local env     # .env を作る
-pnpm local up      # MySQL・Valkey・LocalStack を起動し、API Gateway・Lambda・S3・SQS を作る
-pnpm local check   # API の動作を確かめる
 ```
 
-詳しい手順（停止・破棄、認可サーバーとの接続、スマホの実機からの接続）は [`infra/docker/`](./infra/docker/README.md) を参照してください。<br/>
-各アプリの起動は、それぞれの README を参照してください。
+### 3. 環境変数の設定
 
-現時点では雛形だけで、業務機能はまだ実装していません。
+`infra/docker/local/.env` と `apps/backend/.env` を作り、管理サイト・スマホアプリの `.env.local` をコピーします（どれもコミットしません）。
+
+```bash
+pnpm local env
+cp apps/frontend/.env.example apps/frontend/.env.local
+cp apps/mobile/.env.example apps/mobile/.env.local
+```
+
+用意した外部のサービスの値を書きます。
+
+- `apps/backend/.env`：`GOOGLE_ADMIN_CLIENT_ID`・`GOOGLE_ADMIN_CLIENT_SECRET`（管理サイトのログイン）、`SLACK_*`・`GEMINI_*`・`RAKUTEN_*`・`YAHOO_CLIENT_ID`・ソーシャルログインの値（使うときだけ）
+- `apps/frontend/.env.local`：`NEXT_PUBLIC_GOOGLE_CLIENT_ID`（`GOOGLE_ADMIN_CLIENT_ID` と同じ値）
+- `apps/mobile/.env.local`：接続先の URL・ソーシャルログインのクライアント ID（使うときだけ）
+
+> 各値の意味は、[`apps/backend/`](./apps/backend/README.md)・[`apps/frontend/`](./apps/frontend/README.md)・[`apps/mobile/`](./apps/mobile/README.md) の「環境変数」を参照してください。
+
+### 4. コンテナの起動
+
+MySQL・Valkey・LocalStack を起動し、LocalStack に API Gateway・Lambda（API・ワーカー）・S3・SQS を作ります。
+
+```bash
+pnpm local up
+pnpm local check   # API Gateway → Lambda を通してヘルスチェックを呼ぶ
+```
+
+> 停止・再開・破棄は [`infra/docker/`](./infra/docker/README.md) を参照してください。
+
+### 5. 認可サーバーとの接続（スマホアプリのログインを試すときだけ）
+
+認可サーバーを起動してから、その API Gateway の URL を `apps/backend/.env` に書き込みます。認可サーバーに cloop をクライアントとして登録して得た `AUTH_CLIENT_IDENTIFIER`・`AUTH_CLIENT_TOKEN` も書き、Lambda に反映します。
+
+```bash
+pnpm local:auth
+pnpm local deploy
+```
+
+> 詳しくは [`infra/docker/`](./infra/docker/README.md) の「認可サーバーとの接続」を参照してください。
+
+### 6. データベースの準備
+
+マイグレーションを適用し、開発用のデータを入れます。
+
+```bash
+pnpm --filter @cloop/backend db:migrate
+pnpm --filter @cloop/backend db:seed
+```
+
+> 詳しくは [`apps/backend/`](./apps/backend/README.md) の「データベースの準備」を参照してください。
+
+### 7. バックエンドの起動
+
+ホストで API を動かします（`http://localhost:8787/api/health` で確かめられます）。`.env` を変えたときは、起動し直します。
+
+```bash
+pnpm backend
+```
+
+非同期のジョブ（画像解析・提案・Slack への通知）は、LocalStack のワーカーの Lambda が処理します。`.env` やワーカーのコードを変えたときは、`pnpm local deploy` で反映します。
+
+### 8. 管理サイトの起動と、最初の Administrator の登録
+
+別のターミナルで管理サイトを起動し、`http://localhost:3001` を開きます。
+
+```bash
+pnpm frontend
+```
+
+Google でログインすると、アカウントが利用申請中（Guest）で登録されます。最初の Administrator は、次のコマンドで登録します（2 人目からは、管理サイト・Slack で利用承認します）。
+
+```bash
+pnpm --filter @cloop/backend admin:bootstrap --email <ログインした Google のメールアドレス>
+```
+
+管理サイトを読み込み直すと、業務のメニューと「アカウント管理」が出ます。
+
+> 詳しくは [`apps/frontend/`](./apps/frontend/README.md) を参照してください。
+
+### 9. スマホアプリの起動
+
+別のターミナルで Expo の開発サーバーを起動し、`i`（iOS のシミュレーター）・`a`（Android のエミュレーター）で開きます。iOS のシミュレーターは、ホストのバックエンド（`http://localhost:8787/api`）につなぎます。
+
+```bash
+pnpm mobile
+```
+
+> 実機・Android のエミュレーターからの接続（ngrok）と、ソーシャルログインの設定は [`apps/mobile/`](./apps/mobile/README.md) を参照してください。
 
 ## 📄 ライセンス
 
