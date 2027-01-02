@@ -17,3 +17,6 @@ export * from './wear-record-items';
 export * from './staffs';
 export * from './staff-operations';
 export * from './maintenances';
+export * from './announcements';
+export * from './announcement-revisions';
+export * from './policy-versions';
