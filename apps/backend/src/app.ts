@@ -12,6 +12,8 @@ import type { WeatherProvider } from './domain/weather/gateway/weather-provider'
 
 import type { AdminAuthVerifier } from './domain/admin/gateway/admin-auth-verifier';
 import type { StaffOperationRepository } from './domain/admin/repository/staff-operation-repository';
+import type { AnnouncementRepository } from './domain/announcement/repository/announcement-repository';
+import type { AnnouncementRevisionRepository } from './domain/announcement/repository/announcement-revision-repository';
 import type { MaintenanceRepository } from './domain/maintenance/repository/maintenance-repository';
 import type { UserOperationRepository } from './domain/user/repository/user-operation-repository';
 import type { StaffRepository } from './domain/admin/repository/staff-repository';
@@ -50,6 +52,7 @@ import { errorHandler, notFoundHandler } from './presentation/middleware/error-h
 import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
+import { announcementRoute } from './presentation/route/announcement-route';
 import { maintenanceRoute } from './presentation/route/maintenance-route';
 import { adminUserRoute } from './presentation/route/admin-user-route';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
@@ -109,6 +112,9 @@ export type AppDependencies = {
   };
   /** メンテナンス（予約・履歴、利用者の API を止めるかの確認にも使う）。 */
   maintenances: MaintenanceRepository;
+  /** お知らせと、その改定履歴。 */
+  announcements: AnnouncementRepository;
+  announcementRevisions: AnnouncementRevisionRepository;
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
@@ -272,6 +278,14 @@ export function createApp(deps: AppDependencies) {
   app.route('/', adminAuthRoute(admin));
   app.route('/', staffRoute(admin));
   app.route('/', maintenanceRoute({ ...admin, maintenances: deps.maintenances }));
+  app.route(
+    '/',
+    announcementRoute({
+      ...admin,
+      announcements: deps.announcements,
+      announcementRevisions: deps.announcementRevisions,
+    }),
+  );
   app.route(
     '/',
     adminUserRoute({

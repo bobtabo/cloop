@@ -66,7 +66,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 | **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                                                                                           |
 | **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                                                                                         |
 | **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                                                                                               |
-| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト、メンテナンスの予約・開始・解除（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
+| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト、メンテナンスの予約・開始・解除、お知らせの登録・更新・改定履歴（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -91,6 +91,7 @@ apps/backend/src/
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
 │   ├── admin-user/             # 管理サイトのユーザー管理（スマホアプリの利用者の一覧・詳細・利用停止・停止解除・強制ログアウト・操作の履歴。AdminUserService）
 │   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
+│   ├── announcement/           # お知らせの一覧・登録・詳細・更新・改定履歴（AnnouncementAdd など）・本文と公開期間の確認・版の記録（AnnouncementService）
 │   ├── maintenance/            # メンテナンスの一覧・開始と予約・解除・予約の取り消し（MaintenanceAdd など）・メンテナンス中かの確認（MaintenanceCurrentDetail）・期間の重なりの確認（MaintenanceService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
@@ -108,6 +109,7 @@ apps/backend/src/
 │   └── database/               # トランザクションのインタフェース
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── admin/                  # 管理サイトのアカウント・操作の記録（entity/・condition/・valueobject/・repository/）・Google のログインの検証（gateway/）
+│   ├── announcement/           # お知らせ・改定履歴（entity/・condition/・valueobject/・repository/）
 │   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
@@ -272,6 +274,17 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 状態（開始前・メンテナンス中・終了・取り消し）は列に持たず、今の時刻と日時の列から決めます。予約の時刻になれば、ジョブを動かさなくても、そのまま開始・終了します
 - 解除（`PATCH /admin/maintenances/{id}/finish`）はメンテナンス中のものだけ、取り消し（`PATCH /admin/maintenances/{id}/cancel`）は開始前のものだけに使えます（それ以外は `409`（`invalid_status`））。取り消したものも、一覧に残ります
 - 一覧（`GET /admin/maintenances`）は、開始の新しい順にページで返し、いまメンテナンス中のものを `running` に返します
+
+### お知らせ
+
+管理サイトから、スマホアプリの利用者向けのお知らせを登録・更新できます。どの API も、権限 `operator` 以上が使えます。
+
+- 本文は Tiptap の JSON の文書で、`announcements.body`（JSON の列）にそのまま持ちます。保存のときに、使える要素（見出し・段落・太字・斜体・下線・箇条書き・番号付きのリスト・https のリンク・画像）だけでできているかを `@cloop/api` の `validateRichText` で確かめ、それ以外は `400` にします。表示する側は、生の HTML を描かず、この JSON から描きます
+- 登録（`POST /admin/announcements/store`）・更新（`PUT /admin/announcements/{id}/update`）は、`publish` が false なら下書き（公開期間を持たない）、true なら公開します。公開開始日時を省略すると、登録はすぐに公開し、更新は前の公開開始日時のままにします。過去の日時は、前と同じ値のときだけ受け付けます（`400`）
+- 状態（下書き・公開予定・公開中・公開終了）は列に持たず、今の時刻と公開期間から決めます。公開開始日時が null なら下書きです
+- 登録・更新のたびに版（`revision`）を 1 つ上げ、その版の内容を `announcement_revisions` に残します。改定履歴（`GET /admin/announcements/{id}/revisions`）は、版の新しい順に返します
+- 更新は楽観排他ロックで、読んだあとにほかの人が更新していたら `409`（`version_conflict`）です
+- 一覧（`GET /admin/announcements`）は、更新の新しい順にページで返し、状態で絞れます。状態ごとの件数も返します
 
 ### 管理サイトの認証・利用承認
 
