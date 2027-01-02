@@ -112,6 +112,51 @@ describe('ApprovalMessageUpdate', () => {
   });
 });
 
+describe('ApprovalMessageUpdate（決まったあと）', () => {
+  it('決まったあとに削除しても承認・拒否の結果で書き換え、再申請のあとは前の申請の結果を使わない', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const notify = new ApprovalRequestNotify(service, notifier, immediateTransactions);
+    await notify.execute(new ApprovalRequestNotifyDto(target.requiredId));
+    await service.decide(target.requiredId, 'rejected', boss, 'admin_site');
+    const account = accounts.byId(target.requiredId)!;
+    account.allowReapply(NOW);
+    await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    account.reapply(NOW);
+    account.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-new' });
+    account.delete(NOW);
+    await accounts.update(account);
+    await service.recordOperation(account, 'deleted', boss, 'admin_site', NOW);
+    expect(await service.approvalMessageState(account)).toMatchObject({ kind: 'deleted' });
+    const decided = accounts.add('d@example.test');
+    await service.decide(decided.requiredId, 'approved', boss, 'admin_site');
+    const later = accounts.byId(decided.requiredId)!;
+    later.delete(NOW);
+    await service.recordOperation(later, 'deleted', boss, 'admin_site', NOW);
+    expect(await service.approvalMessageState(later)).toMatchObject({ kind: 'decided', result: 'approved' });
+  });
+
+  it('通知したあとの書き換えに失敗して再配信されたら、書き換えだけをやり直す', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const account = accounts.byId(target.requiredId)!;
+    account.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-1' });
+    await service.decide(target.requiredId, 'approved', boss, 'admin_site');
+    await new ApprovalRequestNotify(service, notifier, immediateTransactions).execute(
+      new ApprovalRequestNotifyDto(target.requiredId),
+    );
+    expect(notifier.requests).toEqual([]);
+    expect(notifier.updates).toEqual([
+      expect.objectContaining({
+        message: { channel: 'C1', messageId: 'ts-1' },
+        state: expect.objectContaining({ result: 'approved' }),
+      }),
+    ]);
+  });
+});
+
 describe('ChatApproval', () => {
   it('押した人の Slack のメールアドレスが利用中の Administrator なら、承認して記録し、結果を返信する', async () => {
     const { accounts, operations, notifier, service } = setup();

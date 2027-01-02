@@ -271,6 +271,7 @@ export class AdminService {
 
   /**
    * 決まった利用申請の、チャットの通知を書き換える内容を返します。
+   * 決まったあとに削除したときは、承認・拒否の結果を返します。
    *
    * @param account - アカウント
    * @returns 書き換える内容（まだ決まっていない・記録が無ければ null）
@@ -279,12 +280,15 @@ export class AdminService {
     const operations = await this.deps.operations.findByCondition(
       new StaffOperationCondition({ staffId: account.requiredId }),
     );
-    const deleted = account.deletedAt !== null;
-    if (!deleted && account.status === 'pending') return null;
-    const last = operations.find((row) =>
-      deleted ? row.operation === 'deleted' : row.operation === 'approved' || row.operation === 'rejected',
-    );
+    // 今の申請への操作だけを見る（新しい順に、再申請の許可より前は前の申請）
+    const boundary = operations.findIndex((row) => row.operation === 'reapply_allowed');
+    const current = boundary === -1 ? operations : operations.slice(0, boundary);
+    // 決まったあとに削除しても、承認・拒否の結果を出す（削除は、利用申請中に削除したときだけ）
+    const decision = current.find((row) => row.operation === 'approved' || row.operation === 'rejected');
+    const last =
+      decision ?? (account.deletedAt === null ? undefined : current.find((row) => row.operation === 'deleted'));
     if (last === undefined) return null;
+    const deleted = last.operation === 'deleted';
     const [operator] = last.operatorStaffId === null ? [] : await this.findByIds([last.operatorStaffId]);
     const operatorName = operator?.displayName ?? '';
     if (deleted) {
