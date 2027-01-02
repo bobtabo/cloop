@@ -66,6 +66,14 @@ describe('お知らせのリポジトリ（announcements・announcement_revision
     expect(await ids(new AnnouncementCondition({ status: 'scheduled', at: at(5) }))).toEqual([scheduled.id]);
     expect(await ids(new AnnouncementCondition({ limit: 2, page: 2 }))).toEqual([ended.id, draft.id]);
     expect(await announcements.countByCondition(new AnnouncementCondition({ limit: 2 }))).toBe(4);
+    expect(await ids(new AnnouncementCondition({ status: 'published', at: at(1), order: 'published' }))).toEqual([
+      ended.id,
+    ]);
+    expect(await ids(new AnnouncementCondition({ order: 'published', limit: 3 }))).toEqual([
+      scheduled.id,
+      published.id,
+      ended.id,
+    ]);
     const found = await announcements.findById(new AnnouncementCondition({ id: published.id }));
     expect(found?.body).toEqual(body('公開中'));
     expect(found?.statusAt(at(5))).toBe('published');

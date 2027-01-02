@@ -13,6 +13,7 @@ import { PolicyVersionCondition } from '../../domain/policy/condition/policy-ver
 import { PolicyVersion, type PolicyVersionContent } from '../../domain/policy/entity/policy-version';
 import type { PolicyVersionRepository } from '../../domain/policy/repository/policy-version-repository';
 import { PolicyVersionVo } from '../../domain/policy/valueobject/policy-version-vo';
+import { PublishedPolicyVo } from '../../domain/policy/valueobject/published-policy-vo';
 import { ConflictError } from '../../errors/conflict-error';
 import { NotFoundError } from '../../errors/not-found-error';
 import { ValidationError } from '../../errors/validation-error';
@@ -95,6 +96,21 @@ export class PolicyService {
     const found = versions.find((version) => version.number === number);
     if (found === undefined) throw new NotFoundError();
     return found;
+  }
+
+  /**
+   * 今日（日本時間）に適用中の版を返します。
+   *
+   * @param kind - 種類
+   * @returns 適用中の版
+   * @throws NotFoundError 適用中の版が無いとき
+   */
+  async findPublished(kind: PolicyKind): Promise<PublishedPolicyVo> {
+    const [current] = await this.deps.policyVersions.findByCondition(
+      new PolicyVersionCondition({ kind, effectiveBy: toJstDate(this.now()) }),
+    );
+    if (current === undefined || current.effectiveOn === null) throw new NotFoundError();
+    return new PublishedPolicyVo({ ...current, effectiveOn: current.effectiveOn });
   }
 
   /**

@@ -93,7 +93,10 @@ export class DrizzleAnnouncementRepository implements AnnouncementRepository {
       .select()
       .from(announcements)
       .where(whereOf(condition))
-      .orderBy(desc(announcements.updatedAt), desc(announcements.id));
+      .orderBy(
+        desc(condition.order === 'published' ? announcements.publishStartAt : announcements.updatedAt),
+        desc(announcements.id),
+      );
     const rows =
       condition.limit === null
         ? await query

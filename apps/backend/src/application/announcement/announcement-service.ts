@@ -17,6 +17,7 @@ import type { AnnouncementRepository } from '../../domain/announcement/repositor
 import type { AnnouncementRevisionRepository } from '../../domain/announcement/repository/announcement-revision-repository';
 import { AdminAnnouncementVo } from '../../domain/announcement/valueobject/admin-announcement-vo';
 import { AnnouncementRevisionVo } from '../../domain/announcement/valueobject/announcement-revision-vo';
+import { PublishedAnnouncementVo } from '../../domain/announcement/valueobject/published-announcement-vo';
 import { NotFoundError } from '../../errors/not-found-error';
 import { ValidationError } from '../../errors/validation-error';
 import type { Logger } from '../../support/logging/logger';
@@ -205,6 +206,22 @@ export class AnnouncementService {
     return announcements.map((announcement) =>
       AdminAnnouncementVo.of(announcement, now, names.get(announcement.updatedStaffId) ?? ''),
     );
+  }
+
+  /**
+   * 公開中のお知らせの値オブジェクトを作ります（スマホアプリの利用者向け、更新した人などは出さない）。
+   *
+   * @param announcement - 公開中のお知らせ
+   * @returns 値オブジェクト
+   * @throws Error 下書きのとき（呼び出しの誤り）
+   */
+  toPublishedVo(announcement: Announcement): PublishedAnnouncementVo {
+    if (announcement.publishStartAt === null) throw new Error('下書きのお知らせです');
+    return new PublishedAnnouncementVo({
+      ...announcement,
+      id: announcement.requiredId,
+      publishStartAt: announcement.publishStartAt,
+    });
   }
 
   /**
