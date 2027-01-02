@@ -10,6 +10,7 @@ import { AdminService, type AdminServiceDeps } from '../../application/admin/adm
 import { ContentImageService, type ContentImageServiceDeps } from '../../application/image/content-image-service';
 import { ContentImageUploadAdd } from '../../application/image/content-image-upload-add';
 import { ContentImageUploadAddDto } from '../../application/image/dto/content-image-upload-add-dto';
+import { assign } from '../../support/mappers/assign';
 import type { AppEnv, BodyOf } from '../http/env';
 import { requireAdminSession } from '../middleware/admin-authenticate';
 import { UploadResponse } from '../response/upload-response';
@@ -38,10 +39,7 @@ export class ContentImageController {
    */
   async add(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'createAdminUploads'>;
-    const dto = new ContentImageUploadAddDto(
-      requireAdminSession(c).adminId,
-      body.files.map((file) => file.content_type),
-    );
+    const dto = assign(new ContentImageUploadAddDto(), { ...body, accountId: requireAdminSession(c).adminId });
     const admin = new AdminService({ ...this.deps, logger: c.get('logger') });
     const uploads = await new ContentImageUploadAdd(admin, new ContentImageService(this.deps)).execute(dto);
     return c.json({ data: uploads.map((vo) => UploadResponse.upload(vo)) });

@@ -52,13 +52,14 @@ export class AnnouncementEdit {
     const body = await this.images.store(checked.body);
     const { announcement, before } = await this.transactions.run(async () => {
       const target = await this.service.findById(dto.id);
-      const previous = { body: target.body, published: target.publishStartAt !== null };
+      const previous = { body: target.body, status: target.statusAt(now) };
       target.revise({ ...this.service.contentOf(dto, target, now), body }, operator.requiredId, dto.version, now);
       await this.service.save(target, dto.version);
       return { announcement: target, before: previous };
     });
-    // 下書きに戻したら、公開の場所に写した画像を消す（下書きの画像は公開しない）
-    if (before.published && announcement.publishStartAt === null) {
+    // 公開中・公開終了から下書き・公開予定に戻したら、公開の場所に写した画像を消す（公開前の画像は公開しない）
+    const wasPublic = ['published', 'ended'].includes(before.status);
+    if (wasPublic && ['draft', 'scheduled'].includes(announcement.statusAt(now))) {
       await this.images.withdraw(before.body, announcement.requiredId, now);
     }
     this.service.logger.info('announcement_updated', {

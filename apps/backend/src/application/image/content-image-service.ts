@@ -165,11 +165,11 @@ export class ContentImageService {
   }
 
   /**
-   * 下書きに戻したお知らせの画像を、公開の場所から消します。
+   * 下書き・公開予定に戻したお知らせの画像を、公開の場所から消します。
    * ほかの公開中・公開終了のお知らせと、公開した利用規約・プライバシーポリシーで使っている画像は残します。
    *
-   * @param body - 下書きに戻す前の本文
-   * @param announcementId - 下書きに戻したお知らせの ID
+   * @param body - 戻す前の本文
+   * @param announcementId - 戻したお知らせの ID
    * @param now - 現在の日時
    */
   async withdraw(body: RichText, announcementId: number, now: Date): Promise<void> {

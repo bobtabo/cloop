@@ -179,4 +179,25 @@ describe('お知らせの本文の画像', () => {
     expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
     expect(imageStorage.objects.has(SAVED)).toBe(true);
   });
+
+  it('公開予定に戻しても、公開の場所に写した画像を消す', async () => {
+    const { app, adminLogin, send, imageStorage } = setup();
+    imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });
+    const cookie = await adminLogin('ope@example.test');
+    await send(cookie, 'POST', '/admin/announcements/store', {
+      title: 'お知らせ',
+      body: bodyWith({ key: UPLOADED }),
+      publish: true,
+    });
+    await app.request('/api/announcements/1');
+    const response = await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ',
+      body: bodyWith({ key: SAVED }),
+      publish: true,
+      publish_start_at: '2026-06-03T09:00:00+09:00',
+      version: 0,
+    });
+    expect(response.status).toBe(200);
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
+  });
 });

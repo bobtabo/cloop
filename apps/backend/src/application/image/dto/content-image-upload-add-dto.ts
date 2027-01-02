@@ -10,15 +10,8 @@
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export class ContentImageUploadAddDto {
-  /**
-   * コンストラクタです。
-   *
-   * @param accountId - ログイン状態の管理サイトのアカウントの ID
-   * @param contentTypes - 画像ごとの形式
-   */
-  constructor(
-    readonly accountId: number,
-    /** アップロードする画像ごとの形式（Content-Type）。 */
-    readonly contentTypes: readonly string[],
-  ) {}
+  /** ログイン状態の管理サイトのアカウントの ID。 */
+  accountId = 0;
+  /** アップロードする画像（形式）。 */
+  files: { content_type: string }[] = [];
 }

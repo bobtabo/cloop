@@ -37,6 +37,6 @@ export class ContentImageUploadAdd {
    */
   async execute(dto: ContentImageUploadAddDto): Promise<UploadVo[]> {
     await this.admin.requireRole(dto.accountId, 'operator');
-    return this.images.createUploads(dto.contentTypes);
+    return this.images.createUploads(dto.files.map((file) => file.content_type));
   }
 }
