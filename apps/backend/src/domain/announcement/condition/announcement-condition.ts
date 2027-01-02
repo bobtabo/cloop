@@ -19,6 +19,7 @@ import type { AnnouncementFields } from '../entity/announcement';
 export class AnnouncementCondition {
   readonly id: number | null = null;
   readonly title: string | null = null;
+  readonly body: AnnouncementFields['body'] | null = null;
   readonly publishStartAt: Date | null = null;
   readonly publishEndAt: Date | null = null;
   readonly revision: number | null = null;
@@ -43,7 +44,7 @@ export class AnnouncementCondition {
    */
   constructor(
     fields: Partial<
-      Omit<AnnouncementFields, 'body'> & {
+      AnnouncementFields & {
         status: AnnouncementStatus;
         at: Date;
         limit: number;

@@ -18,6 +18,7 @@ export class AnnouncementRevisionCondition {
   readonly announcementId: number | null = null;
   readonly revision: number | null = null;
   readonly title: string | null = null;
+  readonly body: AnnouncementRevisionFields['body'] | null = null;
   readonly publishStartAt: Date | null = null;
   readonly publishEndAt: Date | null = null;
   readonly staffId: number | null = null;
@@ -28,7 +29,7 @@ export class AnnouncementRevisionCondition {
    *
    * @param fields - 指定する条件の値
    */
-  constructor(fields: Partial<Omit<AnnouncementRevisionFields, 'body'>> = {}) {
+  constructor(fields: Partial<AnnouncementRevisionFields> = {}) {
     assign(this, fields);
   }
 }
