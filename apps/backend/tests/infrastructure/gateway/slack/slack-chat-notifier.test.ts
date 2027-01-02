@@ -45,6 +45,47 @@ describe('SlackChatNotifier', () => {
     expect(JSON.stringify(message.blocks)).toContain('"value":"3"');
   });
 
+  it('送ったメッセージのチャンネルと ID を返し、決まった内容への書き換えではボタンを消す', async () => {
+    const posted = setup(() => json(200, { ok: true, channel: 'C1', ts: '1700000000.000100' }));
+    const request = new ApprovalRequestVo({
+      accountId: 3,
+      name: null,
+      email: 'new@example.test',
+      requestedAt: new Date(),
+    });
+    expect(await posted.notifier.postApprovalRequest(request)).toEqual({
+      channel: 'C1',
+      messageId: '1700000000.000100',
+    });
+    const updated = setup(() => json(200, { ok: true }));
+    await updated.notifier.updateApprovalMessage(
+      { channel: 'C1', messageId: '1700000000.000100' },
+      { kind: 'deleted', accountName: '新人', operatorName: '<上司>', deletedAt: new Date('2026-06-01T00:00:00Z') },
+    );
+    expect(updated.fetch.mock.calls[0]![0]).toBe('https://slack.com/api/chat.update');
+    const message = body(updated.fetch);
+    expect(message).toMatchObject({
+      channel: 'C1',
+      ts: '1700000000.000100',
+      text: '新人 さんのアカウントを、&lt;上司&gt; さんが削除しました',
+    });
+    expect(JSON.stringify(message.blocks)).not.toContain('"type":"actions"');
+    // 通知が消されていても、失敗にしない
+    const missing = setup(() => json(200, { ok: false, error: 'message_not_found' }));
+    await expect(
+      missing.notifier.updateApprovalMessage(
+        { channel: 'C1', messageId: '1' },
+        {
+          kind: 'decided',
+          result: 'rejected',
+          accountName: '新人',
+          approverName: '上司',
+          decidedAt: new Date(),
+        },
+      ),
+    ).resolves.toBeUndefined();
+  });
+
   it('Slack がエラーを返したら ExternalServiceError、429 は rate_limited', async () => {
     const failed = setup(() => json(200, { ok: false, error: 'channel_not_found' }));
     const request = new ApprovalRequestVo({

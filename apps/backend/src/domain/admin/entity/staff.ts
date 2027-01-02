@@ -6,6 +6,7 @@
 
 import type { StaffStatus, StaffRole } from '@cloop/shared';
 
+import type { ChatMessageRef } from '../../notification/valueobject/chat-message-ref';
 import { assign } from '../../../support/mappers/assign';
 import type { AdminIdentity } from '../valueobject/admin-identity';
 
@@ -26,6 +27,10 @@ export type StaffFields = {
   reapplyAllowed: boolean;
   /** 論理削除した日時（削除していなければ null）。 */
   deletedAt: Date | null;
+  /** 利用申請を通知したチャットのチャンネルの ID（通知していなければ null）。 */
+  approvalMessageChannel: string | null;
+  /** 利用申請を通知したチャットのメッセージの ID（通知していなければ null）。 */
+  approvalMessageId: string | null;
 };
 
 /** 権限の強さ（大きいほど強い）。 */
@@ -49,6 +54,8 @@ export class Staff {
   updatedAt!: Date;
   reapplyAllowed!: boolean;
   deletedAt!: Date | null;
+  approvalMessageChannel!: string | null;
+  approvalMessageId!: string | null;
 
   /**
    * コンストラクタです。
@@ -81,6 +88,8 @@ export class Staff {
       updatedAt: now,
       reapplyAllowed: false,
       deletedAt: null,
+      approvalMessageChannel: null,
+      approvalMessageId: null,
     });
   }
 
@@ -183,7 +192,30 @@ export class Staff {
     this.role = 'guest';
     this.status = 'pending';
     this.reapplyAllowed = false;
+    // 前の申請の通知は書き換えない（新しい申請を、また通知する）
+    this.approvalMessageChannel = null;
+    this.approvalMessageId = null;
     this.updatedAt = now;
+  }
+
+  /**
+   * 利用申請を通知したチャットのメッセージを覚えます（承認・拒否・削除のとき、書き換える）。
+   *
+   * @param message - 通知したメッセージ
+   */
+  rememberApprovalMessage(message: ChatMessageRef): void {
+    this.approvalMessageChannel = message.channel;
+    this.approvalMessageId = message.messageId;
+  }
+
+  /**
+   * 利用申請を通知したチャットのメッセージを返します。
+   *
+   * @returns 通知したメッセージ（通知していなければ null）
+   */
+  get approvalMessage(): ChatMessageRef | null {
+    if (this.approvalMessageChannel === null || this.approvalMessageId === null) return null;
+    return { channel: this.approvalMessageChannel, messageId: this.approvalMessageId };
   }
 
   /**

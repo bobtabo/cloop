@@ -105,7 +105,7 @@ export type AppDependencies = {
     /** Slack の署名の確認（Slack App の設定が無ければ null）。 */
     chatVerifier: ChatRequestVerifier | null;
     /** 利用申請の通知・Slack の操作のキュー。 */
-    jobQueue: Pick<JobQueue, 'sendApprovalRequest' | 'sendApprovalInteraction'>;
+    jobQueue: Pick<JobQueue, 'sendApprovalRequest' | 'sendApprovalInteraction' | 'sendApprovalMessageUpdate'>;
   };
   /** メンテナンス（予約・履歴、利用者の API を止めるかの確認にも使う）。 */
   maintenances: MaintenanceRepository;

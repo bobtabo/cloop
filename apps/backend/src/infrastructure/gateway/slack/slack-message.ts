@@ -4,6 +4,7 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
+import type { ApprovalMessageState } from '../../../domain/notification/valueobject/approval-message-state';
 import type { ApprovalReply } from '../../../domain/notification/valueobject/approval-reply';
 import type { ApprovalRequestVo } from '../../../domain/notification/valueobject/approval-request-vo';
 
@@ -81,6 +82,35 @@ export function approvalRequestMessage(request: ApprovalRequestVo): SlackMessage
 }
 
 /**
+ * 利用申請の、決まったあとのメッセージ（ボタンなし）を作ります。
+ *
+ * @param state - 決まった内容（承認・拒否、または削除）
+ * @returns メッセージ
+ * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
+ */
+export function approvalDecidedMessage(state: ApprovalMessageState): SlackMessage {
+  const [text, dateLabel, date] =
+    state.kind === 'deleted'
+      ? [
+          `${escapeMrkdwn(state.accountName)} さんのアカウントを、${escapeMrkdwn(state.operatorName)} さんが削除しました`,
+          '削除日時',
+          state.deletedAt,
+        ]
+      : [
+          `${escapeMrkdwn(state.accountName)} さんの利用申請を、${escapeMrkdwn(state.approverName)} さんが${state.result === 'approved' ? '承認しました' : '拒否しました'}`,
+          '承認日時',
+          state.decidedAt,
+        ];
+  return {
+    text,
+    blocks: [
+      { type: 'section', text: { type: 'mrkdwn', text: `*管理サイトの利用申請*\n${text}` } },
+      { type: 'context', elements: [{ type: 'mrkdwn', text: `${dateLabel}：${slackDate(date)}` }] },
+    ],
+  };
+}
+
+/**
  * 承認・拒否の操作への返信を作ります。
  * 承認・拒否したときは通知のメッセージを結果に書き換え、できなかったときは押した人にだけ知らせます。
  *
@@ -89,18 +119,7 @@ export function approvalRequestMessage(request: ApprovalRequestVo): SlackMessage
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
 export function approvalReplyBody(reply: ApprovalReply): Record<string, unknown> {
-  if (reply.kind === 'decided') {
-    const label = reply.result === 'approved' ? '承認しました' : '拒否しました';
-    const text = `${escapeMrkdwn(reply.accountName)} さんの利用申請を、${escapeMrkdwn(reply.approverName)} さんが${label}`;
-    return {
-      replace_original: true,
-      text,
-      blocks: [
-        { type: 'section', text: { type: 'mrkdwn', text: `*管理サイトの利用申請*\n${text}` } },
-        { type: 'context', elements: [{ type: 'mrkdwn', text: `承認日時：${slackDate(reply.decidedAt)}` }] },
-      ],
-    };
-  }
+  if (reply.kind === 'decided') return { replace_original: true, ...approvalDecidedMessage(reply) };
   const messages = {
     insufficient_role:
       '利用申請を承認・拒否できるのは、管理サイトの Administrator だけです（Slack のメールアドレスで確かめています）。',

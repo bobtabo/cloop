@@ -45,10 +45,12 @@ const interaction = {
 };
 
 describe('parseApprovalMessage', () => {
-  it('利用申請の通知・承認の操作のメッセージだけを読む', () => {
+  it('利用申請の通知・承認の操作・通知への反映のメッセージだけを読む', () => {
     const request = { kind: 'approval_request', accountId: 3 };
     expect(parseApprovalMessage(JSON.stringify(request))).toEqual(request);
     expect(parseApprovalMessage(JSON.stringify(interaction))).toEqual(interaction);
+    const update = { kind: 'approval_message_update', accountId: 3 };
+    expect(parseApprovalMessage(JSON.stringify(update))).toEqual(update);
     expect(parseApprovalMessage(JSON.stringify({ ...request, accountId: 0 }))).toBeNull();
     expect(parseApprovalMessage(JSON.stringify({ ...interaction, result: 'maybe' }))).toBeNull();
     expect(parseApprovalMessage(JSON.stringify(body))).toBeNull();
@@ -67,12 +69,14 @@ describe('createSqsJobHandler', () => {
     const cleanupAccount = vi.fn((dto: { message: { userId: number } }) => outcome(`cleanup-${dto.message.userId}`));
     const notify = vi.fn(approval);
     const chatApprove = vi.fn(approval);
+    const updateMessage = vi.fn(approval);
     return {
       handler: createSqsJobHandler({
         jobRun: { execute: processJob },
         accountCleanup: { execute: cleanupAccount },
         approvalRequestNotify: { execute: notify },
         chatApproval: { execute: chatApprove },
+        approvalMessageUpdate: { execute: updateMessage },
         queue: { delay },
         logger,
       }),
@@ -81,6 +85,7 @@ describe('createSqsJobHandler', () => {
       cleanupAccount,
       notify,
       chatApprove,
+      updateMessage,
       lines,
     };
   };
@@ -132,8 +137,10 @@ describe('createSqsJobHandler', () => {
   it('利用申請の通知・承認の操作は、それぞれの UseCase に渡し、失敗は再配信で再試行する', async () => {
     const ok = setup(() => Promise.resolve({ action: 'done' }));
     const request = record('m1', { kind: 'approval_request', accountId: 3 });
-    expect(await ok.handler(event(request, record('m2', interaction)))).toEqual({ batchItemFailures: [] });
+    const update = record('m3', { kind: 'approval_message_update', accountId: 4 });
+    expect(await ok.handler(event(request, record('m2', interaction), update))).toEqual({ batchItemFailures: [] });
     expect(ok.notify).toHaveBeenCalledWith(expect.objectContaining({ accountId: 3 }));
+    expect(ok.updateMessage).toHaveBeenCalledWith(expect.objectContaining({ accountId: 4 }));
     expect(ok.chatApprove).toHaveBeenCalledWith({
       accountId: 3,
       result: 'approved',

@@ -19,6 +19,7 @@ import { StaffList } from '../../application/admin/staff-list';
 import { StaffOperationList } from '../../application/admin/staff-operation-list';
 import { StaffReapplicationAllow } from '../../application/admin/staff-reapplication-allow';
 import { StaffUpdate } from '../../application/admin/staff-update';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import { assign } from '../../support/mappers/assign';
 import type { AppEnv, BodyOf } from '../http/env';
@@ -28,6 +29,8 @@ import { StaffResponse } from '../response/staff-response';
 /** Controller の依存。 */
 export type StaffControllerDeps = Omit<AdminServiceDeps, 'logger'> & {
   transactions: TransactionRunner;
+  /** 管理サイトで決めた利用申請を、チャットの通知に反映するジョブのキュー。 */
+  jobQueue: Pick<JobQueue, 'sendApprovalMessageUpdate'>;
 };
 
 /**
@@ -80,7 +83,7 @@ export class StaffController {
       ...c.get('input').path,
       accountId: requireAdminSession(c).adminId,
     });
-    const account = await new StaffApprove(this.service(c), this.deps.transactions).execute(dto);
+    const account = await new StaffApprove(this.service(c), this.deps.transactions, this.deps.jobQueue).execute(dto);
     return c.json(StaffResponse.account(account));
   }
 
@@ -112,7 +115,7 @@ export class StaffController {
       ...c.get('input').path,
       accountId: requireAdminSession(c).adminId,
     });
-    await new StaffDelete(this.service(c), this.deps.transactions).execute(dto);
+    await new StaffDelete(this.service(c), this.deps.transactions, this.deps.jobQueue).execute(dto);
     return c.json({ message: 'SUCCESS' });
   }
 

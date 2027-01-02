@@ -5,8 +5,10 @@
  */
 
 import type { ChatNotifier } from '../../../domain/notification/gateway/chat-notifier';
+import type { ApprovalMessageState } from '../../../domain/notification/valueobject/approval-message-state';
 import type { ApprovalReply } from '../../../domain/notification/valueobject/approval-reply';
 import type { ApprovalRequestVo } from '../../../domain/notification/valueobject/approval-request-vo';
+import type { ChatMessageRef } from '../../../domain/notification/valueobject/chat-message-ref';
 import type { Logger } from '../../../support/logging/logger';
 
 /**
@@ -26,8 +28,16 @@ export class StubChatNotifier implements ChatNotifier {
   /**
    * {@inheritDoc ChatNotifier.postApprovalRequest}
    */
-  async postApprovalRequest(request: ApprovalRequestVo): Promise<void> {
+  async postApprovalRequest(request: ApprovalRequestVo): Promise<ChatMessageRef | null> {
     this.logger.info('chat_notification_skipped', { kind: 'approval_request', account_id: request.accountId });
+    return null;
+  }
+
+  /**
+   * {@inheritDoc ChatNotifier.updateApprovalMessage}
+   */
+  async updateApprovalMessage(_message: ChatMessageRef, state: ApprovalMessageState): Promise<void> {
+    this.logger.info('chat_notification_skipped', { kind: 'approval_message_update', state: state.kind });
   }
 
   /**

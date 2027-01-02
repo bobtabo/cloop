@@ -7,6 +7,7 @@
 import type {
   AccountCleanupMessage,
   ApprovalInteractionMessage,
+  ApprovalMessageUpdateMessage,
   ApprovalRequestMessage,
   JobMessage,
 } from '../job-message';
@@ -45,6 +46,12 @@ export interface JobQueue {
    * @param message - 承認・拒否の操作のメッセージ
    */
   sendApprovalInteraction(message: ApprovalInteractionMessage): Promise<void>;
+  /**
+   * 管理サイトで決めた利用申請を、チャットの通知に反映するメッセージを送ります。
+   *
+   * @param message - 通知に反映するメッセージ
+   */
+  sendApprovalMessageUpdate(message: ApprovalMessageUpdateMessage): Promise<void>;
 
   /**
    * 再試行までの間隔（受け取ったメッセージが、次に受け取れるようになるまでの時間）を決めます。

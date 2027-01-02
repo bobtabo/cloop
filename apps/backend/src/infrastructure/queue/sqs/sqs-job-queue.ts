@@ -11,6 +11,7 @@ import { ExternalServiceError } from '../../../errors/external-service-error';
 import type {
   AccountCleanupMessage,
   ApprovalInteractionMessage,
+  ApprovalMessageUpdateMessage,
   ApprovalRequestMessage,
   JobMessage,
 } from '../../../domain/job';
@@ -55,6 +56,13 @@ export class SqsJobQueue implements JobQueue {
   }
 
   /**
+   * {@inheritDoc JobQueue.sendApprovalMessageUpdate}
+   */
+  sendApprovalMessageUpdate(message: ApprovalMessageUpdateMessage): Promise<void> {
+    return this.sendMessage(message);
+  }
+
+  /**
    * {@inheritDoc JobQueue.sendAccountCleanup}
    */
   sendAccountCleanup(message: AccountCleanupMessage): Promise<void> {
@@ -68,7 +76,12 @@ export class SqsJobQueue implements JobQueue {
    * @throws ExternalServiceError 送れなかったとき
    */
   private async sendMessage(
-    message: JobMessage | AccountCleanupMessage | ApprovalRequestMessage | ApprovalInteractionMessage,
+    message:
+      | JobMessage
+      | AccountCleanupMessage
+      | ApprovalRequestMessage
+      | ApprovalInteractionMessage
+      | ApprovalMessageUpdateMessage,
   ): Promise<void> {
     try {
       await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(message) }));

@@ -8,6 +8,7 @@ import { bootstrapInfrastructure } from './bootstrap';
 import type { ItemImageAnalyzer } from './domain/item-analysis/gateway/item-image-analyzer';
 import type { OutfitSuggester } from './domain/suggestion/gateway/outfit-suggester';
 import { AdminService } from './application/admin/admin-service';
+import { ApprovalMessageUpdate } from './application/admin/approval-message-update';
 import { ApprovalRequestNotify } from './application/admin/approval-request-notify';
 import { ChatApproval } from './application/admin/chat-approval';
 import { AccountCleanup } from './application/job/account-cleanup';
@@ -119,8 +120,9 @@ export const handler = createSqsJobHandler({
     infra.logger,
     { maxReceiveCount: infra.config.jobs.maxReceiveCount },
   ),
-  approvalRequestNotify: new ApprovalRequestNotify(adminService, chatNotifier),
+  approvalRequestNotify: new ApprovalRequestNotify(adminService, chatNotifier, infra.transactions),
   chatApproval: new ChatApproval(adminService, infra.transactions, chatNotifier),
+  approvalMessageUpdate: new ApprovalMessageUpdate(adminService, chatNotifier),
   queue: infra.jobQueue,
   logger: infra.logger,
 });

@@ -308,9 +308,10 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 Slack App（Bot のトークン・Block Kit）で通知します。Slack の無料プランで使える範囲の機能だけを使います。<br/>
 システムエラー・非同期ジョブの異常終了などの通知も、`ChatNotifier`（`domain/notification`）に足して使えるようにしています。
 
-- 利用申請の通知は、ワーカーが `chat.postMessage` で `SLACK_APPROVAL_CHANNEL_ID` のチャンネルに、承認・拒否のボタン付きで送ります
+- 利用申請の通知は、ワーカーが `chat.postMessage` で `SLACK_APPROVAL_CHANNEL_ID` のチャンネルに、承認・拒否のボタン付きで送り、送ったメッセージのチャンネルと ID（`ts`）を `staffs` に保存します
 - ボタンの操作は `POST /admin/slack/interactions` で受けます。管理サイトのログイン状態ではなく、Slack の署名（`SLACK_SIGNING_SECRET` の HMAC-SHA256。送った日時が 5 分より前なら受け付けない）で確かめ、すぐに `200` を返してワーカーに渡します（Slack は 3 秒以内の応答を求めるため）。本番でも、この受け口は IP 制限から外し、署名で守る想定です
 - ワーカーは、押した人のメールアドレス（`users.info`）が、利用中の Administrator のものかを確かめてから承認・拒否し、通知のメッセージを結果に書き換えます。権限が無い・すでに決まっているときは、押した人にだけ知らせます
+- 管理サイトで承認・拒否したとき、利用申請中のアカウントを削除したときは、ワーカーが `chat.update` で通知のメッセージを決まった内容（誰が・いつ）に書き換え、ボタンを消します。書き換えに失敗しても、承認・拒否・削除は取り消しません（残ったボタンを押しても、すでに決まっていることを知らせます）。再申請したときは、新しい申請として通知し直し、前の通知は書き換えません
 - Slack App には、Bot のスコープ `chat:write`・`users:read`・`users:read.email` と、Interactivity の Request URL（`https://<API のドメイン>/api/admin/slack/interactions`）を設定します。<br/>
   Socket Mode は使いません（オンのままだと、Request URL を設定できません）。<br/>
   通知するチャンネルには、Bot を招待します（`/invite @アプリ名`）

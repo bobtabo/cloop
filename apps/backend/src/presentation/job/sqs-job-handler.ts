@@ -6,8 +6,10 @@
 
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 
+import type { ApprovalMessageUpdate } from '../../application/admin/approval-message-update';
 import type { ApprovalRequestNotify } from '../../application/admin/approval-request-notify';
 import type { ChatApproval } from '../../application/admin/chat-approval';
+import { ApprovalMessageUpdateDto } from '../../application/admin/dto/approval-message-update-dto';
 import { ApprovalRequestNotifyDto } from '../../application/admin/dto/approval-request-notify-dto';
 import { ChatApprovalDto } from '../../application/admin/dto/chat-approval-dto';
 import type { AccountCleanup } from '../../application/job/account-cleanup';
@@ -19,6 +21,8 @@ import {
   isJobType,
   type AccountCleanupMessage,
   type ApprovalInteractionMessage,
+  type ApprovalJobMessage,
+  type ApprovalMessageUpdateMessage,
   type ApprovalRequestMessage,
   type JobMessage,
 } from '../../domain/job';
@@ -76,21 +80,23 @@ export function parseAccountCleanupMessage(body: string): AccountCleanupMessage 
 }
 
 /**
- * 管理サイトの利用申請の通知・承認の操作のメッセージを読み取ります（#230）。
+ * 管理サイトの利用申請の通知・承認の操作・通知への反映のメッセージを読み取ります（#230）。
  * 形が違えば null を返します。
  *
  * @param body - メッセージの本文
- * @returns 利用申請の通知・承認の操作のメッセージ
+ * @returns 利用申請の通知・承認の操作・通知への反映のメッセージ
  * @author Satoshi Nagashiba <satoshi.nagashiba@gmail.com>
  */
-export function parseApprovalMessage(body: string): ApprovalRequestMessage | ApprovalInteractionMessage | null {
+export function parseApprovalMessage(body: string): ApprovalJobMessage | null {
   try {
-    const value = JSON.parse(body) as Partial<ApprovalInteractionMessage> | Partial<ApprovalRequestMessage>;
+    const value = JSON.parse(body) as
+      Partial<ApprovalInteractionMessage> | Partial<ApprovalRequestMessage> | Partial<ApprovalMessageUpdateMessage>;
     const common =
       Number.isSafeInteger(value.accountId) &&
       (value.accountId ?? 0) > 0 &&
       (value.requestId === undefined || typeof value.requestId === 'string');
     if (common && value.kind === 'approval_request') return value as ApprovalRequestMessage;
+    if (common && value.kind === 'approval_message_update') return value as ApprovalMessageUpdateMessage;
     if (
       common &&
       value.kind === 'approval_interaction' &&
@@ -111,6 +117,7 @@ export function parseApprovalMessage(body: string): ApprovalRequestMessage | App
 type ApprovalHandlers = {
   approvalRequestNotify: Pick<ApprovalRequestNotify, 'execute'>;
   chatApproval: Pick<ChatApproval, 'execute'>;
+  approvalMessageUpdate: Pick<ApprovalMessageUpdate, 'execute'>;
   logger: Logger;
 };
 
@@ -125,13 +132,15 @@ type ApprovalHandlers = {
  */
 const runApprovalMessage = (
   deps: ApprovalHandlers,
-  message: ApprovalRequestMessage | ApprovalInteractionMessage,
+  message: ApprovalJobMessage,
   receiveCount: number,
 ): Promise<boolean> =>
   runWithLogContext({ requestId: message.requestId }, async () => {
     try {
       if (message.kind === 'approval_request') {
         await deps.approvalRequestNotify.execute(new ApprovalRequestNotifyDto(message.accountId));
+      } else if (message.kind === 'approval_message_update') {
+        await deps.approvalMessageUpdate.execute(new ApprovalMessageUpdateDto(message.accountId));
       } else {
         const { kind: _kind, requestId: _requestId, ...approval } = message;
         await deps.chatApproval.execute(assign(new ChatApprovalDto(), approval));
@@ -162,6 +171,8 @@ export function createSqsJobHandler(deps: {
   accountCleanup: Pick<AccountCleanup, 'execute'>;
   approvalRequestNotify: Pick<ApprovalRequestNotify, 'execute'>;
   chatApproval: Pick<ChatApproval, 'execute'>;
+  /** 管理サイトで決めた利用申請の、チャットの通知への反映。 */
+  approvalMessageUpdate: Pick<ApprovalMessageUpdate, 'execute'>;
   queue: Pick<JobQueue, 'delay'>;
   logger: Logger;
 }) {

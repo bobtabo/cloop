@@ -5,11 +5,13 @@
  */
 
 import type { ChatNotifier } from '../../../domain/notification/gateway/chat-notifier';
+import type { ApprovalMessageState } from '../../../domain/notification/valueobject/approval-message-state';
 import type { ApprovalReply } from '../../../domain/notification/valueobject/approval-reply';
 import type { ApprovalRequestVo } from '../../../domain/notification/valueobject/approval-request-vo';
+import type { ChatMessageRef } from '../../../domain/notification/valueobject/chat-message-ref';
 import { ExternalServiceError } from '../../../errors/external-service-error';
 import type { ExternalFetch } from '../common/external-fetch';
-import { approvalReplyBody, approvalRequestMessage } from './slack-message';
+import { approvalDecidedMessage, approvalReplyBody, approvalRequestMessage } from './slack-message';
 
 /** Slack の Web API の URL。 */
 const SLACK_API_URL = 'https://slack.com/api';
@@ -29,7 +31,15 @@ export type SlackOptions = {
 };
 
 /** Slack の Web API の応答。 */
-type SlackApiResponse = { ok?: boolean; error?: string; user?: { profile?: { email?: unknown } } };
+type SlackApiResponse = {
+  ok?: boolean;
+  error?: string;
+  user?: { profile?: { email?: unknown } };
+  /** 送ったメッセージのチャンネル（chat.postMessage）。 */
+  channel?: unknown;
+  /** 送ったメッセージの ID（chat.postMessage）。 */
+  ts?: unknown;
+};
 
 /**
  * Slack App（Block Kit）で通知する ChatNotifier クラスです。
@@ -51,12 +61,31 @@ export class SlackChatNotifier implements ChatNotifier {
   /**
    * {@inheritDoc ChatNotifier.postApprovalRequest}
    */
-  async postApprovalRequest(request: ApprovalRequestVo): Promise<void> {
-    await this.callApi('chat.postMessage', {
+  async postApprovalRequest(request: ApprovalRequestVo): Promise<ChatMessageRef | null> {
+    const body = await this.callApi('chat.postMessage', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
       body: JSON.stringify({ channel: this.options.approvalChannelId, ...approvalRequestMessage(request) }),
     });
+    return typeof body.channel === 'string' && typeof body.ts === 'string'
+      ? { channel: body.channel, messageId: body.ts }
+      : null;
+  }
+
+  /**
+   * {@inheritDoc ChatNotifier.updateApprovalMessage}
+   */
+  async updateApprovalMessage(message: ChatMessageRef, state: ApprovalMessageState): Promise<void> {
+    // 通知を消していても、承認・拒否は決まっているので失敗にしない
+    await this.callApi(
+      'chat.update',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ channel: message.channel, ts: message.messageId, ...approvalDecidedMessage(state) }),
+      },
+      ['message_not_found'],
+    );
   }
 
   /**
