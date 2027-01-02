@@ -29,6 +29,8 @@ export class StaffCondition {
   readonly updatedAt: Date | null = null;
   readonly reapplyAllowed: boolean | null = null;
   readonly deletedAt: Date | null = null;
+  readonly approvalMessageChannel: string | null = null;
+  readonly approvalMessageId: string | null = null;
   /** 複数の ID のどれか。 */
   readonly ids: readonly number[] | null = null;
   /** 論理削除したアカウントを除くか。 */

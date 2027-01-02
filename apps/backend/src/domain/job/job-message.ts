@@ -33,6 +33,12 @@ export type AccountCleanupMessage = { kind: 'account_cleanup'; userId: number; r
 export type ApprovalRequestMessage = { kind: 'approval_request'; accountId: number; requestId?: string };
 
 /**
+ * 管理サイトで決めた利用申請を、チャット（Slack）の通知に反映するメッセージ。
+ * 承認・拒否・削除したアカウントの ID だけを持ち、書き換える内容はワーカーで DB から作る。
+ */
+export type ApprovalMessageUpdateMessage = { kind: 'approval_message_update'; accountId: number; requestId?: string };
+
+/**
  * チャット（Slack）の承認・拒否のボタンの操作を処理するメッセージ（#230）。
  * 署名を確かめた操作の内容を持ち、承認者の確認・承認・結果の返信はワーカーで行う。
  */
@@ -49,3 +55,6 @@ export type ApprovalInteractionMessage = {
   pressedAt?: number;
   requestId?: string;
 };
+
+/** 管理サイトの利用申請のメッセージ（通知・チャットの操作・通知への反映）。 */
+export type ApprovalJobMessage = ApprovalRequestMessage | ApprovalInteractionMessage | ApprovalMessageUpdateMessage;

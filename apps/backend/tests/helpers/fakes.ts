@@ -20,6 +20,7 @@ import {
   type JobFailureCode,
   type JobMessage,
   type ApprovalInteractionMessage,
+  type ApprovalMessageUpdateMessage,
   type ApprovalRequestMessage,
 } from '../../src/domain/job';
 
@@ -178,7 +179,8 @@ export class MemoryJobStore implements JobStore {
 export class MemoryJobQueue implements JobQueue {
   readonly messages: JobMessage[] = [];
   readonly cleanupMessages: AccountCleanupMessage[] = [];
-  readonly approvalMessages: (ApprovalRequestMessage | ApprovalInteractionMessage)[] = [];
+  readonly approvalMessages: (ApprovalRequestMessage | ApprovalInteractionMessage | ApprovalMessageUpdateMessage)[] =
+    [];
   readonly delays: { receiptHandle: string; seconds: number }[] = [];
   failWith: Error | null = null;
 
@@ -213,6 +215,12 @@ export class MemoryJobQueue implements JobQueue {
    * {@inheritDoc JobQueue.sendApprovalInteraction}
    */
   sendApprovalInteraction(message: ApprovalInteractionMessage): Promise<void> {
+    if (this.failWith) return Promise.reject(this.failWith);
+    this.approvalMessages.push(message);
+    return Promise.resolve();
+  }
+
+  sendApprovalMessageUpdate(message: ApprovalMessageUpdateMessage): Promise<void> {
     if (this.failWith) return Promise.reject(this.failWith);
     this.approvalMessages.push(message);
     return Promise.resolve();

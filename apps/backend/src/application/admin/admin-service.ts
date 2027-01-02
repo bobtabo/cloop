@@ -12,11 +12,14 @@ import type { Staff } from '../../domain/admin/entity/staff';
 import { StaffOperation } from '../../domain/admin/entity/staff-operation';
 import type { StaffOperationRepository } from '../../domain/admin/repository/staff-operation-repository';
 import type { StaffRepository } from '../../domain/admin/repository/staff-repository';
+import type { JobQueue } from '../../domain/job/gateway/job-queue';
+import type { ApprovalMessageState } from '../../domain/notification/valueobject/approval-message-state';
 import { ConflictError } from '../../errors/conflict-error';
 import { InsufficientRoleError } from '../../errors/insufficient-role-error';
 import { NotFoundError } from '../../errors/not-found-error';
 import { UnauthenticatedError } from '../../errors/unauthenticated-error';
 import type { Logger } from '../../support/logging/logger';
+import { serializeError } from '../../support/logging/serialize-error';
 
 /** Service の依存。 */
 export type AdminServiceDeps = {
@@ -264,6 +267,87 @@ export class AdminService {
   async findLastApproval(accountId: number): Promise<StaffOperation | null> {
     const operations = await this.deps.operations.findByCondition(new StaffOperationCondition({ staffId: accountId }));
     return operations.find((row) => row.operation === 'approved' || row.operation === 'rejected') ?? null;
+  }
+
+  /**
+   * 決まった利用申請の、チャットの通知を書き換える内容を返します。
+   * 決まったあとに削除したときは、承認・拒否の結果を返します。
+   *
+   * @param account - アカウント
+   * @returns 書き換える内容（まだ決まっていない・記録が無ければ null）
+   */
+  async approvalMessageState(account: Staff): Promise<ApprovalMessageState | null> {
+    const operations = await this.deps.operations.findByCondition(
+      new StaffOperationCondition({ staffId: account.requiredId }),
+    );
+    // 今の申請への操作だけを見る（新しい順に、再申請したあとは、再申請の許可より前が前の申請）
+    // 許可しただけでまだ再申請していなければ、拒否の結果のまま
+    const boundary = account.reapplyAllowed ? -1 : operations.findIndex((row) => row.operation === 'reapply_allowed');
+    const current = boundary === -1 ? operations : operations.slice(0, boundary);
+    // 決まったあとに削除しても、承認・拒否の結果を出す（削除は、利用申請中に削除したときだけ）
+    const decision = current.find((row) => row.operation === 'approved' || row.operation === 'rejected');
+    const last =
+      decision ?? (account.deletedAt === null ? undefined : current.find((row) => row.operation === 'deleted'));
+    if (last === undefined) return null;
+    const deleted = last.operation === 'deleted';
+    const [operator] = last.operatorStaffId === null ? [] : await this.findByIds([last.operatorStaffId]);
+    const operatorName = operator?.displayName ?? '';
+    if (deleted) {
+      return { kind: 'deleted', accountName: account.displayName, operatorName, deletedAt: last.operatedAt };
+    }
+    return {
+      kind: 'decided',
+      result: last.operation === 'approved' ? 'approved' : 'rejected',
+      accountName: account.displayName,
+      approverName: operatorName,
+      decidedAt: last.operatedAt,
+    };
+  }
+
+  /**
+   * 管理サイトで決めた利用申請を、チャットの通知に反映するよう頼みます（トランザクションの外で呼びます）。
+   * 通知していないアカウントは頼みません。
+   * 頼めなくても、決めたことは取り消しません（通知のボタンを押しても、決まったことを知らせる）。
+   *
+   * @param account - 承認・拒否・削除したアカウント
+   * @param queue - ジョブのキュー
+   */
+  async requestApprovalMessageUpdate(
+    account: Staff,
+    queue: Pick<JobQueue, 'sendApprovalMessageUpdate'>,
+  ): Promise<void> {
+    if (account.approvalMessage === null) return;
+    try {
+      await queue.sendApprovalMessageUpdate({ kind: 'approval_message_update', accountId: account.requiredId });
+    } catch (error) {
+      this.logger.warn('approval_message_update_not_queued', {
+        account_id: account.requiredId,
+        error: serializeError(error),
+      });
+    }
+  }
+
+  /**
+   * アカウントの何回目の利用申請かを返します（再申請の許可の回数、前の申請への通知を見分ける）。
+   *
+   * @param accountId - アカウントの ID
+   * @returns 再申請の許可の回数
+   */
+  async applicationGeneration(accountId: number): Promise<number> {
+    const operations = await this.deps.operations.findByCondition(
+      new StaffOperationCondition({ staffId: accountId, operation: 'reapply_allowed' }),
+    );
+    return operations.length;
+  }
+
+  /**
+   * アカウントの行をロックして返します（削除したアカウントも返す、トランザクションの中で呼びます）。
+   *
+   * @param accountId - アカウントの ID
+   * @returns アカウント（無ければ null）
+   */
+  lockById(accountId: number): Promise<Staff | null> {
+    return this.deps.accounts.lockById(new StaffCondition({ id: accountId }));
   }
 
   /**

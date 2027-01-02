@@ -18,8 +18,10 @@ import { UserOperation } from '../../src/domain/user/entity/user-operation';
 import type { UserOperationRepository } from '../../src/domain/user/repository/user-operation-repository';
 import type { ChatNotifier } from '../../src/domain/notification/gateway/chat-notifier';
 import type { ChatRequestVerifier } from '../../src/domain/notification/gateway/chat-request-verifier';
+import type { ApprovalMessageState } from '../../src/domain/notification/valueobject/approval-message-state';
 import type { ApprovalReply } from '../../src/domain/notification/valueobject/approval-reply';
 import type { ApprovalRequestVo } from '../../src/domain/notification/valueobject/approval-request-vo';
+import type { ChatMessageRef } from '../../src/domain/notification/valueobject/chat-message-ref';
 import { BusinessRuleError } from '../../src/errors/business-rule-error';
 import { ConflictError } from '../../src/errors/conflict-error';
 import { MemoryJobQueue } from './fakes';
@@ -44,6 +46,8 @@ export class MemoryStaffRepository implements StaffRepository {
       updatedAt: now,
       reapplyAllowed: false,
       deletedAt: null,
+      approvalMessageChannel: null,
+      approvalMessageId: null,
     });
     this.rows.push(account);
     return account;
@@ -184,13 +188,25 @@ export const fakeChatVerifier: ChatRequestVerifier = {
 export class MemoryChatNotifier implements ChatNotifier {
   readonly requests: ApprovalRequestVo[] = [];
   readonly replies: { responseUrl: string; reply: ApprovalReply }[] = [];
+  readonly updates: { message: ChatMessageRef; state: ApprovalMessageState }[] = [];
   /** チャットの利用者 ID とメールアドレスの対応。 */
   readonly emails = new Map<string, string>();
   failWith: Error | null = null;
 
-  postApprovalRequest(request: ApprovalRequestVo): Promise<void> {
-    if (this.failWith) return Promise.reject(this.failWith);
+  // 送っている間に起きることを差し込む（競合のテスト）
+  whilePosting: (() => Promise<void>) | null = null;
+
+  async postApprovalRequest(request: ApprovalRequestVo): Promise<ChatMessageRef | null> {
+    if (this.failWith) throw this.failWith;
     this.requests.push(request);
+    const messageId = `ts-${this.requests.length}`;
+    if (this.whilePosting) await this.whilePosting();
+    return { channel: 'C1', messageId };
+  }
+
+  updateApprovalMessage(message: ChatMessageRef, state: ApprovalMessageState): Promise<void> {
+    if (this.failWith) return Promise.reject(this.failWith);
+    this.updates.push({ message, state });
     return Promise.resolve();
   }
 

@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
 
 import { AdminBootstrap } from '../../../src/application/admin/admin-bootstrap';
 import { AdminService } from '../../../src/application/admin/admin-service';
+import { ApprovalMessageUpdate } from '../../../src/application/admin/approval-message-update';
 import { ApprovalRequestNotify } from '../../../src/application/admin/approval-request-notify';
 import { ChatApproval } from '../../../src/application/admin/chat-approval';
 import { AdminBootstrapDto } from '../../../src/application/admin/dto/admin-bootstrap-dto';
+import { ApprovalMessageUpdateDto } from '../../../src/application/admin/dto/approval-message-update-dto';
 import { ApprovalRequestNotifyDto } from '../../../src/application/admin/dto/approval-request-notify-dto';
 import { ChatApprovalDto } from '../../../src/application/admin/dto/chat-approval-dto';
 import { ConflictError } from '../../../src/errors/conflict-error';
@@ -40,22 +42,139 @@ describe('ApprovalRequestNotify', () => {
     const { accounts, notifier, service } = setup();
     const pending = accounts.add('new@example.test');
     const active = accounts.add('ope@example.test', 'operator', 'active');
-    const usecase = new ApprovalRequestNotify(service, notifier);
+    const usecase = new ApprovalRequestNotify(service, notifier, immediateTransactions);
     await usecase.execute(new ApprovalRequestNotifyDto(pending.requiredId));
     await usecase.execute(new ApprovalRequestNotifyDto(active.requiredId));
     await usecase.execute(new ApprovalRequestNotifyDto(99));
     expect(notifier.requests).toEqual([
       { accountId: pending.requiredId, name: null, email: 'new@example.test', requestedAt: pending.createdAt },
     ]);
+    // 通知したメッセージを覚える
+    expect(accounts.byId(pending.requiredId)!.approvalMessage).toEqual({ channel: 'C1', messageId: 'ts-1' });
   });
 
   it('チャットに送れなければ、再試行のために例外を投げる', async () => {
     const { accounts, notifier, service } = setup();
     accounts.add('new@example.test');
     notifier.failWith = new ExternalServiceError('slack');
-    await expect(new ApprovalRequestNotify(service, notifier).execute(new ApprovalRequestNotifyDto(1))).rejects.toBe(
-      notifier.failWith,
+    await expect(
+      new ApprovalRequestNotify(service, notifier, immediateTransactions).execute(new ApprovalRequestNotifyDto(1)),
+    ).rejects.toBe(notifier.failWith);
+  });
+});
+
+describe('ApprovalMessageUpdate', () => {
+  it('管理サイトで承認・拒否・削除した利用申請の通知を、決まった内容に書き換える', async () => {
+    const { accounts, operations, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const approved = accounts.add('a@example.test');
+    const deleted = accounts.add('d@example.test');
+    const silent = accounts.add('s@example.test');
+    const notify = new ApprovalRequestNotify(service, notifier, immediateTransactions);
+    for (const account of [approved, deleted]) await notify.execute(new ApprovalRequestNotifyDto(account.requiredId));
+    await service.decide(approved.requiredId, 'approved', boss, 'admin_site');
+    const target = accounts.byId(deleted.requiredId)!;
+    target.delete(NOW);
+    await accounts.update(target);
+    await service.recordOperation(target, 'deleted', boss, 'admin_site', NOW);
+    const usecase = new ApprovalMessageUpdate(service, notifier);
+    for (const account of [approved, deleted, silent]) {
+      await usecase.execute(new ApprovalMessageUpdateDto(account.requiredId));
+    }
+    expect(notifier.updates).toEqual([
+      {
+        message: { channel: 'C1', messageId: 'ts-1' },
+        state: {
+          kind: 'decided',
+          result: 'approved',
+          accountName: 'a@example.test',
+          approverName: 'boss@example.test',
+          decidedAt: NOW,
+        },
+      },
+      {
+        message: { channel: 'C1', messageId: 'ts-2' },
+        state: { kind: 'deleted', accountName: 'd@example.test', operatorName: 'boss@example.test', deletedAt: NOW },
+      },
+    ]);
+    expect(operations.rows).toHaveLength(2);
+  });
+
+  it('利用申請中のまま・通知していないアカウントは、書き換えない', async () => {
+    const { accounts, notifier, service } = setup();
+    const pending = accounts.add('new@example.test');
+    await new ApprovalRequestNotify(service, notifier, immediateTransactions).execute(
+      new ApprovalRequestNotifyDto(pending.requiredId),
     );
+    await new ApprovalMessageUpdate(service, notifier).execute(new ApprovalMessageUpdateDto(pending.requiredId));
+    await new ApprovalMessageUpdate(service, notifier).execute(new ApprovalMessageUpdateDto(99));
+    expect(notifier.updates).toEqual([]);
+  });
+});
+
+describe('ApprovalMessageUpdate（決まったあと）', () => {
+  it('決まったあとに削除しても承認・拒否の結果で書き換え、再申請のあとは前の申請の結果を使わない', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const notify = new ApprovalRequestNotify(service, notifier, immediateTransactions);
+    await notify.execute(new ApprovalRequestNotifyDto(target.requiredId));
+    await service.decide(target.requiredId, 'rejected', boss, 'admin_site');
+    const account = accounts.byId(target.requiredId)!;
+    account.allowReapply(NOW);
+    await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    account.reapply(NOW);
+    account.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-new' });
+    account.delete(NOW);
+    await accounts.update(account);
+    await service.recordOperation(account, 'deleted', boss, 'admin_site', NOW);
+    expect(await service.approvalMessageState(account)).toMatchObject({ kind: 'deleted' });
+    const decided = accounts.add('d@example.test');
+    await service.decide(decided.requiredId, 'approved', boss, 'admin_site');
+    const later = accounts.byId(decided.requiredId)!;
+    later.delete(NOW);
+    await service.recordOperation(later, 'deleted', boss, 'admin_site', NOW);
+    expect(await service.approvalMessageState(later)).toMatchObject({ kind: 'decided', result: 'approved' });
+  });
+
+  it('再申請を許可しただけなら拒否の結果で書き換え、通知している間に許可したら前の通知を覚えない', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const notify = new ApprovalRequestNotify(service, notifier, immediateTransactions);
+    // 送っている間に拒否し、再申請を許可する
+    notifier.whilePosting = async () => {
+      await service.decide(target.requiredId, 'rejected', boss, 'admin_site');
+      const account = accounts.byId(target.requiredId)!;
+      account.allowReapply(NOW);
+      await accounts.update(account);
+      await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    };
+    await notify.execute(new ApprovalRequestNotifyDto(target.requiredId));
+    expect(accounts.byId(target.requiredId)!.approvalMessage).toBeNull();
+    expect(notifier.updates).toEqual([]);
+    const allowed = accounts.byId(target.requiredId)!;
+    allowed.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-1' });
+    expect(await service.approvalMessageState(allowed)).toMatchObject({ kind: 'decided', result: 'rejected' });
+  });
+
+  it('通知したあとの書き換えに失敗して再配信されたら、書き換えだけをやり直す', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const account = accounts.byId(target.requiredId)!;
+    account.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-1' });
+    await service.decide(target.requiredId, 'approved', boss, 'admin_site');
+    await new ApprovalRequestNotify(service, notifier, immediateTransactions).execute(
+      new ApprovalRequestNotifyDto(target.requiredId),
+    );
+    expect(notifier.requests).toEqual([]);
+    expect(notifier.updates).toEqual([
+      expect.objectContaining({
+        message: { channel: 'C1', messageId: 'ts-1' },
+        state: expect.objectContaining({ result: 'approved' }),
+      }),
+    ]);
   });
 });
 

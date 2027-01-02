@@ -156,6 +156,32 @@ describe('POST /api/admin/staffs/{id}/approvals/store', () => {
   });
 });
 
+describe('Slack の通知への反映', () => {
+  it('通知した利用申請を管理サイトで承認・削除すると、通知の書き換えを頼み、通知していなければ頼まない', async () => {
+    const { admin, pending, login, approve, send } = setup();
+    const other = admin.accounts.add('other@example.test');
+    const silent = admin.accounts.add('silent@example.test');
+    for (const account of [pending, other]) {
+      admin.accounts
+        .byId(account.requiredId)!
+        .rememberApprovalMessage({ channel: 'C1', messageId: `ts-${account.id}` });
+    }
+    const cookie = await login('boss@example.test');
+    const queued = () =>
+      admin.jobQueue.approvalMessages.filter((message) => message.kind === 'approval_message_update');
+    await approve(cookie, pending.requiredId, 'approved');
+    await send(cookie, 'DELETE', `/admin/staffs/${other.requiredId}/delete`);
+    await approve(cookie, silent.requiredId, 'rejected');
+    expect(queued()).toEqual([
+      { kind: 'approval_message_update', accountId: pending.requiredId },
+      { kind: 'approval_message_update', accountId: other.requiredId },
+    ]);
+    // 決まったあとに削除しても、通知は承認の結果のまま残す
+    await send(cookie, 'DELETE', `/admin/staffs/${pending.requiredId}/delete`);
+    expect(queued()).toHaveLength(2);
+  });
+});
+
 describe('PUT /api/admin/staffs/{id}/update', () => {
   it('利用中のアカウントの権限を変え、変える前と後の権限を記録する', async () => {
     const { admin, operator, login, send } = setup();
