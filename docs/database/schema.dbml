@@ -236,6 +236,72 @@ Table maintenances [note: 'メンテナンス（予約・履歴）。状態（�
   }
 }
 
+//
+// コンテンツ管理（#254）
+//
+
+Table announcements [note: 'お知らせ（最新の版）。状態（下書き・公開予定・公開中・公開終了）は列に持たず、今の時刻と公開期間の列から決める。公開開始日時が null なら下書き'] {
+  id bigint [pk, increment, note: 'お知らせID']
+  title varchar(100) [not null, note: 'タイトル']
+  body json [not null, note: '本文（Tiptap の JSON の文書。画像はアップロードした key で持つ）']
+  publish_start_at datetime [note: '公開開始日時（下書きは null。すぐに公開したときは、公開した日時）']
+  publish_end_at datetime [note: '公開終了日時（無期限は null）']
+  revision int [not null, default: 1, note: '版（1 から始まる連番。更新のたびに 1 増やし、announcement_revisions に残す）']
+  created_staff_id bigint [not null, note: '登録した管理サイトのアカウントのID（アカウントは論理削除のため、消えない）']
+  updated_staff_id bigint [not null, note: '最後に更新した管理サイトのアカウントのID']
+  version int [not null, default: 0, note: '楽観排他ロックのバージョン（更新のたびに 1 増やす）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '登録日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    updated_at [name: 'ix_announcements_updated', note: '管理サイトの一覧（更新の新しい順）']
+    publish_start_at [name: 'ix_announcements_publish_start', note: '公開中の一覧（公開開始の新しい順）']
+    created_staff_id [name: 'ix_announcements_created_staff']
+    updated_staff_id [name: 'ix_announcements_updated_staff']
+  }
+}
+
+Table announcement_revisions [note: 'お知らせの改定履歴。登録・更新のたびに、その版の内容を残す（変えない）'] {
+  id bigint [pk, increment, note: '改定履歴ID']
+  announcement_id bigint [not null, note: 'お知らせID']
+  revision int [not null, note: '版（1 から始まる連番）']
+  title varchar(100) [not null, note: 'その版のタイトル']
+  body json [not null, note: 'その版の本文']
+  publish_start_at datetime [note: 'その版の公開開始日時（下書きは null）']
+  publish_end_at datetime [note: 'その版の公開終了日時（無期限は null）']
+  staff_id bigint [not null, note: 'その版を保存した管理サイトのアカウントのID']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: 'その版を保存した日時']
+
+  indexes {
+    (announcement_id, revision) [unique, name: 'uq_announcement_revisions_revision']
+    staff_id [name: 'ix_announcement_revisions_staff']
+  }
+}
+
+Table policy_versions [note: '利用規約・プライバシーポリシーの版。状態（下書き・適用予定・適用中・過去の版）は列に持たず、今日（日本時間）と適用開始日から決める。適用開始日が null なら下書き（種類ごとに 1 つだけ）、今日以前で最も新しい版が適用中'] {
+  id bigint [pk, increment, note: '版ID']
+  kind varchar(20) [not null, note: '種類。区分値（terms・privacy、値は共通パッケージの区分値の定義で定める）']
+  number int [not null, note: '版の番号（種類ごとに 1 から始まる連番）']
+  summary varchar(200) [not null, note: '変更の概要']
+  body json [not null, note: '本文（Tiptap の JSON の文書。画像はアップロードした key で持つ）']
+  effective_on date [note: '適用開始日（日本時間。下書きは null。公開したら変えない）']
+  published_staff_id bigint [note: '公開した管理サイトのアカウントのID（下書きは null）']
+  published_at datetime [note: '公開した日時（下書きは null）']
+  created_staff_id bigint [not null, note: '下書きを作った管理サイトのアカウントのID']
+  updated_staff_id bigint [not null, note: '最後に更新した管理サイトのアカウントのID']
+  version int [not null, default: 0, note: '楽観排他ロックのバージョン（更新のたびに 1 増やす）']
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '作成日時']
+  updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
+
+  indexes {
+    (kind, number) [unique, name: 'uq_policy_versions_number']
+    (kind, effective_on) [name: 'ix_policy_versions_effective', note: '適用中の版の検索']
+    published_staff_id [name: 'ix_policy_versions_published_staff']
+    created_staff_id [name: 'ix_policy_versions_created_staff']
+    updated_staff_id [name: 'ix_policy_versions_updated_staff']
+  }
+}
+
 // リレーション（退会時はユーザーから順に物理削除する）
 //
 
@@ -243,6 +309,13 @@ Ref fk_user_providers_user: user_providers.user_id > users.id [delete: cascade]
 Ref fk_user_operations_user: user_operations.user_id > users.id [delete: cascade]
 Ref fk_user_operations_operator: user_operations.operator_staff_id > staffs.id
 Ref fk_maintenances_created_staff: maintenances.created_staff_id > staffs.id
+Ref fk_announcements_created_staff: announcements.created_staff_id > staffs.id
+Ref fk_announcements_updated_staff: announcements.updated_staff_id > staffs.id
+Ref fk_announcement_revisions_announcement: announcement_revisions.announcement_id > announcements.id [delete: cascade]
+Ref fk_announcement_revisions_staff: announcement_revisions.staff_id > staffs.id
+Ref fk_policy_versions_published_staff: policy_versions.published_staff_id > staffs.id
+Ref fk_policy_versions_created_staff: policy_versions.created_staff_id > staffs.id
+Ref fk_policy_versions_updated_staff: policy_versions.updated_staff_id > staffs.id
 Ref fk_user_settings_user: users.id - user_settings.user_id [delete: cascade]
 Ref fk_items_user: items.user_id > users.id [delete: cascade]
 Ref fk_item_images_item: item_images.item_id > items.id [delete: cascade]
