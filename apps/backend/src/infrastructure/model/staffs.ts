@@ -42,6 +42,10 @@ export const staffs = mysqlTable(
     reapplyAllowed: boolean('reapply_allowed').notNull().default(false),
     /** 削除日時（論理削除。退職したメンバーなど。削除したアカウントは一覧に出さず、ログインさせない） */
     deletedAt: jstDatetime('deleted_at'),
+    /** 利用申請を通知したチャット（Slack）のチャンネルの ID（通知していなければ null） */
+    approvalMessageChannel: varchar('approval_message_channel', { length: 50 }),
+    /** 利用申請を通知したチャットのメッセージの ID（Slack の ts）。管理サイトで承認・拒否・削除したとき、このメッセージを書き換える */
+    approvalMessageId: varchar('approval_message_id', { length: 50 }),
   },
   (t) => [
     uniqueIndex('uq_staffs_google_user').on(t.googleUserId),

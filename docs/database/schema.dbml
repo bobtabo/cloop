@@ -187,6 +187,8 @@ Table staffs [note: '管理サイトのアカウント（サービス提供者�
   updated_at datetime [not null, default: `CURRENT_TIMESTAMP`, note: '更新日時']
   reapply_allowed boolean [not null, default: false, note: '拒否したアカウントに、再申請を許可したか（次のログインで利用申請中に戻し、false にする）']
   deleted_at datetime [note: '削除日時（論理削除。退職したメンバーなど。削除したアカウントは一覧に出さず、ログインさせない）']
+  approval_message_channel varchar(50) [note: '利用申請を通知したチャット（Slack）のチャンネルの ID（通知していなければ null）']
+  approval_message_id varchar(50) [note: '利用申請を通知したチャットのメッセージの ID（Slack の ts）。管理サイトで承認・拒否・削除したとき、このメッセージを書き換える']
 
   indexes {
     google_user_id [unique, name: 'uq_staffs_google_user']
