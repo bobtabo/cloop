@@ -180,6 +180,42 @@ describe('お知らせの本文の画像', () => {
     expect(imageStorage.objects.has(SAVED)).toBe(true);
   });
 
+  it('画像を写す間に下書きに戻されたら、写した画像を消して 404 にする', async () => {
+    const { app, adminLogin, send, imageStorage } = setup();
+    imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });
+    const cookie = await adminLogin('ope@example.test');
+    await send(cookie, 'POST', '/admin/announcements/store', {
+      title: 'お知らせ',
+      body: bodyWith({ key: UPLOADED }),
+      publish: true,
+    });
+    // 公開の API が保存領域の画像を読むところで止める
+    let release = () => {};
+    let reached = () => {};
+    const reading = new Promise<void>((resolve) => (reached = resolve));
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const read = imageStorage.read.bind(imageStorage);
+    imageStorage.read = async (key: string) => {
+      if (key === SAVED) {
+        reached();
+        await gate;
+      }
+      return read(key);
+    };
+    const pending = app.request('/api/announcements/1');
+    await reading;
+    const edited = await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ',
+      body: bodyWith({ key: SAVED }),
+      publish: false,
+      version: 0,
+    });
+    expect(edited.status).toBe(200);
+    release();
+    expect((await pending).status).toBe(404);
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
+  });
+
   it('公開中のまま本文から外した画像は、公開の場所から消す', async () => {
     const { app, adminLogin, send, imageStorage } = setup();
     imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });

@@ -39,6 +39,13 @@ export class PublishedAnnouncementDetail {
     // 公開中でないものは、あることも知らせない
     if (announcement.statusAt(this.service.now()) !== 'published') throw new NotFoundError();
     const vo = this.service.toPublishedVo(announcement);
-    return new PublishedAnnouncementVo({ ...vo, body: await this.images.forPublic(vo.body) });
+    const body = await this.images.forPublic(vo.body);
+    // 画像を写す間に更新されていたら、公開しなくなった画像（写し直したものを含む）を消す
+    const current = await this.service.findById(dto.id);
+    const status = current.statusAt(this.service.now());
+    const stillPublic = status === 'published' || status === 'ended';
+    await this.images.withdraw(vo.body, stillPublic ? current.body : null, dto.id, this.service.now());
+    if (status !== 'published') throw new NotFoundError();
+    return new PublishedAnnouncementVo({ ...vo, body });
   }
 }
