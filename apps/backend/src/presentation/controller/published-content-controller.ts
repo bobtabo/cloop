@@ -7,6 +7,7 @@
 import type { Context } from 'hono';
 
 import { AnnouncementService, type AnnouncementServiceDeps } from '../../application/announcement/announcement-service';
+import { ContentImageService, type ContentImageServiceDeps } from '../../application/image/content-image-service';
 import { PublishedAnnouncementListDto } from '../../application/announcement/dto/published-announcement-list-dto';
 import { PublishedAnnouncementTargetDto } from '../../application/announcement/dto/published-announcement-target-dto';
 import { PublishedAnnouncementDetail } from '../../application/announcement/published-announcement-detail';
@@ -21,7 +22,8 @@ import { PolicyResponse } from '../response/policy-response';
 
 /** 公開中のコンテンツの Controller の依存。 */
 export type PublishedContentControllerDeps = Omit<AnnouncementServiceDeps, 'logger'> &
-  Omit<PolicyServiceDeps, 'logger'>;
+  Omit<PolicyServiceDeps, 'logger'> &
+  ContentImageServiceDeps;
 
 /** 公開中のコンテンツを、途中のキャッシュ（CDN・端末）に持たせる秒数（公開期間の変わり目の遅れの上限）。 */
 const CACHE_SECONDS = 60;
@@ -75,7 +77,12 @@ export class PublishedContentController {
   async announcement(c: Context<AppEnv>) {
     const service = new AnnouncementService({ ...this.deps, logger: c.get('logger') });
     const dto = assign(new PublishedAnnouncementTargetDto(), c.get('input').path);
-    return this.cached(c, AnnouncementResponse.published(await new PublishedAnnouncementDetail(service).execute(dto)));
+    return this.cached(
+      c,
+      AnnouncementResponse.published(
+        await new PublishedAnnouncementDetail(service, new ContentImageService(this.deps)).execute(dto),
+      ),
+    );
   }
 
   /**
@@ -87,6 +94,11 @@ export class PublishedContentController {
   async policy(c: Context<AppEnv>) {
     const service = new PolicyService({ ...this.deps, logger: c.get('logger') });
     const dto = assign(new PublishedPolicyTargetDto(), c.get('input').path);
-    return this.cached(c, PolicyResponse.published(await new PublishedPolicyDetail(service).execute(dto)));
+    return this.cached(
+      c,
+      PolicyResponse.published(
+        await new PublishedPolicyDetail(service, new ContentImageService(this.deps)).execute(dto),
+      ),
+    );
   }
 }

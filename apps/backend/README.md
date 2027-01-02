@@ -94,7 +94,7 @@ apps/backend/src/
 │   ├── announcement/           # お知らせの一覧・登録・詳細・更新・改定履歴（AnnouncementAdd など）・公開中のお知らせ（PublishedAnnouncementList など）・本文と公開期間の確認・版の記録（AnnouncementService）
 │   ├── policy/                 # 利用規約・プライバシーポリシーの版の一覧・詳細・下書きの作成と更新・公開（PolicyVersionAdd など）・適用中の版（PublishedPolicyDetail）・版の番号と適用開始日の確認（PolicyService）
 │   ├── maintenance/            # メンテナンスの一覧・開始と予約・解除・予約の取り消し（MaintenanceAdd など）・メンテナンス中かの確認（MaintenanceCurrentDetail）・期間の重なりの確認（MaintenanceService）
-│   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
+│   ├── image/                  # アップロードの受け付け（ImageUploadAdd・ContentImageUploadAdd）・画像の読み込みと保存（ImageService）・コンテンツの本文の画像の保存と公開（ContentImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
 │   ├── suggestion/             # 提案・再提案の登録（SuggestionAdd・SuggestionRegenerationAdd）・ジョブの処理（SuggestionRun・SuggestionRegenerationRun）・元の提案への復帰（SuggestionRevert）・提案結果の取得（SuggestionCurrentDetail）・入力の組み立てと提案結果の保持（SuggestionService）
 │   ├── job/                    # ジョブの登録と問い合わせ（JobService・JobDetail）・ジョブの実行（JobRun。重複配信・再試行・失敗の扱い）・退会の後片付け（AccountCleanup・AccountCleanupService）
@@ -111,7 +111,7 @@ apps/backend/src/
 ├── domain/                     # 外部への接続のインタフェースは各業務の gateway/
 │   ├── admin/                  # 管理サイトのアカウント・操作の記録（entity/・condition/・valueobject/・repository/）・Google のログインの検証（gateway/）
 │   ├── announcement/           # お知らせ・改定履歴（entity/・condition/・valueobject/・repository/）
-│   ├── image/                  # 画像のキー（uploads/・items/）・保存先・署名・EXIF の除去・画素の処理（gateway/）
+│   ├── image/                  # 画像のキー（uploads/・items/・contents/・public/）・本文の画像の置き換え・保存先・署名・公開の URL・EXIF の除去・画素の処理（gateway/）
 │   ├── item/                   # アイテム（entity/・condition/・valueobject/・repository/）
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
 │   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付け・利用申請の通知・Slack からの承認を含む）・保持先とキュー（gateway/）
@@ -141,8 +141,8 @@ apps/backend/src/
     ├── queue/
     │   └── sqs/                # SQS のクライアント・ジョブのキュー（SqsJobQueue。ジョブ・退会の後片付けの送信と、再試行の間隔）
     └── storage/
-        ├── s3/                 # S3 のクライアント・画像の保存（S3ImageStorage）・署名付き URL（ローカル）
-        ├── cloudfront/         # CloudFront の署名付き URL（AWS）
+        ├── s3/                 # S3 のクライアント・画像の保存（S3ImageStorage）・署名付き URL（ローカル。公開の URL の代わりも）
+        ├── cloudfront/         # CloudFront の署名付き URL・公開の URL（AWS）
         ├── valkey/             # Valkey のクライアント・キャッシュ・回数制限・冪等キー・ジョブの状態
         └── memory/             # メモリの回数制限・冪等キー（テスト・Valkey の無い環境）
 ```
@@ -390,6 +390,12 @@ Google アカウントを用意せずに、Slack の利用承認（通知・承�
 - 一時領域の画像は、S3 のライフサイクルで 1 日後に消えます
 - 画像を使うときは `loadUploadedImage`（解析のジョブ）・`promoteUploadedImage`（登録の確定。保存領域 `items/{ユーザー ID}/` に保存する）を使います。どちらも EXIF（位置情報など）を除き、JPEG であることを確かめます。向きは表示が回転しないように残します
 - 表示は、有効期限の短い署名付き URL（`ImageUrlSigner`）で行います。AWS は CloudFront、ローカルは S3 の署名付き URL です
+- お知らせ・利用規約・プライバシーポリシーの本文の画像は、アイテムの画像とパスを分けます
+  - アップロードは、`POST /admin/uploads/store`（権限 `operator` 以上）で、一時領域（`uploads/admin/`）に送ります。形式・上限・有効期限はアイテムの画像と同じです
+  - 本文を保存するときに、一時領域の画像の EXIF を除いて JPEG であることを確かめ、非公開の保存領域（`contents/`）に移して、本文の `key` を書き換えます（画像が無ければ `400`（`image_not_found`））。管理サイトの API は、30 分の署名付き URL を `src` に付けて返します
+  - 一般に公開するのは、公開中のコンテンツだけです。公開中のコンテンツの API が返すときに、画像を公開の場所（`public/contents/`）に写し（写してあればそのまま）、`key` の代わりに公開の URL を `src` に入れます。下書き・公開予定のお知らせと、適用前の版は公開の API から返さないため、その画像は公開の場所に写りません
+  - AWS は、CloudFront の `public/*` だけを署名なしで配信します（バケットは非公開のまま）。ローカルは CloudFront が無いため、S3 の署名付き URL（1 時間）で代わりにします
+  - お知らせを下書きに戻すと、公開の場所に写した画像を消します。ほかの公開中・公開終了のお知らせや、公開した利用規約・プライバシーポリシーで使っている画像は残します
 - アイテムから外した画像のファイルは消します。着用履歴から参照されている画像（記録した時点の代表画像）は残します。アイテムの論理削除では、画像のファイルを消しません
 
 ### アイテム（クローゼット）

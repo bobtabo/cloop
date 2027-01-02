@@ -56,6 +56,13 @@ export class MemoryImageStorage implements ImageStorage {
   }
 
   /**
+   * {@inheritDoc ImageStorage.exists}
+   */
+  exists(key: string): Promise<boolean> {
+    return Promise.resolve(this.objects.has(key));
+  }
+
+  /**
    * {@inheritDoc ImageStorage.write}
    */
   write(key: string, body: Uint8Array, contentType: string): Promise<void> {
@@ -284,3 +291,8 @@ export class FakeWeatherProvider implements WeatherProvider {
     );
   }
 }
+
+// 公開の場所の画像の URL（署名なし）の偽物
+export const fakePublicImageUrls = {
+  url: (key: string) => Promise.resolve(`https://cdn.example.test/${key}`),
+};

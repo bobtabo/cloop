@@ -4,9 +4,10 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AdminAnnouncementVo } from '../../domain/announcement/valueobject/admin-announcement-vo';
+import { AdminAnnouncementVo } from '../../domain/announcement/valueobject/admin-announcement-vo';
 import type { TransactionRunner } from '../../support/database/transaction-runner';
 import type { AdminService } from '../admin/admin-service';
+import type { ContentImageService } from '../image/content-image-service';
 import type { AnnouncementService } from './announcement-service';
 import type { AnnouncementEditDto } from './dto/announcement-edit-dto';
 
@@ -21,11 +22,13 @@ export class AnnouncementEdit {
    *
    * @param admin - 管理サイトのアカウントの Service（権限の確認）
    * @param service - お知らせの Service
+   * @param images - 本文の画像の Service
    * @param transactions - トランザクションの実行
    */
   constructor(
     private readonly admin: AdminService,
     private readonly service: AnnouncementService,
+    private readonly images: ContentImageService,
     private readonly transactions: TransactionRunner,
   ) {}
 
@@ -39,22 +42,31 @@ export class AnnouncementEdit {
    * @throws NotFoundError お知らせが無いとき
    * @throws ValidationError 本文に使えない要素がある・公開期間が正しくないとき
    * @throws ConflictError ほかの人が先に更新したとき（version_conflict）
+   * @throws BusinessRuleError 本文の画像が無い・受け付けられないとき（image_not_found）
    */
   async execute(dto: AnnouncementEditDto): Promise<AdminAnnouncementVo> {
     const operator = await this.admin.requireRole(dto.accountId, 'operator');
     const now = this.service.now();
-    const announcement = await this.transactions.run(async () => {
+    const current = await this.service.findById(dto.id);
+    const checked = this.service.contentOf(dto, current, now);
+    const body = await this.images.store(checked.body);
+    const { announcement, before } = await this.transactions.run(async () => {
       const target = await this.service.findById(dto.id);
-      target.revise(this.service.contentOf(dto, target, now), operator.requiredId, dto.version, now);
+      const previous = { body: target.body, published: target.publishStartAt !== null };
+      target.revise({ ...this.service.contentOf(dto, target, now), body }, operator.requiredId, dto.version, now);
       await this.service.save(target, dto.version);
-      return target;
+      return { announcement: target, before: previous };
     });
+    // 下書きに戻したら、公開の場所に写した画像を消す（下書きの画像は公開しない）
+    if (before.published && announcement.publishStartAt === null) {
+      await this.images.withdraw(before.body, announcement.requiredId, now);
+    }
     this.service.logger.info('announcement_updated', {
       announcement_id: announcement.requiredId,
       revision: announcement.revision,
       operator_id: operator.requiredId,
     });
     const [vo] = await this.service.toVos([announcement], now);
-    return vo!;
+    return new AdminAnnouncementVo({ ...vo!, body: await this.images.forAdmin(vo!.body) });
   }
 }

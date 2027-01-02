@@ -7,6 +7,7 @@
 import type { Context } from 'hono';
 
 import { AdminService, type AdminServiceDeps } from '../../application/admin/admin-service';
+import { ContentImageService, type ContentImageServiceDeps } from '../../application/image/content-image-service';
 import { PolicyPublicationAddDto } from '../../application/policy/dto/policy-publication-add-dto';
 import { PolicyVersionAddDto } from '../../application/policy/dto/policy-version-add-dto';
 import { PolicyVersionEditDto } from '../../application/policy/dto/policy-version-edit-dto';
@@ -26,7 +27,8 @@ import { PolicyResponse } from '../response/policy-response';
 
 /** 利用規約・プライバシーポリシーの管理の Controller の依存。 */
 export type PolicyControllerDeps = Omit<AdminServiceDeps, 'logger'> &
-  Omit<PolicyServiceDeps, 'logger'> & {
+  Omit<PolicyServiceDeps, 'logger'> &
+  ContentImageServiceDeps & {
     transactions: TransactionRunner;
   };
 
@@ -52,6 +54,15 @@ export class PolicyController {
   private services(c: Context<AppEnv>): [AdminService, PolicyService] {
     const logger = c.get('logger');
     return [new AdminService({ ...this.deps, logger }), new PolicyService({ ...this.deps, logger })];
+  }
+
+  /**
+   * 本文の画像の Service を作ります。
+   *
+   * @returns 本文の画像の Service
+   */
+  private images(): ContentImageService {
+    return new ContentImageService(this.deps);
   }
 
   /**
@@ -85,7 +96,7 @@ export class PolicyController {
    */
   async store(c: Context<AppEnv>) {
     const dto = this.input(c, new PolicyVersionAddDto());
-    const vo = await new PolicyVersionAdd(...this.services(c), this.deps.transactions).execute(dto);
+    const vo = await new PolicyVersionAdd(...this.services(c), this.images(), this.deps.transactions).execute(dto);
     return c.json(PolicyResponse.version(vo));
   }
 
@@ -96,7 +107,9 @@ export class PolicyController {
    * @returns 版の応答
    */
   async detail(c: Context<AppEnv>) {
-    const vo = await new PolicyVersionDetail(...this.services(c)).execute(this.input(c, new PolicyVersionTargetDto()));
+    const vo = await new PolicyVersionDetail(...this.services(c), this.images()).execute(
+      this.input(c, new PolicyVersionTargetDto()),
+    );
     return c.json(PolicyResponse.version(vo));
   }
 
@@ -108,7 +121,7 @@ export class PolicyController {
    */
   async update(c: Context<AppEnv>) {
     const dto = this.input(c, new PolicyVersionEditDto());
-    const vo = await new PolicyVersionEdit(...this.services(c), this.deps.transactions).execute(dto);
+    const vo = await new PolicyVersionEdit(...this.services(c), this.images(), this.deps.transactions).execute(dto);
     return c.json(PolicyResponse.version(vo));
   }
 
@@ -120,7 +133,7 @@ export class PolicyController {
    */
   async publish(c: Context<AppEnv>) {
     const dto = this.input(c, new PolicyPublicationAddDto());
-    const vo = await new PolicyPublicationAdd(...this.services(c), this.deps.transactions).execute(dto);
+    const vo = await new PolicyPublicationAdd(...this.services(c), this.images(), this.deps.transactions).execute(dto);
     return c.json(PolicyResponse.version(vo));
   }
 }

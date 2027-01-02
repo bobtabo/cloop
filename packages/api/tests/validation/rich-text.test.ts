@@ -12,7 +12,7 @@ const doc = (...content: unknown[]) => ({ type: 'doc', content });
 const paragraph = (...content: unknown[]) => ({ type: 'paragraph', content });
 const text = (value: string, marks?: unknown[]) =>
   marks ? { type: 'text', text: value, marks } : { type: 'text', text: value };
-const image = (key = 'contents/0b8a3c2e-5f4d-4e1a-9c7b-2d6e8f0a1b3c.png') => ({
+const image = (key = 'contents/0b8a3c2e-5f4d-4e1a-9c7b-2d6e8f0a1b3c.jpg') => ({
   type: 'image',
   attrs: { key, alt: null, title: null },
 });
@@ -100,6 +100,18 @@ describe('validateRichText', () => {
     const body = doc(image('items/1/a.png'));
     expect(validateRichText(body, 'body')).toEqual([{ field: 'body.content[0].attrs', code: 'invalid_value' }]);
     expect(validateRichText(doc({ type: 'image', attrs: { src: 'https://example.com/a.png' } }), 'body')).toEqual([
+      { field: 'body.content[0].attrs', code: 'invalid_value' },
+    ]);
+  });
+
+  it('画像は、一時領域・保存領域の JPEG の key を受け付け、表示用の src は持ってよい', () => {
+    const uploaded = { type: 'image', attrs: { key: 'uploads/admin/0b8a3c2e-5f4d-4e1a-9c7b-2d6e8f0a1b3c.jpg' } };
+    const saved = {
+      type: 'image',
+      attrs: { key: 'contents/0b8a3c2e-5f4d-4e1a-9c7b-2d6e8f0a1b3c.jpg', src: 'https://cdn.example/a.jpg' },
+    };
+    expect(validateRichText(doc(uploaded, saved), 'body')).toEqual([]);
+    expect(validateRichText(doc(image('contents/0b8a3c2e-5f4d-4e1a-9c7b-2d6e8f0a1b3c.png')), 'body')).toEqual([
       { field: 'body.content[0].attrs', code: 'invalid_value' },
     ]);
   });

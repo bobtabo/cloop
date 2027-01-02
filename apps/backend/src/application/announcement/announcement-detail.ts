@@ -4,8 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { AdminAnnouncementVo } from '../../domain/announcement/valueobject/admin-announcement-vo';
+import { AdminAnnouncementVo } from '../../domain/announcement/valueobject/admin-announcement-vo';
 import type { AdminService } from '../admin/admin-service';
+import type { ContentImageService } from '../image/content-image-service';
 import type { AnnouncementService } from './announcement-service';
 import type { AnnouncementTargetDto } from './dto/announcement-target-dto';
 
@@ -20,10 +21,12 @@ export class AnnouncementDetail {
    *
    * @param admin - 管理サイトのアカウントの Service（権限の確認）
    * @param service - お知らせの Service
+   * @param images - 本文の画像の Service
    */
   constructor(
     private readonly admin: AdminService,
     private readonly service: AnnouncementService,
+    private readonly images: ContentImageService,
   ) {}
 
   /**
@@ -38,6 +41,6 @@ export class AnnouncementDetail {
   async execute(dto: AnnouncementTargetDto): Promise<AdminAnnouncementVo> {
     await this.admin.requireRole(dto.accountId, 'operator');
     const [vo] = await this.service.toVos([await this.service.findById(dto.id)], this.service.now());
-    return vo!;
+    return new AdminAnnouncementVo({ ...vo!, body: await this.images.forAdmin(vo!.body) });
   }
 }

@@ -207,7 +207,7 @@ import { RICH_TEXT_MAX_TEXT_LENGTH, validateRichText } from '@cloop/api';
 validateRichText(body, 'body'); // 違反の一覧（正しければ空）
 ```
 
-- 使える要素は、見出し（1〜3）・段落（改行を含む）・太字・斜体・下線・箇条書き・番号付きのリスト・リンク（https だけ）・画像（アップロードで返した key）だけです。決めていない要素・属性・項目は違反にします
+- 使える要素は、見出し（1〜3）・段落（改行を含む）・太字・斜体・下線・箇条書き・番号付きのリスト・リンク（https だけ）・画像（アップロードで返した JPEG の key か、保存済みの key。表示用の `src` は持ってよい）だけです。決めていない要素・属性・項目は違反にします
 - 文字数の合計（`RICH_TEXT_MAX_TEXT_LENGTH`）・画像の枚数（`RICH_TEXT_MAX_IMAGES`）の上限と、文字も画像も無い本文（`required`）も確かめます
 
 ### エラーの文言と次の操作・参照の再試行（Web・スマホ）

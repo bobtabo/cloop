@@ -4,8 +4,9 @@
  * Copyright (c) 2026 BobTabo. All Rights Reserved.
  */
 
-import type { PublishedPolicyVo } from '../../domain/policy/valueobject/published-policy-vo';
+import { PublishedPolicyVo } from '../../domain/policy/valueobject/published-policy-vo';
 import type { PublishedPolicyTargetDto } from './dto/published-policy-target-dto';
+import type { ContentImageService } from '../image/content-image-service';
 import type { PolicyService } from './policy-service';
 
 /**
@@ -18,8 +19,12 @@ export class PublishedPolicyDetail {
    * コンストラクタです。
    *
    * @param service - 利用規約・プライバシーポリシーの Service
+   * @param images - 本文の画像の Service
    */
-  constructor(private readonly service: PolicyService) {}
+  constructor(
+    private readonly service: PolicyService,
+    private readonly images: ContentImageService,
+  ) {}
 
   /**
    * 今日（日本時間）に適用中の版の内容を返します（適用開始日より前の版は返さない）。
@@ -28,7 +33,8 @@ export class PublishedPolicyDetail {
    * @returns 適用中の版
    * @throws NotFoundError 適用中の版が無いとき
    */
-  execute(dto: PublishedPolicyTargetDto): Promise<PublishedPolicyVo> {
-    return this.service.findPublished(dto.kind);
+  async execute(dto: PublishedPolicyTargetDto): Promise<PublishedPolicyVo> {
+    const vo = await this.service.findPublished(dto.kind);
+    return new PublishedPolicyVo({ ...vo, body: await this.images.forPublic(vo.body) });
   }
 }
