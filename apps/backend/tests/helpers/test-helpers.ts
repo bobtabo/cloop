@@ -21,7 +21,14 @@ import { memoryItemRepositories } from './item-fakes';
 import { MemoryAnnouncementRepository, MemoryAnnouncementRevisionRepository } from './announcement-fakes';
 import { MemoryMaintenanceRepository } from './maintenance-fakes';
 import { MemoryPolicyVersionRepository } from './policy-fakes';
-import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
+import {
+  fakePublicImageUrls,
+  fakeUrlSigner,
+  MemoryImageStorage,
+  MemoryJobQueue,
+  MemoryJobStore,
+  FakeWeatherProvider,
+} from './fakes';
 
 /**
  * 決まった順の UUID を返す関数を作ります（テスト用）。
@@ -77,6 +84,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     imageSanitizer: new JpegSanitizer(),
     ...memoryItemRepositories(),
     imageUrlSigner: fakeUrlSigner,
+    publicImageUrls: fakePublicImageUrls,
     jobStore: new MemoryJobStore(),
     jobQueue: new MemoryJobQueue(),
     productSearchers: [new StubProductSearcher('rakuten'), new StubProductSearcher('yahoo')],

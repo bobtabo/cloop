@@ -13,6 +13,7 @@ import { AnnouncementEdit } from '../../application/announcement/announcement-ed
 import { AnnouncementList } from '../../application/announcement/announcement-list';
 import { AnnouncementRevisionList } from '../../application/announcement/announcement-revision-list';
 import { AnnouncementService, type AnnouncementServiceDeps } from '../../application/announcement/announcement-service';
+import { ContentImageService, type ContentImageServiceDeps } from '../../application/image/content-image-service';
 import { AnnouncementAddDto } from '../../application/announcement/dto/announcement-add-dto';
 import { AnnouncementEditDto } from '../../application/announcement/dto/announcement-edit-dto';
 import { AnnouncementListDto } from '../../application/announcement/dto/announcement-list-dto';
@@ -25,7 +26,8 @@ import { AnnouncementResponse } from '../response/announcement-response';
 
 /** お知らせの管理の Controller の依存。 */
 export type AnnouncementControllerDeps = Omit<AdminServiceDeps, 'logger'> &
-  Omit<AnnouncementServiceDeps, 'logger'> & {
+  Omit<AnnouncementServiceDeps, 'logger'> &
+  ContentImageServiceDeps & {
     transactions: TransactionRunner;
   };
 
@@ -51,6 +53,15 @@ export class AnnouncementController {
   private services(c: Context<AppEnv>): [AdminService, AnnouncementService] {
     const logger = c.get('logger');
     return [new AdminService({ ...this.deps, logger }), new AnnouncementService({ ...this.deps, logger })];
+  }
+
+  /**
+   * 本文の画像の Service を作ります。
+   *
+   * @returns 本文の画像の Service
+   */
+  private images(): ContentImageService {
+    return new ContentImageService(this.deps);
   }
 
   /**
@@ -86,7 +97,7 @@ export class AnnouncementController {
   async store(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'storeAnnouncement'>;
     const dto = assign(new AnnouncementAddDto(), { ...body, accountId: requireAdminSession(c).adminId });
-    const vo = await new AnnouncementAdd(...this.services(c), this.deps.transactions).execute(dto);
+    const vo = await new AnnouncementAdd(...this.services(c), this.images(), this.deps.transactions).execute(dto);
     return c.json(AnnouncementResponse.admin(vo));
   }
 
@@ -98,7 +109,9 @@ export class AnnouncementController {
    */
   async detail(c: Context<AppEnv>) {
     return c.json(
-      AnnouncementResponse.admin(await new AnnouncementDetail(...this.services(c)).execute(this.target(c))),
+      AnnouncementResponse.admin(
+        await new AnnouncementDetail(...this.services(c), this.images()).execute(this.target(c)),
+      ),
     );
   }
 
@@ -111,7 +124,7 @@ export class AnnouncementController {
   async update(c: Context<AppEnv>) {
     const body = c.get('input').body as BodyOf<'updateAnnouncement'>;
     const dto = assign(new AnnouncementEditDto(), { ...body, ...this.target(c) });
-    const vo = await new AnnouncementEdit(...this.services(c), this.deps.transactions).execute(dto);
+    const vo = await new AnnouncementEdit(...this.services(c), this.images(), this.deps.transactions).execute(dto);
     return c.json(AnnouncementResponse.admin(vo));
   }
 

@@ -7,8 +7,10 @@
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectVersionsCommand,
   NoSuchKey,
+  NotFound,
   type ObjectIdentifier,
   PutObjectCommand,
   type S3Client,
@@ -79,6 +81,19 @@ export class S3ImageStorage implements ImageStorage {
       return response.Body ? await response.Body.transformToByteArray() : null;
     } catch (error) {
       if (error instanceof NoSuchKey) return null;
+      throw s3Error(error);
+    }
+  }
+
+  /**
+   * {@inheritDoc ImageStorage.exists}
+   */
+  async exists(key: string): Promise<boolean> {
+    try {
+      await this.clients.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return true;
+    } catch (error) {
+      if (error instanceof NotFound || error instanceof NoSuchKey) return false;
       throw s3Error(error);
     }
   }

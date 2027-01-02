@@ -27,6 +27,7 @@ import type { IdempotencyStore } from './support/cache/idempotency-store';
 import type { ImageSanitizer } from './domain/image/gateway/image-sanitizer';
 import type { ImageStorage } from './domain/image/gateway/image-storage';
 import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { PublicImageUrlBuilder } from './domain/image/gateway/public-image-url-builder';
 import type { JobQueue } from './domain/job/gateway/job-queue';
 import type { JobStore } from './domain/job/gateway/job-store';
 import type { Logger } from './support/logging/logger';
@@ -54,6 +55,7 @@ import { requestContext } from './presentation/middleware/request-context';
 import { type Authenticator, sessionAuthenticator } from './presentation/middleware/authenticate';
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { announcementRoute } from './presentation/route/announcement-route';
+import { contentImageRoute } from './presentation/route/content-image-route';
 import { maintenanceRoute } from './presentation/route/maintenance-route';
 import { policyRoute } from './presentation/route/policy-route';
 import { publishedContentRoute } from './presentation/route/published-content-route';
@@ -133,6 +135,8 @@ export type AppDependencies = {
   wearRecordItems: WearRecordItemRepository;
   /** 画像を表示するための署名付き URL（#24）。 */
   imageUrlSigner: ImageUrlSigner;
+  /** 公開中のコンテンツの画像の URL（署名なし、ローカルは署名付きで代わりにする）。 */
+  publicImageUrls: PublicImageUrlBuilder;
   jobStore: JobStore;
   jobQueue: JobQueue;
   /** 商品検索（検索する順、楽天市場 → Yahoo!ショッピング、#35）。 */
@@ -283,26 +287,22 @@ export function createApp(deps: AppDependencies) {
   app.route('/', adminAuthRoute(admin));
   app.route('/', staffRoute(admin));
   app.route('/', maintenanceRoute({ ...admin, maintenances: deps.maintenances }));
-  app.route(
-    '/',
-    announcementRoute({
-      ...admin,
-      announcements: deps.announcements,
-      announcementRevisions: deps.announcementRevisions,
-    }),
-  );
-  app.route('/', policyRoute({ ...admin, policyVersions: deps.policyVersions }));
+  // お知らせ・利用規約・プライバシーポリシー（本文の画像を含む）
+  const contents = {
+    announcements: deps.announcements,
+    announcementRevisions: deps.announcementRevisions,
+    policyVersions: deps.policyVersions,
+    storage: deps.imageStorage,
+    sanitizer: deps.imageSanitizer,
+    createId: deps.createId,
+    urlSigner: deps.imageUrlSigner,
+    publicUrls: deps.publicImageUrls,
+  };
+  app.route('/', announcementRoute({ ...admin, ...contents }));
+  app.route('/', policyRoute({ ...admin, ...contents }));
+  app.route('/', contentImageRoute({ ...admin, ...contents }));
   // 公開中のコンテンツは、ログインしていなくても見られる
-  app.route(
-    '/',
-    publishedContentRoute({
-      announcements: deps.announcements,
-      announcementRevisions: deps.announcementRevisions,
-      policyVersions: deps.policyVersions,
-      accounts: deps.admin.accounts,
-      now,
-    }),
-  );
+  app.route('/', publishedContentRoute({ ...contents, accounts: deps.admin.accounts, now }));
   app.route(
     '/',
     adminUserRoute({

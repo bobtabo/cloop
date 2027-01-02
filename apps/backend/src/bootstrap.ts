@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from './app';
 import type { AuthorizationServer } from './domain/user/gateway/authorization-server';
 import type { ImageUrlSigner } from './domain/image/gateway/image-url-signer';
+import type { PublicImageUrlBuilder } from './domain/image/gateway/public-image-url-builder';
 import { AuthorizationServerClient } from './infrastructure/gateway/authorization/authorization-server-client';
 import { SocialLoginVerifier } from './infrastructure/gateway/common/social-login-verifier';
 import { GoogleAdminAuthVerifier } from './infrastructure/gateway/google/google-admin-auth-verifier';
@@ -23,8 +24,10 @@ import { DrizzleStaffRepository } from './infrastructure/persistence/repository/
 import { createS3Clients } from './infrastructure/storage/s3/s3-clients';
 import { createSqsClient } from './infrastructure/queue/sqs/sqs-client';
 import { CloudFrontImageUrlSigner } from './infrastructure/storage/cloudfront/cloud-front-image-url-signer';
+import { CloudFrontPublicImageUrlBuilder } from './infrastructure/storage/cloudfront/cloud-front-public-image-url-builder';
 import { S3ImageStorage } from './infrastructure/storage/s3/s3-image-storage';
 import { S3ImageUrlSigner } from './infrastructure/storage/s3/s3-image-url-signer';
+import { S3PublicImageUrlBuilder } from './infrastructure/storage/s3/s3-public-image-url-builder';
 import { SqsJobQueue } from './infrastructure/queue/sqs/sqs-job-queue';
 import { createValkeyClient } from './infrastructure/storage/valkey/valkey-client';
 import { optionalCache } from './support/cache/optional-cache';
@@ -93,6 +96,10 @@ export async function bootstrapInfrastructure() {
   const imageUrlSigner: ImageUrlSigner = config.cloudFront
     ? new CloudFrontImageUrlSigner(config.cloudFront)
     : new S3ImageUrlSigner(s3.s3Public, config.aws.imagesBucket);
+  // 公開中のコンテンツの画像は、CloudFront の公開のパスから署名なしで配信する（ローカルは S3 の署名付き URL で代わりにする）
+  const publicImageUrls: PublicImageUrlBuilder = config.cloudFront
+    ? new CloudFrontPublicImageUrlBuilder(config.cloudFront.domain)
+    : new S3PublicImageUrlBuilder(imageUrlSigner);
 
   return {
     config,
@@ -103,6 +110,7 @@ export async function bootstrapInfrastructure() {
     s3,
     imageStorage: new S3ImageStorage(s3, config.aws.imagesBucket),
     imageUrlSigner,
+    publicImageUrls,
     imageSanitizer: new JpegSanitizer(),
     jobStore: new ValkeyJobStore(valkey),
     jobQueue: new SqsJobQueue(createSqsClient(config.aws), config.aws.jobsQueueUrl),
@@ -202,6 +210,7 @@ export async function bootstrap() {
     wearRecords: new DrizzleWearRecordRepository(transactions),
     wearRecordItems: new DrizzleWearRecordItemRepository(transactions),
     imageUrlSigner: infra.imageUrlSigner,
+    publicImageUrls: infra.publicImageUrls,
     jobStore: infra.jobStore,
     jobQueue: infra.jobQueue,
     productSearchers: productSearchers(infra, externalFetch, new ValkeyRateLimitStore(infra.valkey)),

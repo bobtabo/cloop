@@ -1238,8 +1238,10 @@ export interface paths {
     /**
      * コンテンツの本文の画像のアップロード用の署名付き URL の発行
      * @description 画像の枚数分、S3 の一時領域へアップロードする署名付き URL（POST）を発行します。
-     *     クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送り、本文の画像に `key` を入れて保存します。
-     *     保存すると、画像を公開の場所に移し、本文の画像を公開の URL にします。
+     *     画像は JPEG だけ、1 回に 10 枚まで、1 枚 10 MB までです。
+     *     クライアントは、返された `url` に `fields` とファイルを multipart/form-data で送り、本文の画像の `key` に `image_key` を入れて保存します。
+     *     保存すると、画像の EXIF を除いて非公開の保存領域に移し、本文の `key` を保存領域のキーにします。
+     *     画像を一般に公開するのは、コンテンツが公開中になってから（公開中のコンテンツの API が返すとき）です。
      *     権限 `operator` 以上が使えます。
      */
     post: operations['createAdminUploads'];
@@ -1448,7 +1450,7 @@ export interface components {
        *     - invalid_item: 本文で指定したアイテムが、存在しない・ほかのユーザーの・論理削除済み
        *     - conflicting_items: 着用したいアイテムと避けたいアイテムの重複
        *     - invalid_regeneration_target: 再提案の対象の案・アイテムが、直前の提案結果にない
-       *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）
+       *     - image_not_found: 一時領域の画像がない（期限切れ・ほかのユーザーのキー）、本文の画像がない・受け付けられない
        *     - invalid_authorization: ソーシャルログインの認可コード・PKCE・nonce の検証の失敗
        *     - account_not_active: 管理サイトのアカウントの利用状態が拒否、またはアカウントを削除した
        *     - account_suspended: 利用者が利用停止中
@@ -2593,7 +2595,10 @@ export interface components {
      *     それ以外の要素・属性は、保存するときに `400`（`validation_error`）を返します。
      *     文字数は合計で 20000 文字まで、画像は 20 枚までです。
      *     文字も画像も無い本文は `400`（`required`）を返します。
-     *     画像は、保存するときはアップロードした `key`、返すときは公開の URL を持ちます。
+     *     画像（`image`）の属性は、`key`・`alt`・`title`・`src` です。
+     *     - 保存するとき：`key` に、アップロードで返した `image_key`（`uploads/admin/…`）か、保存済みの本文の `key`（`contents/…`）を入れます（`src` は使いません）。画像が無い（期限切れ・受け付けられない）ときは `400`（`image_not_found`）を返します
+     *     - 管理サイトの API が返すとき：保存した `key` と、表示用の短い期限の署名付き URL の `src` を持ちます
+     *     - 公開中のコンテンツの API が返すとき：`key` は持たず、公開の URL（署名なし）の `src` を持ちます
      */
     RichText: {
       /**

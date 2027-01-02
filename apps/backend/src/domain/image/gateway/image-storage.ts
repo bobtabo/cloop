@@ -40,6 +40,13 @@ export interface ImageStorage {
    */
   read(key: string): Promise<Uint8Array | null>;
   /**
+   * 画像があるかを返します（中身は読みません）。
+   *
+   * @param key - 画像のキー
+   * @returns あれば true
+   */
+  exists(key: string): Promise<boolean>;
+  /**
    * 画像を書きます。
    *
    * @param key - 画像のキー

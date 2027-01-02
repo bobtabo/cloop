@@ -18,8 +18,8 @@ export const RICH_TEXT_MAX_HEADING_LEVEL = 3;
 /** リッチテキストの入れ子の深さの上限（リストの中のリストなど）。 */
 const MAX_DEPTH = 10;
 
-/** 本文の画像の key（アップロードで返した key）の形。 */
-const IMAGE_KEY = /^contents\/[0-9a-f-]{36}\.(jpg|png|webp)$/u;
+/** 本文の画像の key の形（アップロードで返した一時領域の key と、保存したあとの key）。 */
+const IMAGE_KEY = /^(uploads\/admin|contents)\/[0-9a-f-]{36}\.jpg$/u;
 
 /** ブロックの中に置ける要素。 */
 const BLOCKS = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'image']);
@@ -242,6 +242,8 @@ function checkImage(node: Node, path: string, ctx: Context): boolean {
     key: (value) => typeof value === 'string' && IMAGE_KEY.test(value),
     alt: optionalString,
     title: optionalString,
+    // 返したときに付けた表示用の URL、保存のときは使わない
+    src: optionalString,
   });
   return ok || fail(ctx, `${path}.attrs`, 'invalid_value');
 }
