@@ -8,3 +8,4 @@ export type { FieldError, FieldErrorCode, OperationRules, ParameterRule, SchemaR
 export type { ValidationResult } from './validate';
 export * from './validate-request';
 export * from './property-limit';
+export * from './rich-text';
