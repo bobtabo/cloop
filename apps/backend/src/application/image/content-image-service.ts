@@ -91,23 +91,46 @@ export class ContentImageService {
   }
 
   /**
-   * 保存する本文の画像を、非公開の保存領域に置きます。
+   * 本文の画像を非公開の保存領域に置いてから、本文を保存します。
    * 一時領域の画像は、EXIF を除いて形式を確かめてから保存領域に移し、本文の key を書き換えます。
    * 表示用の src は捨てます。
+   * 画像の保存・本文の保存に失敗したら、保存領域に移した画像を消します。
    *
    * @param body - 保存する本文
-   * @returns 保存領域の key にした本文
+   * @param save - 保存領域の key にした本文を保存する処理
+   * @returns 保存の結果
    * @throws BusinessRuleError 画像が無い（期限切れ・保存していない key）・受け付けられないとき（image_not_found）
    */
-  store(body: RichText): Promise<RichText> {
+  async storing<T>(body: RichText, save: (stored: RichText) => Promise<T>): Promise<T> {
+    const created: string[] = [];
+    try {
+      return await save(await this.store(body, created));
+    } catch (error) {
+      // 後始末に失敗しても、元のエラーを返す
+      if (created.length > 0) await this.deps.storage.delete(created).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * 本文の画像を、非公開の保存領域に置きます。
+   *
+   * @param body - 保存する本文
+   * @param created - 保存領域に新しく置いた画像のキー（後始末のために足していく）
+   * @returns 保存領域の key にした本文
+   * @throws BusinessRuleError 画像が無い・受け付けられないとき（image_not_found）
+   */
+  private store(body: RichText, created: string[]): Promise<RichText> {
     return mapRichTextImages(body, async ({ key, alt, title }) => {
       if (key !== undefined && isContentImageKey(key)) {
         if (!(await this.deps.storage.exists(key))) throw new BusinessRuleError('image_not_found');
         return { key, alt: alt ?? null, title: title ?? null };
       }
       if (key === undefined || !isAdminUploadKey(key)) throw new BusinessRuleError('image_not_found');
+      const image = await this.loadUploaded(key);
       const saved = contentImageKey(this.deps.createId());
-      await this.deps.storage.write(saved, await this.loadUploaded(key), 'image/jpeg');
+      created.push(saved);
+      await this.deps.storage.write(saved, image, 'image/jpeg');
       return { key: saved, alt: alt ?? null, title: title ?? null };
     });
   }

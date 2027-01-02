@@ -47,16 +47,17 @@ export class PolicyVersionEdit {
    */
   async execute(dto: PolicyVersionEditDto): Promise<PolicyVersionVo> {
     const operator = await this.admin.requireRole(dto.accountId, 'operator');
-    const checked = this.service.contentOf(dto);
-    const content = { ...checked, body: await this.images.store(checked.body) };
-    const versions = await this.transactions.run(async () => {
-      const locked = await this.service.versions(dto.kind, true);
-      const target = this.service.pick(locked, dto.number);
-      if (!target.isDraft) throw new ConflictError('invalid_status');
-      target.edit(content, operator.requiredId, dto.version, this.service.now());
-      await this.service.save(target, dto.version);
-      return locked;
-    });
+    const content = this.service.contentOf(dto);
+    const versions = await this.images.storing(content.body, (body) =>
+      this.transactions.run(async () => {
+        const locked = await this.service.versions(dto.kind, true);
+        const target = this.service.pick(locked, dto.number);
+        if (!target.isDraft) throw new ConflictError('invalid_status');
+        target.edit({ ...content, body }, operator.requiredId, dto.version, this.service.now());
+        await this.service.save(target, dto.version);
+        return locked;
+      }),
+    );
     this.service.logger.info('policy_version_updated', {
       kind: dto.kind,
       number: dto.number,

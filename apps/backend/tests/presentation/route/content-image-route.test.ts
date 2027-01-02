@@ -118,6 +118,25 @@ describe('お知らせの本文の画像', () => {
     expect(imageStorage.objects.has(SAVED)).toBe(true);
   });
 
+  it('保存に失敗したら、保存領域に移した画像を消す', async () => {
+    const { adminLogin, send, imageStorage } = setup();
+    const cookie = await adminLogin('ope@example.test');
+    await send(cookie, 'POST', '/admin/announcements/store', {
+      title: 'お知らせ',
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '本文です' }] }] },
+      publish: false,
+    });
+    imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });
+    const response = await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ',
+      body: bodyWith({ key: UPLOADED }),
+      publish: false,
+      version: 9,
+    });
+    expect(response.status).toBe(409);
+    expect([...imageStorage.objects.keys()].filter((key) => key.startsWith('contents/'))).toEqual([]);
+  });
+
   it('一時領域に無い画像・保存していない key は 400（image_not_found）', async () => {
     const { adminLogin, send } = setup();
     const cookie = await adminLogin('ope@example.test');

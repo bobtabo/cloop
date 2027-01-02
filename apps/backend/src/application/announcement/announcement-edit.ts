@@ -47,16 +47,17 @@ export class AnnouncementEdit {
   async execute(dto: AnnouncementEditDto): Promise<AdminAnnouncementVo> {
     const operator = await this.admin.requireRole(dto.accountId, 'operator');
     const now = this.service.now();
-    const current = await this.service.findById(dto.id);
-    const checked = this.service.contentOf(dto, current, now);
-    const body = await this.images.store(checked.body);
-    const { announcement, before } = await this.transactions.run(async () => {
-      const target = await this.service.findById(dto.id);
-      const previous = target.body;
-      target.revise({ ...this.service.contentOf(dto, target, now), body }, operator.requiredId, dto.version, now);
-      await this.service.save(target, dto.version);
-      return { announcement: target, before: previous };
-    });
+    // 画像を移す前に本文・公開期間を確かめる（トランザクションの中で、読み直した値でもう一度確かめる）
+    const checked = this.service.contentOf(dto, await this.service.findById(dto.id), now);
+    const { announcement, before } = await this.images.storing(checked.body, (body) =>
+      this.transactions.run(async () => {
+        const target = await this.service.findById(dto.id);
+        const previous = target.body;
+        target.revise({ ...this.service.contentOf(dto, target, now), body }, operator.requiredId, dto.version, now);
+        await this.service.save(target, dto.version);
+        return { announcement: target, before: previous };
+      }),
+    );
     // 公開しない画像（下書き・公開予定に戻した、本文から外した）の写しを公開の場所から消す
     // 前の状態に関係なく毎回行い、消すのに失敗しても、もう一度保存すれば消し直せるようにする
     const stillPublic = ['published', 'ended'].includes(announcement.statusAt(now));

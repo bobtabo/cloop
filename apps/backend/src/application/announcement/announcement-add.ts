@@ -46,10 +46,11 @@ export class AnnouncementAdd {
   async execute(dto: AnnouncementAddDto): Promise<AdminAnnouncementVo> {
     const operator = await this.admin.requireRole(dto.accountId, 'operator');
     const now = this.service.now();
-    const checked = this.service.contentOf(dto, null, now);
-    const content = { ...checked, body: await this.images.store(checked.body) };
-    const created = await this.transactions.run(() =>
-      this.service.create(Announcement.create(content, operator.requiredId, now)),
+    const content = this.service.contentOf(dto, null, now);
+    const created = await this.images.storing(content.body, (body) =>
+      this.transactions.run(() =>
+        this.service.create(Announcement.create({ ...content, body }, operator.requiredId, now)),
+      ),
     );
     this.service.logger.info('announcement_created', {
       announcement_id: created.requiredId,

@@ -45,9 +45,10 @@ export class PolicyVersionAdd {
    */
   async execute(dto: PolicyVersionAddDto): Promise<PolicyVersionVo> {
     const operator = await this.admin.requireRole(dto.accountId, 'operator');
-    const checked = this.service.contentOf(dto);
-    const content = { ...checked, body: await this.images.store(checked.body) };
-    const created = await this.transactions.run(() => this.service.createDraft(dto.kind, content, operator.requiredId));
+    const content = this.service.contentOf(dto);
+    const created = await this.images.storing(content.body, (body) =>
+      this.transactions.run(() => this.service.createDraft(dto.kind, { ...content, body }, operator.requiredId)),
+    );
     this.service.logger.info('policy_version_created', {
       kind: created.kind,
       number: created.number,
