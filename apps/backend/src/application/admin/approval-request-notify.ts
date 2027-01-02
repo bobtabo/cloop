@@ -48,24 +48,31 @@ export class ApprovalRequestNotify {
       else this.service.logger.info('approval_request_skipped', { account_id: dto.accountId });
       return;
     }
+    const generation = await this.service.applicationGeneration(dto.accountId);
     const message = await this.notifier.postApprovalRequest(
       new ApprovalRequestVo({ ...account, accountId: account.requiredId, requestedAt: account.createdAt }),
     );
     this.service.logger.info('approval_request_notified', { account_id: dto.accountId });
-    if (message !== null) await this.remember(dto.accountId, message);
+    if (message !== null) await this.remember(dto.accountId, generation, message);
   }
 
   /**
    * 通知したメッセージを覚えます。
    * 通知している間に管理サイトで決めていれば、すぐに通知を書き換えます。
+   * 通知している間に再申請を許可していれば、前の申請への通知なので覚えません（新しい申請の通知を上書きしない）。
    *
    * @param accountId - アカウントの ID
+   * @param generation - 通知した利用申請の回（再申請の許可の回数）
    * @param message - 通知したメッセージ
    */
-  private async remember(accountId: number, message: ChatMessageRef): Promise<void> {
+  private async remember(accountId: number, generation: number, message: ChatMessageRef): Promise<void> {
     const account = await this.transactions.run(async () => {
       const locked = await this.service.lockById(accountId);
       if (locked === null) return null;
+      if ((await this.service.applicationGeneration(accountId)) !== generation) {
+        this.service.logger.info('approval_message_outdated', { account_id: accountId });
+        return null;
+      }
       locked.rememberApprovalMessage(message);
       await this.service.save(locked);
       return locked;

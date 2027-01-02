@@ -193,10 +193,15 @@ export class MemoryChatNotifier implements ChatNotifier {
   readonly emails = new Map<string, string>();
   failWith: Error | null = null;
 
-  postApprovalRequest(request: ApprovalRequestVo): Promise<ChatMessageRef | null> {
-    if (this.failWith) return Promise.reject(this.failWith);
+  // 送っている間に起きることを差し込む（競合のテスト）
+  whilePosting: (() => Promise<void>) | null = null;
+
+  async postApprovalRequest(request: ApprovalRequestVo): Promise<ChatMessageRef | null> {
+    if (this.failWith) throw this.failWith;
     this.requests.push(request);
-    return Promise.resolve({ channel: 'C1', messageId: `ts-${this.requests.length}` });
+    const messageId = `ts-${this.requests.length}`;
+    if (this.whilePosting) await this.whilePosting();
+    return { channel: 'C1', messageId };
   }
 
   updateApprovalMessage(message: ChatMessageRef, state: ApprovalMessageState): Promise<void> {

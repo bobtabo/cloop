@@ -137,6 +137,27 @@ describe('ApprovalMessageUpdate（決まったあと）', () => {
     expect(await service.approvalMessageState(later)).toMatchObject({ kind: 'decided', result: 'approved' });
   });
 
+  it('再申請を許可しただけなら拒否の結果で書き換え、通知している間に許可したら前の通知を覚えない', async () => {
+    const { accounts, notifier, service } = setup();
+    const boss = accounts.add('boss@example.test', 'administrator', 'active');
+    const target = accounts.add('a@example.test');
+    const notify = new ApprovalRequestNotify(service, notifier, immediateTransactions);
+    // 送っている間に拒否し、再申請を許可する
+    notifier.whilePosting = async () => {
+      await service.decide(target.requiredId, 'rejected', boss, 'admin_site');
+      const account = accounts.byId(target.requiredId)!;
+      account.allowReapply(NOW);
+      await accounts.update(account);
+      await service.recordOperation(account, 'reapply_allowed', boss, 'admin_site', NOW);
+    };
+    await notify.execute(new ApprovalRequestNotifyDto(target.requiredId));
+    expect(accounts.byId(target.requiredId)!.approvalMessage).toBeNull();
+    expect(notifier.updates).toEqual([]);
+    const allowed = accounts.byId(target.requiredId)!;
+    allowed.rememberApprovalMessage({ channel: 'C1', messageId: 'ts-1' });
+    expect(await service.approvalMessageState(allowed)).toMatchObject({ kind: 'decided', result: 'rejected' });
+  });
+
   it('通知したあとの書き換えに失敗して再配信されたら、書き換えだけをやり直す', async () => {
     const { accounts, notifier, service } = setup();
     const boss = accounts.add('boss@example.test', 'administrator', 'active');

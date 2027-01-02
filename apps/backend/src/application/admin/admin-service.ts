@@ -280,8 +280,9 @@ export class AdminService {
     const operations = await this.deps.operations.findByCondition(
       new StaffOperationCondition({ staffId: account.requiredId }),
     );
-    // 今の申請への操作だけを見る（新しい順に、再申請の許可より前は前の申請）
-    const boundary = operations.findIndex((row) => row.operation === 'reapply_allowed');
+    // 今の申請への操作だけを見る（新しい順に、再申請したあとは、再申請の許可より前が前の申請）
+    // 許可しただけでまだ再申請していなければ、拒否の結果のまま
+    const boundary = account.reapplyAllowed ? -1 : operations.findIndex((row) => row.operation === 'reapply_allowed');
     const current = boundary === -1 ? operations : operations.slice(0, boundary);
     // 決まったあとに削除しても、承認・拒否の結果を出す（削除は、利用申請中に削除したときだけ）
     const decision = current.find((row) => row.operation === 'approved' || row.operation === 'rejected');
@@ -324,6 +325,19 @@ export class AdminService {
         error: serializeError(error),
       });
     }
+  }
+
+  /**
+   * アカウントの何回目の利用申請かを返します（再申請の許可の回数、前の申請への通知を見分ける）。
+   *
+   * @param accountId - アカウントの ID
+   * @returns 再申請の許可の回数
+   */
+  async applicationGeneration(accountId: number): Promise<number> {
+    const operations = await this.deps.operations.findByCondition(
+      new StaffOperationCondition({ staffId: accountId, operation: 'reapply_allowed' }),
+    );
+    return operations.length;
   }
 
   /**
