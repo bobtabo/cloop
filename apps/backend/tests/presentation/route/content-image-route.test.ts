@@ -180,6 +180,42 @@ describe('お知らせの本文の画像', () => {
     expect(imageStorage.objects.has(SAVED)).toBe(true);
   });
 
+  it('公開中のまま本文から外した画像は、公開の場所から消す', async () => {
+    const { app, adminLogin, send, imageStorage } = setup();
+    imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });
+    const cookie = await adminLogin('ope@example.test');
+    await send(cookie, 'POST', '/admin/announcements/store', {
+      title: 'お知らせ',
+      body: bodyWith({ key: UPLOADED }),
+      publish: true,
+    });
+    await app.request('/api/announcements/1');
+    const text = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '本文です' }] }] };
+    await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ',
+      body: text,
+      publish: true,
+      version: 0,
+    });
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
+
+    // 残した画像は消さない
+    await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ',
+      body: bodyWith({ key: SAVED }),
+      publish: true,
+      version: 1,
+    });
+    await app.request('/api/announcements/1');
+    await send(cookie, 'PUT', '/admin/announcements/1/update', {
+      title: 'お知らせ（改）',
+      body: bodyWith({ key: SAVED }),
+      publish: true,
+      version: 2,
+    });
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(true);
+  });
+
   it('公開予定に戻しても、公開の場所に写した画像を消す', async () => {
     const { app, adminLogin, send, imageStorage } = setup();
     imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });

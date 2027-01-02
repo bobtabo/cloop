@@ -165,15 +165,17 @@ export class ContentImageService {
   }
 
   /**
-   * 下書き・公開予定に戻したお知らせの画像を、公開の場所から消します。
-   * ほかの公開中・公開終了のお知らせと、公開した利用規約・プライバシーポリシーで使っている画像は残します。
+   * 公開中・公開終了だったお知らせを更新したとき、公開しなくなった画像を公開の場所から消します。
+   * 更新の後も公開する本文に残る画像と、ほかの公開中・公開終了のお知らせ、公開した利用規約・プライバシーポリシーで使っている画像は残します。
    *
-   * @param body - 戻す前の本文
-   * @param announcementId - 戻したお知らせの ID
+   * @param before - 更新の前の本文
+   * @param after - 更新の後も公開する本文（下書き・公開予定に戻したときは null）
+   * @param announcementId - 更新したお知らせの ID
    * @param now - 現在の日時
    */
-  async withdraw(body: RichText, announcementId: number, now: Date): Promise<void> {
-    const keys = richTextImageKeys(body);
+  async withdraw(before: RichText, after: RichText | null, announcementId: number, now: Date): Promise<void> {
+    const kept = new Set(after === null ? [] : richTextImageKeys(after));
+    const keys = richTextImageKeys(before).filter((key) => !kept.has(key));
     if (keys.length === 0) return;
     const [announcements, terms, privacy] = await Promise.all([
       this.deps.announcements.findByCondition(new AnnouncementCondition()),
