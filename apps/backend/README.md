@@ -66,7 +66,7 @@ MySQL / Valkey / S3 / Gemini API / 外部 API
 | **着用履歴管理**         | 着用履歴・気象情報・着用時の評価の管理                                                                                                                                           |
 | **ユーザー管理**         | ソーシャルログイン、認証プロバイダー連携、利用設定、退会                                                                                                                         |
 | **ファッション情報連携** | 外部の商品情報の検索・紐付け・参照                                                                                                                                               |
-| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト、メンテナンスの予約・開始・解除、お知らせの登録・更新・改定履歴（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
+| **管理サイト**           | サービス提供者のアカウントの認証・権限・利用承認、利用者の一覧・利用停止・強制ログアウト、メンテナンスの予約・開始・解除、お知らせの登録・更新・改定履歴、利用規約・プライバシーポリシーの版の下書き・公開（Admin API、`/api/admin/...`）、運用の通知（Slack App） |
 
 ## :file_folder: ディレクトリ構成
 
@@ -92,6 +92,7 @@ apps/backend/src/
 │   ├── admin-user/             # 管理サイトのユーザー管理（スマホアプリの利用者の一覧・詳細・利用停止・停止解除・強制ログアウト・操作の履歴。AdminUserService）
 │   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
 │   ├── announcement/           # お知らせの一覧・登録・詳細・更新・改定履歴（AnnouncementAdd など）・本文と公開期間の確認・版の記録（AnnouncementService）
+│   ├── policy/                 # 利用規約・プライバシーポリシーの版の一覧・詳細・下書きの作成と更新・公開（PolicyVersionAdd など）・版の番号と適用開始日の確認（PolicyService）
 │   ├── maintenance/            # メンテナンスの一覧・開始と予約・解除・予約の取り消し（MaintenanceAdd など）・メンテナンス中かの確認（MaintenanceCurrentDetail）・期間の重なりの確認（MaintenanceService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
@@ -115,6 +116,7 @@ apps/backend/src/
 │   ├── item-analysis/          # AI 画像解析（応答の検証・切り出す範囲）・AI（gateway/）
 │   ├── job/                    # ジョブの種類・状態・メッセージ（退会の後片付け・利用申請の通知・Slack からの承認を含む）・保持先とキュー（gateway/）
 │   ├── notification/           # 運用の通知（利用申請・承認の結果の返信）のチャットと、チャットからのリクエストの署名の確認（gateway/）
+│   ├── policy/                 # 利用規約・プライバシーポリシーの版（entity/・condition/・valueobject/・repository/）
 │   ├── product/                # 外部サービスの商品（valueobject/）と商品検索（gateway/）
 │   ├── suggestion/             # コーディネート提案（提案結果の形・AI の応答の検証・再提案の指定・AI に渡す情報）・AI（gateway/）
 │   ├── user/                   # ユーザー・連携・利用設定・管理サイトからの操作の記録（entity/・condition/・valueobject/・repository/）・ソーシャルログインの検証と認可サーバー（gateway/）
@@ -285,6 +287,16 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 登録・更新のたびに版（`revision`）を 1 つ上げ、その版の内容を `announcement_revisions` に残します。改定履歴（`GET /admin/announcements/{id}/revisions`）は、版の新しい順に返します
 - 更新は楽観排他ロックで、読んだあとにほかの人が更新していたら `409`（`version_conflict`）です
 - 一覧（`GET /admin/announcements`）は、更新の新しい順にページで返し、状態で絞れます。状態ごとの件数も返します
+
+### 利用規約・プライバシーポリシー
+
+管理サイトから、利用規約（`terms`）・プライバシーポリシー（`privacy`）を版ごとに編集・公開できます。下書きの作成・更新は権限 `operator` 以上、公開は `administrator` だけが使えます。
+
+- 版は `policy_versions` に 1 行ずつ持ち、番号は種類ごとに 1 から始まる連番です。本文は、お知らせと同じく Tiptap の JSON で、保存のときに `validateRichText` で確かめます
+- 下書きの作成（`POST /admin/policies/{kind}/versions/store`）は、種類の版の行をロックしてから、番号を最後の版の次にします。下書きは種類ごとに 1 つだけで、あるときは `409`（`invalid_status`）です
+- 下書きの更新（`PUT /admin/policies/{kind}/versions/{number}/update`）は楽観排他ロックで、公開した版は変えられません（`409`（`invalid_status`））
+- 公開（`POST /admin/policies/{kind}/versions/{number}/publication/store`）は、適用開始日を決めます。適用開始日は今日（日本時間）以降で、公開済みの版の適用開始日より前にはできません（`400`）。適用開始日は、版の番号の順に並びます
+- 状態（下書き・適用予定・適用中・過去の版）は列に持たず、今日と適用開始日から決めます。適用開始日が null なら下書き、今日以前で番号の最も大きい版が適用中です。適用開始日より前に、新しい版を見せることはしません
 
 ### 管理サイトの認証・利用承認
 

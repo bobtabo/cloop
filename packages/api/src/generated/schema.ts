@@ -4738,7 +4738,7 @@ export interface operations {
         'application/json': {
           /**
            * Format: date
-           * @description 適用開始日（今日以降）
+           * @description 適用開始日（今日以降で、公開済みの版の適用開始日より前にはできない）
            */
           effective_on: string;
           /**
