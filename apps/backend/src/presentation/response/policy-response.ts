@@ -7,6 +7,7 @@
 import { toJstDateTime } from '@cloop/shared';
 
 import type { PolicyVersionVo } from '../../domain/policy/valueobject/policy-version-vo';
+import type { PublishedPolicyVo } from '../../domain/policy/valueobject/published-policy-vo';
 import { toSnakeCase } from '../../support/mappers/case';
 
 /**
@@ -44,5 +45,16 @@ export class PolicyResponse {
    */
   static versions(vos: readonly PolicyVersionVo[]) {
     return { data: vos.map((vo) => PolicyResponse.summary(vo)) };
+  }
+
+  /**
+   * 適用中の利用規約・プライバシーポリシーを、API の形にします（本文は、Tiptap の JSON のまま返す）。
+   *
+   * @param vo - 適用中の版
+   * @returns 応答の本文
+   */
+  static published(vo: PublishedPolicyVo) {
+    const { body, ...rest } = vo;
+    return { ...toSnakeCase(rest, { formatDate: toJstDateTime }), body };
   }
 }

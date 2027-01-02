@@ -91,8 +91,8 @@ apps/backend/src/
 │   ├── item/ user/             # アイテム・ユーザー（認証・利用設定・プロバイダー）
 │   ├── admin-user/             # 管理サイトのユーザー管理（スマホアプリの利用者の一覧・詳細・利用停止・停止解除・強制ログアウト・操作の履歴。AdminUserService）
 │   ├── admin/                  # 管理サイトのアカウント（ログイン・ログイン中のアカウント・一覧・利用承認・権限の変更・削除・再申請の許可・操作の履歴・最初の Administrator の登録）・利用申請の通知と Slack からの承認（ワーカー）・Slack の操作の受け付け（AdminService）
-│   ├── announcement/           # お知らせの一覧・登録・詳細・更新・改定履歴（AnnouncementAdd など）・本文と公開期間の確認・版の記録（AnnouncementService）
-│   ├── policy/                 # 利用規約・プライバシーポリシーの版の一覧・詳細・下書きの作成と更新・公開（PolicyVersionAdd など）・版の番号と適用開始日の確認（PolicyService）
+│   ├── announcement/           # お知らせの一覧・登録・詳細・更新・改定履歴（AnnouncementAdd など）・公開中のお知らせ（PublishedAnnouncementList など）・本文と公開期間の確認・版の記録（AnnouncementService）
+│   ├── policy/                 # 利用規約・プライバシーポリシーの版の一覧・詳細・下書きの作成と更新・公開（PolicyVersionAdd など）・適用中の版（PublishedPolicyDetail）・版の番号と適用開始日の確認（PolicyService）
 │   ├── maintenance/            # メンテナンスの一覧・開始と予約・解除・予約の取り消し（MaintenanceAdd など）・メンテナンス中かの確認（MaintenanceCurrentDetail）・期間の重なりの確認（MaintenanceService）
 │   ├── image/                  # アップロードの受け付け（ImageUploadAdd）・画像の読み込みと保存（ImageService）
 │   ├── item-analysis/          # 画像解析の登録（ItemAnalysisAdd）・ジョブの処理（ItemAnalysisRun）
@@ -178,7 +178,7 @@ apps/backend/
 | ------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requestContext`         | すべて                                                         | リクエスト ID（API Gateway のリクエスト ID）を用意し、`X-Request-Id` ヘッダーで返す。ログに自動で付ける（[#49](https://github.com/bobtabo/cloop/issues/49)）                                                                                                                                                                                        |
 | `accessLog`              | すべて                                                         | 1 リクエスト 1 件のアクセスログ（メソッド・ルート・ステータス・処理時間）                                                                                                                                                                                                                                                                           |
-| `securityHeaders`        | すべて                                                         | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)）                                                                                                                                                                                                                             |
+| `securityHeaders`        | すべて                                                         | `nosniff`・`X-Frame-Options`・CSP・HSTS・`Cache-Control: no-store`（[#29](https://github.com/bobtabo/cloop/issues/29)。公開中のコンテンツの API だけは、ハンドラーが決めた値を残す）                                                                                                                                                                                                                             |
 | `sessionAuthenticator`   | 認証が要る API                                                 | ユーザー ID と JWT の組（スマホは `Authorization: Bearer` と `X-User-Id`、Web はクッキー）のログイン状態を Valkey で確かめ、ログイン中のユーザー ID を設定する。無い・期限切れは `401`、Valkey が使えなければ `503`。認可サーバーは呼ばない（[#26](https://github.com/bobtabo/cloop/issues/26)・[#28](https://github.com/bobtabo/cloop/issues/28)） |
 | `activeUserGuard`        | 認証が要る API（ログアウト・ログイン中のユーザー・退会を除く） | `sessionAuthenticator` のあとに、利用者が利用停止中なら `403`（`account_suspended`）にする。利用停止・停止解除をすぐに反映するため、リクエストごとに DB から読む                                                                                                                                                                                    |
 | `adminAuthenticator`     | Admin API                                                      | 管理者のクッキー（`cloop_admin_session`・`cloop_admin`）のログイン状態を Valkey で確かめる。利用者のログイン状態では通さない。状態を変えるリクエストは CSRF 対策（`X-Requested-With`・`Origin`）も確かめる。無い・期限切れは `401`                                                                                                                  |
@@ -297,6 +297,15 @@ JSON 1 行で標準出力に出します（[#49](https://github.com/bobtabo/cloo
 - 下書きの更新（`PUT /admin/policies/{kind}/versions/{number}/update`）は楽観排他ロックで、公開した版は変えられません（`409`（`invalid_status`））
 - 公開（`POST /admin/policies/{kind}/versions/{number}/publication/store`）は、適用開始日を決めます。適用開始日は今日（日本時間）以降で、公開済みの版の適用開始日より前にはできません（`400`）。適用開始日は、版の番号の順に並びます
 - 状態（下書き・適用予定・適用中・過去の版）は列に持たず、今日と適用開始日から決めます。適用開始日が null なら下書き、今日以前で番号の最も大きい版が適用中です。適用開始日より前に、新しい版を見せることはしません
+
+### 公開中のコンテンツ
+
+スマホアプリは、公開中のお知らせと、適用中の利用規約・プライバシーポリシーを API から取得し、アプリを出し直さずに最新の内容を見られます。<br/>
+どの API も、ログインしていなくても使え、メンテナンス中も止めません。
+
+- お知らせの一覧（`GET /announcements`）は、いま公開中のものを公開開始の新しい順にページで返します（本文は含めない）。詳細（`GET /announcements/{id}`）は、公開中でない（下書き・公開予定・公開終了）ものを `404` にし、あることも知らせません
+- 利用規約・プライバシーポリシー（`GET /policies/{kind}`）は、今日（日本時間）に適用中の版を返します。適用開始日より前の版は返さず、適用中の版が無ければ `404` です
+- 誰が見ても同じ内容のため、`Cache-Control: public, max-age=60` で途中のキャッシュ（CDN・端末）に持たせます。公開期間・適用開始日の変わり目は、最大 60 秒遅れて反映されます。エラーの応答は、ほかの API と同じく `no-store` です
 
 ### 管理サイトの認証・利用承認
 

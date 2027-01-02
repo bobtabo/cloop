@@ -23,7 +23,7 @@ export interface AnnouncementRepository {
   findById(condition: AnnouncementCondition): Promise<Announcement | null>;
 
   /**
-   * 条件に合うお知らせを、更新の新しい順に取得します（`limit`・`page` があれば、そのページだけ）。
+   * 条件に合うお知らせを、`order` の順に取得します（`limit`・`page` があれば、そのページだけ）。
    *
    * @param condition - 検索条件
    * @returns お知らせの一覧

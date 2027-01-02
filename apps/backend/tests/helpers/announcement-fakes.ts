@@ -23,7 +23,11 @@ export class MemoryAnnouncementRepository implements AnnouncementRepository {
       .filter(
         (row) => condition.status === null || condition.at === null || row.statusAt(condition.at) === condition.status,
       )
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || (b.id ?? 0) - (a.id ?? 0))
+      .sort((a, b) => {
+        const key = (row: Announcement) =>
+          (condition.order === 'published' ? row.publishStartAt : row.updatedAt)?.getTime() ?? 0;
+        return key(b) - key(a) || (b.id ?? 0) - (a.id ?? 0);
+      })
       .map((row) => new Announcement({ ...row }));
   }
 

@@ -28,7 +28,7 @@ export const securityHeaders = () => {
   });
   return createMiddleware<AppEnv>(async (c, next) => {
     await headers(c, next);
-    // ユーザーごとのデータを、途中のキャッシュに残さない
-    c.header('Cache-Control', 'no-store');
+    // ユーザーごとのデータを、途中のキャッシュに残さない（誰が見てもよい応答だけ、ハンドラーが Cache-Control を決める）
+    if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
   });
 };

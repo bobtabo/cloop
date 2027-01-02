@@ -56,6 +56,7 @@ import { securityHeaders } from './presentation/middleware/security-headers';
 import { announcementRoute } from './presentation/route/announcement-route';
 import { maintenanceRoute } from './presentation/route/maintenance-route';
 import { policyRoute } from './presentation/route/policy-route';
+import { publishedContentRoute } from './presentation/route/published-content-route';
 import { adminUserRoute } from './presentation/route/admin-user-route';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
 import { debugRoute } from './presentation/route/debug-route';
@@ -291,6 +292,17 @@ export function createApp(deps: AppDependencies) {
     }),
   );
   app.route('/', policyRoute({ ...admin, policyVersions: deps.policyVersions }));
+  // 公開中のコンテンツは、ログインしていなくても見られる
+  app.route(
+    '/',
+    publishedContentRoute({
+      announcements: deps.announcements,
+      announcementRevisions: deps.announcementRevisions,
+      policyVersions: deps.policyVersions,
+      accounts: deps.admin.accounts,
+      now,
+    }),
+  );
   app.route(
     '/',
     adminUserRoute({
