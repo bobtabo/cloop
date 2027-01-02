@@ -15,6 +15,7 @@ import type { StaffOperationRepository } from './domain/admin/repository/staff-o
 import type { AnnouncementRepository } from './domain/announcement/repository/announcement-repository';
 import type { AnnouncementRevisionRepository } from './domain/announcement/repository/announcement-revision-repository';
 import type { MaintenanceRepository } from './domain/maintenance/repository/maintenance-repository';
+import type { PolicyVersionRepository } from './domain/policy/repository/policy-version-repository';
 import type { UserOperationRepository } from './domain/user/repository/user-operation-repository';
 import type { StaffRepository } from './domain/admin/repository/staff-repository';
 import type { ChatRequestVerifier } from './domain/notification/gateway/chat-request-verifier';
@@ -54,6 +55,7 @@ import { type Authenticator, sessionAuthenticator } from './presentation/middlew
 import { securityHeaders } from './presentation/middleware/security-headers';
 import { announcementRoute } from './presentation/route/announcement-route';
 import { maintenanceRoute } from './presentation/route/maintenance-route';
+import { policyRoute } from './presentation/route/policy-route';
 import { adminUserRoute } from './presentation/route/admin-user-route';
 import { adminAuthRoute } from './presentation/route/admin-auth-route';
 import { debugRoute } from './presentation/route/debug-route';
@@ -115,6 +117,8 @@ export type AppDependencies = {
   /** お知らせと、その改定履歴。 */
   announcements: AnnouncementRepository;
   announcementRevisions: AnnouncementRevisionRepository;
+  /** 利用規約・プライバシーポリシーの版。 */
+  policyVersions: PolicyVersionRepository;
   imageStorage: ImageStorage;
   /** 画像の EXIF の除去・形式の確認（#24）。 */
   imageSanitizer: ImageSanitizer;
@@ -286,6 +290,7 @@ export function createApp(deps: AppDependencies) {
       announcementRevisions: deps.announcementRevisions,
     }),
   );
+  app.route('/', policyRoute({ ...admin, policyVersions: deps.policyVersions }));
   app.route(
     '/',
     adminUserRoute({

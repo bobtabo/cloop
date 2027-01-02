@@ -15,6 +15,7 @@ import { GoogleAdminAuthVerifier } from './infrastructure/gateway/google/google-
 import { SlackRequestVerifier } from './infrastructure/gateway/slack/slack-request-verifier';
 import { DrizzleAnnouncementRepository } from './infrastructure/persistence/repository/drizzle-announcement-repository';
 import { DrizzleAnnouncementRevisionRepository } from './infrastructure/persistence/repository/drizzle-announcement-revision-repository';
+import { DrizzlePolicyVersionRepository } from './infrastructure/persistence/repository/drizzle-policy-version-repository';
 import { DrizzleMaintenanceRepository } from './infrastructure/persistence/repository/drizzle-maintenance-repository';
 import { DrizzleUserOperationRepository } from './infrastructure/persistence/repository/drizzle-user-operation-repository';
 import { DrizzleStaffOperationRepository } from './infrastructure/persistence/repository/drizzle-staff-operation-repository';
@@ -192,6 +193,7 @@ export async function bootstrap() {
     maintenances: new DrizzleMaintenanceRepository(transactions),
     announcements: new DrizzleAnnouncementRepository(transactions),
     announcementRevisions: new DrizzleAnnouncementRevisionRepository(transactions),
+    policyVersions: new DrizzlePolicyVersionRepository(transactions),
     imageStorage: infra.imageStorage,
     imageSanitizer: infra.imageSanitizer,
     items: new DrizzleItemRepository(transactions),

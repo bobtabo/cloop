@@ -20,6 +20,7 @@ import { fakeAuthDeps, MemoryCache } from './auth-fakes';
 import { memoryItemRepositories } from './item-fakes';
 import { MemoryAnnouncementRepository, MemoryAnnouncementRevisionRepository } from './announcement-fakes';
 import { MemoryMaintenanceRepository } from './maintenance-fakes';
+import { MemoryPolicyVersionRepository } from './policy-fakes';
 import { fakeUrlSigner, MemoryImageStorage, MemoryJobQueue, MemoryJobStore, FakeWeatherProvider } from './fakes';
 
 /**
@@ -71,6 +72,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     maintenances: new MemoryMaintenanceRepository(),
     announcements: new MemoryAnnouncementRepository(),
     announcementRevisions: new MemoryAnnouncementRevisionRepository(),
+    policyVersions: new MemoryPolicyVersionRepository(),
     imageStorage: new MemoryImageStorage(),
     imageSanitizer: new JpegSanitizer(),
     ...memoryItemRepositories(),
