@@ -216,6 +216,27 @@ describe('お知らせの本文の画像', () => {
     expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
   });
 
+  it('下書きに戻したときに画像を消せなくても、もう一度保存すると消し直す', async () => {
+    const { app, adminLogin, send, imageStorage } = setup();
+    imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });
+    const cookie = await adminLogin('ope@example.test');
+    await send(cookie, 'POST', '/admin/announcements/store', {
+      title: 'お知らせ',
+      body: bodyWith({ key: UPLOADED }),
+      publish: true,
+    });
+    await app.request('/api/announcements/1');
+    const remove = imageStorage.delete.bind(imageStorage);
+    imageStorage.delete = () => Promise.reject(new Error('S3 に接続できない'));
+    const draft = { title: 'お知らせ', body: bodyWith({ key: SAVED }), publish: false };
+    expect((await send(cookie, 'PUT', '/admin/announcements/1/update', { ...draft, version: 0 })).status).toBe(500);
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(true);
+
+    imageStorage.delete = remove;
+    expect((await send(cookie, 'PUT', '/admin/announcements/1/update', { ...draft, version: 1 })).status).toBe(200);
+    expect(imageStorage.objects.has(`public/${SAVED}`)).toBe(false);
+  });
+
   it('公開中のまま本文から外した画像は、公開の場所から消す', async () => {
     const { app, adminLogin, send, imageStorage } = setup();
     imageStorage.objects.set(UPLOADED, { body: tinyJpeg, contentType: 'image/jpeg' });

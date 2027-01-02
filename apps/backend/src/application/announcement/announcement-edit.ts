@@ -52,16 +52,15 @@ export class AnnouncementEdit {
     const body = await this.images.store(checked.body);
     const { announcement, before } = await this.transactions.run(async () => {
       const target = await this.service.findById(dto.id);
-      const previous = { body: target.body, status: target.statusAt(now) };
+      const previous = target.body;
       target.revise({ ...this.service.contentOf(dto, target, now), body }, operator.requiredId, dto.version, now);
       await this.service.save(target, dto.version);
       return { announcement: target, before: previous };
     });
-    // 公開した画像のうち、公開しなくなったもの（下書き・公開予定に戻した、本文から外した）を公開の場所から消す
-    if (['published', 'ended'].includes(before.status)) {
-      const stillPublic = ['published', 'ended'].includes(announcement.statusAt(now));
-      await this.images.withdraw(before.body, stillPublic ? announcement.body : null, announcement.requiredId, now);
-    }
+    // 公開しない画像（下書き・公開予定に戻した、本文から外した）の写しを公開の場所から消す
+    // 前の状態に関係なく毎回行い、消すのに失敗しても、もう一度保存すれば消し直せるようにする
+    const stillPublic = ['published', 'ended'].includes(announcement.statusAt(now));
+    await this.images.withdraw(before, stillPublic ? announcement.body : null, announcement.requiredId, now);
     const [vo] = await this.service.toVos([announcement], now);
     return new AdminAnnouncementVo({ ...vo!, body: await this.images.forAdmin(vo!.body) });
   }
